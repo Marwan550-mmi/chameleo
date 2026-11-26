@@ -1,0 +1,3 @@
+# Niveau 2 : textures stockées directement dans Git (le quota Git LFS du dépôt est dépassé).
+# Annule, pour ce dossier seulement, la règle LFS du .gitattributes racine.
+*.png -filter -diff -merge -text
