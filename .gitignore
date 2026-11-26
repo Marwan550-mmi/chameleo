@@ -1,0 +1,37 @@
+# --- Blender ---
+# Sauvegardes automatiques (.blend1, .blend2, ...)
+*.blend[0-9]
+*.blend[0-9][0-9]
+# Fichiers de récupération
+quit.blend
+*.crash.txt
+
+# --- Unity (fonctionne que le projet soit à la racine ou dans un sous-dossier) ---
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emory[Cc]aptures/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.apk
+*.aab
+crashlytics-build.properties
+
+# --- Systèmes et éditeurs ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
