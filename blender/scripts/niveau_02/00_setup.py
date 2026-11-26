@@ -55,7 +55,7 @@ def setup_scene():
             break
         except TypeError:
             continue
-    vs.exposure = 0.2
+    vs.exposure = 0.0
 
 
 def setup_world():
@@ -75,7 +75,7 @@ def setup_world():
     mid = els.new(0.22)
     mid.color = (*L.srgb("#E8F6F2"), 1.0)
     bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 1.1
+    bg.inputs["Strength"].default_value = 1.25
     out = nt.nodes.new("ShaderNodeOutputWorld")
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
@@ -200,16 +200,23 @@ def build_collections():
     return root
 
 
+def _sun(coll, name, energy, color, direction, angle, shadow, role):
+    data = bpy.data.lights.new(name, "SUN")
+    data.energy = energy
+    data.angle = angle
+    data.color = L.srgb(color)
+    data.use_shadow = shadow
+    return L.new_object(name, data, coll, (0.0, 100.0, 80.0),
+                        Vector(direction).normalized().to_track_quat("-Z", "Y").to_euler(), props={"role": role})
+
+
 def build_sun():
+    """Soleil chaud (ombres douces) + ciel bleuté sans ombre + contre-jour doré pour détacher les silhouettes."""
     L.reset_tag(TAG)
     coll = L.tagged("LIGHTING", TAG)
-    data = bpy.data.lights.new("SUN_Principal", "SUN")
-    data.energy = 3.2
-    data.angle = 0.06
-    data.color = L.srgb("#FFF1D6")
-    direction = Vector((0.42, 0.62, -0.66))
-    return L.new_object("SUN_Principal", data, coll, (0.0, 100.0, 80.0),
-                        direction.to_track_quat("-Z", "Y").to_euler(), props={"role": "soleil, ombres douces"})
+    _sun(coll, "SUN_Principal", 3.8, "#FFE6C2", (0.42, 0.62, -0.66), 0.04, True, "soleil, ombres douces")
+    _sun(coll, "SUN_Ciel", 0.9, "#A9CCFF", (-0.35, -0.45, -0.82), 0.5, False, "lumière du ciel (débouche les ombres)")
+    return _sun(coll, "SUN_Contre_Jour", 1.4, "#FFC877", (-0.2, -0.85, -0.35), 0.1, False, "contre-jour doré")
 
 
 def main():

@@ -1,3 +1,4 @@
 # Niveau 2 : rendus stockés directement dans Git (le quota Git LFS du dépôt est dépassé).
 # Annule, pour ce dossier seulement, la règle LFS du .gitattributes racine.
 *.png -filter -diff -merge -text
+*.mp4 -filter -diff -merge -text

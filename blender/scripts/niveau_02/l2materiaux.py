@@ -127,6 +127,23 @@ def _vmath(nt, op, a, b=None, scale=None):
     return node.outputs[0]
 
 
+def _animated_ripples(nt, bsdf, scale, speed, strength):
+    """Vaguelettes animées : bruit 4D (W piloté par #frame) → relief sur la normale de l'eau."""
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    tex = nt.nodes.new("ShaderNodeTexNoise")
+    tex.noise_dimensions = "4D"
+    tex.inputs["Scale"].default_value = scale
+    tex.inputs["Detail"].default_value = 3.0
+    fcurve = tex.inputs["W"].driver_add("default_value")
+    fcurve.driver.type = "SCRIPTED"
+    fcurve.driver.expression = speed
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = strength
+    nt.links.new(geo.outputs["Position"], tex.inputs["Vector"])
+    nt.links.new(tex.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+
 def water_material(name, deep, shallow, alpha=0.8, flow="T_Eau_Ondes", speed="frame*0.012",
                    streak=0.28, emission=0.18, uv_scale=(1.0, 1.0, 1.0), rough=0.05):
     """Eau stylisée : dégradé de facing, reflets, stries de courant qui défilent."""
@@ -157,6 +174,7 @@ def water_material(name, deep, shallow, alpha=0.8, flow="T_Eau_Ondes", speed="fr
     amath.use_clamp = True
     nt.links.new(lw.outputs["Facing"], amath.inputs[0])
     nt.links.new(amath.outputs[0], bsdf.inputs["Alpha"])
+    _animated_ripples(nt, bsdf, 0.9, "frame*0.025", 0.18)
     _finish(mat, dcol, alpha, "DITHERED")
     return mat
 
@@ -184,6 +202,7 @@ def waterfall_material(name, top, speed="-frame*0.035", alpha=0.62, emission=0.5
     amath.use_clamp = True
     nt.links.new(tex.outputs["Color"], amath.inputs[0])
     nt.links.new(amath.outputs[0], bsdf.inputs["Alpha"])
+    _animated_ripples(nt, bsdf, 2.5, "frame*0.08", 0.25)
     _finish(mat, tcol, alpha, "DITHERED")
     return mat
 
