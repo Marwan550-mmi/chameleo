@@ -1,0 +1,7 @@
+# Fichiers backup Blender
+*.blend1
+*.blend2
+*.blend3
+
+# Dossier cache Blender
+__pycache__/
