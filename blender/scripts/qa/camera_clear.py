@@ -45,9 +45,12 @@ def _hits_box(o, d, lo, hi, length):
     return True
 
 
-def clear(root, points, offset=(0.0, -12.0, 17.0), zoom=1.9, shrink=0.8):
-    off = Vector(offset)
-    d, length = off.normalized(), off.length * zoom
+def clear(root, points, offset=(0.0, -12.0, 17.0), zoom=1.9, shrink=0.8, offset_for=None):
+    """offset_for(point) → décalage de caméra propre à la zone (sinon `offset` partout)."""
+    rays = []
+    for p in points:
+        off = Vector(offset_for(p) if offset_for else offset)
+        rays.append((p, off.normalized(), off.length * zoom))
     removed = []
     for ob in list(root.all_objects):
         if ob.type != "MESH" or not any(k in ob.name for k in VEGETATION) or ob.get("camera_fade"):
@@ -57,8 +60,7 @@ def clear(root, points, offset=(0.0, -12.0, 17.0), zoom=1.9, shrink=0.8):
         hi = Vector([max(v[i] for v in bb) for i in range(3)])
         c = (lo + hi) / 2
         lo, hi = c + (lo - c) * shrink, c + (hi - c) * shrink    # silhouette plus fine que la boîte
-        if any(_hits_box(p, d, lo, hi, length) for p in points
-               if (p.xy - c.xy).length < length and p.y > lo.y - 1.0):
+        if any(_hits_box(p, d, lo, hi, length) for p, d, length in rays if (p.xy - c.xy).length < length):
             removed.append(ob.name)
             bpy.data.objects.remove(ob, do_unlink=True)
     return removed

@@ -19,7 +19,7 @@ CHARS = (("PLAYER_01", "Orange", "Caléo", "Force"), ("PLAYER_02", "Bleu", "Cal�
          ("BOT_01", "Vert", "Caléon", "Bouclier"), ("BOT_02", "Violet", "Caléane", "Révéler les solutions"))
 SHOTS = {  # numéro : (fichier, position, cible, focale, ortho)
     1: ("01_vue_generale.png", (95, -70, 100), (0, 100, 30), 28, None),
-    2: ("02_vue_plongeante.png", (0, -75, 125), (0, 95, 30), 30, None),
+    2: ("02_vue_plongeante.png", (62, 58, 92), (-1, 102, 32), 30, None),
     3: ("03_vue_dessus.png", (0, 95, 300), (0, 95, 0), 0, 300),
     4: ("04_salle1_feuilles_couleurs.png", (14, -8, 44), (-3, 21, 30.5), 32, None),
     5: ("05_salle2_cime_en_cime.png", (24, 44, 42), (0, 58, 37), 30, None),
@@ -31,16 +31,40 @@ REVEAL = ("M_Feuille_Sure_Orange", "M_Feuille_Sure_Bleu", "M_Feuille_Sure_Vert",
           "M_Ancrage_Revele", "M_Trajet_Rapace", "M_Alerte")
 
 
+def clear_camera_corridor():
+    """Retire la petite végétation qui masquerait un personnage (voir qa/camera_clear.py) ; les houppiers s'estompent."""
+    qa = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "qa")
+    if qa not in sys.path:
+        sys.path.insert(0, qa)
+    import camera_clear
+    importlib.reload(camera_clear)
+    wp = os.path.join(L.EXPORT_DIR, "niveau_04_points_de_passage.json")
+    return camera_clear.clear(L.level_root(), camera_clear.gameplay_points(B.MAIN_PATH, wp), B.CAM_OFFSET,
+                              offset_for=lambda p: B.cam_offset(p.y))
+
+
+SPAWN_LEVEL = {"SPAWN": 30.0, "SPAWN_Z1": 30.0, "SPAWN_Z2": 33.0, "SPAWN_Z3": 36.0, "SPAWN_Z4": 38.0, "SPAWN_Z5": 48.0}
+
+
+def foot_z(ground, x, y, level):
+    """Sol sous l'empreinte d'une capsule, cherché juste au-dessus du plancher attendu (pas sur une haute branche)."""
+    hits = [ground.hit(x + dx, y + dy, level + 1.5) for dx, dy in ((0, 0), (0.18, 0), (-0.18, 0), (0, 0.18), (0, -0.18))]
+    zs = [h[0].z for h in hits if h is not None and h[0].z > level - 1.5]
+    if not zs:
+        raise ValueError(f"aucun sol sous le point d'apparition ({x}, {y})")
+    return max(zs)
+
+
 def characters_and_spawns():
     ground = L.Ground([L.category(c) for c in B.WALKABLE_CATS])
     sp, ch = L.tagged("PLAYER_SPAWNS", TAG), L.tagged("TEMPORARY_CHARACTERS", TAG)
     for group, pts in B.SPAWNS.items():
         for i, (x, y) in enumerate(pts):
-            z = ground.z(x, y, 30.0)
+            z = foot_z(ground, x, y, SPAWN_LEVEL[group])
             L.empty(f"{group}_{i + 1:02d}", sp, (x, y, z), display="ARROWS", size=0.8,
                     props={"role": "point d'apparition" if group == "SPAWN" else f"checkpoint {group[-2:]}", "emplacement": i + 1})
     for (name, color, who, power), (x, y) in zip(CHARS, B.SPAWNS["SPAWN"]):
-        z = ground.z(x, y, 30.0)
+        z = foot_z(ground, x, y, SPAWN_LEVEL["SPAWN"])
         L.mesh_object(name, P.capsule_builder(B.CHAR_RADIUS, B.CHAR_HEIGHT).translate((x, y, z)),
                       [L.M(f"M_Perso_{color}"), L.M("M_Blanc")], ch, (x, y, z),
                       props={"role": "personnage provisoire (capsule)", "personnage": who, "couleur": color, "pouvoir": power, "collider": "capsule"})
@@ -48,29 +72,38 @@ def characters_and_spawns():
 
 def cameras():
     c = L.tagged("CAMERA", TAG)
-    ox, oy, oz = B.CAM_OFFSET
-    pts = [(x + ox, y + oy, z + oz) for x, y, z in B.MAIN_PATH]
-    curve = bpy.data.curves.new("PATH_Camera", "CURVE")
-    curve.dimensions, curve.use_path, curve.path_duration = "3D", True, 720
-    spl = curve.splines.new("POLY")
-    spl.points.add(len(pts) - 1)
-    for q, p in zip(spl.points, pts):
-        q.co = (*p, 1.0)
-    rail = L.new_object("PATH_Camera", curve, c, (0, 0, 0), props={"role": "rail de la caméra de jeu"})
-    rail.hide_render = True
-    pitch = math.degrees(math.atan2(oz, -oy))
+    def follow(ob, rail):
+        con = ob.constraints.new("FOLLOW_PATH")
+        con.target, con.use_fixed_location, con.use_curve_follow = rail, True, False
+        for f, v in ((1, 0.0), (720, 1.0)):
+            con.offset_factor = v
+            con.keyframe_insert("offset_factor", frame=f)
+
+    def poly_curve(name, pts, role):
+        curve = bpy.data.curves.new(name, "CURVE")
+        curve.dimensions, curve.use_path, curve.path_duration = "3D", True, 720
+        spl = curve.splines.new("POLY")
+        spl.points.add(len(pts) - 1)
+        for q, p in zip(spl.points, pts):
+            q.co = (*p, 1.0)
+        ob = L.new_object(name, curve, c, (0, 0, 0), props={"role": role})
+        ob.hide_render = True
+        return ob
+
+    eye_pts = [tuple(Vector(p) + Vector(B.cam_offset(p[1]))) for p in B.MAIN_PATH]
+    rail = poly_curve("PATH_Camera", eye_pts, "rail de la caméra de jeu (décalage propre à chaque salle, voir l4base.CAM_ZONES)")
+    aim = poly_curve("PATH_Camera_Cible", [(x, y, z + 0.5) for x, y, z in B.MAIN_PATH], "tracé visé par la caméra (le groupe)")
+    target = L.empty("CAM_Cible", c, B.MAIN_PATH[0], display="SPHERE", size=0.4, props={"role": "cible de la caméra de jeu"})
     cam = L.camera("CAM_Gameplay", c, (0, 0, 0), (0, 1, 0), lens=B.CAM_LENS,
-                   props={"role": "caméra de jeu plongeante qui suit le groupe", "plongee_deg": round(pitch, 1)})
-    cam.rotation_euler = (math.radians(90 - pitch), 0, 0)
-    con = cam.constraints.new("FOLLOW_PATH")
-    con.target, con.use_fixed_location, con.use_curve_follow = rail, True, False
+                   props={"role": "caméra de jeu plongeante qui suit le groupe ; décalage par salle (CAM_ZONES)"})
     prefs = bpy.context.preferences.edit
     old = prefs.keyframe_new_interpolation_type
     prefs.keyframe_new_interpolation_type = "LINEAR"
-    for f, v in ((1, 0.0), (720, 1.0)):
-        con.offset_factor = v
-        con.keyframe_insert("offset_factor", frame=f)
+    follow(cam, rail)
+    follow(target, aim)
     prefs.keyframe_new_interpolation_type = old
+    track = cam.constraints.new("TRACK_TO")
+    track.target, track.track_axis, track.up_axis = target, "TRACK_NEGATIVE_Z", "UP_Y"
     for n, (fname, eye, aim, lens, ortho) in SHOTS.items():
         name = "CAM_Presentation" if n == 1 else f"CAM_Rendu_{n:02d}"
         cam2 = L.camera(name, c, eye, aim, lens=lens or 35, ortho_scale=ortho, props={"role": fname})
@@ -184,11 +217,16 @@ def renders(numbers):
     src = bpy.data.objects.get("INT_Z5_Source")
     if src:
         src.data.materials[0] = L.M("M_Source_Coloree")
+    faded = [o for o in L.level_root().all_objects if o.get("camera_fade") and not o.hide_render]
     try:
         for n in numbers:
             cam = bpy.data.objects["CAM_Presentation" if n == 1 else f"CAM_Rendu_{n:02d}"]
+            for o in faded:   # vues de jeu (plongeante, dessus) : feuillages estompés comme par la caméra de jeu
+                o.hide_render = n in (2, 3)
             L.render_still(os.path.join(L.RENDER_DIR, SHOTS[n][0]), cam, (1920, 1080), 48)
     finally:
+        for o in faded:
+            o.hide_render = False
         for name in REVEAL:
             MT.set_revealed(L.M(name), False)
         if src:
@@ -205,6 +243,7 @@ def main(numbers):
     L.reset_tag(TAG)
     characters_and_spawns()
     cameras()
+    bpy.context.scene["camera_vegetation_retiree"] = ", ".join(clear_camera_corridor())
     collisions()
     report = verify()
     report["fbx"] = export()

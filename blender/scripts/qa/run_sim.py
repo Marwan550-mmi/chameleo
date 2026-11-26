@@ -28,11 +28,11 @@ def run(level_number):
         ob = simlib.bpy.data.objects.get(name)
         if ob is not None:
             ob["coop"] = text
-    camera = sim.camera_check(simlib.occluder_tree())
+    camera = sim.camera_check(simlib.occluder_tree(), getattr(mod, "CAM_OFFSETS", None))
     sim.build_scene(mod.CAPSULES)
     out = os.path.join(os.path.dirname(HERE), "..", "exports", mod.LEVEL, f"{mod.LEVEL}_points_de_passage.json")
     simlib.save_waypoints(sim, os.path.normpath(out))
-    return {"salles": sim.report, "echecs": sim.errors, "avertissements": sim.warnings[:15],
+    return {"salles": sim.report, "echecs": sim.errors[:12] + [e for e in sim.errors[12:] if not e.startswith("Z1")][:12], "avertissements": sim.warnings[:15],
             "nb_avertissements": len(sim.warnings), "camera": camera[:25], "nb_camera": len(camera), "images": sim.frame,
             "recul_camera": {"max": max(sim.zoom_log or [1]), "moyen": round(sum(sim.zoom_log or [1]) / max(1, len(sim.zoom_log)), 2)}}
 

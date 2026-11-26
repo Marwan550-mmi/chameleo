@@ -1,0 +1,1701 @@
+{
+ "niveau": "niveau_04",
+ "gabarit": {
+  "rayon": 0.35,
+  "hauteur": 1.0,
+  "marche": 0.35,
+  "saut_ecart": 2.0,
+  "saut_denivele": 1.0,
+  "langue": 9.0,
+  "chaine": 6.0
+ },
+ "parametres_proposes": {
+  "revelation": 8.0,
+  "bouclier": 2.5,
+  "interaction": 1.6
+ },
+ "salles": {
+  "Z1": [
+   {
+    "temps": "arrivée au bord nord de T1, face aux feuilles",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     9.6,
+     30.0
+    ]
+   },
+   {
+    "temps": "arrivée au bord nord de T1, face aux feuilles",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.8,
+     9.6,
+     30.01
+    ]
+   },
+   {
+    "temps": "arrivée au bord nord de T1, face aux feuilles",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     8.6,
+     30.0
+    ]
+   },
+   {
+    "temps": "arrivée au bord nord de T1, face aux feuilles",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.8,
+     8.6,
+     30.01
+    ]
+   },
+   {
+    "temps": "Caléane révèle la feuille solide de la rangée 1",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     -3.0,
+     9.6,
+     30.0
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -1.96,
+     10.0,
+     30.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     -1.96,
+     10.0,
+     30.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -1.96,
+     13.6,
+     29.99
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -2.84,
+     10.0,
+     29.98
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     -2.84,
+     10.0,
+     29.98
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -2.84,
+     13.6,
+     29.98
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -1.96,
+     9.6,
+     30.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     -1.96,
+     9.6,
+     30.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -1.96,
+     12.8,
+     30.03
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -2.84,
+     9.6,
+     30.0
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     -2.84,
+     9.6,
+     30.0
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 1 en prenant la couleur Orange pendant le saut",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -2.84,
+     12.8,
+     30.03
+    ]
+   },
+   {
+    "temps": "Caléane révèle la feuille solide de la rangée 2",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     -1.96,
+     13.6,
+     29.99
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -2.67,
+     14.96,
+     30.1
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -2.67,
+     14.96,
+     30.1
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -4.87,
+     17.74,
+     30.59
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -3.36,
+     14.41,
+     30.17
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -3.36,
+     14.41,
+     30.17
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -5.56,
+     17.19,
+     30.55
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -2.43,
+     14.64,
+     30.02
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -2.43,
+     14.64,
+     30.02
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -4.37,
+     17.11,
+     30.71
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -3.12,
+     14.1,
+     30.08
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -3.12,
+     14.1,
+     30.08
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 2 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -5.06,
+     16.56,
+     30.59
+    ]
+   },
+   {
+    "temps": "Caléane révèle la feuille solide de la rangée 3",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     -4.87,
+     17.74,
+     30.59
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -4.44,
+     18.21,
+     30.72
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -4.44,
+     18.21,
+     30.72
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -2.24,
+     20.99,
+     31.19
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -5.13,
+     18.76,
+     30.63
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -5.13,
+     18.76,
+     30.63
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -2.93,
+     21.54,
+     31.19
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -4.68,
+     17.9,
+     30.65
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -4.68,
+     17.9,
+     30.65
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -2.74,
+     20.36,
+     31.23
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -5.37,
+     18.44,
+     30.57
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -5.37,
+     18.44,
+     30.57
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 3 en prenant la couleur Vert pendant le saut",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -3.43,
+     20.91,
+     31.29
+    ]
+   },
+   {
+    "temps": "Caléane révèle la feuille solide de la rangée 4",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     -2.24,
+     20.99,
+     31.19
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -1.44,
+     22.01,
+     31.36
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -1.44,
+     22.01,
+     31.36
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     0.76,
+     24.79,
+     31.91
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -2.13,
+     22.56,
+     31.27
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -2.13,
+     22.56,
+     31.27
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     0.07,
+     25.34,
+     31.96
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -1.68,
+     21.7,
+     31.29
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -1.68,
+     21.7,
+     31.29
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     0.26,
+     24.16,
+     31.96
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -2.37,
+     22.24,
+     31.2
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -2.37,
+     22.24,
+     31.2
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 4 en prenant la couleur Bleu pendant le saut",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -0.43,
+     24.71,
+     32.04
+    ]
+   },
+   {
+    "temps": "Caléane révèle la feuille solide de la rangée 5",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     0.76,
+     24.79,
+     31.91
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     0.33,
+     26.36,
+     32.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     0.33,
+     26.36,
+     32.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -1.87,
+     29.14,
+     32.58
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -0.36,
+     25.81,
+     32.1
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     -0.36,
+     25.81,
+     32.1
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -2.56,
+     28.59,
+     32.55
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     0.57,
+     26.04,
+     31.96
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     0.57,
+     26.04,
+     31.96
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -1.37,
+     28.51,
+     32.63
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -0.12,
+     25.5,
+     32.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     -0.12,
+     25.5,
+     32.01
+    ]
+   },
+   {
+    "temps": "les quatre sautent sur la rangée 5 en prenant la couleur Violet pendant le saut",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -2.06,
+     27.96,
+     32.52
+    ]
+   },
+   {
+    "temps": "Caléo abaisse la branche à la langue et la tient (Force)",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z1_BrancheFlexible",
+    "position": [
+     -2.06,
+     27.96,
+     32.52
+    ]
+   },
+   {
+    "temps": "Caléane, Caléa et Caléon montent sur T2 par la branche",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -5.4,
+     39.4,
+     33.01
+    ]
+   },
+   {
+    "temps": "Caléane, Caléa et Caléon montent sur T2 par la branche",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.0,
+     39.0,
+     33.01
+    ]
+   },
+   {
+    "temps": "Caléane, Caléa et Caléon montent sur T2 par la branche",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.6,
+     39.2,
+     33.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la branche à la langue, Caléo monte",
+    "perso": "Caleon",
+    "action": "hold",
+    "cible": "INT_Z1_BrancheFlexible",
+    "position": [
+     -3.6,
+     39.2,
+     33.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la branche à la langue, Caléo monte",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z1_BrancheFlexible",
+    "position": [
+     -2.06,
+     27.96,
+     32.52
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la branche à la langue, Caléo monte",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.8,
+     40.4,
+     33.0
+    ]
+   },
+   {
+    "temps": "récompense sur T2",
+    "perso": "Caleon",
+    "action": "release",
+    "cible": "INT_Z1_BrancheFlexible",
+    "position": [
+     -3.6,
+     39.2,
+     33.0
+    ]
+   },
+   {
+    "temps": "récompense sur T2",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.6,
+     44.0,
+     33.0
+    ]
+   },
+   {
+    "temps": "récompense sur T2",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.2,
+     41.8,
+     33.02
+    ]
+   },
+   {
+    "temps": "récompense sur T2",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.4,
+     42.6,
+     33.01
+    ]
+   },
+   {
+    "temps": "récompense sur T2",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.8,
+     40.6,
+     33.02
+    ]
+   }
+  ],
+  "Z2": [
+   {
+    "temps": "Caléo prend position au pied de la catapulte",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.5,
+     52.6,
+     33.01
+    ]
+   },
+   {
+    "temps": "Caléo prend position au pied de la catapulte",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z2_BrancheCatapulte",
+    "position": [
+     -1.5,
+     52.6,
+     33.01
+    ]
+   },
+   {
+    "temps": "Caléo prend position au pied de la catapulte",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     51.2,
+     33.02
+    ]
+   },
+   {
+    "temps": "Caléo prend position au pied de la catapulte",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -4.4,
+     52.6,
+     33.0
+    ]
+   },
+   {
+    "temps": "Caléo prend position au pied de la catapulte",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.6,
+     50.0,
+     33.0
+    ]
+   },
+   {
+    "temps": "Caléo propulse Caleon vers T3",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.5,
+     54.8,
+     33.22
+    ]
+   },
+   {
+    "temps": "Caléo propulse Caleon vers T3",
+    "perso": "Caleon",
+    "action": "launch",
+    "cible": "Caleo",
+    "position": [
+     1.5,
+     69.5,
+     36.01
+    ]
+   },
+   {
+    "temps": "Caléo propulse Caleon vers T3",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.4,
+     71.4,
+     35.98
+    ]
+   },
+   {
+    "temps": "Caléo propulse Calea vers T3",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.5,
+     54.8,
+     33.22
+    ]
+   },
+   {
+    "temps": "Caléo propulse Calea vers T3",
+    "perso": "Calea",
+    "action": "launch",
+    "cible": "Caleo",
+    "position": [
+     1.5,
+     69.5,
+     36.01
+    ]
+   },
+   {
+    "temps": "Caléo propulse Calea vers T3",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     71.6,
+     36.0
+    ]
+   },
+   {
+    "temps": "Caléo propulse Caleane vers T3",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.5,
+     54.8,
+     33.22
+    ]
+   },
+   {
+    "temps": "Caléo propulse Caleane vers T3",
+    "perso": "Caleane",
+    "action": "launch",
+    "cible": "Caleo",
+    "position": [
+     1.5,
+     69.5,
+     36.01
+    ]
+   },
+   {
+    "temps": "Caléo propulse Caleane vers T3",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.2,
+     73.6,
+     35.99
+    ]
+   },
+   {
+    "temps": "Caléa annonce l'accalmie ; Caléo se balance à l'accroche jusqu'à la branche basse de T3",
+    "perso": "Calea",
+    "action": "anticipate",
+    "cible": null,
+    "position": [
+     0.0,
+     71.6,
+     36.0
+    ]
+   },
+   {
+    "temps": "Caléa annonce l'accalmie ; Caléo se balance à l'accroche jusqu'à la branche basse de T3",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z2_BrancheCatapulte",
+    "position": [
+     -1.5,
+     52.6,
+     33.01
+    ]
+   },
+   {
+    "temps": "Caléa annonce l'accalmie ; Caléo se balance à l'accroche jusqu'à la branche basse de T3",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.3,
+     53.4,
+     33.01
+    ]
+   },
+   {
+    "temps": "Caléa annonce l'accalmie ; Caléo se balance à l'accroche jusqu'à la branche basse de T3",
+    "perso": "Caleo",
+    "action": "swing",
+    "cible": "INT_Z2_Accroche_01",
+    "position": [
+     1.0,
+     61.6,
+     32.59
+    ]
+   },
+   {
+    "temps": "Caléa annonce l'accalmie ; Caléo se balance à l'accroche jusqu'à la branche basse de T3",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.4,
+     69.8,
+     36.0
+    ]
+   }
+  ],
+  "Z3": [
+   {
+    "temps": "Caléa repère le rapace qui va plonger",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     7.5,
+     70.8,
+     36.02
+    ]
+   },
+   {
+    "temps": "Caléa repère le rapace qui va plonger",
+    "perso": "Calea",
+    "action": "anticipate",
+    "cible": null,
+    "position": [
+     7.5,
+     70.8,
+     36.02
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     0.5,
+     69.6,
+     36.01
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     9.16,
+     70.95,
+     35.99
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleo",
+    "action": "hide",
+    "cible": "INT_Z3_Refuge_01",
+    "position": [
+     9.16,
+     70.95,
+     35.99
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     7.5,
+     70.8,
+     36.02
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     13.14,
+     76.79,
+     36.0
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Calea",
+    "action": "hide",
+    "cible": "INT_Z3_Refuge_02",
+    "position": [
+     13.14,
+     76.79,
+     36.0
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     6.5,
+     69.2,
+     36.02
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     12.03,
+     83.65,
+     35.98
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleane",
+    "action": "hide",
+    "cible": "INT_Z3_Refuge_03",
+    "position": [
+     12.03,
+     83.65,
+     35.98
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     4.5,
+     68.8,
+     35.98
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     6.21,
+     87.11,
+     36.01
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte du feuillage et se cachent sous les abris",
+    "perso": "Caleon",
+    "action": "hide",
+    "cible": "INT_Z3_Refuge_04",
+    "position": [
+     6.21,
+     87.11,
+     36.01
+    ]
+   },
+   {
+    "temps": "le rapace plonge : tous sont à couvert",
+    "perso": "Calea",
+    "action": "state_on",
+    "cible": "plongeon",
+    "position": [
+     13.14,
+     76.79,
+     36.0
+    ]
+   },
+   {
+    "temps": "nouveau plongeon : Caléon couvre Caléo qui traverse la zone d'impact",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     12.8,
+     80.4,
+     36.01
+    ]
+   },
+   {
+    "temps": "nouveau plongeon : Caléon couvre Caléo qui traverse la zone d'impact",
+    "perso": "Caleon",
+    "action": "shield",
+    "cible": null,
+    "position": [
+     12.8,
+     80.4,
+     36.01
+    ]
+   },
+   {
+    "temps": "nouveau plongeon : Caléon couvre Caléo qui traverse la zone d'impact",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     11.8,
+     79.0,
+     35.99
+    ]
+   },
+   {
+    "temps": "nouveau plongeon : Caléon couvre Caléo qui traverse la zone d'impact",
+    "perso": "Caleo",
+    "action": "state_off",
+    "cible": "abri:Caleo",
+    "position": [
+     11.8,
+     79.0,
+     35.99
+    ]
+   },
+   {
+    "temps": "Caléon protège Caléo pendant le plongeon",
+    "perso": "Caleon",
+    "action": "shield",
+    "cible": null,
+    "position": [
+     12.8,
+     80.4,
+     36.01
+    ]
+   },
+   {
+    "temps": "fin du plongeon : en route vers le pont suspendu",
+    "perso": "Calea",
+    "action": "state_off",
+    "cible": "plongeon",
+    "position": [
+     13.14,
+     76.79,
+     36.0
+    ]
+   },
+   {
+    "temps": "traversée du pont suspendu vers T4",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -6.0,
+     104.2,
+     38.01
+    ]
+   },
+   {
+    "temps": "traversée du pont suspendu vers T4",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -4.4,
+     104.0,
+     37.98
+    ]
+   },
+   {
+    "temps": "traversée du pont suspendu vers T4",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.8,
+     104.2,
+     37.97
+    ]
+   },
+   {
+    "temps": "traversée du pont suspendu vers T4",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.2,
+     104.6,
+     38.02
+    ]
+   }
+  ],
+  "Z4": [
+   {
+    "temps": "Caléo tend le pont de corde au treuil",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.6,
+     118.8,
+     38.0
+    ]
+   },
+   {
+    "temps": "Caléo tend le pont de corde au treuil",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z4_Treuil",
+    "position": [
+     -1.6,
+     118.8,
+     38.0
+    ]
+   },
+   {
+    "temps": "Caléo tend le pont de corde au treuil",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.6,
+     118.4,
+     37.97
+    ]
+   },
+   {
+    "temps": "Caléo tend le pont de corde au treuil",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.8,
+     117.6,
+     37.98
+    ]
+   },
+   {
+    "temps": "Caléo tend le pont de corde au treuil",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.4,
+     117.4,
+     37.97
+    ]
+   },
+   {
+    "temps": "Caléon déploie son bouclier contre les rafales",
+    "perso": "Caleon",
+    "action": "shield",
+    "cible": null,
+    "position": [
+     0.6,
+     118.4,
+     37.97
+    ]
+   },
+   {
+    "temps": "les trois traversent ensemble sous le bouclier",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     5.2,
+     141.6,
+     39.98
+    ]
+   },
+   {
+    "temps": "les trois traversent ensemble sous le bouclier",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.8,
+     142.4,
+     40.01
+    ]
+   },
+   {
+    "temps": "les trois traversent ensemble sous le bouclier",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     7.4,
+     142.6,
+     39.98
+    ]
+   },
+   {
+    "temps": "Caléane révèle l'ancrage stable",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     7.4,
+     142.6,
+     39.98
+    ]
+   },
+   {
+    "temps": "relais : Caléon fixe le pont à l'ancrage stable (langue), Caléo lâche le treuil",
+    "perso": "Caleon",
+    "action": "hold",
+    "cible": "INT_Z4_AncrageStable",
+    "position": [
+     5.2,
+     141.6,
+     39.98
+    ]
+   },
+   {
+    "temps": "relais : Caléon fixe le pont à l'ancrage stable (langue), Caléo lâche le treuil",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z4_Treuil",
+    "position": [
+     -1.6,
+     118.8,
+     38.0
+    ]
+   },
+   {
+    "temps": "Caléa annonce l'accalmie, Caléo traverse",
+    "perso": "Calea",
+    "action": "anticipate",
+    "cible": null,
+    "position": [
+     3.8,
+     142.4,
+     40.01
+    ]
+   },
+   {
+    "temps": "Caléa annonce l'accalmie, Caléo traverse",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     6.2,
+     144.0,
+     40.0
+    ]
+   },
+   {
+    "temps": "en route vers la souche monumentale",
+    "perso": "Caleon",
+    "action": "release",
+    "cible": "INT_Z4_AncrageStable",
+    "position": [
+     5.2,
+     141.6,
+     39.98
+    ]
+   },
+   {
+    "temps": "en route vers la souche monumentale",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     178.4,
+     48.0
+    ]
+   },
+   {
+    "temps": "en route vers la souche monumentale",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     179.0,
+     47.99
+    ]
+   },
+   {
+    "temps": "en route vers la souche monumentale",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.0,
+     178.4,
+     47.99
+    ]
+   },
+   {
+    "temps": "en route vers la souche monumentale",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.0,
+     179.0,
+     48.01
+    ]
+   }
+  ],
+  "Z5": [
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     183.4,
+     47.99
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z5_Socle_Orange",
+    "position": [
+     0.0,
+     183.4,
+     47.99
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -6.6,
+     190.0,
+     48.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Calea",
+    "action": "hold",
+    "cible": "INT_Z5_Socle_Bleu",
+    "position": [
+     -6.6,
+     190.0,
+     48.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     196.6,
+     48.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleon",
+    "action": "hold",
+    "cible": "INT_Z5_Socle_Vert",
+    "position": [
+     0.0,
+     196.6,
+     48.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     6.6,
+     190.0,
+     48.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleane",
+    "action": "hold",
+    "cible": "INT_Z5_Socle_Violet",
+    "position": [
+     6.6,
+     190.0,
+     48.0
+    ]
+   }
+  ]
+ }
+}

@@ -112,7 +112,14 @@ class World:
         return best(self.static.nearest(p, dist), self.dyn.nearest(p, dist))
 
     def floor(self, x, y, z_from, depth=80.0):
-        return self.ray(Vector((x, y, z_from)), DOWN, depth)
+        """Sol sous l'empreinte de la capsule (centre + 4 points à 0,18 m) : les fentes entre planches ne font pas tomber."""
+        hits = [self.ray(Vector((x + dx, y + dy, z_from)), DOWN, depth)
+                for dx, dy in ((0, 0), (0.18, 0), (-0.18, 0), (0, 0.18), (0, -0.18))]
+        hits = [h for h in hits if h]
+        if not hits:
+            return None
+        top = min(hits, key=lambda h: h[3])
+        return (Vector((x, y, top[0].z)), top[1], top[2], top[3])
 
     def blocked(self, feet, floor_z=None):
         """Nom de l'obstacle qui chevauche la capsule posée en `feet` (le sol et les marches sont ignorés)."""
@@ -153,7 +160,10 @@ class Sim:
 
     def resolve(self, spec):
         if isinstance(spec, str):
-            return self.obj(spec).matrix_world.translation.copy()
+            ob = self.obj(spec)
+            if spec.startswith("TRIGGER_"):
+                return sum((ob.matrix_world @ Vector(c) for c in ob.bound_box), Vector((0, 0, 0))) / 8
+            return ob.matrix_world.translation.copy()
         if isinstance(spec[0], str):
             base = self.obj(spec[0]).matrix_world.translation
             return base + Vector((tuple(spec[1:]) + (0.0, 0.0, 0.0))[:3])
@@ -634,7 +644,7 @@ class Sim:
         self.camera_log.append((self.room, self.beat, [c.pos.copy() for c in chars]))
 
     # ------------------------------------------------------------------ caméra de groupe
-    def camera_check(self, occluders):
+    def camera_check(self, occluders, offsets=None):
         """Caméra de groupe proposée : centroïde + décalage fixe (plongée ≈ 55°), recul selon l'écartement."""
         sc = bpy.context.scene
         data = bpy.data.cameras.get("QA_CAM_Groupe") or bpy.data.cameras.new("QA_CAM_Groupe")
@@ -649,8 +659,10 @@ class Sim:
             hi = Vector([max(p[i] for p in pos) for i in range(3)])
             c = (lo + hi) / 2
             k, ok = 1.0, False
+            off = Vector((offsets or {}).get(room, CAM_OFFSET))
+            rot = (-off).to_track_quat("-Z", "Y").to_euler()
             while k <= CAM_ZOOM_MAX + 1e-6:
-                cam.matrix_world = Matrix.Translation(c + CAM_OFFSET * k) @ rot.to_matrix().to_4x4()
+                cam.matrix_world = Matrix.Translation(c + off * k) @ rot.to_matrix().to_4x4()
                 qs = [world_to_camera_view(sc, cam, p + Vector((0, 0, 0.5))) for p in pos]
                 if all(SAFE_FRAME <= q.x <= 1 - SAFE_FRAME and SAFE_FRAME <= q.y <= 1 - SAFE_FRAME for q in qs):
                     ok = True

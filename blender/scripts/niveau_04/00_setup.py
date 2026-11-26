@@ -169,6 +169,8 @@ def main():
     setup_bloom()
     textures = MT.generate_textures()
     count = build_materials()
+    for _m in bpy.data.materials:  # matériaux d'état (révélé, source colorée…) gardés même sans utilisateur
+        _m.use_fake_user = _m.name.startswith("M_")
     for cat in L.CATEGORIES:
         L.category(cat)
     build_lights()

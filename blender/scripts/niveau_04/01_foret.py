@@ -16,7 +16,7 @@ L, A, P = B.L, B.A, B.P
 bpy, Vector = B.bpy, B.Vector
 
 TAG = "FOR"
-OPENINGS = {"T1": [(90, 20), (270, 28)], "T2": [(273, 22), (66, 22)], "T3": [(255, 22), (100, 18)],
+OPENINGS = {"T1": [(90, 20), (270, 28)], "T2": [(273, 22), (66, 22)], "T3": [(265, 32), (100, 18)],
             "T4": [(276, 18), (65, 22)], "T5": [(270, 22), (84, 18)]}
 TREE_MATS = ("M_Ecorce", "M_Mousse")
 CROWN_MATS = ("M_Feuillage_A", "M_Feuillage_B", "M_Feuillage_C")
@@ -51,7 +51,8 @@ def gameplay_tree(name, x, y, r, z_deck, r_out, seed):
             crowns.add(B.crown_builder(tip + Vector((0, 0, 1.5)), rng.uniform(6.5, 9.0), seed * 7 + k, blobs=9))
     crowns.add(B.crown_builder((x, y, z_top + 4.0), 12.0, seed * 3, blobs=13))
     obj(f"ARB_{name}_Branches", branches, TREE_MATS, "TREE_BRANCHES", (x, y, z_deck), {"collider": "mesh"})
-    obj(f"ARB_{name}_Houppier", crowns, CROWN_MATS, "LEAVES", (x, y, z_top), {"collider": "none"})
+    obj(f"ARB_{name}_Houppier", crowns, CROWN_MATS, "LEAVES", (x, y, z_top),
+        {"collider": "none", "camera_fade": 1, "role": "houppier : s'estompe quand il passe entre la caméra et les joueurs"})
     obj(f"{name}_Plancher", B.deck_builder(x, y, r + 0.25, r_out, z_deck, seed, OPENINGS[name]),
         ("M_Bois", "M_Bois_Sombre", "M_Corde"), "WOODEN_STRUCTURES", (x, y, z_deck),
         {"collider": "mesh", "walkable": 1, "role": f"plancher autour de l'arbre {name}"})
@@ -109,7 +110,7 @@ def final_stump():
         roots.add(mb2)
         roots.add(B.crown_builder(tip + Vector((0, 0, 2)), 5.5, 300 + k))
     obj("Z5_Branches_Souche", roots, ("M_Ecorce", "M_Feuillage_A", "M_Feuillage_B", "M_Feuillage_C"), "TREE_BRANCHES",
-        (x, y, z - 6), {"collider": "mesh"})
+        (x, y, z - 6), {"collider": "mesh", "camera_fade": 1})
     for k in range(14):
         a = math.tau * k / 14 + rng.uniform(-0.1, 0.1)
         if abs((math.degrees(a) - 255 + 180) % 360 - 180) < 22:
@@ -191,7 +192,7 @@ def background():
     obj("ENV_Soleil_Couchant", sun, ("M_Soleil",), "ENVIRONMENT", tuple(-LIGHT_DIR * 900))
     rot = (-LIGHT_DIR).to_track_quat("Z", "Y").to_euler()
     for i, (x, y, z) in enumerate(((-12, 30, 28), (10, 70, 30), (-10, 104, 32), (14, 146, 34), (-6, 182, 40))):
-        L.mesh_object(f"ENV_Rayon_Soleil_{i + 1:02d}", P.beam_builder(34, 1.4, 3.6), [L.M("M_Rayon_Lumiere")],
+        L.mesh_object(f"ENV_Rayon_Soleil_{i + 1:02d}", P.beam_builder(34, 1.4, 3.6).translate((x, y, z)), [L.M("M_Rayon_Lumiere")],
                       B.coll("ENVIRONMENT", TAG), (x, y, z), rot, props={"collider": "none", "role": "rayon de lumière à travers les feuilles"})
 
 
