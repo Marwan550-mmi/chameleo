@@ -46,10 +46,10 @@ Un `.gitattributes` local à chacun de ces dossiers l'indique, sans toucher au `
 
 Application dans le niveau :
 
-- **Z1** : berge → nénuphar 1,35 m (saut facile). Les courants (5 à 6 m) ne se sautent pas : il faut le Bouton Couleur. Les haltes au milieu des courants sont à 2,4 m des berges (plus loin qu'un saut). Le rondin mesure 6,8 m.
+- **Z1** : berge → nénuphar 1,35 m (saut facile). Les courants (5 à 6 m) ne se sautent pas : il faut le Bouton Couleur. Leur lit est un **gué** à −0,85 m (≈ 0,4 m d'eau) : on y descend en marchant et on en ressort d'un saut de 0,85 m. Les haltes au milieu des courants sont à 2,4 m des berges (plus loin qu'un saut). Le rondin mesure 6,8 m ; une fois poussé, il flotte (dessus à +0,16 m) et on y monte en marchant.
 - **Z2** : 10,5 m de vide entre les corniches ; il reste 7,1 m entre le bout de la plateforme glissante et la corniche est. Le piton est à 8,3 m du bout de la plateforme (dans la portée de la langue).
 - **Z3** : ponton → 1er nénuphar 0,8 m, entre nénuphars 0,8 à 1,3 m, dernier nénuphar → berge 1,3 m.
-- **Z4** : rive → 1er rocher-appui 3,4 m, entre rochers 4,4 m, dernier rocher → rive 3,4 m. C'est plus qu'un saut et moins qu'un maillon de chaîne : la traversée n'est possible qu'avec la chaîne fraternelle.
+- **Z4** : **4 rochers-appuis** espacés de 5 m (y = 163,5 · 168,5 · 173,5 · 178,5) : rive → 1er rocher 3,7 m, entre rochers ≈ 2,4 m, dernier rocher → rive 3,7 m. C'est plus qu'un saut (2 m) et moins qu'un maillon de chaîne (6 m) : la traversée n'est possible qu'avec la chaîne fraternelle. Dessus des rochers 0,87 m sous la rive (remontée d'un saut).
 - **Z5** : socles à 4,6 m du centre de la source.
 
 ## Éléments interactifs, volumes et placeholders
@@ -124,3 +124,30 @@ Attention : relancer un script écrase les retouches faites à la main dans sa s
 - Le comportement des nénuphars non sûrs de Z1.
 - Les modèles définitifs des personnages (remplacer les capsules de `TEMPORARY_CHARACTERS`).
 - Côté Unity : shaders d'eau et de cascade animés, gameplay, connexion des smartphones (hors périmètre de ce fichier).
+
+## Simulation coopérative dans Blender (`blender/scripts/qa/`)
+
+Banc d'essai sans moteur de jeu : `simlib.py` vérifie sur les maillages `COL_*` (ceux qu'utilisera Unity) chaque action des quatre capsules — marche (marche ≤ 0,35 m, pente, murs, vide), saut (écart ≤ 2 m, dénivelé ≤ 1 m, trajectoire, réception), saut lié de la chaîne fraternelle (≤ 6 m, le frère qui tient reste à ≤ 6 m), langue (≤ 9 m, ligne de vue), maintien d'un mécanisme (contact ≤ 1,6 m ou langue), révélation, anticipation, bouclier, dangers et surfaces conditionnelles — avec un pathfinding A* (grille 0,5 m) pour les déplacements libres. `scenario_n2.py` décrit le déroulé coopératif complet, salle par salle ; `run_sim.py` le joue :
+
+```python
+runpy.run_path("blender/scripts/qa/run_sim.py", init_globals={"NIVEAU": 2}, run_name="__main__")
+```
+
+Résultat actuel : **5 salles sur 5 réussies, 0 échec, 0 personnage masqué** (recul caméra nécessaire ×1,9 au maximum). Sorties :
+- collection `QA_SIMULATION` (hors `LEVEL_02`, donc hors export) : les 4 capsules animées sur tout le niveau (≈ 3 700 images, marqueurs de temps par étape), leurs trajets et d'éventuels marqueurs `SIM_ECHEC_*` ;
+- `blender/exports/niveau_02/niveau_02_points_de_passage.json` : positions et actions de chaque personnage par étape (base des futurs bots) ;
+- propriété `coop` sur les objets interactifs (qui tient, qui révèle, qui relaie).
+
+| Salle | Déroulé coopératif simulé |
+|---|---|
+| Z1 | Caléane révèle le nénuphar sûr ; Caléa et Caléo passent par lui, Caléane et Caléon passent le gué en violet. Caléo pousse le rondin et le **retient** pendant que les trois autres traversent ; Caléon le **retient à la langue** depuis la rive nord pour que Caléo passe. Tous passent le gué vert en vert. |
+| Z2 | Caléo **stabilise** la plateforme glissante à la charnière ; Caléon, Caléa puis Caléane se tirent au piton à la langue ; Caléon **relaie** la plateforme à la langue pour que Caléo passe en dernier. |
+| Z3 | Caléa **anticipe** la patrouille depuis le ponton ; les quatre prennent la teinte de l'eau (Vert) et avancent par paires de nénuphar en nénuphar ; quand Caléo bouge trop tôt, Caléon le **protège** de la vague. |
+| Z4 | Caléo **ancre** la chaîne ; Caléane révèle les rochers un par un et ouvre la marche ; la chaîne avance « en chenille » (21 sauts liés, chacun tenu par un frère posé) jusqu'à la rive nord. |
+| Z5 | Chacun rejoint son socle autour de la source. |
+
+Paramètres **proposés** (à valider par l'équipe) : rayon de révélation 8 m, d'anticipation 16 m, de bouclier 2,5 m, d'interaction 1,6 m ; teinte de l'eau du bassin = Vert ; caméra de groupe : décalage (0, −12, +17), recul de ×1 à ×2,2 pour garder les 4 dans une marge de 7 % de l'écran 16:9.
+
+Corrections faites grâce à la simulation : gués praticables (lit −1,5 → −0,85 m), rondin flottant, 4 rochers-appuis au lieu de 3 (la chaîne ne pouvait pas s'enchaîner avec 7 m entre rochers), spawns des salles 3 et 5 qui chevauchaient poteaux et colonnes, dégagement du couloir caméra (`08_cameras.py` retire la végétation qui masquerait un personnage, liste dans la propriété de scène `camera_vegetation_retiree`), matériaux d'état conservés (fake user) — `M_Source_Coloree` était purgé à la sauvegarde.
+
+**Non testable avant Unity** : vraies commandes, synchronisation multijoueur, connexion des téléphones, comportement réel des bots (seuls leurs points de passage et leurs rôles sont préparés).

@@ -110,8 +110,9 @@ def build_log(z):
                          "personnage": "Caléo (orange)", "deplacement": "glisse vers +Y de 6,8 m",
                          "collider": "convex", "ecart_brief": "brief : rocher poussé par le vert ; fiche : rondin poussé par Caléo"})
     L.empty("INT_Z1_RondinPoussable_Arrivee", z.coll("INTERACTIVE_ELEMENTS"),
-            (LOG_END[0], LOG_END[1], Y.Z1_GROUND + LOG_RADIUS), display="CUBE", size=0.5,
-            props={"role": "position d'arrivée du rondin : en travers du courant bleu, il le coupe"})
+            (LOG_END[0], LOG_END[1], Y.Z1_WATER + LOG_RADIUS * 0.35), display="CUBE", size=0.5,
+            props={"role": "position d'arrivée du rondin : il flotte en travers du courant bleu (dessus à +0,16 m)",
+                   "maintien": "Caléo (Force) le retient ; relais possible par une langue depuis la rive nord"})
     for x, y in ((-11.6, 23.3), (-7.4, 23.3)):
         z.post(z.name("Poteau"), x, y, height=1.3)
 

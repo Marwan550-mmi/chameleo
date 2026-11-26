@@ -22,7 +22,7 @@ Vector = L.Vector
 
 DEFAULT_NAMES = re.compile(r"^(Cube|Plane|Sphere|Cylinder|Cone|Torus|Empty|Camera|Light|Curve|Text|Icosphere)(\.\d+)?$")
 SUFFIX = re.compile(r"\.\d{3}$")
-FLOAT_EXEMPT = ("Herbes", "Fleurs", "Lianes", "Algues", "Nenuphar", "Lotus", "Lucioles", "Roseaux_Eau", "Pont",
+FLOAT_EXEMPT = ("Autel_Cristal", "Herbes", "Fleurs", "Lianes", "Algues", "Nenuphar", "Lotus", "Lucioles", "Roseaux_Eau", "Pont",
                 "Ponton", "Suspendu", "Rocher_Berge", "Rocher_Bord", "Rocher_Isole", "Roche_Source", "Banc", "Garde_Corps")
 
 
@@ -115,7 +115,8 @@ def main():
         "spawns_manquants": check_spawns(),
         "textures_manquantes": check_missing_files(),
         "chemins_trop_etroits": check_path_width(ground),
-        "marches_sur_le_parcours": check_steps(ground),
+        "marches_infranchissables": [s for s in check_steps(ground) if abs(s[2]) > Y.JUMP_HEIGHT_MAX],
+        "sauts_volontaires_sur_le_parcours": len([s for s in check_steps(ground) if abs(s[2]) <= Y.JUMP_HEIGHT_MAX]),
         "objets_flottants": check_floating(ground),
         "modificateurs_restants": sorted(o.name for o in obs if o.type == "MESH" and len(o.modifiers)),
         "triangles_rendus": tris,

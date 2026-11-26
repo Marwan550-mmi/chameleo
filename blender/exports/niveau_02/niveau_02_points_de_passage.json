@@ -1,0 +1,1932 @@
+{
+ "niveau": "niveau_02",
+ "gabarit": {
+  "rayon": 0.35,
+  "hauteur": 1.0,
+  "marche": 0.35,
+  "saut_ecart": 2.0,
+  "saut_denivele": 1.0,
+  "langue": 9.0,
+  "chaine": 6.0
+ },
+ "parametres_proposes": {
+  "revelation": 8.0,
+  "bouclier": 2.5,
+  "interaction": 1.6
+ },
+ "salles": {
+  "Z1": [
+   {
+    "temps": "arrivée au courant violet",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.4,
+     10.3,
+     -0.0
+    ]
+   },
+   {
+    "temps": "arrivée au courant violet",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     10.1,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée au courant violet",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     4.6,
+     10.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée au courant violet",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     8.9,
+     -0.0
+    ]
+   },
+   {
+    "temps": "Caléane révèle le nénuphar sûr",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     3.4,
+     10.3,
+     -0.0
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     1.05,
+     13.5,
+     -0.41
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     1.0,
+     17.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     10.1,
+     -0.0
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     1.95,
+     13.5,
+     -0.41
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.2,
+     18.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     3.4,
+     10.3,
+     -0.0
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     3.4,
+     15.4,
+     -0.85
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.4,
+     17.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     4.6,
+     10.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     4.6,
+     15.4,
+     -0.85
+    ]
+   },
+   {
+    "temps": "traversée : nénuphar sûr (Caléa, Caléo) et gué violet (Caléane, Caléon)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.6,
+     17.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo pousse le rondin en travers du courant bleu",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -9.5,
+     16.0,
+     -0.0
+    ]
+   },
+   {
+    "temps": "Caléo pousse le rondin en travers du courant bleu",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z1_RondinPoussable",
+    "position": [
+     -9.5,
+     16.0,
+     -0.0
+    ]
+   },
+   {
+    "temps": "Caléo pousse le rondin en travers du courant bleu",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -9.5,
+     22.9,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo pousse le rondin en travers du courant bleu",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -7.6,
+     22.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo pousse le rondin en travers du courant bleu",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -11.4,
+     22.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo pousse le rondin en travers du courant bleu",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -7.6,
+     20.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois traversent sur le rondin retenu par Caléo",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -9.5,
+     29.6,
+     0.16
+    ]
+   },
+   {
+    "temps": "les trois traversent sur le rondin retenu par Caléo",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -8.0,
+     31.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois traversent sur le rondin retenu par Caléo",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -9.5,
+     29.6,
+     0.16
+    ]
+   },
+   {
+    "temps": "les trois traversent sur le rondin retenu par Caléo",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -11.0,
+     31.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois traversent sur le rondin retenu par Caléo",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -9.5,
+     29.6,
+     0.16
+    ]
+   },
+   {
+    "temps": "les trois traversent sur le rondin retenu par Caléo",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -9.5,
+     32.0,
+     -0.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient le rondin à la langue, Caléo traverse",
+    "perso": "Caleon",
+    "action": "hold",
+    "cible": "INT_Z1_RondinPoussable",
+    "position": [
+     -9.5,
+     32.0,
+     -0.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient le rondin à la langue, Caléo traverse",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z1_RondinPoussable",
+    "position": [
+     -9.5,
+     22.9,
+     0.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient le rondin à la langue, Caléo traverse",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -9.5,
+     29.6,
+     0.16
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient le rondin à la langue, Caléo traverse",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -10.2,
+     33.4,
+     -0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleon",
+    "action": "release",
+    "cible": "INT_Z1_RondinPoussable",
+    "position": [
+     -9.5,
+     32.0,
+     -0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -9.5,
+     32.0,
+     -0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     37.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     1.0,
+     42.4,
+     -0.85
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     1.0,
+     44.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -8.0,
+     31.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     37.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     0.0,
+     42.4,
+     -0.85
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     0.0,
+     44.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -11.0,
+     31.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.0,
+     37.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     2.0,
+     42.4,
+     -0.85
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.0,
+     44.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -10.2,
+     33.4,
+     -0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -4.4,
+     37.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -4.4,
+     42.4,
+     -0.85
+    ]
+   },
+   {
+    "temps": "courant vert : tous prennent la teinte et passent le gué",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     -4.4,
+     44.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.5,
+     49.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -21.0,
+     69.4,
+     4.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.0,
+     49.5,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -19.0,
+     69.4,
+     4.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.5,
+     49.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -17.0,
+     69.4,
+     4.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.0,
+     51.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis montée vers la salle 2",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -15.0,
+     69.4,
+     4.0
+    ]
+   }
+  ],
+  "Z2": [
+   {
+    "temps": "Caléo stabilise la plateforme glissante",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -7.9,
+     68.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo stabilise la plateforme glissante",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z2_PlateformeGlissante",
+    "position": [
+     -7.9,
+     68.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo stabilise la plateforme glissante",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -10.0,
+     67.2,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo stabilise la plateforme glissante",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -11.5,
+     69.4,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo stabilise la plateforme glissante",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -10.0,
+     70.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche au piton et passe",
+    "perso": "Caleon",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -3.2,
+     67.4,
+     3.81
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche au piton et passe",
+    "perso": "Caleon",
+    "action": "tongue",
+    "cible": "INT_Z2_Piton_01_Accroche",
+    "position": [
+     -3.2,
+     67.4,
+     3.81
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche au piton et passe",
+    "perso": "Caleon",
+    "action": "glide",
+    "cible": null,
+    "position": [
+     6.4,
+     66.9,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléa passe à son tour",
+    "perso": "Calea",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -3.2,
+     68.4,
+     3.81
+    ]
+   },
+   {
+    "temps": "Caléa passe à son tour",
+    "perso": "Calea",
+    "action": "tongue",
+    "cible": "INT_Z2_Piton_01_Accroche",
+    "position": [
+     -3.2,
+     68.4,
+     3.81
+    ]
+   },
+   {
+    "temps": "Caléa passe à son tour",
+    "perso": "Calea",
+    "action": "glide",
+    "cible": null,
+    "position": [
+     7.8,
+     66.2,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléane passe à son tour",
+    "perso": "Caleane",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -3.2,
+     69.4,
+     3.81
+    ]
+   },
+   {
+    "temps": "Caléane passe à son tour",
+    "perso": "Caleane",
+    "action": "tongue",
+    "cible": "INT_Z2_Piton_01_Accroche",
+    "position": [
+     -3.2,
+     69.4,
+     3.81
+    ]
+   },
+   {
+    "temps": "Caléane passe à son tour",
+    "perso": "Caleane",
+    "action": "glide",
+    "cible": null,
+    "position": [
+     6.6,
+     70.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la plateforme à la langue, Caléo passe",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     5.4,
+     67.3,
+     4.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la plateforme à la langue, Caléo passe",
+    "perso": "Caleon",
+    "action": "hold",
+    "cible": "INT_Z2_PlateformeGlissante",
+    "position": [
+     5.4,
+     67.3,
+     4.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la plateforme à la langue, Caléo passe",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z2_PlateformeGlissante",
+    "position": [
+     -7.9,
+     68.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la plateforme à la langue, Caléo passe",
+    "perso": "Caleo",
+    "action": "walk",
+    "cible": null,
+    "position": [
+     -3.2,
+     68.6,
+     3.81
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la plateforme à la langue, Caléo passe",
+    "perso": "Caleo",
+    "action": "tongue",
+    "cible": "INT_Z2_Piton_01_Accroche",
+    "position": [
+     -3.2,
+     68.6,
+     3.81
+    ]
+   },
+   {
+    "temps": "relais : Caléon retient la plateforme à la langue, Caléo passe",
+    "perso": "Caleo",
+    "action": "glide",
+    "cible": null,
+    "position": [
+     7.8,
+     69.6,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers le bassin",
+    "perso": "Caleon",
+    "action": "release",
+    "cible": "INT_Z2_PlateformeGlissante",
+    "position": [
+     5.4,
+     67.3,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers le bassin",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     4.0,
+     106.0,
+     7.0
+    ]
+   },
+   {
+    "temps": "en route vers le bassin",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.4,
+     106.0,
+     7.0
+    ]
+   },
+   {
+    "temps": "en route vers le bassin",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.6,
+     106.0,
+     7.0
+    ]
+   },
+   {
+    "temps": "en route vers le bassin",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     7.0,
+     106.0,
+     7.0
+    ]
+   }
+  ],
+  "Z3": [
+   {
+    "temps": "Caléa observe la patrouille du gardien depuis le ponton",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     4.0,
+     107.6,
+     7.03
+    ]
+   },
+   {
+    "temps": "Caléa observe la patrouille du gardien depuis le ponton",
+    "perso": "Calea",
+    "action": "anticipate",
+    "cible": null,
+    "position": [
+     4.0,
+     107.6,
+     7.03
+    ]
+   },
+   {
+    "temps": "Caléa observe la patrouille du gardien depuis le ponton",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.8,
+     106.6,
+     7.03
+    ]
+   },
+   {
+    "temps": "Caléa observe la patrouille du gardien depuis le ponton",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     5.2,
+     106.6,
+     7.03
+    ]
+   },
+   {
+    "temps": "Caléa observe la patrouille du gardien depuis le ponton",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     4.0,
+     105.4,
+     7.03
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte de l'eau (camouflage)",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     4.0,
+     105.4,
+     7.03
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte de l'eau (camouflage)",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     4.0,
+     107.6,
+     7.03
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte de l'eau (camouflage)",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     5.2,
+     106.6,
+     7.03
+    ]
+   },
+   {
+    "temps": "les quatre prennent la teinte de l'eau (camouflage)",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     2.8,
+     106.6,
+     7.03
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (1)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.55,
+     110.4,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (1)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.45,
+     110.4,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (2)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.75,
+     113.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (2)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     6.65,
+     113.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (2)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.55,
+     110.4,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (2)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.45,
+     110.4,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (3)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.95,
+     116.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (3)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.85,
+     116.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (3)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.75,
+     113.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (3)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     6.65,
+     113.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "Caléo bouge trop tôt : la vague le vise, Caléon le protège",
+    "perso": "Caleon",
+    "action": "shield",
+    "cible": null,
+    "position": [
+     2.95,
+     116.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (4)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.55,
+     118.8,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (4)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     6.45,
+     118.8,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (4)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.95,
+     116.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (4)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.85,
+     116.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (5)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.75,
+     121.5,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (5)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.65,
+     121.5,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (5)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.55,
+     118.8,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (5)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     6.45,
+     118.8,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (6)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.15,
+     124.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (6)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     6.05,
+     124.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (6)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.75,
+     121.5,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (6)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.65,
+     121.5,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (7)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.15,
+     127.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (7)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.05,
+     127.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (7)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.15,
+     124.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (7)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     6.05,
+     124.3,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (8)",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.8,
+     130.8,
+     7.0
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (8)",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.4,
+     130.8,
+     7.0
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (8)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     3.15,
+     127.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (8)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.05,
+     127.0,
+     6.34
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (9)",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     2.6,
+     132.2,
+     7.0
+    ]
+   },
+   {
+    "temps": "progression par paires, immobiles entre deux passages du gardien (9)",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.6,
+     132.2,
+     7.0
+    ]
+   },
+   {
+    "temps": "montée vers la grande traversée",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     151.6,
+     10.5
+    ]
+   },
+   {
+    "temps": "montée vers la grande traversée",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.0,
+     151.6,
+     10.5
+    ]
+   },
+   {
+    "temps": "montée vers la grande traversée",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     151.6,
+     10.5
+    ]
+   },
+   {
+    "temps": "montée vers la grande traversée",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.0,
+     151.6,
+     10.5
+    ]
+   }
+  ],
+  "Z4": [
+   {
+    "temps": "arrivée sur la rive sud ; Caléo ancre la chaîne fraternelle",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.0,
+     157.9,
+     10.5
+    ]
+   },
+   {
+    "temps": "arrivée sur la rive sud ; Caléo ancre la chaîne fraternelle",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z4_Chaine_Ancrage_Sud",
+    "position": [
+     -1.0,
+     157.9,
+     10.5
+    ]
+   },
+   {
+    "temps": "arrivée sur la rive sud ; Caléo ancre la chaîne fraternelle",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.9,
+     158.3,
+     10.5
+    ]
+   },
+   {
+    "temps": "arrivée sur la rive sud ; Caléo ancre la chaîne fraternelle",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.6,
+     156.2,
+     10.5
+    ]
+   },
+   {
+    "temps": "arrivée sur la rive sud ; Caléo ancre la chaîne fraternelle",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.4,
+     156.8,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléane révèle le 1er rocher et s'y élance, tenue par Caléo",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     0.9,
+     158.3,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléane révèle le 1er rocher et s'y élance, tenue par Caléo",
+    "perso": "Caleane",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.45,
+     163.5,
+     9.69
+    ]
+   },
+   {
+    "temps": "Caléane révèle le 1er rocher et s'y élance, tenue par Caléo",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     0.45,
+     163.5,
+     9.69
+    ]
+   },
+   {
+    "temps": "Caléon rejoint le 1er rocher (tenu par Caléo)",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.9,
+     158.3,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléon rejoint le 1er rocher (tenu par Caléo)",
+    "perso": "Caleon",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -0.45,
+     163.5,
+     9.59
+    ]
+   },
+   {
+    "temps": "Caléane passe au 2e rocher (tenue par Caléon) et révèle le 3e",
+    "perso": "Caleane",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     1.15,
+     168.5,
+     9.6
+    ]
+   },
+   {
+    "temps": "Caléane passe au 2e rocher (tenue par Caléon) et révèle le 3e",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     1.15,
+     168.5,
+     9.6
+    ]
+   },
+   {
+    "temps": "Caléon suit (tenu par Caléane)",
+    "perso": "Caleon",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.25,
+     168.5,
+     9.68
+    ]
+   },
+   {
+    "temps": "Caléane passe au 3e rocher et révèle le 4e",
+    "perso": "Caleane",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.05,
+     173.5,
+     9.65
+    ]
+   },
+   {
+    "temps": "Caléane passe au 3e rocher et révèle le 4e",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     0.05,
+     173.5,
+     9.65
+    ]
+   },
+   {
+    "temps": "Caléa rejoint le 1er rocher (tenue par Caléo)",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.9,
+     158.3,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléa rejoint le 1er rocher (tenue par Caléo)",
+    "perso": "Calea",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -0.45,
+     163.5,
+     9.59
+    ]
+   },
+   {
+    "temps": "Caléon passe au 3e rocher",
+    "perso": "Caleon",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -0.85,
+     173.5,
+     9.62
+    ]
+   },
+   {
+    "temps": "Caléane passe au 4e rocher",
+    "perso": "Caleane",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.85,
+     178.5,
+     9.61
+    ]
+   },
+   {
+    "temps": "Caléo lâche l'ancre et rejoint Caléa sur le 1er rocher",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z4_Chaine_Ancrage_Sud",
+    "position": [
+     -1.0,
+     157.9,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléo lâche l'ancre et rejoint Caléa sur le 1er rocher",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.9,
+     158.3,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléo lâche l'ancre et rejoint Caléa sur le 1er rocher",
+    "perso": "Caleo",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.45,
+     163.5,
+     9.69
+    ]
+   },
+   {
+    "temps": "Caléa passe au 2e rocher (tenue par Caléo)",
+    "perso": "Calea",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.25,
+     168.5,
+     9.68
+    ]
+   },
+   {
+    "temps": "Caléo suit au 2e rocher",
+    "perso": "Caleo",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     1.15,
+     168.5,
+     9.6
+    ]
+   },
+   {
+    "temps": "Caléon passe au 4e rocher",
+    "perso": "Caleon",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -0.05,
+     178.5,
+     9.62
+    ]
+   },
+   {
+    "temps": "Caléane atteint la rive nord (tenue par Caléon)",
+    "perso": "Caleane",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     1.2,
+     184.0,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléa passe au 3e rocher",
+    "perso": "Calea",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -0.85,
+     173.5,
+     9.62
+    ]
+   },
+   {
+    "temps": "Caléo passe au 3e rocher",
+    "perso": "Caleo",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.05,
+     173.5,
+     9.65
+    ]
+   },
+   {
+    "temps": "Caléon atteint la rive nord",
+    "perso": "Caleon",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -1.2,
+     184.0,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléa passe au 4e rocher",
+    "perso": "Calea",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -0.05,
+     178.5,
+     9.62
+    ]
+   },
+   {
+    "temps": "Caléo passe au 4e rocher",
+    "perso": "Caleo",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     0.85,
+     178.5,
+     9.61
+    ]
+   },
+   {
+    "temps": "Caléa atteint la rive nord (tenue par Caléon)",
+    "perso": "Calea",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     -2.4,
+     184.6,
+     10.5
+    ]
+   },
+   {
+    "temps": "Caléo atteint la rive nord (tenu par Caléane)",
+    "perso": "Caleo",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     2.4,
+     184.6,
+     10.5
+    ]
+   },
+   {
+    "temps": "montée vers la source",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.6,
+     226.2,
+     15.99
+    ]
+   },
+   {
+    "temps": "montée vers la source",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.9,
+     226.2,
+     15.99
+    ]
+   },
+   {
+    "temps": "montée vers la source",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.9,
+     226.2,
+     16.0
+    ]
+   },
+   {
+    "temps": "montée vers la source",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.6,
+     226.2,
+     16.0
+    ]
+   }
+  ],
+  "Z5": [
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     229.8,
+     16.06
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Orange",
+    "position": [
+     -0.0,
+     231.4,
+     16.43
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -6.2,
+     236.0,
+     16.02
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Bleu",
+    "position": [
+     -4.6,
+     236.0,
+     16.42
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     6.2,
+     236.0,
+     16.01
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Violet",
+    "position": [
+     4.6,
+     236.0,
+     16.31
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     242.2,
+     16.1
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour de la source",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Vert",
+    "position": [
+     0.0,
+     240.6,
+     16.45
+    ]
+   }
+  ]
+ }
+}

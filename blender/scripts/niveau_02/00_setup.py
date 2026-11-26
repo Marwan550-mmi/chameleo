@@ -227,6 +227,8 @@ def main():
     textures = MT.generate_textures()
     mats = build_materials()
     build_collections()
+    for _m in bpy.data.materials:  # matériaux d'état (révélé, source colorée…) gardés même sans utilisateur
+        _m.use_fake_user = _m.name.startswith("M_")
     build_sun()
     L.save()
     vs = bpy.context.scene.view_settings

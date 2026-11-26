@@ -28,7 +28,7 @@ bpy = L.bpy
 
 TAG = "Z4"
 RY = (Y.Z4_RIVER_Y[0] + Y.Z4_RIVER_Y[1]) / 2
-SUPPORTS = [(0.0, 164.0), (0.8, 171.0), (-0.4, 178.0)]
+SUPPORTS = [(0.0, 163.5), (0.7, 168.5), (-0.4, 173.5), (0.4, 178.5)]  # 5 m : > saut, ≤ maillon de chaîne
 SUPPORT_TOP = Y.Z4_WATER + 0.57
 ANCHOR_S, ANCHOR_N = (0.0, 157.6), (0.0, 184.6)
 DECOYS = [(-9.0, 166.5, "L"), (-14.5, 175.0, "M"), (-22.0, 168.0, "XL"), (8.5, 177.5, "L"), (13.0, 165.5, "M"),
@@ -57,7 +57,7 @@ def build_rocks(z):
         me.name = "MSH_RocherAppui"
         me.materials[0] = L.M("M_RocherAppui_Revele")
     for i, (x, y) in enumerate(SUPPORTS):
-        A.instance(f"INT_Z4_RocherAppui_{i + 1:02d}", me, z.coll("HIDDEN_ELEMENTS"), (x, y, Y.Z4_WATER - 0.25),
+        A.instance(f"INT_Z4_RocherAppui_{i + 1:02d}", me, z.coll("HIDDEN_ELEMENTS"), (x, y, Y.Z4_WATER - 0.12),
                    z.rng.uniform(0, math.tau),
                    props={"role": "rocher-appui : s'illumine quand Caléane révèle les solutions",
                           "personnage": "Caléane (violet)", "emission": "M_RocherAppui_Revele, nœud « Revele » 0/1",

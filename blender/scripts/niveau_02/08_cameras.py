@@ -90,6 +90,18 @@ def build_gameplay_camera(coll, rail):
     return cam, pitch
 
 
+def clear_camera_corridor():
+    """Retire la végétation qui masquerait un personnage depuis la caméra de groupe (voir qa/camera_clear.py)."""
+    qa = os.path.join(os.path.dirname(HERE), "qa")
+    if qa not in sys.path:
+        sys.path.insert(0, qa)
+    import camera_clear
+    importlib.reload(camera_clear)
+    wp = os.path.join(os.path.dirname(os.path.dirname(HERE)), "exports", "niveau_02", "niveau_02_points_de_passage.json")
+    pts = camera_clear.gameplay_points(Y.MAIN_PATH, wp)
+    return camera_clear.clear(L.level_root(), pts, Y.CAM_OFFSET)
+
+
 def main():
     L.reset_tag(TAG)
     coll = L.tagged("CAMERA", TAG)
@@ -102,6 +114,8 @@ def main():
     top.rotation_euler = (0.0, 0.0, math.radians(90.0))
     sc = bpy.context.scene
     sc.camera = cam
+    cleared = clear_camera_corridor()
+    sc["camera_vegetation_retiree"] = ", ".join(cleared)
     sc.frame_start, sc.frame_end = FRAMES
     sc.frame_set(FRAMES[0])
     L.save()
