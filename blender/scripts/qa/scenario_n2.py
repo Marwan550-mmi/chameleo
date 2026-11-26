@@ -167,7 +167,7 @@ Z4 = {"id": "Z4", "titre": "La grande traversée", "spawn": "SPAWN_Z4", "beats":
 Z5 = {"id": "Z5", "titre": "La source des couleurs", "spawn": "SPAWN_Z5", "beats": [
     ("chacun rejoint son socle autour de la source",
      {"Caleo": [G((0.0, 229.8)), J("INT_Z5_Socle_Orange")], "Calea": [G((-6.2, 236.0)), J("INT_Z5_Socle_Bleu")],
-      "Caleane": [G((6.2, 236.0)), J("INT_Z5_Socle_Violet")], "Caleon": [G((0.0, 242.2)), J("INT_Z5_Socle_Vert")]}),
+      "Caleane": [G((6.2, 236.0)), J("INT_Z5_Socle_Violet")], "Caleon": [G((7.2, 237.0)), G((0.0, 242.2)), J("INT_Z5_Socle_Vert")]}),
 ]}
 
 ROOMS = [Z1, Z2, Z3, Z4, Z5]
