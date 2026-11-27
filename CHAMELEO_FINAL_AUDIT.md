@@ -1,6 +1,6 @@
 # Chaméléo — audit final des niveaux (Blender)
 
-Date : 27 novembre 2026. Périmètre : **niveau 2 « Les chutes d'émeraude »** et **niveau 4 « La canopée »**, travaillés exclusivement dans Blender 5.3 (le projet n'a pas encore d'intégration Unity). Les niveaux 3 et 1 sont traités ensuite (sections dédiées en fin de document).
+Date : 27 novembre 2026. Périmètre : **niveau 2 « Les chutes d'émeraude »** et **niveau 4 « La canopée »**, travaillés exclusivement dans Blender 5.3 (le projet n'a pas encore d'intégration Unity). Ensuite, dans l'ordre demandé : **niveau 3 « Les grottes de cristal »** (construit entièrement, section 3 bis) et **niveau 1 « La grande forêt »** (niveau détaillé sur la greybox de l'équipe, section 3 ter).
 
 Trois niveaux de preuve, jamais mélangés dans ce document :
 
@@ -78,6 +78,42 @@ Ce n'est pas un moteur physique : c'est une validation de configuration spatiale
 
 ---
 
+## 3 bis. Niveau 3 — Les grottes de cristal (construit pendant cette mission)
+
+Le fichier `niveau_03.blend` était la scène par défaut de Blender : le niveau a été construit entièrement d'après la fiche Figma « Lumière · Prudence » et ses illustrations (détails : `blender/levels/niveau_03_NOTES.md`).
+
+### Problèmes détectés (et corrigés) pendant la construction
+| # | Problème | Correction |
+|---|---|---|
+| 1 | Plusieurs amas de cristaux décoratifs regroupés dans un objet : une enveloppe convexe commune bouchait des corniches entières et le gouffre | un objet (et une collision) par amas |
+| 2 | Le balancier de la stalactite finissait à hauteur de départ et raclait le bord de la corniche d'arrivée | corniche basse abaissée de 0,6 m |
+| 3 | Le lancer de Caléo accrochait l'arête de la corniche haute | point de lancer reculé de 2 m |
+| 4 | Arches rocheuses et stalactite entre la caméra et le groupe | arches remontées de 4 m, `camera_fade` |
+| 5 | Cube, caméra et lumière par défaut restés dans le fichier | retirés par `00_setup.py` |
+| 6 | Graines aléatoires non reproductibles (`hash()` de Python) | graines déterministes |
+
+### Coopération (SIMULÉ — 5 salles sur 5, 0 échec, 0 masqué, recul ≤ ×1,8)
+Z1 : Caléane révèle le cristal à activer, Caléo le **tient**, les trois passent en violet sur le pont de cristal, Caléon **relaie** au cristal relais, Caléo **brise** le cristal du couloir. Z2 : balancier à la stalactite, Caléo **lance** ses frères sur la corniche haute, Caléon le **hisse** à la langue, sentier obscur en file. Z3 : Caléa repère le prédateur, chacun se fond dans une **niche à sa teinte**, la **bulle** de Caléon protège les quatre à l'attaque surprise. Z4 : **chaîne vivante** au-dessus de l'abîme (Caléo ancre), Caléane révèle et saisit le levier-cristal, Caléo **tire** : le pont de pierre remonte. Z5 : socles.
+
+## 3 ter. Niveau 1 — La grande forêt (sur la greybox de l'équipe)
+
+La greybox « jalon 1 » (98 objets) est **conservée intacte** dans `GREYBOX_REFERENCE` (masquée, non exportée) ; le niveau détaillé reprend sa disposition (salles en ligne sur +X) et suit la fiche Figma « Découverte · Coopération » (détails : `blender/levels/niveau_01_NOTES.md`).
+
+### Problèmes de la greybox (corrigés dans le niveau détaillé)
+| # | Problème | Correction |
+|---|---|---|
+| 1 | Trous de 4 à 5 m entre plusieurs salles et leurs couloirs : parcours discontinu | rives prolongées, passerelle en bois |
+| 2 | Plateformes colorées à 2,5 et 3,5 m de haut (saut 1 m) | plateformes hexagonales praticables au-dessus du ruisseau |
+| 3 | Ravin de 6 m : la chaîne ne tient pas à ≤ 6 m | ravin de 5 m |
+| 4 | Caméras et lumières en double (`.001`, `.002`) | laissées dans la référence ; aucun suffixe dans le niveau détaillé |
+
+Pendant la construction : pont-levis relevé qui coupait le lancer et le saut de la chaîne (lancer plus haut, couloir de la chaîne décalé), poteaux d'ancrage déplacés.
+
+### Coopération (SIMULÉ — 5 salles sur 5, 0 échec, 0 masqué)
+Z1 : Caléane révèle la bonne plateforme (bleue puis orange), Caléo **ouvre la voie** en orange et stabilise la plateforme. Z2 : Caléon **ancre** à la branche, Caléo **lance** Caléane, qui abaisse le pont-levis au **levier**. Z3 : Caléa repère l'esprit, camouflage dans les **zones à sa teinte**, Caléon **protège** Caléa repérée le temps qu'elle se recache. Z4 : Caléane révèle le bon levier, **chaîne fraternelle** (Caléon ancre Caléa, qui tient Caléo au-dessus du ravin), Caléo actionne le levier. Z5 : socles.
+
+---
+
 ## 4. Tests réellement effectués
 
 | Test | Niveau 2 | Niveau 4 | Catégorie |
@@ -127,7 +163,11 @@ Commandes réelles et sensations de saut, physique réelle (inertie, glissades),
 ## 13. Notes (honnêtes, sur 10)
 | | Visuel | Gameplay | Coopération | Caméras | Qualité technique |
 |---|---|---|---|---|---|
+| Niveau 1 | 7 | 7 | 7,5 | 7,5 | 7 |
 | Niveau 2 | 7,5 | 7 | 7,5 | 7 | 7,5 |
+| Niveau 3 | 7,5 | 7 | 8 | 7 | 7 |
 | Niveau 4 | 7 | 7 | 8 | 6,5 | 7 |
+
+Niveaux 1 et 3 : mêmes tests que les niveaux 2 et 4 (scénario coopératif complet, cadrage caméra, spawns, noms, échelles, exports FBX, 8 rendus chacun) — tous réussis. Les rendus des quatre niveaux ont été refaits après correction du halo du compositeur (Blender 5 : le type « Streaks » remplaçait le « Bloom » prévu).
 
 Les notes « gameplay » et « caméras » sont plafonnées tant que rien n'a été testé dans un moteur de jeu.
