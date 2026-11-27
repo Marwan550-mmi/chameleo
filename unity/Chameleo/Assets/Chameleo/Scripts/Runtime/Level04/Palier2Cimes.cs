@@ -1,0 +1,43 @@
+using UnityEngine;
+
+namespace Chameleo.Level04
+{
+    /// <summary>Palier 2 — Saut de cime en cime : Caléo propulse ses frères à la catapulte, puis se balance seul à l'accroche
+    /// pendant une accalmie entre deux rafales.</summary>
+    public class Palier2Cimes : PuzzleZone
+    {
+        public Catapult catapult;
+        public Transform caleoStand, bedPoint, takeoff, landing;
+        public TongueAnchor[] anchors = new TongueAnchor[0];
+        public WindGust gust;
+        float firstRiderTime = -1f;
+
+        public override BotOrder GetOrder(ChameleonCharacter bot)
+        {
+            if (IsPastExit(bot)) return DefaultOrder(bot);
+            if (bot.Id != CharacterId.Caleo)
+                return BotOrder.Stay(bedPoint.position + Formation(bot) * 0.45f, catapult.arrival.position, "monte sur la catapulte");
+            int left = 0;
+            foreach (var c in ChameleonCharacter.All) if (c != bot && !c.IsRespawning && !IsPastExit(c)) left++;
+            if (left > 0)
+            {
+                int riders = catapult.Riders(bot).Count;
+                if (riders > 0 && firstRiderTime < 0f) firstRiderTime = Time.time;
+                if (riders == 0) firstRiderTime = -1f;
+                bool ready = riders > 0 && (riders == left || Time.time - firstRiderTime > 8f);
+                return ready ? BotOrder.Power(caleoStand.position, catapult.bed.position, "propulse ses frères")
+                             : BotOrder.Stay(caleoStand.position, catapult.bed.position, "attend ses frères sur la catapulte");
+            }
+            if (bot.Motor.IsGrounded && (gust.IsGusting || gust.TimeToNextGust < 4f))
+                return BotOrder.Stay(takeoff.position - takeoff.forward * 1.2f, anchors[0].AttachPoint, "attend l'accalmie");
+            return BotOrder.Swing(takeoff.position, anchors, landing.position, "se balance à l'accalmie");
+        }
+
+        public override string HintFor(ChameleonCharacter c)
+        {
+            if (IsPastExit(c)) return null;
+            if (c.Id == CharacterId.Caleo) return "Caléo : utilise ta Force sur la catapulte, puis balance-toi à l'accroche entre deux rafales.";
+            return "Monte sur la catapulte : Caléo va te propulser.";
+        }
+    }
+}

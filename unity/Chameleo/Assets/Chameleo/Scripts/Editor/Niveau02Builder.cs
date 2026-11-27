@@ -23,10 +23,10 @@ namespace Chameleo.EditorTools
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau02";
         const string GenDir = ArtDir + "/Genere";
 
-        static Transform level, gameplay;
-        static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
-        static Mesh rockMesh;
-        static int ground, gameplayLayer, water;
+        internal static Transform level, gameplay;
+        internal static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+        internal static Mesh rockMesh;
+        internal static int ground, gameplayLayer, water;
 
         // ------------------------------------------------------------------ entrée
 
@@ -69,11 +69,11 @@ namespace Chameleo.EditorTools
             Debug.Log("NIVEAU02_BUILD_DONE");
         }
 
-        static Vector3 B(float x, float y, float z) => new Vector3(x, z, y);
+        internal static Vector3 B(float x, float y, float z) => new Vector3(x, z, y);
 
         // ------------------------------------------------------------------ import du décor
 
-        static void PrepareImporters()
+        internal static void PrepareImporters()
         {
             string matDir = ArtDir + "/Materials";
             ChameleoSetup.EnsureFolder(matDir);
@@ -101,7 +101,7 @@ namespace Chameleo.EditorTools
             }
         }
 
-        static GameObject Place(string name)
+        internal static GameObject Place(string name)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ArtDir}/{name}.fbx");
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
@@ -117,9 +117,9 @@ namespace Chameleo.EditorTools
             "COL_INT_Z1_", "COL_INT_Z2_", "COL_INT_Z3_", "COL_INT_Z4_"
         };
 
-        static bool IsOldDesign(string n) => OldDesign.Any(n.StartsWith);
+        internal static bool IsOldDesign(string n) => OldDesign.Any(n.StartsWith);
 
-        static void SetupCollisions(GameObject col)
+        internal static void SetupCollisions(GameObject col)
         {
             foreach (var mf in col.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -134,7 +134,7 @@ namespace Chameleo.EditorTools
             }
         }
 
-        static void CollectMaterials(params GameObject[] roots)
+        internal static void CollectMaterials(params GameObject[] roots)
         {
             mats.Clear();
             foreach (var root in roots)
@@ -143,13 +143,13 @@ namespace Chameleo.EditorTools
                         if (m && !mats.ContainsKey(m.name)) mats[m.name] = m;
         }
 
-        static Material Mat(string name, Color fallback)
+        internal static Material Mat(string name, Color fallback)
         {
             if (mats.TryGetValue(name, out var m) && m) return m;
             return mats[name] = ChameleoSetup.SaveMaterial(name + "_Unity", fallback, 0.25f);
         }
 
-        static void SetupEnvironment(GameObject env, GameObject inter)
+        internal static void SetupEnvironment(GameObject env, GameObject inter)
         {
             var anim = new GameObject("Animations_Eau").transform;
             anim.SetParent(level);
@@ -210,7 +210,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ lumière, caméra, post-traitement
 
-        static void SetupLighting()
+        internal static void SetupLighting()
         {
             var sun = ChameleoSetup.CreateSun(new Vector3(48f, -35f, 0f), 1.35f);
             sun.transform.SetParent(level);
@@ -252,7 +252,7 @@ namespace Chameleo.EditorTools
             colors.sharedProfile = Profile("PP_Niveau02_Finale", 1.6f, 14f, 38f, 0.1f);
         }
 
-        static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette)
+        internal static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette)
         {
             string path = $"{GenDir}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
@@ -273,7 +273,7 @@ namespace Chameleo.EditorTools
             return p;
         }
 
-        static GroupCamera SetupCamera(Transform env)
+        internal static GroupCamera SetupCamera(Transform env)
         {
             var cam = ChameleoSetup.CreateCamera(new Color(0.6f, 0.75f, 0.85f));
             cam.clearFlags = CameraClearFlags.Skybox;
@@ -289,7 +289,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ outils de construction
 
-        static GameObject Empty(string name, Transform parent, Vector3 pos)
+        internal static GameObject Empty(string name, Transform parent, Vector3 pos)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
@@ -297,7 +297,7 @@ namespace Chameleo.EditorTools
             return go;
         }
 
-        static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, int layer, bool collider, Quaternion? rot = null)
+        internal static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, int layer, bool collider, Quaternion? rot = null)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
@@ -310,39 +310,39 @@ namespace Chameleo.EditorTools
             return go;
         }
 
-        static GameObject Box(string name, Transform parent, Vector3 center, Vector3 size, Material mat, int layer, bool collider = true, Quaternion? rot = null)
+        internal static GameObject Box(string name, Transform parent, Vector3 center, Vector3 size, Material mat, int layer, bool collider = true, Quaternion? rot = null)
             => Prim(PrimitiveType.Cube, name, parent, center, size, mat, layer, collider, rot);
 
-        static float GroundY(float x, float z, float fallback, float from = 60f)
+        internal static float GroundY(float x, float z, float fallback, float from = 60f)
         {
             var hits = Physics.RaycastAll(new Vector3(x, from, z), Vector3.down, 120f, 1 << ground, QueryTriggerInteraction.Ignore);
             return hits.Length == 0 ? fallback : hits.Max(h => h.point.y);
         }
 
-        static Vector3 OnGround(float x, float z, float fallback) => new Vector3(x, GroundY(x, z, fallback), z);
+        internal static Vector3 OnGround(float x, float z, float fallback) => new Vector3(x, GroundY(x, z, fallback), z);
 
-        static SpawnGroup Spawns(string name, Transform parent, params Vector3[] points)
+        internal static SpawnGroup Spawns(string name, Transform parent, params Vector3[] points)
         {
             var g = Empty("Points_" + name, parent, points[0]).AddComponent<SpawnGroup>();
             g.points = points.Select((p, i) => Empty($"Point_{i + 1}", g.transform, p).transform).ToArray();
             return g;
         }
 
-        static SpawnGroup SpawnFromFbx(GameObject inter, string prefix, string name)
+        internal static SpawnGroup SpawnFromFbx(GameObject inter, string prefix, string name)
         {
             var pts = inter.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith(prefix)).OrderBy(t => t.name).Select(t => t.position).ToArray();
             if (pts.Length < 4) pts = new[] { new Vector3(-3, 0, -3), new Vector3(-1, 0, -3), new Vector3(1, 0, -3), new Vector3(3, 0, -3) };
             return Spawns(name, gameplay, pts.Take(4).ToArray());
         }
 
-        static Transform Line(string name, Transform parent, Vector3 pos, Vector3 forward)
+        internal static Transform Line(string name, Transform parent, Vector3 pos, Vector3 forward)
         {
             var t = Empty(name, parent, pos).transform;
             t.rotation = Quaternion.LookRotation(forward);
             return t;
         }
 
-        static T Zone<T>(string name, int index, string title, string objective) where T : PuzzleZone
+        internal static T Zone<T>(string name, int index, string title, string objective) where T : PuzzleZone
         {
             var go = new GameObject($"Palier{index}_{name}");
             go.transform.SetParent(gameplay);
@@ -353,7 +353,7 @@ namespace Chameleo.EditorTools
             return z;
         }
 
-        static WaterVolume Water(string name, Transform parent, Vector3 center, Vector3 size, float surface, Vector3 flow, WaterVolume.Mode mode, float timeout = 0f)
+        internal static WaterVolume Water(string name, Transform parent, Vector3 center, Vector3 size, float surface, Vector3 flow, WaterVolume.Mode mode, float timeout = 0f)
         {
             var w = Empty(name, parent, center).AddComponent<WaterVolume>();
             w.gameObject.layer = water;
@@ -366,7 +366,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Mur de rochers infranchissable (collision en boîte + rochers du décor pour l'aspect).</summary>
-        static void RockWall(string name, Transform parent, Vector3 a, Vector3 b, float height = 3.2f, float thickness = 1.6f)
+        internal static void RockWall(string name, Transform parent, Vector3 a, Vector3 b, float height = 3.2f, float thickness = 1.6f)
         {
             var root = Empty(name, parent, (a + b) * 0.5f).transform;
             Vector3 d = b - a;
@@ -393,7 +393,7 @@ namespace Chameleo.EditorTools
             }
         }
 
-        static void FitTo(GameObject go, Vector3 size)
+        internal static void FitTo(GameObject go, Vector3 size)
         {
             var mesh = go.GetComponent<MeshFilter>().sharedMesh;
             var s = mesh.bounds.size;
@@ -402,7 +402,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Pont de planches avec rambardes (planches visibles, collisions simplifiées).</summary>
-        static Transform Bridge(string name, Vector3 start, Vector3 end, float width, out List<Renderer> planks)
+        internal static Transform Bridge(string name, Vector3 start, Vector3 end, float width, out List<Renderer> planks)
         {
             planks = new List<Renderer>();
             var root = Empty(name, gameplay, (start + end) * 0.5f).transform;
@@ -440,7 +440,7 @@ namespace Chameleo.EditorTools
             return root;
         }
 
-        static Mesh SaveMesh(Mesh m, string name)
+        internal static Mesh SaveMesh(Mesh m, string name)
         {
             string path = $"{GenDir}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
@@ -448,7 +448,7 @@ namespace Chameleo.EditorTools
             return m;
         }
 
-        static Mesh Torus(float radius, float tube, int seg = 32, int sides = 10)
+        internal static Mesh Torus(float radius, float tube, int seg = 32, int sides = 10)
         {
             var m = new Mesh { name = "Anneau" };
             var v = new List<Vector3>();
@@ -476,7 +476,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ palier 1 : nénuphars et pont
 
-        static PuzzleZone BuildPalier1(GameObject inter)
+        internal static PuzzleZone BuildPalier1(GameObject inter)
         {
             var z = Zone<Palier1Nenuphars>("Nenuphars", 1, "Le courant coloré",
                 "Traversez le courant violet. Attention : un caléo emporté par le courant ne peut revenir seul.");
@@ -547,7 +547,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ palier 2 : rondins
 
-        static PuzzleZone BuildPalier2()
+        internal static PuzzleZone BuildPalier2()
         {
             var z = Zone<Palier2Rondins>("Rondins", 2, "Les rondins de bois",
                 "Des rondins bloquent le passage. Seul Caléo, le plus fort, peut les pousser.");
@@ -597,7 +597,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ palier 3 : langues au-dessus de la chute
 
-        static PuzzleZone BuildPalier3(GameObject inter)
+        internal static PuzzleZone BuildPalier3(GameObject inter)
         {
             var z = Zone<Palier3Langues>("Langues", 3, "Traverser la rivière avec les langues",
                 "Lancez la langue vers les accroches dorées, balancez-vous et lâchez au-dessus de l'autre rive.");
@@ -635,7 +635,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ palier 4 : serpents et camouflage
 
-        static PuzzleZone BuildPalier4(GameObject inter)
+        internal static PuzzleZone BuildPalier4(GameObject inter)
         {
             var z = Zone<Palier4Serpents>("Serpents", 4, "Les serpents et le camouflage",
                 "Des serpents surveillent la berge. Maintenez Camouflage pour passer sans être vus.");
@@ -659,7 +659,7 @@ namespace Chameleo.EditorTools
             return z;
         }
 
-        static SnakeSentinel Snake(Transform parent, Vector3 p, float yaw, bool hidden)
+        internal static SnakeSentinel Snake(Transform parent, Vector3 p, float yaw, bool hidden)
         {
             var pos = OnGround(p.x, p.z, 7f);
             var root = Empty(hidden ? "Serpent_Cache" : "Serpent", parent, pos);
@@ -671,10 +671,12 @@ namespace Chameleo.EditorTools
             eye.SetColor("_EmissionColor", new Color(1f, 0.7f, 0.1f) * 2f);
             var body = new List<Renderer>();
             var segs = new List<Transform>();
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 16; i++)
             {
-                float r = Mathf.Lerp(0.3f, 0.1f, i / 8f);
-                var s = Prim(PrimitiveType.Sphere, $"Anneau_{i}", root.transform, root.transform.TransformPoint(new Vector3(0f, r, -0.3f - i * 0.32f)), Vector3.one * r * 2f, i % 2 == 0 ? green : belly, 0, false);
+                float k = i / 15f;
+                float r = Mathf.Lerp(0.3f, 0.07f, k * k);
+                var s = Prim(PrimitiveType.Sphere, $"Anneau_{i}", root.transform, root.transform.TransformPoint(new Vector3(0f, r * 0.85f, -0.25f - i * 0.2f)),
+                    new Vector3(r * 2.1f, r * 1.7f, r * 2.6f), i % 3 == 1 ? belly : green, 0, false);
                 body.Add(s.GetComponent<Renderer>());
                 segs.Add(s.transform);
             }
@@ -703,7 +705,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ palier 5 : plaque et tyrolienne
 
-        static PuzzleZone BuildPalier5()
+        internal static PuzzleZone BuildPalier5()
         {
             var z = Zone<Palier5Tyrolienne>("Tyrolienne", 5, "Plaque de pression et tyrolienne",
                 "Caléon active la plaque, sa langue devient une tyrolienne : traversez un par un.");
@@ -752,7 +754,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ palier 6 : nénuphar circulaire
 
-        static PuzzleZone BuildPalier6()
+        internal static PuzzleZone BuildPalier6()
         {
             var z = Zone<Palier6NenupharCirculaire>("NenupharCirculaire", 6, "La source et le nénuphar circulaire",
                 "Si un seul tombe, tout le groupe tombe. Réunissez-vous sur le nénuphar du cercle.");
@@ -805,7 +807,7 @@ namespace Chameleo.EditorTools
             return z;
         }
 
-        static GameObject Pad(Transform parent, string name, Vector3 pos, float radius, Material mat)
+        internal static GameObject Pad(Transform parent, string name, Vector3 pos, float radius, Material mat)
         {
             var root = Empty(name, parent, pos);
             root.layer = gameplayLayer;
@@ -818,7 +820,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ palier 7 : rochers et poissons
 
-        static PuzzleZone BuildPalier7()
+        internal static PuzzleZone BuildPalier7()
         {
             var z = Zone<Palier7Poissons>("Poissons", 7, "La montée et le fleuve aux poissons",
                 "Sautez de rocher en rocher. Sur un rocher occupé, les poissons ne sautent plus.");
@@ -839,6 +841,15 @@ namespace Chameleo.EditorTools
                 r.layer = gameplayLayer;
                 Prim(PrimitiveType.Cylinder, "Pierre", r.transform, new Vector3(x, (top + 6f) * 0.5f, zc), new Vector3(1.8f, (top - 6f) * 0.5f, 1.8f), rockMat, gameplayLayer, false);
                 Prim(PrimitiveType.Cylinder, "Mousse", r.transform, new Vector3(x, top + 0.01f, zc), new Vector3(1.6f, 0.02f, 1.6f), Mat("M_Mousse", new Color(0.35f, 0.6f, 0.25f)), gameplayLayer, false);
+                if (rockMesh)
+                {
+                    var skirt = new GameObject("Roche", typeof(MeshFilter), typeof(MeshRenderer));
+                    skirt.transform.SetParent(r.transform);
+                    skirt.GetComponent<MeshFilter>().sharedMesh = rockMesh;
+                    skirt.GetComponent<MeshRenderer>().sharedMaterial = Mat("M_Roche", new Color(0.45f, 0.45f, 0.42f));
+                    skirt.transform.SetPositionAndRotation(new Vector3(x, 6.2f, zc), Quaternion.Euler(0f, i * 47f, 0f));
+                    FitTo(skirt, new Vector3(2.5f, top - 6.25f, 2.5f));
+                }
                 var col = r.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, -0.3f, 0f);
                 col.size = new Vector3(1.6f, 0.6f, 1.6f);
@@ -847,6 +858,9 @@ namespace Chameleo.EditorTools
                 var f = Empty($"Poisson_{i + 1}", z.transform, new Vector3(x, 8.3f, zc)).AddComponent<JumpingFish>();
                 var body = Prim(PrimitiveType.Sphere, "Corps", f.transform, new Vector3(x, 8.0f, zc), new Vector3(0.36f, 0.32f, 0.75f), fishMat, 0, false);
                 Prim(PrimitiveType.Cube, "Queue", body.transform, body.transform.position + Vector3.back * 0.42f, new Vector3(0.05f, 0.3f, 0.25f), finMat, 0, false);
+                Prim(PrimitiveType.Cube, "Nageoire", body.transform, body.transform.position + Vector3.up * 0.17f, new Vector3(0.04f, 0.14f, 0.3f), finMat, 0, false, Quaternion.Euler(-20f, 0f, 0f));
+                for (int side = -1; side <= 1; side += 2)
+                    Prim(PrimitiveType.Sphere, "Oeil", body.transform, body.transform.position + new Vector3(0.14f * side, 0.06f, 0.26f), Vector3.one * 0.07f, ChameleoSetup.SaveMaterial("M_Poisson_Oeil", new Color(0.05f, 0.05f, 0.08f), 0.9f), 0, false);
                 f.body = body.transform;
                 f.rock = rocks[i];
                 f.axis = Vector3.right;
@@ -866,7 +880,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ final : la Source des couleurs
 
-        static PuzzleZone BuildFinal(GameObject inter)
+        internal static PuzzleZone BuildFinal(GameObject inter)
         {
             var z = Zone<RainbowFinale>("SourceDesCouleurs", 8, "La Source des couleurs",
                 "Réunissez les quatre caméléons autour de la Source pour lui rendre ses couleurs.");
@@ -911,9 +925,9 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ navigation des bots
 
-        static NavMeshSurface surface;
+        internal static NavMeshSurface surface;
 
-        static void BakeNavMesh()
+        internal static void BakeNavMesh()
         {
             surface = new GameObject("Navigation_Bots").AddComponent<NavMeshSurface>();
             surface.transform.SetParent(level);
@@ -924,7 +938,7 @@ namespace Chameleo.EditorTools
             surface.BuildNavMesh();
         }
 
-        static void SaveNavMesh()
+        internal static void SaveNavMesh()
         {
             if (!surface || !surface.navMeshData) return;
             string path = GenDir + "/NavMesh_Niveau02.asset";
@@ -935,7 +949,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ captures de contrôle
 
-        static void Captures(GroupCamera rig, List<PuzzleZone> zones)
+        internal static void Captures(GroupCamera rig, List<PuzzleZone> zones)
         {
             var cam = rig.GetComponent<Camera>();
             Vector3 savedPos = cam.transform.position;
@@ -958,7 +972,7 @@ namespace Chameleo.EditorTools
             cam.transform.SetPositionAndRotation(savedPos, savedRot);
         }
 
-        static Vector3 FocusOf(PuzzleZone z)
+        internal static Vector3 FocusOf(PuzzleZone z)
         {
             switch (z)
             {
@@ -975,7 +989,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Modèles posés au départ le temps de la capture (vérification des proportions, matériaux et orientation).</summary>
-        static List<GameObject> PreviewCharacters(SpawnGroup spawn)
+        internal static List<GameObject> PreviewCharacters(SpawnGroup spawn)
         {
             var list = new List<GameObject>();
             var roster = AssetDatabase.LoadAssetAtPath<CharacterRoster>(ChameleoSetup.ResourcesDir + "/CharacterRoster.asset");

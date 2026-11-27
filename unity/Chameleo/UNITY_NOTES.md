@@ -73,7 +73,7 @@ Marche 4 m/s, saut 1,5 m × 3 m (gravité dérivée 21,3 m/s², impulsion 8 m/s)
 
 ## Validation
 
-Tests PlayMode exécutés dans Unity (`Logs/tests_playmode.xml`) : base commune (mesures de vitesse, de saut et de portée), quatre pouvoirs, chaque mécanique de la map 2, les sept paliers et la finale joués par quatre bots dans la vraie scène, connexion WebSocket (deux téléphones simulés, refus d'un même personnage, déconnexion, reconnexion). Le serveur de l'application construite a aussi été vérifié avec un client WebSocket Node.js sur le Mac.
+**27 tests PlayMode sur 27 réussis** (dernier passage complet, 27 novembre 2026), exécutés dans Unity (`Logs/tests_playmode.xml`) : base commune (mesures de vitesse, de saut et de portée), quatre pouvoirs, chaque mécanique de la map 2, les sept paliers et la finale joués par quatre bots dans la vraie scène, connexion WebSocket (deux téléphones simulés, refus d'un même personnage, déconnexion, reconnexion). Le serveur de l'application construite a aussi été vérifié avec un client WebSocket Node.js sur le Mac.
 
 **Non testé** : vrais téléphones (iPhone, Android) sur un réseau Wi-Fi, ressenti tactile, parties complètes avec quatre humains, performances sur une autre machine que ce Mac (Apple M3).
 
@@ -81,4 +81,5 @@ Tests PlayMode exécutés dans Unity (`Logs/tests_playmode.xml`) : base commune 
 
 - Modèle définitif de Caléa ; animations de Caléon.
 - Accessoires de gameplay (pont, rondins, serpents, poissons, pontons) en primitives stylisées, à remplacer par des modèles.
-- Map 3 : en attente des deux GLB, après validation de la map 2.
+- Map 3 : en attente des deux GLB, à commencer maintenant que la map 2 est validée.
+- Map 4 (La Canopée) : composants préparés dans `Runtime/Level04` (branche pliable par Caléo, catapulte, rafales, rapace, treuil du pont, paliers et ordres des bots), d'après les repères relevés par « Chaméléo > Outils > Repères de la map 4 ». Scène non construite : mise en pause pour respecter l'ordre de la mission (map 3 avant).

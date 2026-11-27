@@ -1,0 +1,67 @@
+using UnityEngine;
+
+namespace Chameleo.Level04
+{
+    /// <summary>Palier 1 — Les feuilles-couleurs : une seule feuille solide par rangée (Caléane la révèle, Caléa signale les fragiles),
+    /// puis Caléo abaisse la branche flexible à la langue.</summary>
+    public class Palier1Feuilles : PuzzleZone
+    {
+        public Transform[] solidLeaves = new Transform[0];
+        public Transform startTakeoff, branchTop;
+        public BendableBranch branch;
+
+        protected override void OnForceComplete() { if (branch) branch.ForceLower(); }
+
+        int LeafIndex(ChameleonCharacter c)
+        {
+            for (int i = solidLeaves.Length - 1; i >= 0; i--)
+            {
+                Vector3 d = c.Feet - solidLeaves[i].position;
+                if (Mathf.Abs(d.x) < 1.5f && Mathf.Abs(d.z) < 1.9f && d.y > -0.6f && d.y < 1f) return i;
+            }
+            return -1;
+        }
+
+        int Count(int leaf)
+        {
+            int n = 0;
+            foreach (var c in ChameleonCharacter.All) if (LeafIndex(c) == leaf) n++;
+            return n;
+        }
+
+        public override BotOrder GetOrder(ChameleonCharacter bot)
+        {
+            if (IsPastExit(bot)) return DefaultOrder(bot);
+            if (!bot.Motor.IsGrounded) return BotOrder.Idle();
+            int i = LeafIndex(bot), last = solidLeaves.Length - 1;
+            if (i == last)
+            {
+                if (branch.IsLowered) return BotOrder.MoveTo(branchTop.position + Formation(bot) * 0.4f, 0.7f, direct: true, note: "monte sur la branche");
+                if (bot.Id == CharacterId.Caleo) return BotOrder.Tongue(solidLeaves[i].position, branch, "abaisse la branche");
+                return BotOrder.Stay(solidLeaves[i].position + Formation(bot) * 0.35f, branch.AttachPoint, "attend la branche");
+            }
+            if (i < 0 && Vector3.Distance(bot.Feet, startTakeoff.position) > 2.5f) return BotOrder.MoveTo(startTakeoff.position, 0.4f, note: "vers les feuilles");
+            int next = i + 1;
+            if (next < last && Count(next) >= 2) return BotOrder.Idle("attend une place sur la feuille");
+            Vector3 landing = solidLeaves[next].position + Vector3.up * 0.1f;
+            Vector3 from = i < 0 ? startTakeoff.position : solidLeaves[i].position;
+            Vector3 dir = landing - from;
+            dir.y = 0f;
+            Vector3 takeoff = i < 0 ? startTakeoff.position : from + dir.normalized * 0.4f;
+            return BotOrder.Jump(takeoff, landing, $"saute sur la feuille {next + 1}");
+        }
+
+        public override bool WantsReveal
+        {
+            get { foreach (var c in ChameleonCharacter.All) if (c.IsHuman && !IsPastExit(c)) return true; return false; }
+        }
+
+        public override string HintFor(ChameleonCharacter c)
+        {
+            if (IsPastExit(c)) return null;
+            if (LeafIndex(c) == solidLeaves.Length - 1 && !branch.IsLowered)
+                return c.Id == CharacterId.Caleo ? "Caléo : lance ta langue au bout de la branche pour l'abaisser !" : "Seul Caléo est assez fort pour abaisser la branche.";
+            return c.Id == CharacterId.Caleane ? "Révéler montre la feuille solide de la rangée." : "Une seule feuille par rangée est solide.";
+        }
+    }
+}

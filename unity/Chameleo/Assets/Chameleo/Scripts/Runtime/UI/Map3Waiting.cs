@@ -22,7 +22,7 @@ namespace Chameleo
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && k.enterKey.wasPressedThisFrame && Application.CanStreamedLevelBeLoaded("Accueil")) SceneManager.LoadScene("Accueil");
+            if (k != null && k.enterKey.wasPressedThisFrame) SceneManager.LoadScene("Accueil");
         }
     }
 }

@@ -86,7 +86,8 @@ namespace Chameleo
             var zone = dir ? dir.CurrentZone : null;
             if (zone && palier)
             {
-                palier.text = zone.index >= 8 ? $"Final — {zone.title}" : $"Palier {zone.index}/7 — {zone.title}";
+                bool final = zone == dir.zones[dir.zones.Length - 1];
+                palier.text = final ? $"Final — {zone.title}" : $"Palier {zone.index}/{dir.zones.Length - 1} — {zone.title}";
                 objective.text = zone.objective;
                 hint.text = HintText(zone);
             }
@@ -158,7 +159,8 @@ namespace Chameleo
             var d = LevelDirector.Current;
             float t = d ? Time.time - d.StartTime : 0f;
             victoryStats.text = $"Temps : {(int)(t / 60f)} min {(int)(t % 60f):00} s\nChutes : {(d ? d.Falls : 0)} · Sauvetages : {(d ? d.Rescues : 0)}\n" +
-                                $"Affection : {AffectionGauge.Value:0} / {AffectionGauge.Max:0}\n\nEn route vers la map 3 : les grottes de cristal…";
+                                $"Affection : {AffectionGauge.Value:0} / {AffectionGauge.Max:0}\n\nBravo à toute la famille Caléo !";
+            if (d) victory.GetComponentInChildren<Text>().text = d.levelTitle.Split('—')[0].Trim() + " terminée !";
             victory.SetActive(true);
         }
     }
