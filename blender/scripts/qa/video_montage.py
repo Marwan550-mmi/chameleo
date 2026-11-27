@@ -71,7 +71,7 @@ def build(level, frames_dir, prep, out):
         clip = se.strips.new_movie(name="images", filepath=frames_dir, channel=1, frame_start=1)
         total = clip.frame_final_duration
     else:
-        files = sorted(f for f in os.listdir(frames_dir) if f.endswith(".png"))
+        files = sorted(f for f in os.listdir(frames_dir) if f.endswith((".png", ".jpg")))
         total = len(files)
         img = se.strips.new_image(name="images", filepath=os.path.join(frames_dir, files[0]), channel=1, frame_start=1)
         for f in files[1:]:

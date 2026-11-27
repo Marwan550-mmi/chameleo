@@ -23,6 +23,7 @@ import simlib  # noqa: E402
 
 CAPSULES = ("PLAYER_01", "PLAYER_02", "BOT_01", "BOT_02")   # même ordre que simlib.CHARS (scénarios 1 à 4)
 ABSOLUTE_TOLERANCE = 0.5  # m : écart toléré entre le départ simulé et la capsule source
+JPEG_QUALITY = 92
 SAMPLE_EVERY = 4          # images entre deux calculs de cadrage
 SMOOTH_HALF = 6           # demi-fenêtre de lissage (en échantillons) ≈ 1 s
 ZOOM_STEP = 0.1
@@ -189,11 +190,12 @@ def prepare(level, step, samples, out, span):
     r.resolution_x, r.resolution_y, r.resolution_percentage = 1920, 1080, 100
     r.use_motion_blur = False
     r.image_settings.media_type = "IMAGE"
-    r.image_settings.file_format = "PNG"
+    r.image_settings.file_format = "JPEG"   # ≈ 0,3 Mo par image ; une écriture ratée ne perd qu'une image
     r.image_settings.color_mode = "RGB"
-    r.image_settings.compression = 15
+    r.image_settings.quality = JPEG_QUALITY
     r.filepath = os.path.join(out, "f_")
     r.use_file_extension = True
+    r.use_overwrite = False                 # relancer la même commande reprend là où le rendu s'est arrêté
     mp4 = os.environ.get("VIDEO_MP4")
     if mp4:   # écriture directe en H.264 : quelques dizaines de Mo au lieu de ~2 Mo par image PNG
         r.image_settings.media_type = "VIDEO"
