@@ -98,6 +98,8 @@ def setup_bloom():
         for prop, value in (("glare_type", "BLOOM"), ("quality", "HIGH")):
             if hasattr(glare, prop):
                 setattr(glare, prop, value)
+        if glare.inputs.get("Type") is not None:   # Blender 5.x : le type est une entrée du nœud (défaut « Streaks »)
+            glare.inputs["Type"].default_value = "Bloom"
         for sock, value in (("Threshold", 1.0), ("Strength", 0.35), ("Size", 0.6)):
             if glare.inputs.get(sock) is not None:
                 glare.inputs[sock].default_value = value

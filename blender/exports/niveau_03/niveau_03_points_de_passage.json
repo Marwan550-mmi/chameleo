@@ -1,0 +1,1294 @@
+{
+ "niveau": "niveau_03",
+ "gabarit": {
+  "rayon": 0.35,
+  "hauteur": 1.0,
+  "marche": 0.35,
+  "saut_ecart": 2.0,
+  "saut_denivele": 1.0,
+  "langue": 9.0,
+  "chaine": 6.0
+ },
+ "parametres_proposes": {
+  "revelation": 8.0,
+  "bouclier": 2.5,
+  "interaction": 1.6
+ },
+ "salles": {
+  "Z1": [
+   {
+    "temps": "arrivée devant les quatre cristaux",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.5,
+     10.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée devant les quatre cristaux",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.6,
+     10.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée devant les quatre cristaux",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.5,
+     9.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée devant les quatre cristaux",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.2,
+     9.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléane révèle le cristal à activer",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     1.5,
+     10.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo tient le cristal violet : le pont se matérialise",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z1_Cristal_Violet",
+    "position": [
+     2.6,
+     10.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois prennent la teinte violette et traversent",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     1.5,
+     10.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois prennent la teinte violette et traversent",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.2,
+     24.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois prennent la teinte violette et traversent",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     -1.5,
+     9.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois prennent la teinte violette et traversent",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     25.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois prennent la teinte violette et traversent",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     -0.2,
+     9.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "les trois prennent la teinte violette et traversent",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     5.0,
+     23.3,
+     0.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon tient le cristal relais, Caléo passe en violet",
+    "perso": "Caleon",
+    "action": "hold",
+    "cible": "INT_Z1_CristalRelais",
+    "position": [
+     5.0,
+     23.3,
+     0.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon tient le cristal relais, Caléo passe en violet",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z1_Cristal_Violet",
+    "position": [
+     2.6,
+     10.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon tient le cristal relais, Caléo passe en violet",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     2.6,
+     10.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "relais : Caléon tient le cristal relais, Caléo passe en violet",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     26.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo brise le cristal qui bloque le couloir",
+    "perso": "Caleon",
+    "action": "release",
+    "cible": "INT_Z1_CristalRelais",
+    "position": [
+     5.0,
+     23.3,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo brise le cristal qui bloque le couloir",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.2,
+     36.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo brise le cristal qui bloque le couloir",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     39.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo brise le cristal qui bloque le couloir",
+    "perso": "Caleo",
+    "action": "smash",
+    "cible": "INT_Z1_CristalBloquant",
+    "position": [
+     0.0,
+     39.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo brise le cristal qui bloque le couloir",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.2,
+     36.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo brise le cristal qui bloque le couloir",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     34.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis couloir vers le gouffre",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     50.5,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis couloir vers le gouffre",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.0,
+     50.5,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis couloir vers le gouffre",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     50.5,
+     0.0
+    ]
+   },
+   {
+    "temps": "récompense puis couloir vers le gouffre",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.0,
+     50.5,
+     0.0
+    ]
+   }
+  ],
+  "Z2": [
+   {
+    "temps": "Caléon s'accroche à la stalactite et se balance au-dessus du vide",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     55.3,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la stalactite et se balance au-dessus du vide",
+    "perso": "Caleon",
+    "action": "swing",
+    "cible": "INT_Z2_Stalactite_Accroche",
+    "position": [
+     0.0,
+     68.4,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la stalactite et se balance au-dessus du vide",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.6,
+     70.6,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la stalactite et se balance au-dessus du vide",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.4,
+     53.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la stalactite et se balance au-dessus du vide",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.4,
+     53.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la stalactite et se balance au-dessus du vide",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     52.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléa et Caléane suivent par la même stalactite",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     55.3,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléa et Caléane suivent par la même stalactite",
+    "perso": "Calea",
+    "action": "swing",
+    "cible": "INT_Z2_Stalactite_Accroche",
+    "position": [
+     0.8,
+     68.4,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléa et Caléane suivent par la même stalactite",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.6,
+     70.6,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléa et Caléane suivent par la même stalactite",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     55.3,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléa et Caléane suivent par la même stalactite",
+    "perso": "Caleane",
+    "action": "swing",
+    "cible": "INT_Z2_Stalactite_Accroche",
+    "position": [
+     -0.8,
+     68.4,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléa et Caléane suivent par la même stalactite",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -4.2,
+     69.0,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléo passe à son tour",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     55.3,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo passe à son tour",
+    "perso": "Caleo",
+    "action": "swing",
+    "cible": "INT_Z2_Stalactite_Accroche",
+    "position": [
+     0.0,
+     68.4,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléo passe à son tour",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.2,
+     69.4,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléo lance Caleon vers la corniche haute",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.2,
+     68.3,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléo lance Caleon vers la corniche haute",
+    "perso": "Caleon",
+    "action": "launch",
+    "cible": "Caleo",
+    "position": [
+     0.0,
+     76.0,
+     3.2
+    ]
+   },
+   {
+    "temps": "Caléo lance Caleon vers la corniche haute",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.2,
+     74.6,
+     3.2
+    ]
+   },
+   {
+    "temps": "Caléo lance Calea vers la corniche haute",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.2,
+     68.3,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléo lance Calea vers la corniche haute",
+    "perso": "Calea",
+    "action": "launch",
+    "cible": "Caleo",
+    "position": [
+     0.0,
+     76.0,
+     3.2
+    ]
+   },
+   {
+    "temps": "Caléo lance Calea vers la corniche haute",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.6,
+     77.0,
+     3.2
+    ]
+   },
+   {
+    "temps": "Caléo lance Caleane vers la corniche haute",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.2,
+     68.3,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléo lance Caleane vers la corniche haute",
+    "perso": "Caleane",
+    "action": "launch",
+    "cible": "Caleo",
+    "position": [
+     0.0,
+     76.0,
+     3.2
+    ]
+   },
+   {
+    "temps": "Caléo lance Caleane vers la corniche haute",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.4,
+     77.0,
+     3.2
+    ]
+   },
+   {
+    "temps": "Caléon hisse Caléo à la langue",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     73.2,
+     3.2
+    ]
+   },
+   {
+    "temps": "Caléon hisse Caléo à la langue",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     71.6,
+     -0.6
+    ]
+   },
+   {
+    "temps": "Caléon hisse Caléo à la langue",
+    "perso": "Caleo",
+    "action": "climb",
+    "cible": null,
+    "position": [
+     0.0,
+     73.0,
+     3.2
+    ]
+   },
+   {
+    "temps": "traversée du sentier obscur, en file, guidés par les cristaux",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     111.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "traversée du sentier obscur, en file, guidés par les cristaux",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.0,
+     111.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "traversée du sentier obscur, en file, guidés par les cristaux",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     111.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "traversée du sentier obscur, en file, guidés par les cristaux",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.0,
+     111.5,
+     4.0
+    ]
+   }
+  ],
+  "Z3": [
+   {
+    "temps": "Caléa repère le prédateur : bulle « ! » et lueur",
+    "perso": "Calea",
+    "action": "anticipate",
+    "cible": null,
+    "position": [
+     -1.0,
+     111.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -9.3,
+     115.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     -9.3,
+     115.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleo",
+    "action": "hide",
+    "cible": "INT_Z3_Niche_Orange",
+    "position": [
+     -9.3,
+     115.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     9.3,
+     121.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     9.3,
+     121.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleane",
+    "action": "hide",
+    "cible": "INT_Z3_Niche_Bleu",
+    "position": [
+     9.3,
+     121.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -9.3,
+     128.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     -9.3,
+     128.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Caleon",
+    "action": "hide",
+    "cible": "INT_Z3_Niche_Vert",
+    "position": [
+     -9.3,
+     128.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     9.3,
+     134.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     9.3,
+     134.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une niche et prend la teinte de ses cristaux",
+    "perso": "Calea",
+    "action": "hide",
+    "cible": "INT_Z3_Niche_Violet",
+    "position": [
+     9.3,
+     134.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "le prédateur fait sa ronde : tous fondus dans la paroi",
+    "perso": "Calea",
+    "action": "state_on",
+    "cible": "chasse",
+    "position": [
+     9.3,
+     134.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : tous rejoignent la sortie",
+    "perso": "Calea",
+    "action": "state_off",
+    "cible": "chasse",
+    "position": [
+     9.3,
+     134.5,
+     4.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : tous rejoignent la sortie",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.3,
+     146.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : tous rejoignent la sortie",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.3,
+     146.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : tous rejoignent la sortie",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     146.6,
+     4.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : tous rejoignent la sortie",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     147.9,
+     4.0
+    ]
+   },
+   {
+    "temps": "attaque surprise : la bulle de lumière de Caléon protège les quatre",
+    "perso": "Caleon",
+    "action": "shield",
+    "cible": null,
+    "position": [
+     0.0,
+     146.6,
+     4.0
+    ]
+   },
+   {
+    "temps": "attaque surprise : la bulle de lumière de Caléon protège les quatre",
+    "perso": "Caleo",
+    "action": "state_on",
+    "cible": "attaque",
+    "position": [
+     -1.3,
+     146.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers l'abîme",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     145.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers l'abîme",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.0,
+     145.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers l'abîme",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     145.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers l'abîme",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.0,
+     145.0,
+     4.0
+    ]
+   }
+  ],
+  "Z4": [
+   {
+    "temps": "Caléo s'arc-boute au roc d'ancrage",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.6,
+     149.2,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo s'arc-boute au roc d'ancrage",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z4_Ancrage",
+    "position": [
+     -0.6,
+     149.2,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo s'arc-boute au roc d'ancrage",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.8,
+     148.4,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo s'arc-boute au roc d'ancrage",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     2.2,
+     147.6,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléo s'arc-boute au roc d'ancrage",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -2.2,
+     147.4,
+     4.0
+    ]
+   },
+   {
+    "temps": "la chaîne fraternelle se tend au-dessus de l'abîme",
+    "perso": "Calea",
+    "action": "hang",
+    "cible": null,
+    "position": [
+     0.4,
+     154.0,
+     4.6
+    ]
+   },
+   {
+    "temps": "la chaîne fraternelle se tend au-dessus de l'abîme",
+    "perso": "Caleon",
+    "action": "hang",
+    "cible": null,
+    "position": [
+     1.3,
+     158.7,
+     4.6
+    ]
+   },
+   {
+    "temps": "la chaîne fraternelle se tend au-dessus de l'abîme",
+    "perso": "Caleane",
+    "action": "hang",
+    "cible": null,
+    "position": [
+     2.2,
+     164.3,
+     4.6
+    ]
+   },
+   {
+    "temps": "la chaîne fraternelle se tend au-dessus de l'abîme",
+    "perso": "Caleo",
+    "action": "chain",
+    "cible": null,
+    "position": [
+     -0.6,
+     149.2,
+     4.0
+    ]
+   },
+   {
+    "temps": "Caléane révèle le levier-cristal et le saisit",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     2.2,
+     164.3,
+     4.6
+    ]
+   },
+   {
+    "temps": "Caléane révèle le levier-cristal et le saisit",
+    "perso": "Caleane",
+    "action": "hold",
+    "cible": "INT_Z4_LevierCristal",
+    "position": [
+     2.2,
+     164.3,
+     4.6
+    ]
+   },
+   {
+    "temps": "Caléo tire la chaîne : le pont de pierre remonte de l'abîme",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z4_PontPierre",
+    "position": [
+     -0.6,
+     149.2,
+     4.0
+    ]
+   },
+   {
+    "temps": "la chaîne se replie sur la corniche nord ; Caléo traverse le pont",
+    "perso": "Caleane",
+    "action": "release",
+    "cible": "INT_Z4_LevierCristal",
+    "position": [
+     2.2,
+     164.3,
+     4.6
+    ]
+   },
+   {
+    "temps": "la chaîne se replie sur la corniche nord ; Caléo traverse le pont",
+    "perso": "Caleane",
+    "action": "glide",
+    "cible": null,
+    "position": [
+     0.9,
+     165.6,
+     4.0
+    ]
+   },
+   {
+    "temps": "la chaîne se replie sur la corniche nord ; Caléo traverse le pont",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.6,
+     168.4,
+     4.0
+    ]
+   },
+   {
+    "temps": "la chaîne se replie sur la corniche nord ; Caléo traverse le pont",
+    "perso": "Caleon",
+    "action": "glide",
+    "cible": null,
+    "position": [
+     0.6,
+     167.6,
+     4.0
+    ]
+   },
+   {
+    "temps": "la chaîne se replie sur la corniche nord ; Caléo traverse le pont",
+    "perso": "Calea",
+    "action": "glide",
+    "cible": null,
+    "position": [
+     -1.4,
+     167.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "la chaîne se replie sur la corniche nord ; Caléo traverse le pont",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z4_Ancrage",
+    "position": [
+     -0.6,
+     149.2,
+     4.0
+    ]
+   },
+   {
+    "temps": "la chaîne se replie sur la corniche nord ; Caléo traverse le pont",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -0.4,
+     169.6,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers la grotte de la fusion",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     172.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers la grotte de la fusion",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -1.0,
+     172.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers la grotte de la fusion",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     1.0,
+     172.0,
+     4.0
+    ]
+   },
+   {
+    "temps": "en route vers la grotte de la fusion",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     3.0,
+     172.0,
+     4.0
+    ]
+   }
+  ],
+  "Z5": [
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     183.6,
+     4.03
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Orange",
+    "position": [
+     -0.0,
+     185.4,
+     4.69
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -7.2,
+     191.0,
+     4.03
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Bleu",
+    "position": [
+     -5.6,
+     191.0,
+     4.69
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     7.2,
+     191.0,
+     4.03
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Violet",
+    "position": [
+     5.6,
+     191.0,
+     4.69
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -4.6,
+     196.4,
+     4.03
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     0.0,
+     198.2,
+     4.03
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de lumière",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Vert",
+    "position": [
+     0.0,
+     196.6,
+     4.69
+    ]
+   },
+   {
+    "temps": "fusion : tous les cristaux de la grotte se rallument",
+    "perso": "Caleo",
+    "action": "state_on",
+    "cible": "fusion",
+    "position": [
+     -0.0,
+     185.4,
+     4.69
+    ]
+   }
+  ]
+ }
+}

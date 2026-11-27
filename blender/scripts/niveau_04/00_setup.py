@@ -75,6 +75,8 @@ def setup_bloom():
     rl, glare, out = tree.nodes.new("CompositorNodeRLayers"), tree.nodes.new("CompositorNodeGlare"), tree.nodes.new("NodeGroupOutput")
     if hasattr(glare, "glare_type"):
         glare.glare_type = "BLOOM"
+    if glare.inputs.get("Type") is not None:   # Blender 5.x : le type est une entrée du nœud (défaut « Streaks »)
+        glare.inputs["Type"].default_value = "Bloom"
     for sock, value in (("Threshold", 0.9), ("Strength", 0.45), ("Size", 0.7)):
         if glare.inputs.get(sock) is not None:
             glare.inputs[sock].default_value = value

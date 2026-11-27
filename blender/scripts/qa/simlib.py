@@ -451,6 +451,9 @@ class Sim:
         launcher = self.chars[by]
         if (launcher.pos - self.resolve(catapult)).xy.length > INTERACT + 1.0:
             return self.fail(launcher, launcher.pos, f"trop loin de {catapult} pour la manœuvrer")
+        need = self.obj(arrival).get("necessite") if isinstance(arrival, str) else None
+        if need and need not in self.state:
+            return self.fail(ch, ch.pos, f"lancer sans la condition requise ({need})")
         a, t = ch.pos.copy(), self.resolve(arrival)
         h = self.w.floor(t.x, t.y, t.z + 2.0)
         if h is None:
@@ -459,6 +462,7 @@ class Sim:
         if not self.clear_arc(ch, pts, skip=1.2):
             return None
         ch.pos = h[0].copy()
+        ch.hanging = False
         return pts
 
     def hold(self, ch, obj, pose=None, via="contact", point=None):
@@ -466,6 +470,9 @@ class Sim:
         if via == "tongue":
             if not self.tongue(ch, point or obj, "langue (maintien)"):
                 return None
+        elif via == "chain":
+            if "chaine" not in self.state:
+                return self.fail(ch, ch.pos, f"{obj} actionné par la chaîne alors qu'aucune chaîne n'est formée")
         elif (ch.pos - p).xy.length > INTERACT or abs(ch.pos.z - p.z) > 1.5:
             return self.fail(ch, ch.pos, f"trop loin de {point or obj} ({(ch.pos - p).xy.length:.1f} m)")
         if pose is not None:
@@ -501,7 +508,11 @@ class Sim:
         top = max(v.z for v in bb)
         if (ch.pos - c).xy.length > max(0.6, half * 0.55) or top < ch.pos.z + HEIGHT + 0.3:
             return self.fail(ch, ch.pos, f"pas à couvert sous {refuge} ({(ch.pos - c).xy.length:.1f} m du centre)")
+        need = self.obj(refuge).get("couleur")
+        if need and ch.color != need:
+            return self.fail(ch, ch.pos, f"dans {refuge} avec la couleur {ch.color} au lieu de {need} : visible")
         self.state.add(f"abri:{ch.name}")
+        self.state.add(f"camoufle:{ch.name}")
         return [ch.pos.copy()]
 
     def shield(self, ch, names):
@@ -538,6 +549,60 @@ class Sim:
                     return self.fail(ch, p, f"passage bloqué par {self.w.nearest(p + Vector((0, 0, 0.55)), RADIUS - 0.1)[2]}")
                 path.append(p)
             ch.pos = t.copy()
+        ch.hanging = False
+        return path
+
+    def blend(self, ch, zone):
+        """Camouflage dans une zone de décor : dans son emprise, immobile, à sa teinte."""
+        ob = self.obj(zone)
+        bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+        lo, hi = Vector([min(v[i] for v in bb) for i in range(3)]), Vector([max(v[i] for v in bb) for i in range(3)])
+        if not (lo.x <= ch.pos.x <= hi.x and lo.y <= ch.pos.y <= hi.y):
+            return self.fail(ch, ch.pos, f"hors de {zone}")
+        if ob.get("couleur") and ch.color != ob["couleur"]:
+            return self.fail(ch, ch.pos, f"dans {zone} avec la couleur {ch.color} au lieu de {ob['couleur']} : visible")
+        self.state.add(f"camoufle:{ch.name}")
+        return [ch.pos.copy()]
+
+    def smash(self, ch, obj):
+        """Briser un obstacle (Force) : contact avec sa collision, puis l'obstacle disparaît."""
+        col = bpy.data.objects.get("COL_" + obj)
+        if col is None:
+            return self.fail(ch, ch.pos, f"{obj} n'a pas de collision")
+        own = Tree([(obj, col, self.w.poses.get(obj, Matrix()) @ col.matrix_world)])
+        if own.nearest(ch.pos + Vector((0, 0, 0.5)), INTERACT + RADIUS) is None:
+            return self.fail(ch, ch.pos, f"pas au contact de {obj}")
+        self.w.off.add(obj)
+        self.w.rebuild()
+        self.state.add(f"brise:{obj}")
+        return [ch.pos.copy()]
+
+    def climb(self, ch, spec, partner):
+        """Hissage à la langue : un frère posé en haut, près du bord, tient ; paroi ≤ CHAIN."""
+        p, t = self.chars[partner], self.resolve(spec)
+        h = self.w.floor(t.x, t.y, (ch.pos.z + CHAIN if t.z > 999 else t.z) + 0.5, CHAIN + 1.5)
+        if h is None:
+            return self.fail(ch, t, "pas de sol en haut de la paroi")
+        b = h[0].copy()
+        if (b - ch.pos).xy.length > 2.2:
+            return self.fail(ch, ch.pos, f"trop loin de la paroi ({(b - ch.pos).xy.length:.1f} m)")
+        if b.z - ch.pos.z > CHAIN:
+            return self.fail(ch, b, f"paroi de {b.z - ch.pos.z:.1f} m (> {CHAIN})")
+        if (p.pos - b).xy.length > 2.5 or abs(p.pos.z - b.z) > 0.4:
+            return self.fail(ch, b, f"{partner} n'est pas en haut, près du bord, pour hisser")
+        if self.w.blocked(b):
+            return self.fail(ch, b, f"arrivée bloquée par {self.w.blocked(b)}")
+        path = [ch.pos.copy(), Vector((ch.pos.x, ch.pos.y, b.z + 0.4)), b.copy()]
+        ch.pos = b
+        return path
+
+    def hang(self, ch, spec):
+        """Maillon suspendu de la chaîne fraternelle (aucun sol) : seul le dégagement est vérifié."""
+        t = self.resolve(spec)
+        if self.w.nearest(t + Vector((0, 0, 0.5)), RADIUS - 0.05):
+            return self.fail(ch, t, f"maillon dans {self.w.nearest(t + Vector((0, 0, 0.5)), RADIUS - 0.05)[2]}")
+        path = [ch.pos.copy(), t.copy()]
+        ch.pos, ch.hanging = t.copy(), True
         return path
 
     def color(self, ch, c):
