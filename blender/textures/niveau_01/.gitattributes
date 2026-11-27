@@ -1,0 +1,3 @@
+# Niveau 1 : stocké directement dans Git (quota Git LFS du dépôt dépassé).
+*.fbx -filter -diff -merge -text
+*.png -filter -diff -merge -text

@@ -285,7 +285,7 @@ class Sim:
                 if nxt in cost and cost[nxt] <= cost[cur] + step:
                     continue
                 z = self.cell(ch, nxt[0] * S, nxt[1] * S, zs[cur])
-                if z is None:
+                if z is None or (cur == start and self.segment_ok(ch, a, Vector((nxt[0] * S, nxt[1] * S, z))) is None):
                     continue
                 step *= 8.0 if self.steep else 1.0
                 if (nxt in cost and cost[nxt] <= cost[cur] + step) or \

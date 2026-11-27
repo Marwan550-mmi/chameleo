@@ -1,0 +1,1118 @@
+{
+ "niveau": "niveau_01",
+ "gabarit": {
+  "rayon": 0.35,
+  "hauteur": 1.0,
+  "marche": 0.35,
+  "saut_ecart": 2.0,
+  "saut_denivele": 1.0,
+  "langue": 9.0,
+  "chaine": 6.0
+ },
+ "parametres_proposes": {
+  "revelation": 8.0,
+  "bouclier": 2.5,
+  "interaction": 1.6
+ },
+ "salles": {
+  "Z1": [
+   {
+    "temps": "arrivée au bord du ruisseau",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.0,
+     1.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée au bord du ruisseau",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -3.4,
+     3.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée au bord du ruisseau",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -4.4,
+     0.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "arrivée au bord du ruisseau",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     -4.4,
+     2.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléane révèle la bonne plateforme : la bleue brille",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     -3.0,
+     1.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -3.0,
+     1.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     0.25,
+     2.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -4.4,
+     2.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     1.35,
+     2.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -4.4,
+     0.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     0.25,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     -3.4,
+     3.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "les quatre prennent le bleu et sautent sur la plateforme bleue",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     1.35,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "Caléane révèle la plateforme suivante : l'orange",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     0.25,
+     2.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "Caléo passe le premier en orange et stabilise la plateforme orange",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     1.35,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "Caléo passe le premier en orange et stabilise la plateforme orange",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.55,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "Caléo passe le premier en orange et stabilise la plateforme orange",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z1_Plateforme_Orange",
+    "position": [
+     5.55,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les trois le rejoignent en orange",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     0.25,
+     2.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les trois le rejoignent en orange",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.45,
+     2.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les trois le rejoignent en orange",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     1.35,
+     2.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les trois le rejoignent en orange",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     5.55,
+     2.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les trois le rejoignent en orange",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     0.25,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "les trois le rejoignent en orange",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     4.45,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "tous gagnent l'autre rive ; Caléo passe le dernier",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     9.8,
+     2.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "tous gagnent l'autre rive ; Caléo passe le dernier",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     9.8,
+     1.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "tous gagnent l'autre rive ; Caléo passe le dernier",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     10.6,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "tous gagnent l'autre rive ; Caléo passe le dernier",
+    "perso": "Caleo",
+    "action": "release",
+    "cible": "INT_Z1_Plateforme_Orange",
+    "position": [
+     5.55,
+     1.3,
+     0.22
+    ]
+   },
+   {
+    "temps": "tous gagnent l'autre rive ; Caléo passe le dernier",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": null,
+    "position": [
+     10.8,
+     0.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la salle 2",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     23.0,
+     -3.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la salle 2",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     23.0,
+     -1.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la salle 2",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     23.0,
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la salle 2",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     23.0,
+     3.0,
+     0.0
+    ]
+   }
+  ],
+  "Z2": [
+   {
+    "temps": "Caléon s'accroche à la branche : point d'ancrage",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     28.6,
+     2.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la branche : point d'ancrage",
+    "perso": "Caleon",
+    "action": "hold",
+    "cible": "INT_Z2_Branche",
+    "position": [
+     28.6,
+     2.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la branche : point d'ancrage",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     26.0,
+     3.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la branche : point d'ancrage",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     27.6,
+     -1.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon s'accroche à la branche : point d'ancrage",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     26.4,
+     0.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo soulève Caléane et la lance par-dessus le trou",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     28.2,
+     0.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo soulève Caléane et la lance par-dessus le trou",
+    "perso": "Caleane",
+    "action": "launch",
+    "cible": "Caleo",
+    "position": [
+     36.5,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléane actionne le levier : le pont-levis s'abaisse",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     39.2,
+     2.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléane actionne le levier : le pont-levis s'abaisse",
+    "perso": "Caleane",
+    "action": "hold",
+    "cible": "INT_Z2_Pont",
+    "position": [
+     39.2,
+     2.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "le pont est formé : le groupe passe ensemble",
+    "perso": "Caleon",
+    "action": "release",
+    "cible": "INT_Z2_Branche",
+    "position": [
+     28.6,
+     2.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "le pont est formé : le groupe passe ensemble",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     37.0,
+     -1.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "le pont est formé : le groupe passe ensemble",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     37.0,
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "le pont est formé : le groupe passe ensemble",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     38.4,
+     -2.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     44.5,
+     -3.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     44.5,
+     -1.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     44.5,
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     44.5,
+     3.0,
+     0.0
+    ]
+   }
+  ],
+  "Z3": [
+   {
+    "temps": "Caléa repère l'esprit invisible : bulle « ! »",
+    "perso": "Calea",
+    "action": "anticipate",
+    "cible": null,
+    "position": [
+     44.5,
+     -1.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     47.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleo",
+    "action": "color",
+    "cible": "Bleu",
+    "position": [
+     47.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleo",
+    "action": "blend",
+    "cible": "INT_Z3_Zone_Bleu",
+    "position": [
+     47.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     47.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Calea",
+    "action": "color",
+    "cible": "Orange",
+    "position": [
+     47.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Calea",
+    "action": "blend",
+    "cible": "INT_Z3_Zone_Orange",
+    "position": [
+     47.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     55.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleane",
+    "action": "color",
+    "cible": "Vert",
+    "position": [
+     55.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleane",
+    "action": "blend",
+    "cible": "INT_Z3_Zone_Vert",
+    "position": [
+     55.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     55.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleon",
+    "action": "color",
+    "cible": "Violet",
+    "position": [
+     55.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun gagne une zone du sous-bois et prend sa teinte",
+    "perso": "Caleon",
+    "action": "blend",
+    "cible": "INT_Z3_Zone_Violet",
+    "position": [
+     55.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "ronde de l'esprit : tous camouflés, immobiles",
+    "perso": "Calea",
+    "action": "state_on",
+    "cible": "chasse",
+    "position": [
+     47.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléa est repérée en bougeant ; Caléon accourt sous son bouclier",
+    "perso": "Calea",
+    "action": "state_off",
+    "cible": "camoufle:Calea",
+    "position": [
+     47.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléa est repérée en bougeant ; Caléon accourt sous son bouclier",
+    "perso": "Caleon",
+    "action": "shield",
+    "cible": null,
+    "position": [
+     55.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléa est repérée en bougeant ; Caléon accourt sous son bouclier",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     48.0,
+     2.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon la protège le temps qu'elle se recache",
+    "perso": "Caleon",
+    "action": "shield",
+    "cible": null,
+    "position": [
+     48.0,
+     2.2,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon la protège le temps qu'elle se recache",
+    "perso": "Calea",
+    "action": "blend",
+    "cible": "INT_Z3_Zone_Orange",
+    "position": [
+     47.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon regagne sa zone sous son bouclier",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     55.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléon regagne sa zone sous son bouclier",
+    "perso": "Caleon",
+    "action": "blend",
+    "cible": "INT_Z3_Zone_Violet",
+    "position": [
+     55.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : passerelle vers le ravin",
+    "perso": "Calea",
+    "action": "state_off",
+    "cible": "chasse",
+    "position": [
+     47.0,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : passerelle vers le ravin",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     68.0,
+     -0.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : passerelle vers le ravin",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     68.0,
+     -1.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : passerelle vers le ravin",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     68.0,
+     0.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "fin de la ronde : passerelle vers le ravin",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     68.0,
+     1.8,
+     0.0
+    ]
+   }
+  ],
+  "Z4": [
+   {
+    "temps": "Caléane révèle le bon levier de l'autre côté du ravin",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     75.6,
+     0.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléane révèle le bon levier de l'autre côté du ravin",
+    "perso": "Caleane",
+    "action": "reveal",
+    "cible": null,
+    "position": [
+     75.6,
+     0.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "chaîne fraternelle : Caléon ancre Caléa, qui tient Caléo",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     74.2,
+     1.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "chaîne fraternelle : Caléon ancre Caléa, qui tient Caléo",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     75.6,
+     2.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "chaîne fraternelle : Caléon ancre Caléa, qui tient Caléo",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     75.4,
+     3.1,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo s'élance au-dessus du ravin, tenu par la chaîne",
+    "perso": "Caleo",
+    "action": "leap",
+    "cible": null,
+    "position": [
+     81.5,
+     2.9,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo actionne le bon levier : le pont-levis s'abaisse",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     83.2,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "Caléo actionne le bon levier : le pont-levis s'abaisse",
+    "perso": "Caleo",
+    "action": "hold",
+    "cible": "INT_Z4_Pont",
+    "position": [
+     83.2,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "le groupe traverse",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     84.6,
+     -1.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "le groupe traverse",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     85.6,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "le groupe traverse",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     84.6,
+     3.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière finale",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     98.0,
+     -1.8,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière finale",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     98.0,
+     -0.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière finale",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     98.0,
+     0.6,
+     0.0
+    ]
+   },
+   {
+    "temps": "en route vers la clairière finale",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     98.0,
+     1.8,
+     0.0
+    ]
+   }
+  ],
+  "Z5": [
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Caleo",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     112.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Caleo",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Orange",
+    "position": [
+     113.4,
+     0.0,
+     0.66
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Calea",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     116.6,
+     6.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Calea",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Bleu",
+    "position": [
+     118.0,
+     4.6,
+     0.66
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Caleon",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     116.6,
+     -6.0,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Caleon",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Vert",
+    "position": [
+     118.0,
+     -4.6,
+     0.66
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Caleane",
+    "action": "goto",
+    "cible": null,
+    "position": [
+     124.0,
+     1.4,
+     0.0
+    ]
+   },
+   {
+    "temps": "chacun rejoint son socle autour du cœur de la forêt",
+    "perso": "Caleane",
+    "action": "jump",
+    "cible": "INT_Z5_Socle_Violet",
+    "position": [
+     122.6,
+     0.0,
+     0.66
+    ]
+   },
+   {
+    "temps": "fusion : les couleurs de la forêt se rallument",
+    "perso": "Caleo",
+    "action": "state_on",
+    "cible": "fusion",
+    "position": [
+     113.4,
+     0.0,
+     0.66
+    ]
+   }
+  ]
+ }
+}
