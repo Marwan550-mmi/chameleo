@@ -53,7 +53,7 @@ Gabarits (comme les niveaux 2 et 4) : marche 0,35 m, saut ≤ 2 m / ≤ 1 m, lan
 
 Corrections faites grâce à la simulation : amas de cristaux décoratifs regroupés dans un seul objet (une enveloppe convexe commune bouchait des corniches entières et le gouffre) → un objet par amas ; arrivée du balancier qui raclait le bord (corniche basse abaissée de 0,6 m) ; lancer qui accrochait l'arête de la corniche haute (point de lancer reculé) ; arches et stalactite devant la caméra (remontées de 4 m, `camera_fade`) ; cristal relais qui masquait son porteur (déplacé) ; graines aléatoires non reproductibles (`hash()` remplacé).
 
-## Règles proposées (à valider)
+## Règles validées (27 novembre 2026)
 - Le pont de cristal n'existe que tant qu'un cristal de sa couleur est tenu, et ne porte que les personnages de sa couleur.
 - Un personnage dans une niche, immobile et à la teinte de ses cristaux, est invisible pour le prédateur.
 - La bulle de Caléon (2,5 m) protège tous ceux qui sont dedans ; la chaîne fraternelle peut tenir à l'horizontale au-dessus du vide quand Caléo l'ancre (illustration de la fiche).

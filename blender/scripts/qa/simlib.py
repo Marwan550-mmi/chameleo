@@ -769,9 +769,8 @@ class Sim:
             ob = bpy.data.objects.new(f"SIM_{name}", self.obj(src).data)
             root.objects.link(ob)
             ob.color = COLOR_RGBA[color]
-            base = self.obj(src).matrix_world.translation
-            for f, p in self.chars[name].keys:
-                ob.location = p - Vector((base.x, base.y, base.z))
+            for f, p in self.chars[name].keys:   # maillage de la capsule local, origine aux pieds : position = p
+                ob.location = p
                 ob.keyframe_insert("location", frame=f)
         for i, (name, pts) in enumerate(self.trails):
             cu = bpy.data.curves.new(f"SIM_Trajet_{i:03d}", "CURVE")
@@ -812,5 +811,5 @@ def save_waypoints(sim, path):
     with open(path, "w") as f:
         json.dump({"niveau": sim.level, "gabarit": {"rayon": RADIUS, "hauteur": HEIGHT, "marche": STEP, "saut_ecart": GAP_MAX,
                                                      "saut_denivele": RISE_MAX, "langue": TONGUE, "chaine": CHAIN},
-                   "parametres_proposes": {"revelation": REVEAL_RADIUS, "bouclier": SHIELD_RADIUS, "interaction": INTERACT},
+                   "parametres_valides": {"revelation": REVEAL_RADIUS, "bouclier": SHIELD_RADIUS, "interaction": INTERACT},
                    "salles": sim.waypoints}, f, ensure_ascii=False, indent=1)

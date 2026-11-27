@@ -137,7 +137,28 @@ Capsules provisoires (1 m, rayon 0,35 m) aux couleurs de chacun : **Caléo** (or
 - **NON TESTABLE AVANT UNITY** : le comportement réel (suivre, attendre une condition, éviter un danger, rejoindre), la réaction à un humain qui ne joue pas son rôle.
 
 ## 7. Mécaniques coopératives
-Langage commun aux deux niveaux : **révéler** (Caléane), **anticiper** (Caléa), **protéger** (Caléon), **tenir / pousser / propulser** (Caléo), **relayer à la langue** (tous), **chaîne fraternelle** (tous), **couleur** (tous). Paramètres **proposés** à valider : révélation 8 m, anticipation 16 m, bouclier 2,5 m, interaction 1,6 m.
+Langage commun aux deux niveaux : **révéler** (Caléane), **anticiper** (Caléa), **protéger** (Caléon), **tenir / pousser / propulser** (Caléo), **relayer à la langue** (tous), **chaîne fraternelle** (tous), **couleur** (tous). Paramètres **validés** (27 novembre 2026) : révélation 8 m, anticipation 16 m, bouclier 2,5 m, interaction 1,6 m. Liste complète des règles validées : section 7 bis.
+
+## 7 bis. Règles validées (27 novembre 2026)
+Règles tranchées pendant la simulation, désormais **validées** et à reprendre telles quelles dans Unity.
+
+| Règle | Niveaux | Valeur / comportement |
+|---|---|---|
+| Rayon de révélation (Caléane) | 1 à 4 | 8 m |
+| Rayon d'anticipation (Caléa) | 1 à 4 | 16 m |
+| Bulle-bouclier (Caléon) | 1 à 4 | 2,5 m ; protège tous ceux qui sont dedans |
+| Rayon d'interaction | 1 à 4 | 1,6 m |
+| Relais à la langue | 1 à 4 | un frère reprend à la langue un mécanisme tenu (rondin, cristal, branche, pont) pour libérer celui qui le tenait ; personne ne reste bloqué |
+| Couleur pendant le saut | 1, 3, 4 | on peut changer de couleur en l'air ; une plateforme, une feuille ou un pont de couleur ne porte que les personnages de sa couleur |
+| Pont de cristal | 3 | n'existe que tant qu'un cristal de sa couleur est tenu |
+| Niche de camouflage | 3 | immobile, dans une niche et à la teinte de ses cristaux = invisible pour le prédateur |
+| Chaîne fraternelle ancrée | 3 | tient à l'horizontale au-dessus du vide quand Caléo l'ancre |
+| Plateforme orange | 1 | Caléo la stabilise |
+| Lancer | 1 | seulement avec l'ancrage de Caléon |
+| Eau du bassin | 2 | teinte Vert |
+| Caméra de groupe | 1 à 4 | plongée ≈ 55°, focale 35 mm, décalage par salle, recul ×1 à ×2,2, cadre sûr 7 % (16:9) |
+
+Statut : **VALIDÉ DANS BLENDER** pour la faisabilité spatiale (simulation 5/5 salles sur les quatre niveaux) ; le ressenti en jeu reste **NON TESTABLE AVANT UNITY**.
 
 ## 8. Caméras
 Caméra de groupe plongeante (≈ 50 à 55°), focale 35 mm, 16:9, recul adaptatif de ×1 à ×2,2 pour garder les 4 dans une marge de 7 %. Niveau 4 : décalage par salle. Rails `PATH_Camera` et caméra `CAM_Gameplay` dans les deux fichiers.
@@ -149,7 +170,7 @@ Niveau 2 : soleil principal à ombres douces, ciel bleuté, contre-jour, appoint
 - Finales (Z5) des deux niveaux : actions individuelles et « Fusion » en placeholders (fiche Figma insuffisante).
 - Niveau 2 : nénuphars non sûrs (salle 1) sans comportement défini ; végétation et colonnes répétitives de près.
 - Niveau 4 : nuages en tuiles un peu régulières ; troncs simples ; vue générale dominée par les houppiers.
-- Les règles proposées (rayons, couleur pendant le saut, relais à la langue) doivent être validées par l'équipe.
+- Animation `QA_SIMULATION` enregistrée dans les `.blend` : chaque personnage y est **affiché** décalé de l'origine de sa capsule de départ (jusqu'à 30 m sous la canopée au niveau 4). Les positions simulées, les verdicts et les JSON des bots sont justes ; seul l'affichage était faux. Corrigé dans `simlib.py` (27 novembre 2026) : relancer `run_sim.py` sur chaque niveau pour réécrire l'animation. `video_simulation.py` compense le décalage en attendant.
 
 ## 11. Fonctionnalités non testées
 Commandes réelles et sensations de saut, physique réelle (inertie, glissades), synchronisation multijoueur, connexion des téléphones, IA des bots en jeu, fondu des feuillages devant la caméra, shaders d'eau, de cascade et d'émission révélée dans Unity, performances.
@@ -157,7 +178,7 @@ Commandes réelles et sensations de saut, physique réelle (inertie, glissades),
 ## 12. Prochaines améliorations recommandées
 1. Importer les FBX dans Unity, poser les `MeshCollider` des `COL_*`, rejouer le JSON des points de passage avec un personnage contrôlé.
 2. Implémenter la caméra de groupe telle que simulée (recul adaptatif, décalage par salle, fondu des `camera_fade`).
-3. Valider en équipe les paramètres proposés et la règle « changer de couleur pendant le saut ».
+3. ~~Valider en équipe les paramètres proposés et la règle « changer de couleur pendant le saut ».~~ Fait le 27 novembre 2026 (section 7 bis).
 4. Écrire les finales (actions des 4, Fusion) puis les simuler.
 
 ## 13. Notes (honnêtes, sur 10)

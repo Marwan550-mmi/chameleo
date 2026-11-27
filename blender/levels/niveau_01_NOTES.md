@@ -52,5 +52,5 @@ Corrections faites grâce à la simulation : pont-levis relevé qui coupait le l
 
 ## Points à compléter
 - Finale : actions J1–J4 et « Fusion » recopiées dans les placeholders, sans mécanique inventée.
-- Règles proposées : plateforme qui ne porte que sa couleur, stabilisation de l'orange par Caléo, lancer seulement avec l'ancrage de Caléon, rayons (révélation 8 m, anticipation 16 m, bouclier 2,5 m).
+- Règles validées le 27 novembre 2026 : plateforme qui ne porte que sa couleur, stabilisation de l'orange par Caléo, lancer seulement avec l'ancrage de Caléon, rayons (révélation 8 m, anticipation 16 m, bouclier 2,5 m).
 - Import Unity : comme pour les niveaux 2 à 4 (FBX `blender/exports/niveau_01/`, Forward −Z / Up Y, `MeshCollider` sur les `COL_*`).

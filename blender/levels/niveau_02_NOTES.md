@@ -146,7 +146,7 @@ Résultat actuel : **5 salles sur 5 réussies, 0 échec, 0 personnage masqué** 
 | Z4 | Caléo **ancre** la chaîne ; Caléane révèle les rochers un par un et ouvre la marche ; la chaîne avance « en chenille » (21 sauts liés, chacun tenu par un frère posé) jusqu'à la rive nord. |
 | Z5 | Chacun rejoint son socle autour de la source. |
 
-Paramètres **proposés** (à valider par l'équipe) : rayon de révélation 8 m, d'anticipation 16 m, de bouclier 2,5 m, d'interaction 1,6 m ; teinte de l'eau du bassin = Vert ; caméra de groupe : décalage (0, −12, +17), recul de ×1 à ×2,2 pour garder les 4 dans une marge de 7 % de l'écran 16:9.
+Paramètres **validés** (27 novembre 2026) : rayon de révélation 8 m, d'anticipation 16 m, de bouclier 2,5 m, d'interaction 1,6 m ; teinte de l'eau du bassin = Vert ; caméra de groupe : décalage (0, −12, +17), recul de ×1 à ×2,2 pour garder les 4 dans une marge de 7 % de l'écran 16:9.
 
 Corrections faites grâce à la simulation : gués praticables (lit −1,5 → −0,85 m), rondin flottant, 4 rochers-appuis au lieu de 3 (la chaîne ne pouvait pas s'enchaîner avec 7 m entre rochers), spawns des salles 3 et 5 qui chevauchaient poteaux et colonnes, dégagement du couloir caméra (`08_cameras.py` retire la végétation qui masquerait un personnage, liste dans la propriété de scène `camera_vegetation_retiree`), matériaux d'état conservés (fake user) — `M_Source_Coloree` était purgé à la sauvegarde.
 
