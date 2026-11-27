@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Chameleo
+{
+    /// <summary>Événements de jeu partagés entre les systèmes (HUD, audio, bots, jauge d'affection).</summary>
+    public static class GameEvents
+    {
+        public static event Action<ChameleonCharacter> CharacterFell;
+        public static event Action<ChameleonCharacter> CharacterRespawned;
+        public static event Action<ChameleonCharacter, ChameleonCharacter> CharacterRescued;   // sauvé, sauveteur
+        public static event Action<ChameleonCharacter, PowerType> PowerUsed;
+        public static event Action<ChameleonCharacter, ChameleonCharacter> ShieldAbsorbed;     // protégé, gardien
+        public static event Action<ChameleonCharacter> CharacterDetected;                       // repéré par un ennemi
+        public static event Action<int, string> PalierStarted;
+        public static event Action<int, string> PalierCompleted;
+        public static event Action<string, Color> Notification;
+        public static event Action<float> AffectionChanged;
+        public static event Action LevelCompleted;
+
+        public static void RaiseFell(ChameleonCharacter c) => CharacterFell?.Invoke(c);
+        public static void RaiseRespawned(ChameleonCharacter c) => CharacterRespawned?.Invoke(c);
+        public static void RaiseRescued(ChameleonCharacter saved, ChameleonCharacter rescuer) => CharacterRescued?.Invoke(saved, rescuer);
+        public static void RaisePowerUsed(ChameleonCharacter c, PowerType p) => PowerUsed?.Invoke(c, p);
+        public static void RaiseShieldAbsorbed(ChameleonCharacter target, ChameleonCharacter guardian) => ShieldAbsorbed?.Invoke(target, guardian);
+        public static void RaiseDetected(ChameleonCharacter c) => CharacterDetected?.Invoke(c);
+        public static void RaisePalierStarted(int index, string title) => PalierStarted?.Invoke(index, title);
+        public static void RaisePalierCompleted(int index, string title) => PalierCompleted?.Invoke(index, title);
+        public static void Notify(string text, Color color) => Notification?.Invoke(text, color);
+        public static void RaiseAffection(float value) => AffectionChanged?.Invoke(value);
+        public static void RaiseLevelCompleted() => LevelCompleted?.Invoke();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ResetAll()
+        {
+            CharacterFell = null; CharacterRespawned = null; CharacterRescued = null; PowerUsed = null;
+            ShieldAbsorbed = null; CharacterDetected = null; PalierStarted = null; PalierCompleted = null;
+            Notification = null; AffectionChanged = null; LevelCompleted = null;
+            AffectionGauge.Reset();
+        }
+    }
+
+    /// <summary>Jauge d'affection coopérative (0 à 100). Les gestes d'entraide la remplissent, pondérés par le profil.</summary>
+    public static class AffectionGauge
+    {
+        public const float Max = 100f;
+        public static float Value { get; private set; }
+
+        public static void Add(float amount, ChameleonCharacter by)
+        {
+            float weight = by != null && by.Definition != null ? by.Definition.profile.entraide / 3f : 1f;
+            Value = Mathf.Clamp(Value + amount * weight, 0f, Max);
+            GameEvents.RaiseAffection(Value);
+        }
+
+        public static void Reset() => Value = 0f;
+    }
+
+    /// <summary>Registre statique d'objets de jeu (dangers, indices, cibles de langue…), sans recherche coûteuse dans la scène.</summary>
+    public static class Registry<T> where T : class
+    {
+        static readonly List<T> items = new List<T>();
+        public static IReadOnlyList<T> All => items;
+        public static void Add(T item) { if (item != null && !items.Contains(item)) items.Add(item); }
+        public static void Remove(T item) => items.Remove(item);
+        public static void Clear() => items.Clear();
+    }
+
+    /// <summary>Couches physiques du projet (créées par « Chaméléo > Configurer le projet »).</summary>
+    public static class Layers
+    {
+        public const string CharacterName = "Character";
+        public const string GroundName = "Ground";
+        public const string GameplayName = "Gameplay";
+        public const string WaterName = "Water";
+
+        public static int Character => Resolve(CharacterName);
+        public static int Ground => Resolve(GroundName);
+        public static int Gameplay => Resolve(GameplayName);
+        public static int Water => Resolve(WaterName);
+
+        /// <summary>Tout ce sur quoi on peut marcher ou se cogner (sans personnages, eau ni déclencheurs).</summary>
+        public static int SolidMask
+        {
+            get
+            {
+                int mask = ~0;
+                int c = LayerMask.NameToLayer(CharacterName), w = LayerMask.NameToLayer(WaterName);
+                if (c >= 0) mask &= ~(1 << c);
+                if (w >= 0) mask &= ~(1 << w);
+                mask &= ~(1 << 2); // Ignore Raycast
+                return mask;
+            }
+        }
+
+        static int Resolve(string name)
+        {
+            int layer = LayerMask.NameToLayer(name);
+            return layer >= 0 ? layer : 0;
+        }
+    }
+}

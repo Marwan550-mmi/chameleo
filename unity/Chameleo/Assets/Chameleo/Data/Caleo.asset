@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8deb75fae7b0941dc97c646d11439610, type: 3}
+  m_Name: Caleo
+  m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.CharacterDefinition
+  id: 0
+  displayName: "Cal\xE9o"
+  title: Le Protecteur
+  personality: Courageux, toujours devant pour ouvrir la voie.
+  role: Ouvre des raccourcis et fait gagner du temps au groupe.
+  color: {r: 1, g: 0.52, b: 0.12, a: 1}
+  power:
+    type: 0
+    name: Force
+    description: Brise les cristaux fragiles, pousse les blocs lourds et les rondins,
+      tire seul certains leviers.
+    range: 1
+    duration: 0
+    cooldown: 3
+    hits: 0
+  profile:
+    puissance: 5
+    protection: 2
+    vigilance: 1
+    intuition: 2
+    entraide: 3
+  modelPrefab: {fileID: 919132149155446097, guid: a42081dd4f8cf4ae6b595440efc28cf3, type: 3}
+  modelMaterial: {fileID: 2100000, guid: 1d3ad93f0a8404e4abe85de2a5c0f07a, type: 2}
+  isPlaceholder: 0
+  visualHeight: 1.12
+  visualYaw: 0
+  powerClip: Lift

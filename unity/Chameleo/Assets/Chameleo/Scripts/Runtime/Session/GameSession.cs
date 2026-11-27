@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+namespace Chameleo
+{
+    /// <summary>Qui contrôle quel caméléon : téléphone, clavier, manette ou bot (place vide).</summary>
+    public class PlayerSlot
+    {
+        public CharacterId id;
+        public ControllerKind kind = ControllerKind.Bot;
+        public string owner = "";
+        public ICharacterInputSource source;
+        public bool IsHuman => source != null && source.IsActive;
+        public bool IsReserved => source != null;
+    }
+
+    /// <summary>
+    /// Session de jeu persistante entre les scènes : les quatre places, le serveur des téléphones et la configuration
+    /// (1 à 4 humains, les autres places jouées par des bots).
+    /// </summary>
+    public class GameSession : MonoBehaviour
+    {
+        public static GameSession Instance { get; private set; }
+        public static bool NetworkEnabled = true;
+        public static int Port = 8765;
+
+        public readonly PlayerSlot[] Slots = new PlayerSlot[4];
+        public PhoneLobby Phones { get; private set; }
+        public int HumanCount { get { int n = 0; foreach (var s in Slots) if (s.IsHuman) n++; return n; } }
+        public string JoinUrl => Phones && Phones.IsRunning ? $"http://{PhoneControllerServer.LocalAddress()}:{Phones.Port}" : "(serveur des téléphones arrêté)";
+
+        public static GameSession Ensure()
+        {
+            if (Instance) return Instance;
+            var go = new GameObject("GameSession");
+            DontDestroyOnLoad(go);
+            Instance = go.AddComponent<GameSession>();
+            Instance.Init();
+            return Instance;
+        }
+
+        void Init()
+        {
+            for (int i = 0; i < 4; i++) Slots[i] = new PlayerSlot { id = (CharacterId)i };
+            if (!NetworkEnabled) return;
+            Phones = gameObject.AddComponent<PhoneLobby>();
+            Phones.StartServer(Port);
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        public PlayerSlot Slot(CharacterId id) => Slots[(int)id];
+        public ICharacterInputSource SourceFor(CharacterId id) => Slots[(int)id].source;
+
+        public void Assign(CharacterId id, ICharacterInputSource source, string owner)
+        {
+            var slot = Slots[(int)id];
+            slot.source = source;
+            slot.kind = source != null ? source.Kind : ControllerKind.Bot;
+            slot.owner = owner ?? "";
+            var live = ChameleonCharacter.Find(id);
+            if (live) live.SetHumanInput(source);
+        }
+
+        public void Unassign(CharacterId id) => Assign(id, null, "");
+
+        /// <summary>Map lancée sans passer par l'accueil : le clavier contrôle Caléo, les trois autres sont des bots.</summary>
+        public void EnsureDefaultHuman()
+        {
+            foreach (var s in Slots) if (s.IsReserved) return;
+            Assign(CharacterId.Caleo, new KeyboardInputSource(0), "Clavier");
+        }
+
+        public string Describe()
+        {
+            var sb = new StringBuilder();
+            foreach (var s in Slots) sb.Append($"{s.id}:{(s.IsHuman ? s.kind.ToString() : "Bot")} ");
+            return sb.ToString().Trim();
+        }
+    }
+
+    /// <summary>Commandes reçues d'un téléphone (mises à jour dans le fil principal).</summary>
+    public class PhoneInputSource : ICharacterInputSource
+    {
+        readonly ButtonEdges edges = new ButtonEdges();
+        public Vector2 move;
+        public int buttons;
+        public bool connected = true;
+        public string name = "Téléphone";
+
+        public const int Jump = 1, Tongue = 2, Power = 4, Camouflage = 8;
+
+        public bool IsActive => connected;
+        public ControllerKind Kind => ControllerKind.Phone;
+        public string Label => name;
+
+        public CharacterInputFrame Read() => edges.Build(move, (buttons & Jump) != 0, (buttons & Tongue) != 0,
+            (buttons & Power) != 0, (buttons & Camouflage) != 0);
+    }
+
+    [Serializable]
+    public class PhoneMessage
+    {
+        public string t;
+        public string token;
+        public string name;
+        public string c;
+        public float x, y;
+        public int b;
+    }
+
+    [Serializable]
+    public class PhoneSlotInfo
+    {
+        public string key, name, color, power, owner;
+        public bool taken, placeholder;
+    }
+
+    [Serializable]
+    public class LobbyMessage
+    {
+        public string t = "lobby";
+        public string token, assigned, palier;
+        public PhoneSlotInfo[] slots;
+    }
+
+    [Serializable]
+    public class StateMessage
+    {
+        public string t = "state";
+        public string c, st, hint, palier;
+        public float cd;
+        public bool act, camo, rooted;
+    }
+}

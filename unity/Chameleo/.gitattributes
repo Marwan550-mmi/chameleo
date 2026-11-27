@@ -1,0 +1,6 @@
+# Projet Unity : binaires stockés directement dans Git (le quota Git LFS du dépôt est dépassé).
+# Annule, pour ce dossier seulement, la règle LFS du .gitattributes racine.
+*.fbx -filter -diff -merge -text
+*.glb -filter -diff -merge -text
+*.png -filter -diff -merge -text
+*.jpg -filter -diff -merge -text

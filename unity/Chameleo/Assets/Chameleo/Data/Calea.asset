@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8deb75fae7b0941dc97c646d11439610, type: 3}
+  m_Name: Calea
+  m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.CharacterDefinition
+  id: 1
+  displayName: "Cal\xE9a"
+  title: La Vigilante
+  personality: "Intelligente et r\xE9fl\xE9chie, elle voit le danger avant tout le
+    monde."
+  role: "Guide le groupe et lui \xE9vite des chutes et des coups."
+  color: {r: 0.22, g: 0.55, b: 1, a: 1}
+  power:
+    type: 1
+    name: Anticiper le danger
+    description: "Une bulle \xAB ! \xBB appara\xEEt au-dessus des dangers proches
+      : ennemis invisibles, plateformes fragiles, pi\xE8ges."
+    range: 8
+    duration: 5
+    cooldown: 10
+    hits: 0
+  profile:
+    puissance: 1
+    protection: 2
+    vigilance: 5
+    intuition: 3
+    entraide: 3
+  modelPrefab: {fileID: 0}
+  modelMaterial: {fileID: 0}
+  isPlaceholder: 1
+  visualHeight: 1
+  visualYaw: 0
+  powerClip: Magic

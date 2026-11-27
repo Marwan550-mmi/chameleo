@@ -1,0 +1,378 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Chameleo.EditorTools
+{
+    /// <summary>
+    /// Configuration du projet et des personnages, scènes d'accueil et d'attente de la map 3, captures de contrôle.
+    /// Tout est reproductible : « Chaméléo > Tout reconstruire » ou en ligne de commande :
+    ///   Unity -batchmode -projectPath … -executeMethod Chameleo.EditorTools.ChameleoSetup.BuildAll -quit
+    /// </summary>
+    public static class ChameleoSetup
+    {
+        public const string Root = "Assets/Chameleo";
+        public const string ScenesDir = Root + "/Scenes";
+        public const string DataDir = Root + "/Data";
+        public const string CharactersDir = Root + "/Art/Characters";
+        public const string ResourcesDir = Root + "/Resources/Chameleo";
+        public const string AccueilScene = ScenesDir + "/Accueil.unity";
+        public const string Map3Scene = ScenesDir + "/Niveau03_GrottesCristal.unity";
+
+        /// <summary>Hauteur affichée et rotation du modèle de chaque caméléon (le 4e utilise un placeholder si son FBX manque).</summary>
+        static readonly (CharacterId id, string file, float height, float yaw)[] Models =
+        {
+            (CharacterId.Caleo, "caleo", 1.12f, 0f),
+            (CharacterId.Calea, "calea", 1.0f, 0f),
+            (CharacterId.Caleon, "caleon", 1.05f, 0f),
+            (CharacterId.Caleane, "caleane", 0.98f, 0f),
+        };
+
+        static readonly string[] LoopingClips = { "Idle", "Walk", "Run", "Camouflage", "Hide", "Dance", "Crouch" };
+
+        [MenuItem("Chaméléo/Tout reconstruire", priority = 0)]
+        public static void BuildAll()
+        {
+            ConfigureProject();
+            ConfigureCharacters();
+            Niveau02Builder.Build();
+            BuildMenuScenes();
+            ConfigureBuildSettings();
+            AssetDatabase.SaveAssets();
+            Debug.Log("CHAMELEO_BUILD_ALL_DONE");
+        }
+
+        // ------------------------------------------------------------------ projet
+
+        [MenuItem("Chaméléo/1. Configurer le projet")]
+        public static void ConfigureProject()
+        {
+            SetLayer(6, Layers.CharacterName);
+            SetLayer(7, Layers.GroundName);
+            SetLayer(8, Layers.GameplayName);
+            SetLayer(9, Layers.WaterName);
+            Physics.IgnoreLayerCollision(6, 6, true);
+            PlayerSettings.companyName = "Chameleo";
+            PlayerSettings.productName = "Chaméléo";
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            ConfigureNavMeshAgent();
+            var urp = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp)
+            {
+                urp.shadowDistance = 110f;
+                urp.supportsHDR = true;
+                EditorUtility.SetDirty(urp);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        static void SetLayer(int index, string name)
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var p = tagManager.FindProperty("layers").GetArrayElementAtIndex(index);
+            if (p.stringValue == name) return;
+            p.stringValue = name;
+            tagManager.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Gabarit de navigation des bots = gabarit des caméléons (0,35 m de rayon, 1 m de haut, marche de 0,35 m).</summary>
+        static void ConfigureNavMeshAgent()
+        {
+            var asset = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset").FirstOrDefault();
+            if (asset == null) return;
+            var so = new SerializedObject(asset);
+            var settings = so.FindProperty("m_Settings");
+            if (settings == null || settings.arraySize == 0) return;
+            var agent = settings.GetArrayElementAtIndex(0);
+            agent.FindPropertyRelative("agentRadius").floatValue = 0.35f;
+            agent.FindPropertyRelative("agentHeight").floatValue = 1.0f;
+            agent.FindPropertyRelative("agentClimb").floatValue = 0.35f;
+            agent.FindPropertyRelative("agentSlope").floatValue = 40f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ------------------------------------------------------------------ personnages
+
+        [MenuItem("Chaméléo/2. Configurer les personnages")]
+        public static void ConfigureCharacters()
+        {
+            EnsureFolder(DataDir);
+            EnsureFolder(ResourcesDir);
+            var stats = LoadOrCreate<CharacterStats>(DataDir + "/StatistiquesCommunes.asset");
+            var roster = LoadOrCreate<CharacterRoster>(ResourcesDir + "/CharacterRoster.asset");
+            roster.stats = stats;
+            foreach (var m in Models)
+            {
+                var def = LoadOrCreate<CharacterDefinition>($"{DataDir}/{m.id}.asset");
+                def.id = m.id;
+                OfficialValues.Apply(def);
+                string fbx = $"{CharactersDir}/{m.file}.fbx";
+                bool hasModel = File.Exists(fbx);
+                if (hasModel)
+                {
+                    ConfigureModel(fbx);
+                    def.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+                    def.modelMaterial = CreateModelMaterial(m.file);
+                }
+                else
+                {
+                    def.modelPrefab = null;
+                    def.modelMaterial = null;
+                }
+                def.isPlaceholder = !hasModel;
+                def.visualHeight = m.height;
+                def.visualYaw = m.yaw;
+                EditorUtility.SetDirty(def);
+                roster.characters[(int)m.id] = def;
+            }
+            EditorUtility.SetDirty(roster);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void ConfigureModel(string path)
+        {
+            var mi = (ModelImporter)AssetImporter.GetAtPath(path);
+            bool changed = mi.animationType != ModelImporterAnimationType.Legacy || mi.materialImportMode != ModelImporterMaterialImportMode.None;
+            mi.animationType = ModelImporterAnimationType.Legacy;
+            mi.materialImportMode = ModelImporterMaterialImportMode.None;
+            mi.importCameras = false;
+            mi.importLights = false;
+            mi.importAnimation = true;
+            if (changed) mi.SaveAndReimport();
+            var takes = mi.importedTakeInfos;
+            if (takes == null || takes.Length == 0) return;
+            mi.clipAnimations = takes.Select(t =>
+            {
+                string clip = t.name.Contains("|") ? t.name.Substring(t.name.LastIndexOf('|') + 1) : t.name;
+                bool loop = LoopingClips.Contains(clip);
+                return new ModelImporterClipAnimation
+                {
+                    name = clip, takeName = t.name,
+                    firstFrame = t.startTime * t.sampleRate, lastFrame = t.stopTime * t.sampleRate,
+                    loopTime = loop, wrapMode = loop ? WrapMode.Loop : WrapMode.ClampForever
+                };
+            }).ToArray();
+            mi.SaveAndReimport();
+        }
+
+        static Material CreateModelMaterial(string file)
+        {
+            string matPath = $"{CharactersDir}/M_{file}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (!mat)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            var baseTex = LoadTexture($"{CharactersDir}/{file}_BaseColor.png", false);
+            var normal = LoadTexture($"{CharactersDir}/{file}_Normal.png", true);
+            mat.SetTexture("_BaseMap", baseTex);
+            mat.SetColor("_BaseColor", Color.white);
+            if (normal)
+            {
+                mat.SetTexture("_BumpMap", normal);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            mat.SetFloat("_Smoothness", 0.38f);
+            mat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        static Texture2D LoadTexture(string path, bool normal)
+        {
+            if (!File.Exists(path)) return null;
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            if (ti.textureType != type || ti.maxTextureSize != 2048)
+            {
+                ti.textureType = type;
+                ti.sRGBTexture = !normal;
+                ti.maxTextureSize = 2048;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // ------------------------------------------------------------------ scènes de menu
+
+        [MenuItem("Chaméléo/4. Construire l'accueil et l'attente de la map 3")]
+        public static void BuildMenuScenes()
+        {
+            EnsureFolder(ScenesDir);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var cam = CreateCamera(new Color(0.07f, 0.2f, 0.16f));
+            cam.transform.position = new Vector3(0f, 1.4f, -6f);
+            cam.transform.rotation = Quaternion.Euler(6f, 0f, 0f);
+            CreateSun(new Vector3(40f, -30f, 0f), 1.2f);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.6f, 0.75f, 0.8f);
+            RenderSettings.ambientEquatorColor = new Color(0.4f, 0.55f, 0.45f);
+            RenderSettings.ambientGroundColor = new Color(0.2f, 0.25f, 0.2f);
+            var roster = AssetDatabase.LoadAssetAtPath<CharacterRoster>(ResourcesDir + "/CharacterRoster.asset");
+            var podium = new GameObject("Vitrine_Personnages");
+            for (int i = 0; i < 4; i++)
+            {
+                var d = roster ? roster.characters[i] : null;
+                var slot = new GameObject("Socle_" + (d ? d.displayName : i.ToString()));
+                slot.transform.SetParent(podium.transform);
+                slot.transform.position = new Vector3((i - 1.5f) * 1.9f, -1.1f, 0f);
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.DestroyImmediate(disc.GetComponent<Collider>());
+                disc.transform.SetParent(slot.transform, false);
+                disc.transform.localScale = new Vector3(1.4f, 0.08f, 1.4f);
+                disc.GetComponent<Renderer>().sharedMaterial = SaveMaterial($"M_Socle_{i}", d ? Color.Lerp(d.color, Color.black, 0.35f) : Color.gray, 0.5f);
+                if (d && d.modelPrefab)
+                {
+                    var model = (GameObject)PrefabUtility.InstantiatePrefab(d.modelPrefab);
+                    model.transform.SetParent(slot.transform, false);
+                    model.transform.localPosition = Vector3.up * 0.08f;
+                    model.transform.localRotation = Quaternion.Euler(0f, 180f + d.visualYaw, 0f);
+                    FitHeight(model.transform, d.visualHeight * 1.3f);
+                    foreach (var r in model.GetComponentsInChildren<Renderer>()) r.sharedMaterial = d.modelMaterial;
+                }
+                slot.AddComponent<Spin>().speed = 18f;
+            }
+            new GameObject("Accueil").AddComponent<TitleScreen>();
+            EditorSceneManager.SaveScene(scene, AccueilScene);
+
+            var map3 = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            CreateCamera(new Color(0.05f, 0.04f, 0.12f));
+            new GameObject("Map3_Attente").AddComponent<Map3Waiting>();
+            EditorSceneManager.SaveScene(map3, Map3Scene);
+        }
+
+        public static Camera CreateCamera(Color background)
+        {
+            var go = new GameObject("Camera", typeof(Camera), typeof(AudioListener));
+            go.tag = "MainCamera";
+            var cam = go.GetComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = background;
+            var data = go.AddComponent<UniversalAdditionalCameraData>();
+            data.renderPostProcessing = true;
+            return cam;
+        }
+
+        public static Light CreateSun(Vector3 euler, float intensity)
+        {
+            var go = new GameObject("Soleil", typeof(Light));
+            var l = go.GetComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = new Color(1f, 0.94f, 0.82f);
+            l.intensity = intensity;
+            l.shadows = LightShadows.Soft;
+            l.shadowStrength = 0.8f;
+            go.transform.rotation = Quaternion.Euler(euler);
+            return l;
+        }
+
+        public static void FitHeight(Transform model, float height)
+        {
+            var renderers = model.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return;
+            var b = renderers[0].bounds;
+            foreach (var r in renderers) b.Encapsulate(r.bounds);
+            if (b.size.y > 0.01f) model.localScale *= height / b.size.y;
+        }
+
+        public static Material SaveMaterial(string name, Color color, float smoothness, bool transparent = false)
+        {
+            string dir = Root + "/Art/Materials";
+            EnsureFolder(dir);
+            string path = $"{dir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Smoothness", smoothness);
+            if (transparent) MaterialLibrary.MakeTransparent(m, false);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // ------------------------------------------------------------------ build et utilitaires
+
+        [MenuItem("Chaméléo/5. Scènes de la build")]
+        public static void ConfigureBuildSettings()
+        {
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(AccueilScene, true),
+                new EditorBuildSettingsScene(Niveau02Builder.ScenePath, true),
+                new EditorBuildSettingsScene(Map3Scene, true),
+            };
+        }
+
+        /// <summary>Application Mac jouable (dossier donné par CHAMELEO_BUILD_DIR, sinon Builds/Mac).</summary>
+        [MenuItem("Chaméléo/6. Construire le jeu (Mac)")]
+        public static void BuildMac()
+        {
+            ConfigureBuildSettings();
+            string dir = System.Environment.GetEnvironmentVariable("CHAMELEO_BUILD_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = "Builds/Mac";
+            Directory.CreateDirectory(dir);
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            var options = new BuildPlayerOptions
+            {
+                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                locationPathName = Path.Combine(dir, "Chameleo.app"),
+                target = BuildTarget.StandaloneOSX,
+                options = BuildOptions.None
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            Debug.Log($"CHAMELEO_BUILD {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");
+        }
+
+        public static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path).Replace('\\', '/');
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        }
+
+        public static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (a) return a;
+            a = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(a, path);
+            return a;
+        }
+
+        /// <summary>Rendu d'une caméra dans un PNG (contrôle visuel en mode batch).</summary>
+        public static void Capture(Camera cam, string file, int width = 1600, int height = 900)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var previous = cam.targetTexture;
+            cam.targetTexture = rt;
+            var request = new RenderPipeline.StandardRequest { destination = rt };
+            if (RenderPipeline.SupportsRenderRequest(cam, request)) RenderPipeline.SubmitRenderRequest(cam, request);
+            else cam.Render();
+            var active = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = active;
+            cam.targetTexture = previous;
+            File.WriteAllBytes(file, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            rt.Release();
+            Object.DestroyImmediate(rt);
+        }
+    }
+}

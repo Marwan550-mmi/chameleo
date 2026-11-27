@@ -1,0 +1,101 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Chameleo
+{
+    /// <summary>Palier d'une map : objectif, point de contrôle, condition de réussite et ordres des bots.</summary>
+    public abstract class PuzzleZone : MonoBehaviour
+    {
+        public int index;
+        public string title;
+        [TextArea] public string objective;
+        public SpawnGroup checkpoint;
+        public Transform exitPoint;
+        [Tooltip("Ligne de sortie : tous les personnages doivent la franchir (axe Z local = sens de la progression)")]
+        public Transform exitLine;
+
+        public bool IsStarted { get; private set; }
+        public bool IsComplete { get; private set; }
+        public float StartTime { get; private set; }
+        public float Elapsed => IsStarted ? Time.time - StartTime : 0f;
+
+        public virtual void Begin()
+        {
+            if (IsStarted) return;
+            IsStarted = true;
+            StartTime = Time.time;
+            GameEvents.RaisePalierStarted(index, title);
+        }
+
+        protected void Complete()
+        {
+            if (IsComplete) return;
+            IsComplete = true;
+            OnCompleted();
+            AudioManager.Play(Sfx.PalierComplete, transform.position);
+            AffectionGauge.Add(4f, null);
+            GameEvents.RaisePalierCompleted(index, title);
+        }
+
+        /// <summary>Marque le palier comme réussi sans le jouer (reprise à un point de contrôle, tests).</summary>
+        public void ForceComplete()
+        {
+            if (!IsStarted) Begin();
+            OnForceComplete();
+            Complete();
+        }
+
+        protected virtual void OnForceComplete() { }
+        protected virtual void OnCompleted() { }
+
+        /// <summary>Ordre pour un bot pendant ce palier.</summary>
+        public virtual BotOrder GetOrder(ChameleonCharacter bot) => DefaultOrder(bot);
+
+        /// <summary>Indication contextuelle affichée à l'écran pour ce personnage (null = rien).</summary>
+        public virtual string HintFor(ChameleonCharacter c) => null;
+
+        /// <summary>Vrai si le groupe semble bloqué et qu'un indice de Caléane aiderait.</summary>
+        public virtual bool WantsReveal => false;
+
+        protected BotOrder DefaultOrder(ChameleonCharacter bot)
+        {
+            var target = exitPoint ? exitPoint.position : transform.position;
+            return BotOrder.MoveTo(target + Formation(bot), 0.8f);
+        }
+
+        public static Vector3 Formation(ChameleonCharacter c)
+        {
+            switch (c.Id)
+            {
+                case CharacterId.Caleo: return new Vector3(-1.2f, 0f, 0.6f);
+                case CharacterId.Calea: return new Vector3(1.2f, 0f, 0.6f);
+                case CharacterId.Caleon: return new Vector3(-0.6f, 0f, -0.8f);
+                default: return new Vector3(0.6f, 0f, -0.8f);
+            }
+        }
+
+        public bool IsPastExit(ChameleonCharacter c)
+        {
+            if (!exitLine) return false;
+            return Vector3.Dot(c.Feet - exitLine.position, exitLine.forward) > 0f;
+        }
+
+        protected bool AllPastExit()
+        {
+            int n = 0;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (c.IsRespawning || c.State != CharacterState.Normal || !IsPastExit(c)) return false;
+                n++;
+            }
+            return n > 0;
+        }
+
+        protected virtual void Update()
+        {
+            if (IsStarted && !IsComplete && exitLine && AllPastExit()) Complete();
+        }
+    }
+}

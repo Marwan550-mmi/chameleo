@@ -1,0 +1,656 @@
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Linq;
+using System.Net.Http;
+using System.Net.WebSockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Chameleo.Level02;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Chameleo.Tests
+{
+    /// <summary>Base commune : valeurs officielles de déplacement, de saut, de langue et de camouflage.</summary>
+    public class BaseCommuneTests
+    {
+        [SetUp] public void SetUp() => TestKit.Setup();
+        [TearDown] public void TearDown() => TestKit.Teardown();
+
+        [UnityTest]
+        public IEnumerator Marche_a_4_metres_par_seconde()
+        {
+            TestKit.FlatGround();
+            var c = TestKit.Spawn(CharacterId.Caleo, new Vector3(0f, 0.05f, -20f), out var input);
+            yield return TestKit.Wait(0.3f);
+            input.Move = Vector2.up;
+            yield return TestKit.Wait(0.8f);
+            Vector3 p0 = c.Feet;
+            float t0 = Time.time;
+            yield return TestKit.Wait(1.5f);
+            float speed = TestKit.Horizontal(c.Feet - p0) / (Time.time - t0);
+            Assert.That(speed, Is.EqualTo(4f).Within(0.15f), "vitesse de marche");
+        }
+
+        [UnityTest]
+        public IEnumerator Saut_monte_a_1_5_metre()
+        {
+            TestKit.FlatGround();
+            var c = TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.05f, 0f), out var input);
+            yield return TestKit.Wait(0.4f);
+            float y0 = c.Feet.y, max = y0;
+            input.Jump = true;
+            for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+            {
+                if (t > 0.05f) input.Jump = false;
+                max = Mathf.Max(max, c.Feet.y);
+                yield return null;
+            }
+            Assert.That(max - y0, Is.EqualTo(1.5f).Within(0.08f), "hauteur de saut");
+        }
+
+        [UnityTest]
+        public IEnumerator Saut_en_course_parcourt_3_metres()
+        {
+            TestKit.FlatGround();
+            var c = TestKit.Spawn(CharacterId.Caleon, new Vector3(0f, 0.05f, -25f), out var input);
+            yield return TestKit.Wait(0.3f);
+            input.Move = Vector2.up;
+            yield return TestKit.Wait(1.0f);
+            input.Jump = true;
+            yield return TestKit.WaitUntil(() => !c.Motor.IsGrounded, 0.5f);
+            Vector3 takeoff = c.Feet;
+            input.Jump = false;
+            yield return TestKit.Wait(0.2f);
+            yield return TestKit.WaitUntil(() => c.Motor.IsGrounded, 2f);
+            float length = TestKit.Horizontal(c.Feet - takeoff);
+            Assert.That(length, Is.EqualTo(3f).Within(0.2f), "longueur de saut à 4 m/s");
+        }
+
+        [UnityTest]
+        public IEnumerator Langue_atteint_6_metres_et_pas_plus()
+        {
+            TestKit.FlatGround();
+            var c = TestKit.Spawn(CharacterId.Caleane, new Vector3(0f, 0.05f, 0f), out _);
+            yield return TestKit.Wait(0.3f);
+            Vector3 mouth = c.Mouth;
+            var far = TestKit.Empty("Accroche_Loin", mouth + Vector3.forward * 6.4f).AddComponent<TongueAnchor>();
+            far.kind = TongueTargetKind.Grapple;
+            var near = TestKit.Empty("Accroche_Proche", mouth + Vector3.forward * 5.9f + Vector3.right * 0.5f).AddComponent<TongueAnchor>();
+            near.kind = TongueTargetKind.Grapple;
+            near.landingPoint = TestKit.Empty("Arrivee", new Vector3(0.5f, 0f, 5.5f)).transform;
+            Assert.IsFalse(c.Tongue.FireAt(far), "6,4 m : hors de portée");
+            Assert.IsTrue(c.Tongue.FireAt(near), "5,9 m : à portée");
+            yield return TestKit.WaitUntil(() => c.Feet.z > 5f && c.State == CharacterState.Normal, 3f);
+            Assert.That(c.Feet.z, Is.GreaterThan(5f), "traction jusqu'à l'accroche");
+        }
+
+        [UnityTest]
+        public IEnumerator Camouflage_tant_que_le_bouton_est_maintenu()
+        {
+            TestKit.FlatGround();
+            var c = TestKit.Spawn(CharacterId.Caleo, new Vector3(0f, 0.05f, -20f), out var input);
+            yield return TestKit.Wait(0.3f);
+            input.Camouflage = true;
+            yield return TestKit.Wait(0.4f);
+            Assert.IsTrue(c.IsCamouflaged, "camouflé pendant le maintien");
+            input.Move = Vector2.up;
+            yield return TestKit.Wait(0.8f);
+            Vector3 p0 = c.Feet;
+            yield return TestKit.Wait(1f);
+            Assert.That(TestKit.Horizontal(c.Feet - p0), Is.EqualTo(4f * 0.6f).Within(0.2f), "vitesse camouflée");
+            input.Camouflage = false;
+            yield return TestKit.Wait(0.3f);
+            Assert.IsFalse(c.IsCamouflaged, "visible au relâchement");
+        }
+    }
+
+    /// <summary>Les quatre pouvoirs : portées, durées, recharges et effets.</summary>
+    public class PouvoirsTests
+    {
+        [SetUp] public void SetUp() => TestKit.Setup();
+        [TearDown] public void TearDown() => TestKit.Teardown();
+
+        [UnityTest]
+        public IEnumerator Force_de_Caleo_pousse_le_rondin_que_les_autres_ne_peuvent_pas_bouger()
+        {
+            TestKit.FlatGround();
+            var caleo = TestKit.Spawn(CharacterId.Caleo, new Vector3(0f, 0.05f, 0f), out var input);
+            var calea = TestKit.Spawn(CharacterId.Calea, new Vector3(3f, 0.05f, 0f), out _);
+            var logGo = TestKit.Empty("Rondin", new Vector3(0f, 0.85f, 1.55f));
+            var cap = logGo.AddComponent<CapsuleCollider>();
+            cap.direction = 0; cap.radius = 0.85f; cap.height = 3.4f;
+            var log = logGo.AddComponent<PushableLog>();
+            log.mainCollider = cap;
+            log.pushDirection = Vector3.forward;
+            log.pushDistance = 3f;
+            yield return TestKit.Wait(0.3f);
+            Assert.IsFalse(log.ApplyForce(calea, Vector3.forward), "Caléa ne peut pas pousser");
+            Assert.IsFalse(log.IsMoving);
+            yield return TestKit.Press(b => input.Power = b);
+            Assert.IsTrue(log.IsMoving || log.IsCleared, "Caléo pousse au contact");
+            Assert.That(caleo.Power.CooldownRemaining, Is.EqualTo(3f).Within(0.1f), "recharge 3 s");
+            yield return TestKit.WaitUntil(() => log.IsCleared, 3f);
+            Assert.That(logGo.transform.position.z, Is.EqualTo(4.55f).Within(0.05f), "déplacé de 3 m");
+        }
+
+        [UnityTest]
+        public IEnumerator Anticipation_de_Calea_signale_les_dangers_a_8_metres_pendant_5_secondes()
+        {
+            TestKit.FlatGround();
+            var calea = TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.05f, 0f), out var input);
+            var near = TestKit.Empty("Danger_7m", new Vector3(0f, 0.5f, 7f)).AddComponent<DangerMarker>();
+            var far = TestKit.Empty("Danger_9m", new Vector3(0f, 0.5f, 9f)).AddComponent<DangerMarker>();
+            yield return TestKit.Wait(0.3f);
+            yield return TestKit.Press(b => input.Power = b);
+            Assert.That(near.AnticipatedUntil, Is.GreaterThan(Time.time), "danger à 7 m signalé");
+            Assert.That(far.AnticipatedUntil, Is.LessThan(Time.time), "danger à 9 m ignoré");
+            Assert.IsTrue(WorldBubble.HasAlert(near.transform), "bulle « ! »");
+            Assert.That(calea.Power.CooldownRemaining, Is.EqualTo(10f).Within(0.1f));
+            yield return TestKit.Wait(5.1f);
+            Assert.IsFalse(calea.Power.IsActive, "durée 5 s");
+        }
+
+        [UnityTest]
+        public IEnumerator Bouclier_de_Caleon_protege_un_proche_a_2_metres_et_absorbe_un_coup()
+        {
+            TestKit.FlatGround();
+            var caleon = TestKit.Spawn(CharacterId.Caleon, new Vector3(0f, 0.05f, 0f), out var input);
+            var close = TestKit.Spawn(CharacterId.Caleo, new Vector3(1.5f, 0.05f, 0f), out _);
+            var away = TestKit.Spawn(CharacterId.Calea, new Vector3(3f, 0.05f, 0f), out _);
+            yield return TestKit.Wait(0.3f);
+            yield return TestKit.Press(b => input.Power = b);
+            Assert.IsTrue(caleon.IsShielded && close.IsShielded, "Caléon et le proche sont protégés");
+            Assert.IsFalse(away.IsShielded, "à 3 m : pas protégé");
+            var hit = new HitInfo { origin = close.Feet + Vector3.forward, source = "test", knockback = 0f };
+            Assert.IsFalse(close.ReceiveHit(hit), "premier coup absorbé");
+            Assert.IsFalse(caleon.IsShielded, "un seul coup absorbé au total");
+            Assert.IsTrue(close.ReceiveHit(hit), "deuxième coup reçu");
+            Assert.That(caleon.Power.CooldownRemaining, Is.EqualTo(15f).Within(0.1f));
+            yield return TestKit.Press(b => input.Power = b);
+            Assert.AreEqual(1, caleon.Power.UseCount, "pas de relance pendant la recharge");
+        }
+
+        [UnityTest]
+        public IEnumerator Bouclier_expire_apres_4_secondes()
+        {
+            TestKit.FlatGround();
+            var caleon = TestKit.Spawn(CharacterId.Caleon, new Vector3(0f, 0.05f, 0f), out var input);
+            yield return TestKit.Wait(0.3f);
+            yield return TestKit.Press(b => input.Power = b);
+            Assert.IsTrue(caleon.IsShielded);
+            yield return TestKit.Wait(4.2f);
+            Assert.IsFalse(caleon.IsShielded, "durée maximale 4 s");
+        }
+
+        [UnityTest]
+        public IEnumerator Revelation_de_Caleane_fait_briller_l_indice_le_plus_proche_a_10_metres()
+        {
+            TestKit.FlatGround();
+            var caleane = TestKit.Spawn(CharacterId.Caleane, new Vector3(0f, 0.05f, 0f), out var input);
+            var h9 = TestKit.Empty("Indice_9m", new Vector3(0f, 0.5f, 9f)).AddComponent<RevealHint>();
+            var h6 = TestKit.Empty("Indice_6m", new Vector3(0f, 0.5f, -6f)).AddComponent<RevealHint>();
+            var h11 = TestKit.Empty("Indice_11m", new Vector3(11f, 0.5f, 0f)).AddComponent<RevealHint>();
+            yield return TestKit.Wait(0.3f);
+            yield return TestKit.Press(b => input.Power = b);
+            Assert.IsTrue(h6.IsRevealed, "le plus proche brille");
+            Assert.IsFalse(h9.IsRevealed || h11.IsRevealed, "un seul indice à la fois");
+            Assert.That(caleane.Power.CooldownRemaining, Is.EqualTo(12f).Within(0.1f));
+            yield return TestKit.Wait(3.1f);
+            Assert.IsFalse(h6.IsRevealed, "durée 3 s");
+        }
+    }
+
+    /// <summary>Mécaniques de la map 2 testées une par une sur un terrain d'essai.</summary>
+    public class MecaniquesMap2Tests
+    {
+        [SetUp] public void SetUp() => TestKit.Setup();
+        [TearDown] public void TearDown() { ChameleonCharacter.CheckpointProvider = null; TestKit.Teardown(); }
+
+        static LilyPadTrap Channel(float flow)
+        {
+            TestKit.Ground(new Vector3(0f, -0.5f, -4f), new Vector3(40f, 1f, 8f));
+            TestKit.Ground(new Vector3(0f, -1.35f, 2.5f), new Vector3(40f, 1f, 5f));
+            TestKit.Ground(new Vector3(0f, -0.5f, 9f), new Vector3(40f, 1f, 8f));
+            var w = TestKit.Empty("Courant", new Vector3(0f, -0.9f, 2.5f)).AddComponent<WaterVolume>();
+            w.size = new Vector3(40f, 2f, 5f);
+            w.surfaceY = -0.45f;
+            w.flow = new Vector3(flow, 0f, 0f);
+            w.bankMargin = 0.9f;
+            var pad = TestKit.Empty("Nenuphar", new Vector3(0f, -0.38f, 2.5f));
+            pad.layer = Layers.Gameplay;
+            var col = pad.AddComponent<BoxCollider>();
+            col.size = new Vector3(2f, 0.14f, 2f);
+            pad.AddComponent<UnsafeGround>();
+            var trap = pad.AddComponent<LilyPadTrap>();
+            trap.padCollider = col;
+            return trap;
+        }
+
+        [UnityTest]
+        public IEnumerator Nenuphar_noircit_le_courant_emporte_et_la_langue_sauve()
+        {
+            var trap = Channel(1.6f);
+            var victim = TestKit.Spawn(CharacterId.Caleane, new Vector3(0f, 0.4f, 2.5f), out var vInput);
+            var rescuer = TestKit.Spawn(CharacterId.Caleo, new Vector3(4f, 0.05f, -0.6f), out _);
+            ChameleonCharacter saved = null;
+            GameEvents.CharacterRescued += (s, r) => saved = s;
+            yield return TestKit.WaitUntil(() => trap.IsBlack, 1.5f);
+            Assert.IsTrue(trap.IsBlack, $"le nénuphar devient noir au contact (pieds {victim.Feet}, sol {victim.Motor.IsGrounded}, " +
+                                        $"collider {(victim.Motor.GroundCollider ? victim.Motor.GroundCollider.name : "aucun")}, état {victim.State})");
+            yield return TestKit.WaitUntil(() => victim.State == CharacterState.InWater, 2f);
+            Assert.AreEqual(CharacterState.InWater, victim.State, "il tombe dans l'eau");
+            float x0 = victim.Feet.x;
+            vInput.Move = Vector2.down;                     // essaie de regagner la berge seul
+            yield return TestKit.Wait(2f);
+            Assert.AreEqual(CharacterState.InWater, victim.State, "il ne peut pas revenir seul");
+            Assert.That(victim.Feet.x - x0, Is.GreaterThan(2.5f), "le courant l'emporte progressivement");
+            Assert.IsFalse(victim.IsRespawning, "pas éliminé immédiatement");
+            vInput.Move = Vector2.zero;
+            rescuer.FaceTowards(victim.Center);
+            Assert.IsTrue(rescuer.Tongue.FireAt(victim), "visée du frère emporté");
+            yield return TestKit.WaitUntil(() => saved == victim, 4f);
+            Assert.AreEqual(victim, saved, "sauvetage à la langue");
+            Assert.AreEqual(CharacterState.Normal, victim.State);
+            Assert.That(victim.Feet.z, Is.LessThan(0.1f), "ramené sur la berge");
+        }
+
+        [UnityTest]
+        public IEnumerator Serpent_repere_un_cameleon_visible_mais_pas_un_cameleon_camoufle()
+        {
+            TestKit.FlatGround();
+            var snake = MakeSnake(new Vector3(0f, 0f, 5f));
+            var hider = TestKit.Spawn(CharacterId.Calea, new Vector3(-0.5f, 0.05f, 1.5f), out var hInput);
+            hInput.Camouflage = true;
+            yield return TestKit.Wait(2f);
+            Assert.AreEqual(0, snake.Detections, "camouflé : pas repéré");
+            TestKit.Spawn(CharacterId.Caleo, new Vector3(0.5f, 0.05f, 1.5f), out _);
+            yield return TestKit.WaitUntil(() => snake.Detections > 0, 2f);
+            Assert.That(snake.Detections, Is.GreaterThan(0), "visible : repéré");
+            Assert.IsTrue(hider.IsCamouflaged);
+        }
+
+        [UnityTest]
+        public IEnumerator Anticipation_revele_le_serpent_cache()
+        {
+            TestKit.FlatGround();
+            var snake = MakeSnake(new Vector3(0f, 0f, 6f));
+            snake.hidden = true;
+            snake.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.05f, 0f), out var input);
+            yield return TestKit.Wait(0.3f);
+            Assert.IsFalse(snake.IsVisible, $"caché au départ (hidden {snake.hidden}, alerte {snake.IsAlert}, détections {snake.Detections})");
+            yield return TestKit.Press(b => input.Power = b);
+            Assert.IsTrue(snake.IsVisible, "révélé par Caléa");
+        }
+
+        static SnakeSentinel MakeSnake(Vector3 position)
+        {
+            var go = TestKit.Empty("Serpent", position);
+            go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            var head = new GameObject("Tete").transform;
+            head.SetParent(go.transform, false);
+            var s = go.AddComponent<SnakeSentinel>();
+            s.head = head;
+            s.sweepAngle = 0f;
+            return s;
+        }
+
+        [UnityTest]
+        public IEnumerator Plaque_de_Caleon_anneau_et_tyrolienne_un_par_un()
+        {
+            TestKit.Ground(new Vector3(-3f, -0.5f, 0f), new Vector3(6f, 1f, 6f));
+            TestKit.Ground(new Vector3(7f, -0.5f, 0f), new Vector3(6f, 1f, 6f));
+            var plate = TestKit.Empty("Plaque", new Vector3(-1f, 0f, 0f)).AddComponent<PressurePlate>();
+            plate.requireSpecific = true;
+            plate.requiredCharacter = CharacterId.Caleon;
+            var ring = TestKit.Empty("Anneau", new Vector3(4.6f, 1.4f, 0f)).transform;
+            var station = TestKit.Empty("Tyrolienne", Vector3.zero).AddComponent<ZiplineStation>();
+            station.plate = plate;
+            station.ring = ring;
+            station.arrival = TestKit.Empty("Arrivee", new Vector3(6f, 0.05f, 0f)).transform;
+            var calea = TestKit.Spawn(CharacterId.Calea, new Vector3(-1f, 0.05f, 0f), out var caleaInput);
+            yield return TestKit.Wait(0.4f);
+            Assert.IsFalse(plate.IsPressed, "la plaque ne réagit pas à Caléa");
+            calea.Teleport(new Vector3(-3.5f, 0.05f, 0f), Quaternion.identity);
+            var caleon = TestKit.Spawn(CharacterId.Caleon, new Vector3(-1f, 0.05f, 0f), out var caleonInput);
+            yield return TestKit.Wait(0.3f);
+            Assert.IsTrue(plate.IsPressed, "Caléon active la plaque");
+            Assert.IsTrue(station.RingActive, "l'anneau s'allume");
+            caleon.FaceTowards(ring.position);
+            Assert.IsTrue(caleon.Tongue.FireAt(station), "langue vers l'anneau");
+            yield return TestKit.WaitUntil(() => station.LineReady, 2f);
+            Assert.IsTrue(station.LineReady, "la langue forme la tyrolienne");
+            calea.Teleport(station.BoardPoint, Quaternion.identity);
+            yield return TestKit.Wait(0.3f);
+            yield return TestKit.Press(b => caleaInput.Jump = b);
+            yield return TestKit.WaitUntil(() => station.Rider == calea, 1f);
+            Assert.AreEqual(calea, station.Rider, "Caléa s'accroche");
+            Assert.IsFalse(station.RequestRelease(caleon.Tongue), "la tyrolienne ne disparaît pas pendant la traversée");
+            yield return TestKit.WaitUntil(() => station.RidesCompleted == 1, 4f);
+            Assert.That(calea.Feet.x, Is.GreaterThan(4.5f), "arrivée sécurisée");
+            Assert.IsTrue(station.LineReady, "la ligne reste en place");
+            yield return TestKit.Press(b => caleonInput.Tongue = b);
+            yield return TestKit.WaitUntil(() => caleon.Feet.x > 4.5f && caleon.State == CharacterState.Normal, 4f);
+            Assert.That(caleon.Feet.x, Is.GreaterThan(4.5f), "Caléon rejoint le groupe");
+        }
+
+        [UnityTest]
+        public IEnumerator Nenuphar_circulaire_si_un_seul_tombe_tout_le_groupe_tombe()
+        {
+            TestKit.Ground(new Vector3(-8f, -0.5f, 0f), new Vector3(6f, 1f, 6f));
+            TestKit.Ground(new Vector3(0f, -1.5f, 0f), new Vector3(12f, 1f, 12f));
+            TestKit.Ground(new Vector3(8f, -0.5f, 0f), new Vector3(6f, 1f, 6f));
+            var zone = TestKit.Empty("Palier6", Vector3.zero).AddComponent<Palier6NenupharCirculaire>();
+            zone.pond = TestKit.Empty("Eau", new Vector3(0f, -0.7f, 0f)).AddComponent<WaterVolume>();
+            zone.pond.circular = true;
+            zone.pond.size = new Vector3(10f, 2f, 10f);
+            zone.pond.surfaceY = -0.2f;
+            zone.pond.mode = WaterVolume.Mode.Still;
+            zone.padA = Pad("A", new Vector3(-2.6f, -0.15f, 0f), 0.7f);
+            zone.center = Pad("Cercle", new Vector3(0f, -0.15f, 0f), 1.6f);
+            zone.padB = Pad("B", new Vector3(2.6f, -0.15f, 0f), 0.7f);
+            zone.nearStand = TestKit.Empty("Depart", new Vector3(-5.5f, 0f, 0f)).transform;
+            zone.farStand = TestKit.Empty("Arrivee", new Vector3(5.5f, 0f, 0f)).transform;
+            var spawn = TestKit.Empty("Point", new Vector3(-8f, 0.1f, 0f));
+            ChameleonCharacter.CheckpointProvider = c => new Pose(spawn.transform.position + Vector3.right * (int)c.Id * 0.8f, Quaternion.identity);
+            var a = TestKit.Spawn(CharacterId.Caleo, new Vector3(-0.5f, 0.4f, 0f), out _);
+            var b = TestKit.Spawn(CharacterId.Calea, new Vector3(0.5f, 0.4f, 0f), out _);
+            var c2 = TestKit.Spawn(CharacterId.Caleon, new Vector3(-8f, 0.05f, 1f), out _);
+            yield return TestKit.Wait(0.5f);
+            zone.Begin();
+            var faller = TestKit.Spawn(CharacterId.Caleane, new Vector3(0f, 0.3f, 3.2f), out _);
+            yield return TestKit.WaitUntil(() => zone.GroupFalls > 0, 3f);
+            Assert.AreEqual(1, zone.GroupFalls, $"chute collective déclenchée (tombé : {faller.Feet} {faller.State}, a : {a.Feet} {a.State})");
+            Assert.IsTrue(a.IsRespawning && b.IsRespawning && c2.IsRespawning, "tout le groupe tombe");
+            yield return TestKit.Wait(2f);
+            Assert.That(a.Feet.x, Is.LessThan(-6f), "redémarrage au début du passage");
+            foreach (var ch in new[] { a, b, c2, faller })
+                ch.Teleport(zone.center.position + Vector3.up * 0.3f + Vector3.right * ((int)ch.Id - 1.5f) * 0.5f, Quaternion.identity);
+            yield return TestKit.WaitUntil(() => zone.PadBRaised, 3f);
+            Assert.IsTrue(zone.PadBRaised, "les quatre réunis sur le cercle : le nénuphar suivant remonte");
+        }
+
+        static Transform Pad(string name, Vector3 position, float radius)
+        {
+            var p = TestKit.Empty("Nenuphar_" + name, position);
+            p.layer = Layers.Gameplay;
+            p.AddComponent<BoxCollider>().size = new Vector3(radius * 1.8f, 0.14f, radius * 1.8f);
+            return p.transform;
+        }
+
+        [UnityTest]
+        public IEnumerator Poisson_cesse_de_sauter_au_dessus_d_un_rocher_occupe()
+        {
+            TestKit.Ground(new Vector3(-6f, -0.5f, 0f), new Vector3(4f, 1f, 4f));
+            var rockGo = TestKit.Empty("Rocher", Vector3.zero);
+            rockGo.layer = Layers.Gameplay;
+            var col = rockGo.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, -0.3f, 0f);
+            col.size = new Vector3(1.6f, 0.6f, 1.6f);
+            var rock = rockGo.AddComponent<FishRock>();
+            var fish = TestKit.Empty("Poisson", new Vector3(0f, -1f, 0f)).AddComponent<JumpingFish>();
+            fish.rock = rock;
+            fish.body = TestKit.Empty("Corps", Vector3.zero).transform;
+            fish.waterY = -1f;
+            fish.period = 2f;
+            fish.jumpDuration = 0.8f;
+            var c = TestKit.Spawn(CharacterId.Caleo, new Vector3(-6f, 0.05f, 0f), out _);
+            yield return TestKit.Wait(2.5f);
+            Assert.That(fish.Jumps, Is.GreaterThan(0), "le poisson saute au-dessus du rocher libre");
+            c.Teleport(new Vector3(0f, 0.1f, 0f), Quaternion.identity);
+            yield return TestKit.Wait(0.3f);
+            int before = fish.Jumps;
+            yield return TestKit.Wait(3f);
+            Assert.IsTrue(fish.IsSuppressed, "rocher occupé");
+            Assert.AreEqual(before, fish.Jumps, "aucun saut tant que le rocher est occupé");
+            c.Teleport(new Vector3(-6f, 0.05f, 0f), Quaternion.identity);
+            yield return TestKit.Wait(4.5f);
+            Assert.That(fish.Jumps, Is.GreaterThan(before), "les sauts reprennent quand le rocher est libéré");
+        }
+    }
+
+    /// <summary>La vraie scène de la map 2, jouée par quatre bots (configuration « 0 humain » la plus exigeante pour l'IA).</summary>
+    public class Map2BotsTests
+    {
+        const string Scene = "Niveau02_ChutesEmeraude";
+
+        [SetUp] public void SetUp() => TestKit.Setup();
+
+        /// <summary>Décharge la map 2 (et la scène de la map 3) pour que les tests suivants partent d'une scène vide.</summary>
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.timeScale = 1f;
+            if (GameSession.Instance) UnityEngine.Object.Destroy(GameSession.Instance.gameObject);
+            var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
+            SceneManager.SetActiveScene(empty);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var s = SceneManager.GetSceneAt(i);
+                if (s != empty && s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
+            }
+            if (ScreenFader.Instance) yield return ScreenFader.Instance.Fade(0f, 0.01f);
+        }
+
+        static IEnumerator LoadLevel()
+        {
+            SceneManager.LoadScene(Scene);
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            Assert.IsNotNull(LevelDirector.Current, "scène chargée");
+            Assert.AreEqual(4, ChameleonCharacter.All.Count, "quatre caméléons");
+        }
+
+        [UnityTest]
+        public IEnumerator Scene_charge_quatre_cameleons_avec_les_modeles_GLB()
+        {
+            yield return LoadLevel();
+            yield return TestKit.Wait(0.5f);
+            var roster = CharacterRoster.Load();
+            Assert.IsNotNull(roster.Get(CharacterId.Caleo).modelPrefab, "Caléo : modèle GLB converti");
+            Assert.IsNotNull(roster.Get(CharacterId.Caleon).modelPrefab, "Caléon : modèle GLB converti");
+            Assert.IsNotNull(roster.Get(CharacterId.Caleane).modelPrefab, "Caléane : modèle GLB converti");
+            Assert.IsTrue(ChameleonCharacter.Find(CharacterId.Calea).Visual.IsPlaceholder, "Caléa : placeholder en attendant son modèle");
+            Assert.IsTrue(ChameleonCharacter.Find(CharacterId.Caleo).Visual.HasClips, "animations de Caléo importées");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<HUD>(), "interface en jeu");
+            Assert.AreEqual(8, LevelDirector.Current.zones.Length, "sept paliers et la finale");
+            foreach (var c in ChameleonCharacter.All)
+                Assert.IsTrue(c.Motor.IsGrounded, $"{c.DisplayName} posé au sol au départ ({c.Feet})");
+        }
+
+        static IEnumerator PlayZone(int index, float timeout)
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(index, true);
+            Time.timeScale = 3f;
+            var zone = dir.zones[index];
+            float start = Time.time;
+            yield return TestKit.WaitUntil(() => zone.IsComplete, timeout);
+            Time.timeScale = 1f;
+            string status = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot.Status} »"));
+            Debug.Log($"PALIER {zone.index} ({zone.title}) : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — chutes {dir.Falls}, sauvetages {dir.Rescues} — {status}");
+            Assert.IsTrue(zone.IsComplete, $"palier {zone.index} « {zone.title} » non terminé par les bots. État : {status}");
+        }
+
+        [UnityTest] public IEnumerator Palier1_bots_passent_par_le_pont() { yield return PlayZone(0, 90f); }
+        [UnityTest] public IEnumerator Palier2_Caleo_bot_pousse_les_rondins() { yield return PlayZone(1, 120f); }
+        [UnityTest] public IEnumerator Palier3_bots_traversent_avec_les_langues() { yield return PlayZone(2, 240f); }
+        [UnityTest] public IEnumerator Palier4_bots_se_camouflent_devant_les_serpents() { yield return PlayZone(3, 150f); }
+        [UnityTest] public IEnumerator Palier5_Caleon_bot_tient_la_tyrolienne() { yield return PlayZone(4, 180f); }
+        [UnityTest] public IEnumerator Palier6_bots_reussissent_le_nenuphar_collectif() { yield return PlayZone(5, 240f); }
+        [UnityTest] public IEnumerator Palier7_bots_traversent_le_fleuve_aux_poissons() { yield return PlayZone(6, 240f); }
+
+        [UnityTest]
+        public IEnumerator Finale_arc_en_ciel_puis_transition_vers_la_map3()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.victoryDuration = 1f;
+            dir.JumpToZone(7, true);
+            Time.timeScale = 3f;
+            var finale = (RainbowFinale)dir.zones[7];
+            yield return TestKit.WaitUntil(() => finale.FinaleStarted, 90f);
+            Assert.IsTrue(finale.FinaleStarted, "le groupe (bots compris) se rassemble à la Source");
+            yield return TestKit.WaitUntil(() => finale.RainbowProgress >= 1f, 30f);
+            Assert.That(finale.RainbowProgress, Is.EqualTo(1f), "l'arc-en-ciel apparaît et monte");
+            Assert.IsTrue(dir.LevelFinished, "fin de la map 2");
+            yield return TestKit.WaitUntil(() => SceneManager.GetActiveScene().name == "Niveau03_GrottesCristal", 20f);
+            Time.timeScale = 1f;
+            Assert.AreEqual("Niveau03_GrottesCristal", SceneManager.GetActiveScene().name, "transition vers la map 3");
+        }
+    }
+
+    /// <summary>Connexion des manettes : serveur HTTP + WebSocket du jeu, testé avec un vrai client sur la même machine (pas sur un téléphone).</summary>
+    public class ManettesTelephoneTests
+    {
+        GameSession session;
+        readonly ConcurrentQueue<string> inbox = new ConcurrentQueue<string>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            TestKit.Setup();
+            while (inbox.TryDequeue(out _)) { }   // NUnit garde la même instance entre les tests : on repart d'une file vide
+            GameSession.NetworkEnabled = true;
+            GameSession.Port = 0;
+            if (GameSession.Instance) UnityEngine.Object.DestroyImmediate(GameSession.Instance.gameObject);
+            session = GameSession.Ensure();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (session) UnityEngine.Object.Destroy(session.gameObject);
+            GameSession.NetworkEnabled = false;
+            GameSession.Port = 8765;
+            TestKit.Teardown();
+        }
+
+        static IEnumerator Await(Task t, float timeout = 5f)
+        {
+            float end = Time.realtimeSinceStartup + timeout;
+            while (!t.IsCompleted && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsTrue(t.IsCompleted, "délai dépassé");
+            if (t.IsFaulted) throw t.Exception;
+        }
+
+        void Listen(ClientWebSocket ws)
+        {
+            Task.Run(async () =>
+            {
+                var buffer = new byte[16384];
+                try
+                {
+                    while (ws.State == WebSocketState.Open)
+                    {
+                        var sb = new StringBuilder();
+                        WebSocketReceiveResult r;
+                        do
+                        {
+                            r = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+                            sb.Append(Encoding.UTF8.GetString(buffer, 0, r.Count));
+                        } while (!r.EndOfMessage);
+                        if (r.MessageType == WebSocketMessageType.Close) break;
+                        inbox.Enqueue(sb.ToString());
+                    }
+                }
+                catch (Exception) { /* fermeture de la connexion */ }
+            });
+        }
+
+        static Task Send(ClientWebSocket ws, string json) =>
+            ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(json)), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        IEnumerator Expect(string fragment, Action<string> found, float timeout = 3f)
+        {
+            float end = Time.realtimeSinceStartup + timeout;
+            string last = "";
+            while (Time.realtimeSinceStartup < end)
+            {
+                while (inbox.TryDequeue(out var m))
+                {
+                    if (m.Contains(fragment)) { found(m); yield break; }
+                    last = m;
+                }
+                yield return null;
+            }
+            Assert.Fail($"message attendu : {fragment} — dernier reçu : {(last.Length > 300 ? last.Substring(0, 300) : last)}");
+        }
+
+        [UnityTest]
+        public IEnumerator Le_jeu_sert_la_manette_web_et_associe_un_telephone_a_un_personnage()
+        {
+            Assert.IsTrue(session.Phones.IsRunning, "serveur démarré");
+            int port = session.Phones.Port;
+            var http = new HttpClient();
+            var page = http.GetStringAsync($"http://127.0.0.1:{port}/");
+            yield return Await(page);
+            StringAssert.Contains("Chaméléo", page.Result, "page de la manette servie");
+
+            var ws = new ClientWebSocket();
+            yield return Await(ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/ws"), CancellationToken.None));
+            Listen(ws);
+            yield return Await(Send(ws, "{\"t\":\"hello\",\"token\":\"\",\"name\":\"Testeur\"}"));
+            string lobby = null;
+            yield return Expect("\"t\":\"lobby\"", m => lobby = m);
+            var msg = JsonUtility.FromJson<LobbyMessage>(lobby);
+            Assert.AreEqual(4, msg.slots.Length, "quatre caméléons proposés");
+            Assert.IsFalse(string.IsNullOrEmpty(msg.token), "jeton de reconnexion");
+
+            yield return Await(Send(ws, "{\"t\":\"pick\",\"c\":\"caleon\"}"));
+            yield return TestKit.WaitUntil(() => session.Slot(CharacterId.Caleon).IsHuman, 3f);
+            Assert.IsTrue(session.Slot(CharacterId.Caleon).IsHuman, "choix du personnage reçu par le jeu");
+            var source = session.SourceFor(CharacterId.Caleon) as PhoneInputSource;
+            Assert.IsNotNull(source, "Caléon contrôlé par le téléphone");
+            yield return Await(Send(ws, "{\"t\":\"in\",\"x\":0.5,\"y\":-1,\"b\":5}"));
+            yield return TestKit.WaitUntil(() => source.buttons == 5, 2f);
+            var frame = source.Read();
+            Assert.That(frame.move.x, Is.EqualTo(0.5f / Mathf.Sqrt(1.25f)).Within(0.02f), "joystick reçu");
+            Assert.IsTrue(frame.jumpPressed && frame.powerPressed && !frame.tonguePressed, "boutons reçus");
+
+            yield return Await(ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
+            yield return TestKit.WaitUntil(() => !source.IsActive, 3f);
+            Assert.IsFalse(session.Slot(CharacterId.Caleon).IsHuman, "déconnexion : un bot reprend Caléon");
+
+            var ws2 = new ClientWebSocket();
+            yield return Await(ws2.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/ws"), CancellationToken.None));
+            Listen(ws2);
+            yield return Await(Send(ws2, $"{{\"t\":\"hello\",\"token\":\"{msg.token}\",\"name\":\"Testeur\"}}"));
+            yield return TestKit.WaitUntil(() => session.Slot(CharacterId.Caleon).IsHuman, 3f);
+            Assert.IsTrue(session.Slot(CharacterId.Caleon).IsHuman, "reconnexion : le joueur retrouve Caléon");
+            yield return Await(ws2.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
+        }
+
+        [UnityTest]
+        public IEnumerator Deux_telephones_ne_peuvent_pas_prendre_le_meme_personnage()
+        {
+            int port = session.Phones.Port;
+            var a = new ClientWebSocket();
+            var b = new ClientWebSocket();
+            yield return Await(a.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/ws"), CancellationToken.None));
+            yield return Await(b.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/ws"), CancellationToken.None));
+            Listen(a);
+            Listen(b);
+            yield return Await(Send(a, "{\"t\":\"hello\",\"name\":\"A\"}"));
+            yield return Await(Send(b, "{\"t\":\"hello\",\"name\":\"B\"}"));
+            yield return TestKit.Wait(0.3f);
+            yield return Await(Send(a, "{\"t\":\"pick\",\"c\":\"caleo\"}"));
+            yield return TestKit.Wait(0.3f);
+            yield return Await(Send(b, "{\"t\":\"pick\",\"c\":\"caleo\"}"));
+            yield return TestKit.Wait(0.5f);
+            Assert.AreEqual("A", session.Slot(CharacterId.Caleo).owner, "Caléo reste au premier téléphone");
+            yield return Await(Send(b, "{\"t\":\"pick\",\"c\":\"caleane\"}"));
+            yield return TestKit.WaitUntil(() => session.Slot(CharacterId.Caleane).IsHuman, 2f);
+            Assert.AreEqual(2, session.HumanCount, "2 humains + 2 bots");
+            yield return Await(a.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
+            yield return Await(b.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
+        }
+    }
+}

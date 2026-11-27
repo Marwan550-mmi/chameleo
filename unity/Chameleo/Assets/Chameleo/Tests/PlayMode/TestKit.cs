@@ -1,0 +1,88 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Chameleo.Tests
+{
+    /// <summary>Terrain d'essai et caméléons pilotés par des commandes programmées (comme un joueur humain).</summary>
+    public static class TestKit
+    {
+        public static readonly List<GameObject> Created = new List<GameObject>();
+        static CharacterRoster roster;
+
+        public static void Setup()
+        {
+            AudioManager.Muted = true;
+            GameSession.NetworkEnabled = false;
+            LevelDirector.DefaultHumanWhenAlone = false;
+            Time.timeScale = 1f;
+            Application.targetFrameRate = 120;
+            roster = CharacterRoster.CreateDefault();
+            Physics.IgnoreLayerCollision(Layers.Character, Layers.Character, true);
+        }
+
+        public static void Teardown()
+        {
+            foreach (var go in Created) if (go) UnityEngine.Object.Destroy(go);
+            Created.Clear();
+            foreach (var c in ChameleonCharacter.All.ToArray()) if (c) UnityEngine.Object.Destroy(c.gameObject);
+            Time.timeScale = 1f;
+        }
+
+        public static GameObject Ground(Vector3 center, Vector3 size)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            g.name = "Sol_Test";
+            g.layer = Layers.Ground;
+            g.transform.position = center;
+            g.transform.localScale = size;
+            Created.Add(g);
+            return g;
+        }
+
+        public static GameObject FlatGround(float size = 80f) => Ground(new Vector3(0f, -0.5f, 0f), new Vector3(size, 1f, size));
+
+        public static ChameleonCharacter Spawn(CharacterId id, Vector3 position, out ProgrammableInputSource input)
+        {
+            var c = LevelDirector.CreateCharacter(roster.Get(id), roster.stats);
+            c.Teleport(position, Quaternion.identity);
+            input = new ProgrammableInputSource(ControllerKind.Scripted);
+            c.SetHumanInput(input);
+            Created.Add(c.gameObject);
+            return c;
+        }
+
+        public static GameObject Empty(string name, Vector3 position)
+        {
+            var go = new GameObject(name);
+            go.transform.position = position;
+            Created.Add(go);
+            return go;
+        }
+
+        public static IEnumerator Wait(float seconds)
+        {
+            float end = Time.time + seconds;
+            while (Time.time < end) yield return null;
+        }
+
+        public static IEnumerator WaitUntil(Func<bool> condition, float timeout)
+        {
+            float end = Time.time + timeout;
+            while (!condition() && Time.time < end) yield return null;
+        }
+
+        /// <summary>Maintient un bouton deux images puis le relâche (un appui, comme un doigt sur l'écran).</summary>
+        public static IEnumerator Press(Action<bool> button)
+        {
+            button(true);
+            yield return null;
+            yield return null;
+            button(false);
+            yield return null;
+        }
+
+        public static float Horizontal(Vector3 v) { v.y = 0f; return v.magnitude; }
+    }
+}

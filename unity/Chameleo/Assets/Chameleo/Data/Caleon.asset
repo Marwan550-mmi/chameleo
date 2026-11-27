@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8deb75fae7b0941dc97c646d11439610, type: 3}
+  m_Name: Caleon
+  m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.CharacterDefinition
+  id: 2
+  displayName: "Cal\xE9on"
+  title: Le Gardien
+  personality: "Gentil et affectueux, il veille sur ses fr\xE8res et s\u0153urs."
+  role: Rattrape les erreurs du groupe. C'est lui qui remplit le plus la jauge d'affection.
+  color: {r: 0.3, g: 0.85, b: 0.35, a: 1}
+  power:
+    type: 2
+    name: Bouclier
+    description: "Une bulle de lumi\xE8re qui absorbe un coup, pour lui et un fr\xE8re
+      ou une s\u0153ur proche."
+    range: 2
+    duration: 4
+    cooldown: 15
+    hits: 1
+  profile:
+    puissance: 2
+    protection: 5
+    vigilance: 2
+    intuition: 1
+    entraide: 5
+  modelPrefab: {fileID: 919132149155446097, guid: 58329f99098b44c73a787696d4a205da, type: 3}
+  modelMaterial: {fileID: 2100000, guid: da87c896afd6d4e68b55107d5b173eb9, type: 2}
+  isPlaceholder: 0
+  visualHeight: 1.05
+  visualYaw: 0
+  powerClip: LeafShield
