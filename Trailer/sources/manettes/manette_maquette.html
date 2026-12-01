@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1a16">
+<title>Chaméléo — Manette</title>
+<style>
+  :root { --bg:#0b1a16; --panel:#13281f; --text:#f2fff6; --muted:#9fc2b0; --accent:#7cf08f; --c:#7cf08f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; touch-action:none; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:-apple-system, system-ui, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  .screen { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:max(16px, env(safe-area-inset-top)) 16px 16px; }
+  .screen.on { display:flex; }
+  h1 { margin:0; font-size:40px; color:var(--accent); letter-spacing:1px; }
+  p { margin:0; color:var(--muted); text-align:center; }
+  input { font-size:20px; padding:12px 16px; border-radius:14px; border:2px solid #2d5443; background:#0f211a; color:var(--text); width:min(320px, 90vw); text-align:center; touch-action:auto; user-select:text; -webkit-user-select:text; }
+  .grid { display:grid; grid-template-columns:repeat(2, minmax(140px, 1fr)); gap:12px; width:min(560px, 94vw); }
+  .pick { border:0; border-radius:18px; padding:16px 10px; font-size:22px; font-weight:700; color:#06110c; background:var(--c); min-height:96px; }
+  .pick small { display:block; font-size:14px; font-weight:500; opacity:.8; margin-top:4px; }
+  .pick[disabled] { opacity:.35; }
+  .pick.mine { outline:4px solid #fff; }
+  .btn { border:0; border-radius:16px; padding:14px 24px; font-size:20px; font-weight:700; background:var(--accent); color:#06110c; }
+  .btn.ghost { background:transparent; color:var(--muted); border:2px solid #2d5443; }
+  .btn[disabled] { opacity:.4; }
+  #pad { padding:0; justify-content:flex-start; }
+  #top { position:absolute; top:max(8px, env(safe-area-inset-top)); left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--muted); z-index:2; }
+  #who { color:var(--c); font-weight:800; font-size:18px; }
+  #hint { position:absolute; top:46px; left:0; right:0; text-align:center; font-size:15px; color:#ffe9a0; padding:0 16px; z-index:2; }
+  #stick { position:absolute; left:0; top:0; bottom:0; width:50%; }
+  #base { position:absolute; width:150px; height:150px; border-radius:50%; border:3px solid rgba(255,255,255,.25); background:rgba(255,255,255,.06); display:none; }
+  #knob { position:absolute; width:70px; height:70px; border-radius:50%; background:var(--c); opacity:.9; left:40px; top:40px; }
+  #buttons { position:absolute; right:max(14px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); width:min(46vw, 330px); height:min(46vw, 330px); }
+  .pb { position:absolute; border-radius:50%; border:0; color:#06110c; font-weight:800; font-size:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 4px 0 rgba(0,0,0,.35); }
+  .pb small { font-size:11px; font-weight:600; }
+  .pb.down { transform:translateY(3px); box-shadow:none; filter:brightness(1.25); }
+  #bJump { width:46%; height:46%; right:0; bottom:0; background:#ffd166; }
+  #bTongue { width:38%; height:38%; left:4%; bottom:6%; background:#ff8fab; }
+  #bPower { width:38%; height:38%; right:6%; top:4%; background:var(--c); }
+  #bCamo { width:34%; height:34%; left:12%; top:10%; background:#9be7a3; }
+  #cd { position:absolute; inset:0; border-radius:50%; background:conic-gradient(rgba(0,0,0,.55) var(--p, 0%), transparent 0); pointer-events:none; }
+  #status { position:absolute; bottom:max(10px, env(safe-area-inset-bottom)); left:14px; font-size:13px; color:var(--muted); }
+  #portrait { display:none; position:fixed; inset:0; background:var(--bg); z-index:9; align-items:center; justify-content:center; text-align:center; padding:24px; font-size:20px; }
+  @media (orientation: portrait) { #pad.on ~ #portrait { display:flex; } }
+</style>
+</head>
+<body>
+<section id="connect" class="screen on">
+  <h1>Chaméléo</h1>
+  <p id="connectMsg">Connexion au jeu…</p>
+</section>
+
+<section id="lobby" class="screen">
+  <h1>Chaméléo</h1>
+  <input id="name" maxlength="16" placeholder="Ton prénom">
+  <p>Choisis ton caméléon :</p>
+  <div class="grid" id="picks"></div>
+  <div style="display:flex; gap:10px">
+    <button class="btn" id="play" disabled>Jouer</button>
+    <button class="btn ghost" id="toPad" disabled>Manette</button>
+  </div>
+  <p id="palierLobby"></p>
+</section>
+
+<section id="pad" class="screen">
+  <div id="top"><span id="who">—</span><span id="palier"></span><button class="btn ghost" id="change" style="padding:6px 12px;font-size:14px">Changer</button></div>
+  <div id="hint"></div>
+  <div id="stick"><div id="base"><div id="knob"></div></div></div>
+  <div id="buttons">
+    <button class="pb" id="bCamo">Camouflage<small>maintenir</small></button>
+    <button class="pb" id="bPower"><span id="powerName">Pouvoir</span><div id="cd"></div></button>
+    <button class="pb" id="bTongue">Langue</button>
+    <button class="pb" id="bJump">Saut</button>
+  </div>
+  <div id="status"></div>
+</section>
+<div id="portrait">Tourne ton téléphone à l'horizontale pour jouer.</div>
+
+<script>
+// Maquette de capture : la vraie page de la manette, alimentée par de faux messages du jeu (aucun réseau).
+(() => {
+  const [who, press] = decodeURIComponent(location.hash.slice(1)).split('-');
+  const slots = [
+    { key:'caleo', name:'Caléo', power:'Force', color:'#ff8c26', taken:true },
+    { key:'calea', name:'Caléa', power:'Anticiper', color:'#3f8cff', taken:true },
+    { key:'caleon', name:'Caléon', power:'Bouclier', color:'#4fd95a', taken:true },
+    { key:'caleane', name:'Caléane', power:'Révéler', color:'#b36bff', taken:true } ];
+  window.WebSocket = class { constructor() { this.readyState = 1; setTimeout(() => {
+      this.onmessage({ data: JSON.stringify({ t:'lobby', token:'demo', assigned: who, slots, palier:'Palier 3/7 — Traverser la rivière' }) });
+      this.onmessage({ data: JSON.stringify({ t:'state', palier:'Palier 3/7', hint:'', cd:0 }) });
+      if (press === 'stick') { const b = document.getElementById('base'), k = document.getElementById('knob');
+        b.style.display = 'block'; b.style.left = '90px'; b.style.top = '170px'; k.style.left = '88px'; k.style.top = '22px'; }
+      else if (press) document.getElementById(press).classList.add('down');
+    }, 20); } send() {} close() {} };
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let ws = null, token = store.get('chameleo.token') || '', assigned = '', slots = [], retry = 500;
+  let move = { x: 0, y: 0 }, buttons = 0, lastSent = '', lastSendTime = 0;
+  const BTN = { jump: 1, tongue: 2, power: 4, camo: 8 };
+  $('name').value = store.get('chameleo.name') || '';
+  $('name').addEventListener('change', () => { store.set('chameleo.name', $('name').value.trim()); hello(); });
+
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function hello() { send({ t: 'hello', token, name: $('name').value.trim() || 'Joueur' }); }
+
+  function connect() {
+    $('connectMsg').textContent = 'Connexion au jeu…';
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onopen = () => { retry = 500; hello(); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
+    ws.onclose = () => {
+      show('connect');
+      $('connectMsg').textContent = 'Connexion perdue : un bot joue à ta place. Reconnexion…';
+      setTimeout(connect, retry); retry = Math.min(retry * 2, 5000);
+    };
+  }
+
+  function onMessage(m) {
+    if (m.t === 'lobby') {
+      token = m.token; store.set('chameleo.token', token);
+      assigned = m.assigned || ''; slots = m.slots || [];
+      renderPicks(); $('palierLobby').textContent = m.palier ? 'En cours : ' + m.palier : '';
+      $('play').disabled = !assigned; $('toPad').disabled = !assigned;
+      const s = slots.find(x => x.key === assigned);
+      if (s) { document.documentElement.style.setProperty('--c', s.color); $('who').textContent = s.name; $('powerName').textContent = s.power; }
+      if (!document.querySelector('#pad.on')) show(assigned && m.palier && m.palier !== "Salle d'attente" ? 'pad' : 'lobby');
+    } else if (m.t === 'state') {
+      $('cd').style.setProperty('--p', Math.round((m.cd || 0) * 100) + '%');
+      $('hint').textContent = m.hint || '';
+      $('palier').textContent = m.palier || '';
+      $('status').textContent = m.camo ? 'Camouflé' : (m.act ? 'Pouvoir actif' : (m.st === 'InWater' ? "Dans l'eau ! Attends qu'on te sauve" : ''));
+    }
+  }
+
+  function renderPicks() {
+    const box = $('picks'); box.innerHTML = '';
+    for (const s of slots) {
+      const b = document.createElement('button');
+      b.className = 'pick' + (s.key === assigned ? ' mine' : '');
+      b.style.setProperty('--c', s.color);
+      b.disabled = s.taken;
+      b.innerHTML = s.name + '<small>' + s.power + (s.taken ? ' · ' + (s.owner || 'pris') : '') + (s.placeholder ? ' · modèle provisoire' : '') + '</small>';
+      b.onclick = () => { buzz(); send({ t: 'pick', c: s.key }); };
+      box.appendChild(b);
+    }
+  }
+
+  $('play').onclick = () => { buzz(); send({ t: 'start' }); show('pad'); wake(); };
+  $('toPad').onclick = () => { show('pad'); wake(); };
+  $('change').onclick = () => show('lobby');
+
+  // Joystick flottant (moitié gauche de l'écran)
+  const stick = $('stick'), base = $('base'), knob = $('knob');
+  let stickId = null, cx = 0, cy = 0;
+  stick.addEventListener('pointerdown', e => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); cx = e.clientX; cy = e.clientY;
+    base.style.display = 'block'; base.style.left = (cx - 75) + 'px'; base.style.top = (cy - 75) + 'px'; updateStick(e); });
+  stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) updateStick(e); });
+  const endStick = e => { if (e.pointerId !== stickId) return; stickId = null; base.style.display = 'none'; move = { x: 0, y: 0 }; knob.style.left = '40px'; knob.style.top = '40px'; sendInput(true); };
+  stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
+  function updateStick(e) {
+    let dx = e.clientX - cx, dy = e.clientY - cy; const r = 60, d = Math.hypot(dx, dy);
+    if (d > r) { dx *= r / d; dy *= r / d; }
+    knob.style.left = (40 + dx) + 'px'; knob.style.top = (40 + dy) + 'px';
+    move = { x: +(dx / r).toFixed(2), y: +(-dy / r).toFixed(2) };
+    sendInput(false);
+  }
+
+  // Boutons (multi-touch, maintien)
+  function bind(id, bit) {
+    const el = $(id);
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); buttons |= bit; el.classList.add('down'); buzz(); sendInput(true); });
+    const up = () => { buttons &= ~bit; el.classList.remove('down'); sendInput(true); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+  }
+  bind('bJump', BTN.jump); bind('bTongue', BTN.tongue); bind('bPower', BTN.power); bind('bCamo', BTN.camo);
+
+  function sendInput(force) {
+    const msg = JSON.stringify({ t: 'in', x: move.x, y: move.y, b: buttons });
+    const now = performance.now();
+    if (!force && msg === lastSent && now - lastSendTime < 1000) return;
+    if (!force && now - lastSendTime < 33) return;
+    lastSent = msg; lastSendTime = now;
+    if (ws && ws.readyState === 1) ws.send(msg);
+  }
+  setInterval(() => sendInput(true), 1000);   // signe de vie : sans message pendant 6 s, le jeu passe la main à un bot
+
+  function buzz() { if (navigator.vibrate) navigator.vibrate(12); }
+  async function wake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+AVANCÉES DU 27 NOVEMBRE 2026
+- Map 2 validée : 27 tests sur 27 réussis dans Unity, écran noir corrigé, QR code pour rejoindre avec son téléphone, mode démo, bots des serpents et de la tyrolienne corrigés, serpents/rochers/poissons améliorés (enregistré sur GitHub, commit 96d9eb9).
+- Les quatre caméléons animés de l'équipe intégrés (Caléa enfin présente, Caléon animé), et le serpent de l'équipe dans la map 2.
+- Map 3 « Les grottes de cristal » construite sur le GLB de l'équipe : pont de cristal tenu, cristal bloquant, balancements, traction pour se hisser, créature du noir et niches, pont de pierre, fusion finale. 39 tests sur 39 réussis (maps 2 et 3).
+- Map 4 : composants de gameplay préparés (branche pliable, catapulte, rafales, rapace, pont à treuil), scène pas encore construite.
+- Bande-annonce de 83 s en 1920 × 1080 (avec et sans titres), filmée dans le vrai jeu, musique originale libre de droits, projet de montage modifiable.
+- À faire : enregistrer sur GitHub la map 3 et le trailer, construire la map 4 et le gameplay de la map 1, tester les manettes sur de vrais téléphones.
+
+TEXTES DU TRAILER
+1. Quatre caméléons…
+2. …quatre mondes à explorer.
+3. CHAMÉLÉO — Un jeu coopératif
+4. CALÉO — La Force
+5. CALÉA — Anticiper le danger
+6. CALÉON — Le Bouclier
+7. CALÉANE — Révéler les indices
+8. Quatre pouvoirs. Une seule équipe.
+9. MAP 1 : LA GRANDE FORÊT
+10. MAP 2 : LES CHUTES D'ÉMERAUDE
+11. Attention au serpent…
+12. …camouflez-vous !
+13. MAP 3 : LES GROTTES DE CRISTAL
+14. Coopérez : chacun son pouvoir
+15. MAP 4 : LA CANOPÉE
+16. Sur la télé, tous ensemble
+17. Votre smartphone devient la manette
+18. CHAMÉLÉO
+19. Jouez ensemble, chacun avec son smartphone.
+20. 1 à 4 joueurs, télévision + smartphones

@@ -1,0 +1,5 @@
+# Bande-annonce : binaires stockés directement dans Git (le quota Git LFS du dépôt est dépassé).
+*.png -filter -diff -merge -text
+*.jpg -filter -diff -merge -text
+*.wav -filter -diff -merge -text
+*.blend -filter -diff -merge -text
