@@ -24,7 +24,8 @@ namespace Chameleo.Tests
             for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 var s = SceneManager.GetSceneAt(i);
-                if (s != empty && s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
+                // la scène initiale du lanceur de tests contient son contrôleur : la décharger le figerait
+                if (s != empty && s.isLoaded && !s.name.StartsWith("InitTestScene")) yield return SceneManager.UnloadSceneAsync(s);
             }
             if (ScreenFader.Instance) yield return ScreenFader.Instance.Fade(0f, 0.01f);
         }

@@ -44,7 +44,7 @@ namespace Chameleo
             var pill = UITheme.Card(root, "Choix_Map", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(820f, 74f), UITheme.Night, 4f);
             mapLabel = UIFactory.Label(pill.transform, "Map", "", 36, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, FontStyle.Bold);
             UIFactory.Label(root, "Jouer", "Entrée : jouer", 30, UITheme.Gold, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-UITheme.SafeMargin - 150f, 77f), new Vector2(300f, 40f), FontStyle.Bold);
-            UIFactory.Label(root, "Aide", "Clavier : Espace ou J pour rejoindre · ← → choisir · ↑ ↓ changer de monde", 20, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(UITheme.SafeMargin + 330f, 77f), new Vector2(660f, 40f));
+            UIFactory.Label(root, "Aide", "Clavier : Espace ou J pour rejoindre · ← → choisir son caméléon · ↑ ↓ changer de monde", 19, new Color(1f, 1f, 1f, 0.55f), TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(UITheme.SafeMargin + 260f, -UITheme.SafeMargin - 10f), new Vector2(520f, 50f));
         }
 
         void OnDestroy()
@@ -70,20 +70,21 @@ namespace Chameleo
             int[] values = { d.profile.puissance, d.profile.protection, d.profile.vigilance, d.profile.intuition, d.profile.entraide };
             for (int k = 0; k < 5; k++)
             {
-                float y = 126f - k * 22f;
+                float y = 150f - k * 22f;
                 UIFactory.Label(card.transform, labels[k], labels[k], 17, UITheme.TextSoft, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(90f, y), new Vector2(160f, 22f));
                 for (int pip = 0; pip < 5; pip++)
                     UITheme.Icon(card.transform, "Pip", UITheme.IconDot, pip < values[k] ? d.color : new Color(1f, 1f, 1f, 0.14f), new Vector2(0f, 0f), new Vector2(200f + pip * 24f, y), 15f);
             }
-            owners[i] = UIFactory.Label(card.transform, "Joueur", "", 24, UITheme.Gold, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(54f, 26f), new Vector2(-80f, 34f), FontStyle.Bold);
-            checks[i] = UITheme.Icon(card.transform, "Choisi", UITheme.IconCheck, UITheme.Success, new Vector2(0f, 0f), new Vector2(30f, 26f), 30f);
+            owners[i] = UIFactory.Label(card.transform, "Joueur", "", 23, UITheme.Gold, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(54f, 24f), new Vector2(-80f, 30f), FontStyle.Bold);
+            checks[i] = UITheme.Icon(card.transform, "Choisi", UITheme.IconCheck, UITheme.Success, new Vector2(0f, 0f), new Vector2(30f, 24f), 28f);
         }
 
         static string FirstSentence(string text)
         {
             if (string.IsNullOrEmpty(text)) return "";
-            int dot = text.IndexOfAny(new[] { '.', '!' });
-            return dot > 0 && dot < 90 ? text.Substring(0, dot + 1) : (text.Length > 90 ? text.Substring(0, 88) + "…" : text);
+            int dot = text.IndexOf(". ");                    // fin de phrase réelle (pas le « ! » d'une bulle « ! »)
+            string first = dot > 0 ? text.Substring(0, dot + 1) : text;
+            return first.Length > 96 ? first.Substring(0, 94).TrimEnd() + "…" : first;
         }
 
         void Update()

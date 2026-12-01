@@ -131,10 +131,15 @@ namespace Chameleo
                 chip.ring.fillMethod = Image.FillMethod.Radial360;
                 chip.ring.fillOrigin = (int)Image.Origin360.Top;
                 chip.readyDot = UITheme.Icon(card.transform, "Pret", UITheme.IconDot, c.Definition.color, new Vector2(0f, 0.5f), new Vector2(52f, 3f), 30f);
-                UIFactory.Label(card.transform, "Nom", c.DisplayName, 32, c.Definition.color, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(170f, -28f), new Vector2(-200f, 40f), FontStyle.Bold);
-                chip.controller = UIFactory.Label(card.transform, "Manette", "", 18, UITheme.TextSoft, TextAnchor.UpperRight, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -24f), new Vector2(-20f, 28f));
-                chip.power = UIFactory.Label(card.transform, "Pouvoir", "", 21, UITheme.Text, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(170f, 12f), new Vector2(-200f, 0f));
-                chip.state = UIFactory.Label(card.transform, "Etat", "", 20, UITheme.Gold, TextAnchor.MiddleRight, new Vector2(0.5f, 0f), new Vector2(1f, 0.5f), new Vector2(-14f, 12f), new Vector2(-20f, 0f), FontStyle.Bold);
+                // zones fixes, sans chevauchement : nom (haut gauche), manette (haut droite), pouvoir (bas gauche), état (bas droite)
+                UIFactory.Label(card.transform, "Nom", c.DisplayName, 31, c.Definition.color, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(100f + 95f, -30f), new Vector2(190f, 40f), FontStyle.Bold);
+                chip.controller = UIFactory.Label(card.transform, "Manette", "", 18, UITheme.TextSoft, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f - 65f, -26f), new Vector2(130f, 26f));
+                chip.power = UIFactory.Label(card.transform, "Pouvoir", "", 20, UITheme.Text, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(100f + 105f, 26f), new Vector2(210f, 30f));
+                chip.power.horizontalOverflow = HorizontalWrapMode.Overflow;
+                chip.state = UIFactory.Label(card.transform, "Etat", "", 19, UITheme.Gold, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-12f - 55f, 26f), new Vector2(110f, 30f), FontStyle.Bold);
+                chip.state.resizeTextForBestFit = true;
+                chip.state.resizeTextMinSize = 13;
+                chip.state.resizeTextMaxSize = 19;
                 chips.Add(chip);
             }
         }
@@ -235,7 +240,8 @@ namespace Chameleo
             var p = c.Power;
             chip.ring.fillAmount = p.IsActive ? p.ActiveRemaining / Mathf.Max(0.01f, p.Settings.duration) : 1f - p.CooldownNormalized;
             chip.readyDot.enabled = p.IsReady;
-            chip.power.text = p.IsActive ? $"{p.Settings.name} · actif" : p.IsReady ? $"{p.Settings.name} · prêt" : $"{p.Settings.name} · {p.CooldownRemaining:0} s";
+            string power = p.Settings.name.Length > 12 ? p.Settings.name.Split(' ')[0] : p.Settings.name;   // « Anticiper le danger » → « Anticiper »
+            chip.power.text = p.IsActive ? $"{power} · actif" : p.IsReady ? $"{power} · prêt" : $"{power} · {p.CooldownRemaining:0} s";
             string state = GameText.StateLabel(c);
             chip.state.text = state;
             chip.state.color = c.State == CharacterState.InWater || c.IsRespawning ? UITheme.Danger : UITheme.Gold;
