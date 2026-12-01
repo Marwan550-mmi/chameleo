@@ -43,11 +43,12 @@ namespace Chameleo.Level04
             if (i < 0 && Vector3.Distance(bot.Feet, startTakeoff.position) > 2.5f) return BotOrder.MoveTo(startTakeoff.position, 0.4f, note: "vers les feuilles");
             int next = i + 1;
             if (next < last && Count(next) >= 2) return BotOrder.Idle("attend une place sur la feuille");
-            Vector3 landing = solidLeaves[next].position + Vector3.up * 0.1f;
             Vector3 from = i < 0 ? startTakeoff.position : solidLeaves[i].position;
-            Vector3 dir = landing - from;
+            Vector3 dir = solidLeaves[next].position - from;
             dir.y = 0f;
-            Vector3 takeoff = i < 0 ? startTakeoff.position : from + dir.normalized * 0.4f;
+            dir.Normalize();
+            Vector3 landing = solidLeaves[next].position - dir * 0.2f + Vector3.up * 0.1f;
+            Vector3 takeoff = i < 0 ? startTakeoff.position : from + dir * 1.15f;
             return BotOrder.Jump(takeoff, landing, $"saute sur la feuille {next + 1}");
         }
 

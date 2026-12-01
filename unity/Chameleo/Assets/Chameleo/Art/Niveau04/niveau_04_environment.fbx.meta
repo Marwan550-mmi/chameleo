@@ -3,7 +3,142 @@ guid: 03d7e0bc4a69e42a58731d9146981b0f
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ArcEnCiel
+    second: {fileID: 2100000, guid: 017facf9b9b3b4e868792c7cccfb9c85, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Banniere
+    second: {fileID: 2100000, guid: a4374d430caa94fbe8ec9c0d0d527fd2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bois
+    second: {fileID: 2100000, guid: 500e9c9e58c9f4674af1d99022d22af6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bois_Sombre
+    second: {fileID: 2100000, guid: d26944c7f5ef1462cbb913876c3aa798, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Brume_Vallee
+    second: {fileID: 2100000, guid: c79c270538aa0478fb219ee91e4b1425, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cascade
+    second: {fileID: 2100000, guid: 79fd73a8a20a94281855942f2c95b58f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cernes
+    second: {fileID: 2100000, guid: de57159fd315943dea71fdac26c92ebe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Corde
+    second: {fileID: 2100000, guid: a23512397472942ba8be503eb28cb285, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Ecorce
+    second: {fileID: 2100000, guid: f727f9583c2cb45959920008ec395d9b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Etincelles
+    second: {fileID: 2100000, guid: 51fe106ec80604315a0feaddf83ada8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_A
+    second: {fileID: 2100000, guid: 73f499076cdff49c7981917d7913b7e9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_Automne
+    second: {fileID: 2100000, guid: a56ef84e9b53d46729821832066f7334, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_B
+    second: {fileID: 2100000, guid: 4e462a8f74e314f80920154376439d22, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_C
+    second: {fileID: 2100000, guid: f20afc3c6519b4ec09113cc4a0c129a4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fougere
+    second: {fileID: 2100000, guid: 51efae61ab9da4708bf13adf7f022150, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Herbe
+    second: {fileID: 2100000, guid: d99215c280c014a759e521e0f06d1707, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lanterne
+    second: {fileID: 2100000, guid: 204c433657442430a928c4de487343fe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Menhir
+    second: {fileID: 2100000, guid: 6cfb4c1c4033e422f9f3676b14640d4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Metal
+    second: {fileID: 2100000, guid: c41f45cec220a406e8003572d60dc13c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Mousse
+    second: {fileID: 2100000, guid: 7535139183ec441f592e3101c771f367, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Nuage
+    second: {fileID: 2100000, guid: db560ca320a184fa3abb1c695931992c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Rayon_Lumiere
+    second: {fileID: 2100000, guid: fc830b508da2447c88cc5281cb9f7ec1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roche
+    second: {fileID: 2100000, guid: 7d55746a897284d09ac11d4589ddf90e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Soleil
+    second: {fileID: 2100000, guid: b91ac4b0472f748aea61f1ab31d636df, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Souche
+    second: {fileID: 2100000, guid: a9a2ccc24c0d64b17a8def7cabc08739, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Tronc
+    second: {fileID: 2100000, guid: 53cac8508b72d4f719c2c0a0b60f5756, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Vent
+    second: {fileID: 2100000, guid: 93602ad214a4f4a6895e9221a701c736, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -42,8 +177,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
@@ -80,7 +215,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

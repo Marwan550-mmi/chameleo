@@ -21,6 +21,30 @@ namespace Chameleo
         Vector3 lastPosition;
         bool airborneJump;
         Vector3 jumpLanding;
+        bool pathComplete = true;
+        float sidestepUntil, nextCallout, lastStuckTime = -10f;
+        int stuckCount;
+        float progressAt;
+        Vector3 progressPos;
+        const float GiveUpAfter = 12f;
+        Vector3 arrivedPoint = new Vector3(float.NaN, 0f, 0f);
+        float arrivedSince = -1f;
+        const float SamePoint = 0.05f, PreciseAfter = 1.5f;
+
+        /// <summary>Filet de sécurité : un bot « arrivé » (dans la tolérance) à qui le palier redonne le même objectif ne reste pas
+        /// planté à quelques centimètres — après 1,5 s il finit l'approche avec précision (le palier attendait un point plus proche).</summary>
+        float ApproachTolerance(BotOrder o)
+        {
+            bool same = (o.point - arrivedPoint).sqrMagnitude < SamePoint * SamePoint;
+            if (!same) { arrivedSince = -1f; return o.tolerance; }
+            if (arrivedSince < 0f) arrivedSince = Time.time;
+            return Time.time - arrivedSince > PreciseAfter ? Mathf.Min(o.tolerance, 0.15f) : o.tolerance;
+        }
+
+        bool PreciseApproach(Vector3 point) => (point - arrivedPoint).sqrMagnitude < SamePoint * SamePoint && arrivedSince >= 0f && Time.time - arrivedSince > PreciseAfter && Close(point);
+        public string NavDebug => $"chemin {(pathComplete ? "complet" : "partiel")}, {corners.Length} coins";
+        Vector3 sidestep;
+        const float FarAhead = 10f, WaitDistance = 4f, Personal = 0.8f, MaxAutoJump = 2.9f;
 
         public BotOrder CurrentOrder { get; private set; }
         public string Status { get; private set; } = "";
@@ -55,10 +79,57 @@ namespace Chameleo
             PowerReflexes();
             var order = Zone ? Zone.GetOrder(self) : BotOrder.Idle();
             CurrentOrder = order;
+            if (order.action == BotAction.MoveTo && WaitForHuman()) return;
             Execute(order);
         }
 
+        /// <summary>Cohésion : un bot trop en avance sur un joueur humain revient vers lui, l'attend et l'appelle
+        /// (les ordres d'énigme — tenir, pousser, se balancer — ne sont jamais interrompus).</summary>
+        bool WaitForHuman()
+        {
+            var z = Zone;
+            if (!z || !z.exitPoint) return false;
+            Vector3 exit = z.exitPoint.position;
+            ChameleonCharacter lag = null;
+            float lagD = 0f;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (!c.IsHuman || c.IsRespawning) continue;
+                float d = Flat(exit - c.Feet);
+                if (d > lagD) { lagD = d; lag = c; }
+            }
+            if (!lag || lagD - Flat(exit - self.Feet) < FarAhead) return false;
+            float dist = Flat(lag.Feet - self.Feet);
+            Vector3 meet = lag.Feet + (self.Feet - lag.Feet).normalized * WaitDistance;
+            if (!z.IsPastExit(self) && dist > WaitDistance + 2f) NavigateTo(meet, 1f, false);
+            else self.FaceTowards(lag.Center);
+            CurrentOrder = BotOrder.Stay(meet, lag.Center, "attend " + lag.DisplayName);
+            Status = CurrentOrder.note;
+            if (Time.time > nextCallout && dist < 14f)
+            {
+                WorldBubble.Show(self.transform, "Par ici !", self.Definition.color, 1.8f);
+                nextCallout = Time.time + Random.Range(7f, 11f);
+            }
+            return true;
+        }
+
+        /// <summary>Deux bots qui attendent au même endroit : le second se décale (pas d'empilement).</summary>
+        Vector3 Spread(Vector3 point)
+        {
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (c == self || c.IsHuman || (int)c.Id >= (int)self.Id || c.Bot == null) continue;
+                var o = c.Bot.CurrentOrder;
+                if (o.action == BotAction.Stay && Flat(o.point - point) < 0.6f)
+                    return point + Quaternion.Euler(0f, 90f * ((int)self.Id + 1), 0f) * Vector3.forward * 0.9f;
+            }
+            return point;
+        }
+
         static PuzzleZone Zone => LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+
+        /// <summary>Ligne droite seulement à l'approche du but (sinon le NavMesh contourne murs et troncs).</summary>
+        bool Close(Vector3 point) => Flat(point - self.Feet) < 3f;
 
         // ------------------------------------------------------------------ ordres
 
@@ -69,13 +140,13 @@ namespace Chameleo
             switch (o.action)
             {
                 case BotAction.MoveTo:
-                    NavigateTo(o.point, o.tolerance, o.direct);
+                    if (NavigateTo(o.point, ApproachTolerance(o), o.direct || PreciseApproach(o.point))) arrivedPoint = o.point;
                     break;
                 case BotAction.Stay:
-                    if (NavigateTo(o.point, o.tolerance, o.direct) && o.lookAt != Vector3.zero) self.FaceTowards(o.lookAt);
+                    if (NavigateTo(Spread(o.point), o.tolerance, o.direct) && o.lookAt != Vector3.zero) self.FaceTowards(o.lookAt);
                     break;
                 case BotAction.Power:
-                    if (NavigateTo(o.point, o.tolerance, true))
+                    if (NavigateTo(o.point, o.tolerance, Close(o.point)))
                     {
                         self.FaceTowards(o.lookAt);
                         input.Power = self.Power.IsReady && Pulse;      // appuis successifs, pas un bouton maintenu
@@ -84,26 +155,26 @@ namespace Chameleo
                 case BotAction.Tongue:
                 case BotAction.HoldTongue:
                     if (self.Tongue.IsBusy) break;
-                    if (NavigateTo(o.point, o.tolerance, true) && o.tongueTarget != null)
+                    if (NavigateTo(o.point, o.tolerance, Close(o.point)) && o.tongueTarget != null)
                     {
                         self.FaceTowards(o.tongueTarget.AttachPoint);
                         self.Tongue.FireAt(o.tongueTarget);
                     }
                     break;
                 case BotAction.Jump:
-                    if (NavigateTo(o.point, o.tolerance, true) && self.Motor.IsGrounded) StartJump(o.landing);
+                    if (NavigateTo(o.point, o.tolerance, Close(o.point)) && self.Motor.IsGrounded) StartJump(o.landing);
                     break;
                 case BotAction.Swing:
                     if (!self.Motor.IsGrounded) { input.Move = self.Motor.SteerTowards(o.landing); break; }
                     if (self.Tongue.IsBusy || o.anchors == null || o.anchors.Length == 0) break;
-                    if (NavigateTo(o.point, o.tolerance, true))
+                    if (NavigateTo(o.point, o.tolerance, Close(o.point)))
                     {
                         self.FaceTowards(o.anchors[0].AttachPoint);
                         if (!self.Tongue.FireAt(o.anchors[0])) input.Move = MoveInput(o.anchors[0].AttachPoint, 0.4f);
                     }
                     break;
                 case BotAction.Board:
-                    if (!NavigateTo(o.point, o.tolerance, true)) break;
+                    if (!NavigateTo(o.point, o.tolerance, Close(o.point))) break;
                     if (o.tongueTarget is IBoardable line && line.TryBoard(self)) break;
                     input.Jump = Pulse;
                     break;
@@ -223,7 +294,16 @@ namespace Chameleo
         {
             Vector3 pos = self.Feet;
             float dist = Flat(target - pos);
-            if (dist <= tolerance) return true;
+            if (dist <= tolerance) { progressAt = Time.time; progressPos = pos; return true; }
+            if (Flat(pos - progressPos) > 0.5f) { progressAt = Time.time; progressPos = pos; }
+            else if (Time.time - progressAt > GiveUpAfter && !pathComplete && self.Motor.IsGrounded)
+            {
+                // dernier recours : aucun chemin et aucune progression depuis 12 s → retour au point de contrôle (comme une chute)
+                progressAt = Time.time;
+                Status = "se replace au point de contrôle";
+                self.FallAndRespawn("bloqué sans chemin", 0.2f);
+                return false;
+            }
             Vector3 steer = target;
             if (!direct)
             {
@@ -234,7 +314,16 @@ namespace Chameleo
             Vector3 dir = steer - pos;
             dir.y = 0f;
             Vector3 wish = dir.normalized * Mathf.Clamp(dist / 1.2f, 0.3f, 1f);
-            if (!direct && !SafeAhead(wish)) wish = Vector3.zero;
+            if (direct && Time.time < sidestepUntil) wish = (wish + sidestep * 0.8f).normalized * wish.magnitude;
+            if (!direct)
+            {
+                wish = Steer(wish);
+                if (!SafeAhead(wish))
+                {
+                    if (TryAutoJump(wish, target)) return false;
+                    wish = Vector3.zero;
+                }
+            }
             input.Move = CharacterMotor.WorldToInput(wish);
             DetectStuck(pos, wish);
             return false;
@@ -256,10 +345,51 @@ namespace Chameleo
                 && NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path) && path.corners.Length > 0)
             {
                 corners = path.corners;
+                pathComplete = path.status == NavMeshPathStatus.PathComplete;
                 corner = corners.Length > 1 ? 1 : 0;
                 if (Flat(corners[corners.Length - 1] - to) > 0.5f) corners = Append(corners, to);
             }
-            else corners = new[] { to };
+            else { corners = new[] { to }; pathComplete = false; }
+        }
+
+        /// <summary>Espacement : on s'écarte d'un frère trop proche, et d'un côté quand on reste bloqué.</summary>
+        Vector3 Steer(Vector3 wish)
+        {
+            Vector3 push = Vector3.zero;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (c == self || c.IsRespawning) continue;
+                Vector3 d = self.Feet - c.Feet;
+                d.y = 0f;
+                float m = d.magnitude;
+                if (m > 0.001f && m < Personal) push += d / m * (Personal - m);
+            }
+            if (Time.time < sidestepUntil) push += sidestep * 0.8f;
+            Vector3 r = wish + push * 1.5f;
+            return r.sqrMagnitude > 1f ? r.normalized : r;
+        }
+
+        /// <summary>Saut autonome : quand le NavMesh ne relie pas la destination (trou, marche), le bot cherche devant lui
+        /// une réception sûre à portée de saut (≤ 2,7 m, ≤ +1,1 m) qui le rapproche du but, et saute.</summary>
+        bool TryAutoJump(Vector3 wish, Vector3 target)
+        {
+            if (pathComplete || !self.Motor.IsGrounded || wish.sqrMagnitude < 0.01f) return false;
+            Vector3 dir = wish.normalized;
+            float here = Flat(target - self.Feet);
+            for (float d = 1.4f; d <= MaxAutoJump; d += 0.3f)
+            {
+                Vector3 probe = self.Feet + dir * d + Vector3.up * 2f;
+                if (!Physics.Raycast(probe, Vector3.down, out var hit, 4.6f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) continue;
+                float rise = hit.point.y - self.Feet.y;
+                if (rise > 1.1f || rise < -2.5f || hit.collider.GetComponentInParent<UnsafeGround>()) continue;
+                bool wet = false;
+                foreach (var w in Registry<WaterVolume>.All) if (w && w.Contains(hit.point) && hit.point.y < w.surfaceY) wet = true;
+                if (wet || Flat(target - hit.point) > here - 0.8f) continue;
+                Status = "saute";
+                StartJump(hit.point);
+                return true;
+            }
+            return false;
         }
 
         static Vector3[] Append(Vector3[] a, Vector3 p)
@@ -276,8 +406,14 @@ namespace Chameleo
         bool SafeAhead(Vector3 wish)
         {
             if (wish.sqrMagnitude < 0.01f) return true;
-            Vector3 probe = self.Feet + wish.normalized * 0.7f + Vector3.up * 0.6f;
-            if (!Physics.Raycast(probe, Vector3.down, out var hit, 3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) return false;
+            Vector3 ahead = wish.normalized;
+            RaycastHit hit = default;
+            bool found = false;
+            foreach (float d in new[] { 0.7f, 0.55f, 0.85f })      // une fente de quelques centimètres entre deux blocs n'est pas un vide
+            {
+                if (Physics.Raycast(self.Feet + ahead * d + Vector3.up * 0.6f, Vector3.down, out hit, 3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) { found = true; break; }
+            }
+            if (!found) return false;
             if (hit.point.y < self.Feet.y - 1.6f) return false;
             if (hit.collider.GetComponentInParent<UnsafeGround>()) return false;   // nénuphars, rochers : seulement par un saut décidé
             foreach (var w in Registry<WaterVolume>.All)
@@ -295,7 +431,14 @@ namespace Chameleo
             }
             if (Time.time - lastProgressTime > 1.2f && self.Motor.IsGrounded)
             {
-                input.Jump = true;                 // petit saut pour se dégager d'une marche
+                stuckCount = Time.time - lastStuckTime < 4f ? stuckCount + 1 : 0;
+                lastStuckTime = Time.time;
+                if (stuckCount % 2 == 1)           // un blocage sur deux : on contourne par le côté
+                {
+                    sidestep = Vector3.Cross(Vector3.up, wish.normalized) * (Random.value < 0.5f ? 1f : -1f);
+                    sidestepUntil = Time.time + 0.7f;
+                }
+                else input.Jump = true;            // sinon : petit saut pour se dégager d'une marche
                 repathAt = 0f;
                 lastProgressTime = Time.time;
             }

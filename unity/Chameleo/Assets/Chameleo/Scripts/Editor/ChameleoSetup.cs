@@ -24,12 +24,13 @@ namespace Chameleo.EditorTools
         public const string Map3Scene = ScenesDir + "/Niveau03_GrottesCristal.unity";
 
         /// <summary>Hauteur affichée et rotation du modèle de chaque caméléon (le 4e utilise un placeholder si son FBX manque).</summary>
-        static readonly (CharacterId id, string file, float height, float yaw)[] Models =
+        /// <summary>Foulées mesurées par SourceArt/convert_glb_to_fbx.py (m/s du modèle brut, hauteur brute) : Walk, Run, Hide.</summary>
+        static readonly (CharacterId id, string file, float height, float yaw, float rawHeight, float walk, float run, float hide)[] Models =
         {
-            (CharacterId.Caleo, "caleo", 1.12f, 0f),
-            (CharacterId.Calea, "calea", 1.0f, 0f),
-            (CharacterId.Caleon, "caleon", 1.05f, 0f),
-            (CharacterId.Caleane, "caleane", 0.98f, 0f),
+            (CharacterId.Caleo, "caleo", 1.12f, 0f, 1.676f, 1.064f, 2.401f, 0.794f),
+            (CharacterId.Calea, "calea", 1.0f, 0f, 2.014f, 1.329f, 3.053f, 1.083f),
+            (CharacterId.Caleon, "caleon", 1.05f, 0f, 1.617f, 0.974f, 2.147f, 0.681f),
+            (CharacterId.Caleane, "caleane", 0.98f, 0f, 1.38f, 0.783f, 1.787f, 0.596f),
         };
 
         static readonly string[] LoopingClips = { "Idle", "Walk", "Run", "Camouflage", "Hide", "Dance", "Crouch" };
@@ -40,10 +41,26 @@ namespace Chameleo.EditorTools
             ConfigureProject();
             ConfigureCharacters();
             Niveau02Builder.Build();
+            Niveau03Builder.Build();
+            Niveau04Builder.Build();
             BuildMenuScenes();
             ConfigureBuildSettings();
             AssetDatabase.SaveAssets();
             Debug.Log("CHAMELEO_BUILD_ALL_DONE");
+        }
+
+        /// <summary>Reconstruit les maps 3 et 4, l'accueil et la liste des scènes (la map 2 reste telle quelle).</summary>
+        [MenuItem("Chaméléo/Reconstruire les maps 3 et 4")]
+        public static void BuildMap3()
+        {
+            ConfigureProject();
+            ConfigureCharacters();
+            Niveau03Builder.Build();
+            Niveau04Builder.Build();
+            BuildMenuScenes();
+            ConfigureBuildSettings();
+            AssetDatabase.SaveAssets();
+            Debug.Log("CHAMELEO_BUILD_MAP3_DONE");
         }
 
         // ------------------------------------------------------------------ projet
@@ -67,8 +84,13 @@ namespace Chameleo.EditorTools
             var urp = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
             if (urp)
             {
-                urp.shadowDistance = 110f;
+                urp.shadowDistance = 85f;
                 urp.supportsHDR = true;
+                urp.msaaSampleCount = 4;                                  // bords nets sur une télévision
+                var so = new SerializedObject(urp);
+                var res = so.FindProperty("m_MainLightShadowmapResolution");
+                if (res != null) res.intValue = 4096;                     // ombres plus précises sur les personnages
+                so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(urp);
             }
             AssetDatabase.SaveAssets();
@@ -109,6 +131,10 @@ namespace Chameleo.EditorTools
             var stats = LoadOrCreate<CharacterStats>(DataDir + "/StatistiquesCommunes.asset");
             var roster = LoadOrCreate<CharacterRoster>(ResourcesDir + "/CharacterRoster.asset");
             roster.stats = stats;
+            stats.groundAcceleration = 24f;
+            stats.groundDeceleration = 30f;
+            stats.turnSpeed = 600f;
+            EditorUtility.SetDirty(stats);
             foreach (var m in Models)
             {
                 var def = LoadOrCreate<CharacterDefinition>($"{DataDir}/{m.id}.asset");
@@ -130,6 +156,10 @@ namespace Chameleo.EditorTools
                 def.isPlaceholder = !hasModel;
                 def.visualHeight = m.height;
                 def.visualYaw = m.yaw;
+                float scale = m.height / m.rawHeight;
+                def.walkClipSpeed = m.walk * scale;
+                def.runClipSpeed = m.run * scale;
+                def.sneakClipSpeed = m.hide * scale;
                 EditorUtility.SetDirty(def);
                 roster.characters[(int)m.id] = def;
             }
@@ -204,7 +234,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ scènes de menu
 
-        [MenuItem("Chaméléo/4. Construire l'accueil et l'attente de la map 3")]
+        [MenuItem("Chaméléo/4. Construire l'accueil")]
         public static void BuildMenuScenes()
         {
             EnsureFolder(ScenesDir);
@@ -243,11 +273,6 @@ namespace Chameleo.EditorTools
             }
             new GameObject("Accueil").AddComponent<TitleScreen>();
             EditorSceneManager.SaveScene(scene, AccueilScene);
-
-            var map3 = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateCamera(new Color(0.05f, 0.04f, 0.12f));
-            new GameObject("Map3_Attente").AddComponent<Map3Waiting>();
-            EditorSceneManager.SaveScene(map3, Map3Scene);
         }
 
         public static Camera CreateCamera(Color background)
@@ -312,6 +337,7 @@ namespace Chameleo.EditorTools
                 new EditorBuildSettingsScene(AccueilScene, true),
                 new EditorBuildSettingsScene(Niveau02Builder.ScenePath, true),
                 new EditorBuildSettingsScene(Map3Scene, true),
+                new EditorBuildSettingsScene(Niveau04Builder.ScenePath, true),
             };
         }
 

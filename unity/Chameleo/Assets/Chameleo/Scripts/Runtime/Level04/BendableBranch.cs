@@ -8,6 +8,8 @@ namespace Chameleo.Level04
         public Transform branch, tip;
         public Quaternion loweredRotation;
         public float duration = 1.2f;
+        [Tooltip("Passerelle praticable activée quand la branche est abaissée")] public Collider walkway;
+        [Tooltip("Collisions du feuillage de la branche, retirées une fois abaissée")] public Collider[] foliage = new Collider[0];
         public bool IsLowered { get; private set; }
         bool moving;
         float hintUntil;
@@ -41,13 +43,22 @@ namespace Chameleo.Level04
                 yield return null;
             }
             branch.rotation = loweredRotation;
+            OpenWalkway();
             Physics.SyncTransforms();
             moving = false;
             IsLowered = true;
             GameEvents.Notify("Caléo abaisse la branche : la voie vers l'arbre suivant est ouverte !", new Color(1f, 0.6f, 0.2f));
         }
 
-        public void ForceLower() { branch.rotation = loweredRotation; IsLowered = true; Physics.SyncTransforms(); }
+        public void ForceLower() { branch.rotation = loweredRotation; OpenWalkway(); IsLowered = true; Physics.SyncTransforms(); }
+
+        void Start() { if (walkway) walkway.enabled = false; }
+
+        void OpenWalkway()
+        {
+            if (walkway) walkway.enabled = true;
+            foreach (var c in foliage) if (c) c.enabled = false;
+        }
         public void OnTongueReleased(TongueAbility tongue) { }
         public bool RequestRelease(TongueAbility tongue) => true;
     }

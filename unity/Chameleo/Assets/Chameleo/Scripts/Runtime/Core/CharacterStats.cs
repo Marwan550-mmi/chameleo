@@ -15,9 +15,10 @@ namespace Chameleo
 
         [Header("Réglages techniques (décisions documentées dans UNITY_NOTES.md)")]
         [Tooltip("Vitesse conservée pendant le camouflage")] public float camouflageSpeedMultiplier = 0.6f;
-        public float groundAcceleration = 40f;
+        [Tooltip("Mise en vitesse au sol (m/s²) : pleine vitesse en ~0,17 s, un peu de poids sans perdre en réactivité")] public float groundAcceleration = 24f;
+        [Tooltip("Freinage au sol (m/s²)")] public float groundDeceleration = 30f;
         public float airAcceleration = 30f;
-        public float turnSpeed = 720f;
+        public float turnSpeed = 600f;
         public float coyoteTime = 0.1f;
         public float jumpBuffer = 0.12f;
         [Tooltip("Vitesse de la pointe de la langue (m/s)")] public float tongueLaunchSpeed = 28f;

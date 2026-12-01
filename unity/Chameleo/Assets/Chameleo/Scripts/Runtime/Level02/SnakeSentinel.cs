@@ -15,6 +15,9 @@ namespace Chameleo.Level02
         public MeshRenderer cone;
         public Renderer[] body = new Renderer[0];
         public Transform[] segments = new Transform[0];
+        [Tooltip("Racine du cou du modèle (balancement, buste dressé en alerte)")] public Transform neck;
+        Quaternion neckRest;
+        bool neckReady;
 
         Mode mode = Mode.Watching;
         float modeTime, baseYaw, anticipatedUntil;
@@ -156,6 +159,11 @@ namespace Chameleo.Level02
                 segments[i].localPosition = lp;
             }
             if (head) head.localPosition = new Vector3(0f, IsAlert ? 0.75f : 0.45f, 0.35f);
+            if (!neck) return;
+            if (!neckReady) { neckRest = Quaternion.Inverse(transform.rotation) * neck.rotation; neckReady = true; }
+            float sway = Mathf.Sin(Time.time * (IsAlert ? 9f : 2.2f)) * (IsAlert ? 6f : 12f);
+            float lean = mode == Mode.Striking ? 28f : IsAlert ? 10f : 0f;
+            neck.rotation = transform.rotation * Quaternion.Euler(lean, sway, 0f) * neckRest;
         }
 
         public void Anticipate(float duration, ChameleonCharacter by)

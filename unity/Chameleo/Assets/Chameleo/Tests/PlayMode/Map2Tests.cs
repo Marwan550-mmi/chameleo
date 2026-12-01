@@ -455,8 +455,9 @@ namespace Chameleo.Tests
             Assert.IsNotNull(roster.Get(CharacterId.Caleo).modelPrefab, "Caléo : modèle GLB converti");
             Assert.IsNotNull(roster.Get(CharacterId.Caleon).modelPrefab, "Caléon : modèle GLB converti");
             Assert.IsNotNull(roster.Get(CharacterId.Caleane).modelPrefab, "Caléane : modèle GLB converti");
-            Assert.IsTrue(ChameleonCharacter.Find(CharacterId.Calea).Visual.IsPlaceholder, "Caléa : placeholder en attendant son modèle");
-            Assert.IsTrue(ChameleonCharacter.Find(CharacterId.Caleo).Visual.HasClips, "animations de Caléo importées");
+            Assert.IsNotNull(roster.Get(CharacterId.Calea).modelPrefab, "Caléa : modèle de l'export de l'équipe");
+            foreach (var c in ChameleonCharacter.All)
+                Assert.IsTrue(c.Visual.HasClips && !c.Visual.IsPlaceholder, $"{c.DisplayName} : modèle animé (export de l'équipe)");
             Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<HUD>(), "interface en jeu");
             Assert.AreEqual(8, LevelDirector.Current.zones.Length, "sept paliers et la finale");
             foreach (var c in ChameleonCharacter.All)

@@ -125,7 +125,7 @@ namespace Chameleo
     public class LobbyMessage
     {
         public string t = "lobby";
-        public string token, assigned, palier;
+        public string token, assigned, palier, map;
         public PhoneSlotInfo[] slots;
     }
 

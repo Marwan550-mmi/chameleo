@@ -39,3 +39,6 @@ MonoBehaviour:
   visualHeight: 1.12
   visualYaw: 0
   powerClip: Lift
+  walkClipSpeed: 0.71102625
+  runClipSpeed: 1.604487
+  sneakClipSpeed: 0.5305967

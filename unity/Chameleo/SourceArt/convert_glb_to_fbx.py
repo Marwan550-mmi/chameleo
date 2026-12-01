@@ -23,6 +23,11 @@ KEEP = {  # action du GLB -> nom du clip dans Unity
     "Idle": "Idle", "Walk": "Walk", "Run": "Run", "Jump": "Jump", "TongueAttack": "Tongue",
     "Camouflage": "Camouflage", "Hide": "Hide", "Lift": "Lift", "Magic": "Magic", "LeafShield": "LeafShield",
     "Expression_Happy": "Happy", "SmartRig_Dance": "Dance", "Crouch": "Crouch", "Dash": "Dash",
+    # Export animé de l'équipe (Cameleo_Export, 40 animations identiques pour les quatre caméléons)
+    "Jump_Loop": "Jump", "Attack_Light": "Tongue", "Crouch_Idle": "Camouflage", "Crouch_Walk": "Hide",
+    "Pickup": "Lift", "Interact": "Magic", "Guard": "LeafShield", "Emote_Clap": "Happy", "Crawl": "Crouch",
+    "Dodge": "Dash", "Hit_Front": "Hurt", "Emote_Wave": "Wave", "Dance": "Dance",
+    "Jump_Start": "JumpStart", "Land_Soft": "Land", "Land_Heavy": "LandHeavy", "Idle_LookAround": "IdleLook",
 }
 MAX_TEXTURE = 2048
 
@@ -74,6 +79,23 @@ def main():
         bake_anim=True, bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False,
         bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.5, path_mode="STRIP", embed_textures=False)
     print("CONVERT_DONE", name, "height", round(hi.z - lo.z, 3), "clips", sorted(a.name for a in kept))
+    # Vitesse naturelle des clips de déplacement (m/s du modèle brut) : sert à caler la lecture sur la vitesse réelle (pas de glisse).
+    low = sorted(arm.data.bones, key=lambda b: (arm.matrix_world @ b.head_local).z)[:6]
+    speeds = {}
+    for clip in ("Walk", "Run", "Hide"):
+        act = next((a for a in kept if a.name == clip), None)
+        if not act: continue
+        arm.animation_data.action = act
+        f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+        amp = 0.0
+        for b in low:
+            ys = []
+            for f in range(f0, f1 + 1):
+                bpy.context.scene.frame_set(f)
+                ys.append((arm.matrix_world @ arm.pose.bones[b.name].head).y)
+            amp = max(amp, max(ys) - min(ys))
+        speeds[clip] = round(2 * amp / max((f1 - f0) / 24, 0.01), 3)
+    print("FOULEES", name, "hauteur_brute", round(hi.z - lo.z, 3), speeds)
 
 
 main()

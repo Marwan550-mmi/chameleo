@@ -8,6 +8,7 @@ namespace Chameleo.Level02
     {
         public PushableLog[] logs = new PushableLog[0];
         public Transform waitPoint, bridgeStart, bridgeEnd;
+        const float ApproachTolerance = 0.6f;
 
         public bool PassageOpen
         {
@@ -32,8 +33,13 @@ namespace Chameleo.Level02
                 return BotOrder.Stay(waitPoint.position + Formation(bot), waitPoint.position + Vector3.forward * 5f, "attend Caléo");
             }
             float z = bot.Feet.z;
-            if (bridgeStart && z < bridgeStart.position.z - 0.4f) return BotOrder.MoveTo(bridgeStart.position, 0.6f, note: "vers le pont");
-            if (bridgeEnd && z < bridgeEnd.position.z) return BotOrder.MoveTo(bridgeEnd.position, 0.5f, direct: true, note: "traverse le pont");
+            // même règle pour « arrivé à l'entrée du pont » et pour « passer à la traversée » (plus d'arrêt à quelques centimètres)
+            Vector3 toStart = bridgeStart ? bridgeStart.position - bot.Feet : Vector3.zero;
+            toStart.y = 0f;
+            bool atBridge = !bridgeStart || z >= bridgeStart.position.z - 0.4f || toStart.magnitude <= ApproachTolerance;
+            if (!atBridge) return BotOrder.MoveTo(bridgeStart.position, ApproachTolerance, note: "vers le pont");
+            // but placé au-delà de la ligne de sortie : un bot « arrivé » à 0,5 m près ne doit pas s'arrêter pile sur la ligne
+            if (bridgeEnd && z < bridgeEnd.position.z + 0.8f) return BotOrder.MoveTo(bridgeEnd.position + Vector3.forward * 1.4f, 0.5f, direct: true, note: "traverse le pont");
             return DefaultOrder(bot);
         }
 

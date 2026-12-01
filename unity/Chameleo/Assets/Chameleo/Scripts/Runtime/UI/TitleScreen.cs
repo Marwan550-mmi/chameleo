@@ -11,6 +11,7 @@ namespace Chameleo
     public class TitleScreen : MonoBehaviour
     {
         public string firstLevel = "Niveau02_ChutesEmeraude";
+        Text mapLabel;
         readonly Text[] owners = new Text[4];
         Text url;
         int keyboardChoice = -1, keyboardScheme = -1;
@@ -26,6 +27,8 @@ namespace Chameleo
             UIFactory.Panel(root, "Fond", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.03f, 0.12f, 0.1f, 0.55f), false);
             UIFactory.Label(root, "Titre", "Chaméléo", 150, new Color(0.55f, 1f, 0.6f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(1400f, 180f), FontStyle.Bold);
             UIFactory.Label(root, "Sous_titre", "Un jeu coopératif pour 1 à 4 caméléons — la télévision affiche, les téléphones servent de manettes", 28, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-150f, -235f), new Vector2(1250f, 50f));
+            mapLabel = UIFactory.Label(root, "Map", "", 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 175f), new Vector2(1300f, 56f), FontStyle.Bold);
+            UIFactory.Label(root, "Map_Aide", "Choisir le monde : ↑ ↓ ou 2 / 3 / 4 (ou ◀ ▶ sur un téléphone)", 22, new Color(0.85f, 0.95f, 1f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 135f), new Vector2(1300f, 30f));
             url = UIFactory.Label(root, "Adresse", "", 34, new Color(1f, 0.95f, 0.6f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-150f, -300f), new Vector2(1250f, 60f), FontStyle.Bold);
             JoinQrPanel.Create(root, new Vector2(1f, 1f), new Vector2(-30f, -30f), 300f, "Scanne pour jouer");
             var roster = CharacterRoster.Load();
@@ -79,7 +82,26 @@ namespace Chameleo
             if (k.jKey.wasPressedThisFrame) Join(session, 1);
             if (keyboardChoice >= 0 && (k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame))
                 Move(session, k.rightArrowKey.wasPressedThisFrame ? 1 : -1);
+            if (k.upArrowKey.wasPressedThisFrame) MapCatalog.Step(-1);
+            if (k.downArrowKey.wasPressedThisFrame) MapCatalog.Step(1);
+            if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) MapCatalog.Select(0);
+            if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) MapCatalog.Select(1);
+            if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) MapCatalog.Select(2);
+            RefreshMap();
             if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) Launch();
+        }
+
+        int shownMap = -1;
+
+        /// <summary>Le sélecteur de map : télévision (↑ ↓, 2 / 3 / 4) ou téléphones (◀ ▶ dans le salon).</summary>
+        void RefreshMap()
+        {
+            if (!mapLabel || shownMap == MapCatalog.Selected) return;
+            shownMap = MapCatalog.Selected;
+            var m = MapCatalog.Current;
+            mapLabel.text = $"◀  {m.title}  ▶";
+            mapLabel.color = m.color;
+            AudioManager.Play(Sfx.Click, Vector3.zero);
         }
 
         void Join(GameSession session, int scheme)
@@ -121,7 +143,8 @@ namespace Chameleo
         {
             AudioManager.Play(Sfx.Success, Vector3.zero);
             yield return ScreenFader.Instance.Fade(1f, 0.8f);
-            SceneManager.LoadScene(firstLevel);
+            string scene = MapCatalog.Current.scene;
+            SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(scene) ? scene : firstLevel);
             yield return null;
             yield return ScreenFader.Instance.Fade(0f, 0.8f);
         }

@@ -74,7 +74,7 @@ namespace Chameleo
             Vector3 wish = InputToWorld(move) * stats.walkSpeed * SpeedMultiplier;
             Vector3 current = HorizontalVelocity;
             Vector3 hv;
-            if (IsGrounded) hv = Vector3.MoveTowards(current, wish, stats.groundAcceleration * dt);
+            if (IsGrounded) hv = Vector3.MoveTowards(current, wish, (wish.sqrMagnitude < current.sqrMagnitude ? stats.groundDeceleration : stats.groundAcceleration) * dt);
             else if (wish.sqrMagnitude < 0.01f) hv = Vector3.MoveTowards(current, Vector3.zero, 2.5f * dt);   // garde l'élan
             else if (current.magnitude > stats.walkSpeed * SpeedMultiplier + 0.1f)                              // élan d'un balancement : on oriente sans freiner net
                 hv = Vector3.MoveTowards(current, wish.normalized * Mathf.Max(wish.magnitude, current.magnitude - 3f * dt), stats.airAcceleration * dt);

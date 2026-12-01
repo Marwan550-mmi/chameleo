@@ -34,9 +34,12 @@ MonoBehaviour:
     vigilance: 5
     intuition: 3
     entraide: 3
-  modelPrefab: {fileID: 0}
-  modelMaterial: {fileID: 0}
-  isPlaceholder: 1
+  modelPrefab: {fileID: 919132149155446097, guid: ba88a933fa1a148869d9446b104bdb3e, type: 3}
+  modelMaterial: {fileID: 2100000, guid: 0c381e23593a34092a0d841cacc59edc, type: 2}
+  isPlaceholder: 0
   visualHeight: 1
   visualYaw: 0
   powerClip: Magic
+  walkClipSpeed: 0.6598808
+  runClipSpeed: 1.5158888
+  sneakClipSpeed: 0.5377358

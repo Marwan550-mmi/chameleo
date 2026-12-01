@@ -3,7 +3,147 @@ guid: c81c8e31921ff4f97b15110bf4e56e04
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Alerte
+    second: {fileID: 2100000, guid: 45883c29aecdb4cd0b1c441234f8beb5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Ancrage_Revele
+    second: {fileID: 2100000, guid: 7fb90cbbbf68a4199a5744b15f66986f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bois
+    second: {fileID: 2100000, guid: 500e9c9e58c9f4674af1d99022d22af6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bois_Sombre
+    second: {fileID: 2100000, guid: d26944c7f5ef1462cbb913876c3aa798, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Corde
+    second: {fileID: 2100000, guid: a23512397472942ba8be503eb28cb285, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Bleu
+    second: {fileID: 2100000, guid: 14b8f7a7c45184256a0c118f2503fd06, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Orange
+    second: {fileID: 2100000, guid: 08796006f6f034b78825984440481d86, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Vert
+    second: {fileID: 2100000, guid: c26ca9f5baf3b41f0b59a268ef78c14a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Violet
+    second: {fileID: 2100000, guid: 8be480401b3f74d3f9751d23c468a1a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Ecorce
+    second: {fileID: 2100000, guid: f727f9583c2cb45959920008ec395d9b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_A
+    second: {fileID: 2100000, guid: 73f499076cdff49c7981917d7913b7e9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_C
+    second: {fileID: 2100000, guid: f20afc3c6519b4ec09113cc4a0c129a4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Bleu
+    second: {fileID: 2100000, guid: f8d7887f9e902411a92f664d01cbed75, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Dessous
+    second: {fileID: 2100000, guid: dc685979c245f41d5aca4dfc8e3b26cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Orange
+    second: {fileID: 2100000, guid: 7f06f52163d7d4bffacb309de2af95af, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Sure_Bleu
+    second: {fileID: 2100000, guid: 219c5d20c6843407abc3b7db6b9cdaa9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Sure_Orange
+    second: {fileID: 2100000, guid: 0e9f12f5ad04b4ee7abdd3360c869e52, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Sure_Vert
+    second: {fileID: 2100000, guid: a6ed2bb66b7414bf492a244bb2de7812, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Sure_Violet
+    second: {fileID: 2100000, guid: 4cc18362efe20478cba64a50c4f5057d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Vert
+    second: {fileID: 2100000, guid: 10a52fd007b2d4042bc4a1b3604d868c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuille_Violet
+    second: {fileID: 2100000, guid: c5c73911203354b3baecf350577ebab3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lumiere_Doree
+    second: {fileID: 2100000, guid: 29bdf4edde40044dcb9b0aba885446e7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Menhir
+    second: {fileID: 2100000, guid: 6cfb4c1c4033e422f9f3676b14640d4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Metal
+    second: {fileID: 2100000, guid: c41f45cec220a406e8003572d60dc13c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Rapace
+    second: {fileID: 2100000, guid: 0f6e78a39225b4339a60e83af5c042eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Source_Eteinte
+    second: {fileID: 2100000, guid: 254ae65b57f064a5c9e383e394c271ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Tige
+    second: {fileID: 2100000, guid: 0fb48786240e340818695fc27c0e8651, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Trajet_Rapace
+    second: {fileID: 2100000, guid: 2f6bcb2b71ac94465915f0d9062826b7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -42,8 +182,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
@@ -80,7 +220,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

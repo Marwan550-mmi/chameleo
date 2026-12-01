@@ -1,0 +1,57 @@
+using UnityEngine;
+
+namespace Chameleo
+{
+    /// <summary>Traversée sous la menace d'un prédateur plongeant : on court d'abri en abri pendant les accalmies et on se camoufle
+    /// sous un abri quand l'ombre apparaît (map 3 : niches de cristal ; map 4 : abris du rôdeur des nuages).</summary>
+    public class ShelterCrossing : PuzzleZone
+    {
+        const float Reached = 1.4f, Margin = 0.8f;
+        public DivingPredator predator;
+        [Tooltip("Abris dans l'ordre de la progression ; le dernier point est au-delà de la sortie")] public Transform[] route = new Transform[0];
+
+        /// <summary>Indice du dernier abri atteint (selon l'axe de progression), -1 avant le premier.</summary>
+        int Progress(ChameleonCharacter c)
+        {
+            Vector3 axis = exitLine ? exitLine.forward : Vector3.forward;
+            int at = -1;
+            for (int i = 0; i < route.Length; i++)
+                if (Vector3.Dot(c.Feet - route[i].position, axis) > -Reached) at = i;
+            return at;
+        }
+
+        public bool SafeToRun(ChameleonCharacter c, Vector3 to)
+        {
+            float travel = Flat(to - c.Feet) / Mathf.Max(1f, c.Stats.walkSpeed) + 0.5f;
+            return !predator.IsWarning && !predator.IsDiving && predator.TimeToDive > travel + Margin;
+        }
+
+        public override BotOrder GetOrder(ChameleonCharacter bot)
+        {
+            if (IsPastExit(bot) || route.Length == 0) return DefaultOrder(bot);
+            int next = Mathf.Min(Progress(bot) + 1, route.Length - 1);
+            Vector3 target = route[next].position;
+            if (SafeToRun(bot, target)) return BotOrder.MoveTo(target, 0.6f, note: "court jusqu'à l'abri suivant");
+            Transform best = null;
+            float bestD = float.MaxValue;
+            foreach (var s in predator.shelters)
+            {
+                if (!s) continue;
+                float d = Flat(s.position - bot.Feet);
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            if (best == null) return BotOrder.MoveTo(target, 0.6f, camouflage: true);
+            return BotOrder.MoveTo(best.position, 0.5f, camouflage: bestD < 2.5f, note: "se fond dans la niche");
+        }
+
+        public override string HintFor(ChameleonCharacter c)
+        {
+            if (IsPastExit(c)) return null;
+            if (predator.IsHidden(c)) return "Caché ! Reste camouflé jusqu'à ce que l'ombre disparaisse.";
+            return predator.IsWarning || predator.IsDiving ? "Une ombre au sol ! Cours vers une niche et camoufle-toi."
+                                                           : "Avancez d'abri en abri ; camouflé dans une niche, rien ne vous voit.";
+        }
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+    }
+}

@@ -29,7 +29,8 @@ namespace Chameleo.Level04
                              : BotOrder.Stay(caleoStand.position, catapult.bed.position, "attend ses frères sur la catapulte");
             }
             if (bot.Motor.IsGrounded && (gust.IsGusting || gust.TimeToNextGust < 4f))
-                return BotOrder.Stay(takeoff.position - takeoff.forward * 1.2f, anchors[0].AttachPoint, "attend l'accalmie");
+                return BotOrder.Stay(caleoStand.position, anchors[0].AttachPoint, "attend l'accalmie");
+            if (anchors[0].kind == TongueTargetKind.Grapple) return BotOrder.Tongue(takeoff.position, anchors[0], "traverse à la langue pendant l'accalmie");
             return BotOrder.Swing(takeoff.position, anchors, landing.position, "se balance à l'accalmie");
         }
 

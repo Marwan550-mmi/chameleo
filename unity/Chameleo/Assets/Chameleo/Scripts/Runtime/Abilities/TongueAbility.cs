@@ -182,7 +182,7 @@ namespace Chameleo
                     if (!owner.TrySetState(CharacterState.BeingPulled, this)) { Detach(); return; }
                     pullStart = owner.Feet;
                     pullProgress = 0f;
-                    pullDistance = Mathf.Max(0.5f, Vector3.Distance(pullStart, GrappleLanding()));
+                    PlanGrapple();
                     break;
                 case TongueTargetKind.Ally:
                     pulledAlly = target as ChameleonCharacter;
@@ -224,9 +224,7 @@ namespace Chameleo
                     break;
                 case TongueTargetKind.Grapple:
                     pullProgress += stats.tonguePullSpeed * dt / pullDistance;
-                    float g = Mathf.Clamp01(pullProgress);
-                    Vector3 p = Vector3.Lerp(pullStart, GrappleLanding(), g) + Vector3.up * Mathf.Sin(g * Mathf.PI) * 0.8f;
-                    owner.MoveExternal(p, false);
+                    owner.MoveExternal(GrapplePoint(Mathf.Clamp01(pullProgress)), false);
                     if (pullProgress >= 1f) { owner.ReleaseState(this); owner.Motor.ResetMotion(owner.Feet); Detach(); }
                     break;
                 case TongueTargetKind.Ally:
@@ -254,6 +252,32 @@ namespace Chameleo
             return anchor && anchor.landingPoint ? anchor.landingPoint.position : target.AttachPoint + Vector3.down * 1.2f;
         }
 
+        const float HangBelowAnchor = 1.3f;
+        Vector3 grappleVia;
+        float grappleFirstLeg;
+        bool grappleHoist;
+
+        /// <summary>Traction : si l'accroche est au-dessus du départ et de l'arrivée, le caméléon monte d'abord sous l'accroche puis
+        /// passe par-dessus le rebord (hissage) ; sinon trajet direct légèrement bombé.</summary>
+        void PlanGrapple()
+        {
+            Vector3 landing = GrappleLanding();
+            grappleVia = target.AttachPoint + Vector3.down * HangBelowAnchor;
+            grappleHoist = grappleVia.y > Mathf.Min(pullStart.y, landing.y) + 0.5f;
+            grappleFirstLeg = grappleHoist ? Vector3.Distance(pullStart, grappleVia) : 0f;
+            float total = grappleHoist ? grappleFirstLeg + Vector3.Distance(grappleVia, landing) : Vector3.Distance(pullStart, landing);
+            pullDistance = Mathf.Max(0.5f, total);
+        }
+
+        Vector3 GrapplePoint(float g)
+        {
+            Vector3 landing = GrappleLanding();
+            if (!grappleHoist) return Vector3.Lerp(pullStart, landing, g) + Vector3.up * Mathf.Sin(g * Mathf.PI) * 0.8f;
+            float s = g * pullDistance;
+            if (s <= grappleFirstLeg) return Vector3.Lerp(pullStart, grappleVia, s / Mathf.Max(0.01f, grappleFirstLeg));
+            return Vector3.Lerp(grappleVia, landing, (s - grappleFirstLeg) / Mathf.Max(0.01f, pullDistance - grappleFirstLeg));
+        }
+
         Vector3 rescueLanding;
 
         Vector3 RescueLanding() => rescueLanding;
@@ -270,9 +294,11 @@ namespace Chameleo
                 Vector3 p = owner.Feet + offset;
                 if (!Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var hit, 2.5f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) continue;
                 if (Mathf.Abs(hit.point.y - owner.Feet.y) > 0.45f || IsWater(hit.point)) continue;
+                // le sauvé doit pouvoir repartir à pied : point relié au NavMesh (pas un rebord isolé au milieu de la rivière)
+                if (!UnityEngine.AI.NavMesh.SamplePosition(hit.point, out _, 0.45f, UnityEngine.AI.NavMesh.AllAreas)) continue;
                 return hit.point + Vector3.up * 0.05f;
             }
-            return owner.Feet + Vector3.up * 0.05f;
+            return owner.Feet + Vector3.up * 0.05f;                      // à défaut : aux pieds du sauveteur, d'où il est venu
         }
 
         static bool IsWater(Vector3 p)

@@ -17,11 +17,14 @@ namespace Chameleo
         Material[][] opaqueMats, camoMats;
         bool camoMaterialsOn;
         GameObject shieldBubble, groundRing;
-        float squash, oneShotUntil, hurtUntil, bobPhase, victoryUntil;
+        float squash, oneShotUntil, hurtUntil, bobPhase, victoryUntil, idleSince, nextIdleLook = 8f, nextDust;
+        static readonly Color DustColor = new Color(0.86f, 0.82f, 0.72f);
         string current;
 
         public bool HasClips => anim != null && anim.GetClipCount() > 0;
         public bool IsPlaceholder { get; private set; }
+        public string CurrentClip => current;
+        public float CurrentClipSpeed => HasClips && current != null && anim[current] != null ? anim[current].speed : 0f;
         public Transform Root => visualRoot;
 
         public void Init(ChameleonCharacter character)
@@ -42,12 +45,21 @@ namespace Chameleo
             groundRing = FxFactory.CreateGroundRing(transform, def.color);
             shieldBubble = FxFactory.CreateShieldBubble(transform, new Color(0.45f, 1f, 0.55f), 0.85f);
             shieldBubble.SetActive(false);
-            character.Motor.Jumped += () => { squash = 0.22f; AudioManager.Play(Sfx.Jump, owner.Center, 0.6f); };
+            character.Motor.Jumped += () =>
+            {
+                squash = 0.22f;
+                AudioManager.Play(Sfx.Jump, owner.Center, 0.6f);
+                FxFactory.Burst(FxKind.Dust, owner.Feet, DustColor, 0.45f);
+                if (owner.State == CharacterState.Normal) PlayOneShot("JumpStart", 0.2f);   // impulsion, puis la boucle de saut
+            };
             character.Motor.Landed += speed =>
             {
                 if (speed < 3f) return;
                 squash = -Mathf.Clamp(speed / 40f, 0.05f, 0.2f);
                 AudioManager.Play(Sfx.Land, owner.Feet, 0.5f);
+                FxFactory.Burst(FxKind.Dust, owner.Feet, DustColor, Mathf.Clamp(speed / 10f, 0.4f, 1.1f));
+                if (owner.State != CharacterState.Normal || owner.Motor.HorizontalVelocity.magnitude > 1.5f) return;   // en courant : on enchaîne sans s'arrêter
+                if (speed > 9f) PlayOneShot("LandHeavy", 0.45f); else PlayOneShot("Land", 0.25f);
             };
         }
 
@@ -166,15 +178,31 @@ namespace Chameleo
                 case CharacterState.InWater: clip = "Crouch"; break;
                 case CharacterState.Rooted: clip = owner.Tongue.IsAttached ? "Tongue" : "Idle"; break;
                 default:
+                    var def = owner.Definition;
                     if (Time.time < victoryUntil) clip = Has("Dance") ? "Dance" : "Happy";
-                    else if (owner.IsCamouflaged) clip = Has("Camouflage") ? "Camouflage" : "Hide";
+                    else if (owner.IsCamouflaged) clip = speed > 0.3f && Has("Hide") ? "Hide" : (Has("Camouflage") ? "Camouflage" : "Hide");
                     else if (!m.IsGrounded) clip = "Jump";
+                    else if (speed > def.walkClipSpeed * 2.2f && Has("Run")) clip = "Run";
                     else if (speed > 0.25f) clip = "Walk";
                     else clip = "Idle";
                     break;
             }
-            Play(clip, 0.15f);
-            if (clip == "Walk" && anim["Walk"] != null) anim["Walk"].speed = Mathf.Clamp(speed / 2.2f, 0.6f, 2f);
+            if (clip == "Idle") { if (TryIdleVariation()) return; }
+            else idleSince = Time.time;
+            Play(clip, clip == "Run" || clip == "Walk" ? 0.12f : 0.18f);
+            float natural = clip == "Walk" ? owner.Definition.walkClipSpeed : clip == "Run" ? owner.Definition.runClipSpeed : clip == "Hide" ? owner.Definition.sneakClipSpeed : 0f;
+            if (natural > 0f && anim[clip] != null) anim[clip].speed = Mathf.Clamp(speed / natural, 0.5f, 3.3f);   // pieds calés sur le sol
+            if (clip == "Run" && Time.time > nextDust) { nextDust = Time.time + 0.34f; FxFactory.Burst(FxKind.Dust, owner.Feet, DustColor, 0.22f); }
+        }
+
+        /// <summary>Après quelques secondes immobile, le caméléon regarde autour de lui (il ne reste pas figé).</summary>
+        bool TryIdleVariation()
+        {
+            if (Time.time - idleSince < nextIdleLook || !Has("IdleLook")) return false;
+            idleSince = Time.time;
+            nextIdleLook = Random.Range(7f, 13f);
+            PlayOneShot("IdleLook", 2f);
+            return true;
         }
 
         bool Has(string clip) => anim != null && anim[clip] != null;

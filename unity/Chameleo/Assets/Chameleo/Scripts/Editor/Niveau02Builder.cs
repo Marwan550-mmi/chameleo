@@ -26,6 +26,8 @@ namespace Chameleo.EditorTools
         internal static Transform level, gameplay;
         internal static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
         internal static Mesh rockMesh;
+        /// <summary>Dossier des ressources générées de la map en cours de construction (maillages, profils, NavMesh).</summary>
+        internal static string genDir = GenDir;
         internal static int ground, gameplayLayer, water;
 
         // ------------------------------------------------------------------ entrée
@@ -36,6 +38,7 @@ namespace Chameleo.EditorTools
             ground = LayerMask.NameToLayer(Layers.GroundName);
             gameplayLayer = LayerMask.NameToLayer(Layers.GameplayName);
             water = LayerMask.NameToLayer(Layers.WaterName);
+            genDir = GenDir;
             ChameleoSetup.EnsureFolder(GenDir);
             PrepareImporters();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -49,6 +52,7 @@ namespace Chameleo.EditorTools
             Physics.SyncTransforms();
             SetupLighting();
             var cameraRig = SetupCamera(env.transform);
+            AddAmbience(cameraRig, AmbientParticles.Preset.Pollen);
             gameplay = new GameObject("Gameplay").transform;
             gameplay.SetParent(level);
 
@@ -73,13 +77,16 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ import du décor
 
-        internal static void PrepareImporters()
+        internal static void PrepareImporters() => PrepareImportersAt(ArtDir, "niveau_02");
+
+        /// <summary>Prépare les trois FBX d'un niveau exporté de Blender (décor, interactifs, collisions) et extrait leurs matériaux.</summary>
+        internal static void PrepareImportersAt(string artDir, string prefix)
         {
-            string matDir = ArtDir + "/Materials";
+            string matDir = artDir + "/Materials";
             ChameleoSetup.EnsureFolder(matDir);
-            foreach (var name in new[] { "niveau_02_environment", "niveau_02_interactive", "niveau_02_collisions" })
+            foreach (var name in new[] { prefix + "_environment", prefix + "_interactive", prefix + "_collisions" })
             {
-                string path = $"{ArtDir}/{name}.fbx";
+                string path = $"{artDir}/{name}.fbx";
                 var mi = (ModelImporter)AssetImporter.GetAtPath(path);
                 bool readable = name.Contains("collisions");
                 bool dirty = mi.importLights || mi.importCameras || mi.importAnimation || mi.isReadable != readable;
@@ -101,9 +108,11 @@ namespace Chameleo.EditorTools
             }
         }
 
-        internal static GameObject Place(string name)
+        internal static GameObject Place(string name) => PlaceAt($"{ArtDir}/{name}.fbx");
+
+        internal static GameObject PlaceAt(string fbxPath)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ArtDir}/{name}.fbx");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             go.transform.SetParent(level);
@@ -119,12 +128,12 @@ namespace Chameleo.EditorTools
 
         internal static bool IsOldDesign(string n) => OldDesign.Any(n.StartsWith);
 
-        internal static void SetupCollisions(GameObject col)
+        internal static void SetupCollisions(GameObject col, bool hideOldDesign = true)
         {
             foreach (var mf in col.GetComponentsInChildren<MeshFilter>(true))
             {
                 var go = mf.gameObject;
-                if (IsOldDesign(go.name)) { go.SetActive(false); continue; }
+                if (hideOldDesign && IsOldDesign(go.name)) { go.SetActive(false); continue; }
                 var r = go.GetComponent<Renderer>();
                 if (r) r.enabled = false;
                 var mc = go.GetComponent<MeshCollider>();
@@ -153,6 +162,16 @@ namespace Chameleo.EditorTools
         {
             var anim = new GameObject("Animations_Eau").transform;
             anim.SetParent(level);
+            TuneMaterials(anim);
+            foreach (var t in inter.GetComponentsInChildren<Transform>(true))
+                if (IsOldDesign(t.name)) t.gameObject.SetActive(false);
+            FinishEnvironment(env);
+        }
+
+        /// <summary>Réglages communs des matériaux des niveaux Blender : eau transparente qui défile, cristaux et lanternes lumineux,
+        /// feuillages visibles des deux côtés.</summary>
+        internal static void TuneMaterials(Transform anim)
+        {
             var ondes = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + "/Textures/T_Eau_Ondes.png");
             var flux = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + "/Textures/T_Cascade_Flux.png");
             var scrolled = new HashSet<Material>();
@@ -193,8 +212,10 @@ namespace Chameleo.EditorTools
                     m.SetFloat("_Cull", 0f);
                 EditorUtility.SetDirty(m);
             }
-            foreach (var t in inter.GetComponentsInChildren<Transform>(true))
-                if (IsOldDesign(t.name)) t.gameObject.SetActive(false);
+        }
+
+        internal static void FinishEnvironment(GameObject env)
+        {
             foreach (var r in env.GetComponentsInChildren<Renderer>(true))
             {
                 if (r.sharedMaterials.Any(x => x && x.name == "M_ArcEnCiel")) r.gameObject.SetActive(false);   // remplacé par l'arc-en-ciel de la finale
@@ -254,7 +275,7 @@ namespace Chameleo.EditorTools
 
         internal static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette)
         {
-            string path = $"{GenDir}/{name}.asset";
+            string path = $"{genDir}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(p, path);
@@ -288,6 +309,13 @@ namespace Chameleo.EditorTools
         }
 
         // ------------------------------------------------------------------ outils de construction
+
+        internal static void AddAmbience(GroupCamera rig, AmbientParticles.Preset preset)
+        {
+            var a = new GameObject("Ambiance_" + preset).AddComponent<AmbientParticles>();
+            a.transform.SetParent(rig.transform, false);
+            a.preset = preset;
+        }
 
         internal static GameObject Empty(string name, Transform parent, Vector3 pos)
         {
@@ -442,7 +470,7 @@ namespace Chameleo.EditorTools
 
         internal static Mesh SaveMesh(Mesh m, string name)
         {
-            string path = $"{GenDir}/{name}.asset";
+            string path = $"{genDir}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(m, path);
             return m;
@@ -664,6 +692,27 @@ namespace Chameleo.EditorTools
             var pos = OnGround(p.x, p.z, 7f);
             var root = Empty(hidden ? "Serpent_Cache" : "Serpent", parent, pos);
             root.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            var modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChameleoSetup.CharactersDir + "/serpent.fbx");
+            if (modelPrefab)
+            {
+                var sentinel = root.AddComponent<SnakeSentinel>();
+                sentinel.hidden = hidden;
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab);
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                model.name = "Modele_Serpent";
+                model.transform.SetParent(root.transform, false);
+                ChameleoSetup.FitHeight(model.transform, 1.15f);
+                var renderers = model.GetComponentsInChildren<Renderer>();
+                var bounds = renderers[0].bounds;
+                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+                model.transform.position += Vector3.up * (pos.y - bounds.min.y);
+                foreach (var r in renderers) r.shadowCastingMode = ShadowCastingMode.On;
+                sentinel.body = renderers;
+                sentinel.head = Empty("Regard", root.transform, root.transform.TransformPoint(new Vector3(0f, 0.45f, 0.35f))).transform;
+                sentinel.neck = model.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "cou_racine");
+                AddVisionCone(sentinel, root, p);
+                return sentinel;
+            }
             var green = ChameleoSetup.SaveMaterial("M_Serpent", new Color(0.32f, 0.55f, 0.18f), 0.55f);
             var belly = ChameleoSetup.SaveMaterial("M_Serpent_Ventre", new Color(0.85f, 0.8f, 0.35f), 0.4f);
             var eye = ChameleoSetup.SaveMaterial("M_Serpent_Oeil", new Color(1f, 0.85f, 0.1f), 0.8f);
@@ -689,6 +738,12 @@ namespace Chameleo.EditorTools
             s0.head = head.transform;
             s0.body = body.ToArray();
             s0.segments = segs.ToArray();
+            AddVisionCone(s0, root, p);
+            return s0;
+        }
+
+        static void AddVisionCone(SnakeSentinel s0, GameObject root, Vector3 p)
+        {
             var cone = new GameObject("Cone_Vision", typeof(MeshFilter), typeof(MeshRenderer));
             cone.transform.SetParent(root.transform, false);
             cone.transform.localPosition = Vector3.up * 0.06f;
@@ -700,7 +755,6 @@ namespace Chameleo.EditorTools
             cone.GetComponent<MeshRenderer>().sharedMaterial = coneMat;
             cone.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             s0.cone = cone.GetComponent<MeshRenderer>();
-            return s0;
         }
 
         // ------------------------------------------------------------------ palier 5 : plaque et tyrolienne
@@ -938,10 +992,10 @@ namespace Chameleo.EditorTools
             surface.BuildNavMesh();
         }
 
-        internal static void SaveNavMesh()
+        internal static void SaveNavMesh(string name = "NavMesh_Niveau02")
         {
             if (!surface || !surface.navMeshData) return;
-            string path = GenDir + "/NavMesh_Niveau02.asset";
+            string path = $"{genDir}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(surface.navMeshData, path);
             EditorUtility.SetDirty(surface);
@@ -949,7 +1003,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ captures de contrôle
 
-        internal static void Captures(GroupCamera rig, List<PuzzleZone> zones)
+        internal static void Captures(GroupCamera rig, List<PuzzleZone> zones, string prefix = "n2", Vector3? overview = null, Vector3? overviewTarget = null)
         {
             var cam = rig.GetComponent<Camera>();
             Vector3 savedPos = cam.transform.position;
@@ -960,14 +1014,14 @@ namespace Chameleo.EditorTools
                 Vector3 focus = FocusOf(z);
                 cam.transform.position = focus + rig.offset * 1.55f;
                 cam.transform.rotation = Quaternion.LookRotation(-rig.offset.normalized);
-                ChameleoSetup.Capture(cam, $"Logs/captures/n2_palier{z.index}.png");
+                ChameleoSetup.Capture(cam, $"Logs/captures/{prefix}_palier{z.index}.png");
             }
             cam.transform.position = zones[0].checkpoint.transform.position + new Vector3(0f, 3.5f, -7f);
             cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -2.2f, 7f));
-            ChameleoSetup.Capture(cam, "Logs/captures/n2_personnages.png");
-            cam.transform.position = new Vector3(60f, 120f, 40f);
-            cam.transform.rotation = Quaternion.LookRotation(new Vector3(-55f, -110f, 75f));
-            ChameleoSetup.Capture(cam, "Logs/captures/n2_vue_ensemble.png");
+            ChameleoSetup.Capture(cam, $"Logs/captures/{prefix}_personnages.png");
+            cam.transform.position = overview ?? new Vector3(60f, 120f, 40f);
+            cam.transform.rotation = Quaternion.LookRotation(overviewTarget.HasValue ? overviewTarget.Value - cam.transform.position : new Vector3(-55f, -110f, 75f));
+            ChameleoSetup.Capture(cam, $"Logs/captures/{prefix}_vue_ensemble.png");
             foreach (var p in previews) Object.DestroyImmediate(p);
             cam.transform.SetPositionAndRotation(savedPos, savedRot);
         }

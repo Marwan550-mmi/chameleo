@@ -17,9 +17,10 @@ MonoBehaviour:
   jumpLength: 3
   tongueRange: 6
   camouflageSpeedMultiplier: 0.6
-  groundAcceleration: 40
+  groundAcceleration: 24
+  groundDeceleration: 30
   airAcceleration: 30
-  turnSpeed: 720
+  turnSpeed: 600
   coyoteTime: 0.1
   jumpBuffer: 0.12
   tongueLaunchSpeed: 28

@@ -39,3 +39,6 @@ MonoBehaviour:
   visualHeight: 1.05
   visualYaw: 0
   powerClip: LeafShield
+  walkClipSpeed: 0.6324675
+  runClipSpeed: 1.3941559
+  sneakClipSpeed: 0.44220778

@@ -84,6 +84,9 @@ namespace Chameleo
                 case "pick": if (p != null) Pick(p, m.c); break;
                 case "leave": if (p != null) Leave(p); break;
                 case "start": if (p != null && p.character.HasValue) StartRequested?.Invoke(); break;
+                case "map":
+                    if (p != null && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Accueil") MapCatalog.Step(m.c == "-1" ? -1 : 1);
+                    break;
                 case "in":
                     if (p?.source == null) break;
                     p.source.move = Vector2.ClampMagnitude(new Vector2(m.x, m.y), 1f);
@@ -170,6 +173,7 @@ namespace Chameleo
                     token = p.token,
                     assigned = p.character.HasValue ? Key(p.character.Value) : "",
                     palier = CurrentPalier(),
+                    map = MapCatalog.Current.title,
                     slots = BuildSlots(p)
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));

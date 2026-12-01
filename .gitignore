@@ -35,3 +35,7 @@ crashlytics-build.properties
 Thumbs.db
 .vscode/
 .idea/
+
+# --- Bande-annonce : rushes (1 Go, régénérables par l'application de tournage) et vidéos exportées ---
+Trailer/rushes/
+Trailer/*.mp4
