@@ -12,6 +12,7 @@ namespace Chameleo.Level04
         public Transform caleoStand, bridgeStart;
         public Transform[] bridgePath = new Transform[0];
         readonly Dictionary<ChameleonCharacter, int> progress = new Dictionary<ChameleonCharacter, int>();
+        [Tooltip("Temps de calme nécessaire pour traverser le pont (20 m à 4 m/s, avec marge)")] public float CrossingTime = 6f;
 
         protected override void OnForceComplete() { if (bridge) bridge.ForceTight(); }
 
@@ -26,7 +27,7 @@ namespace Chameleo.Level04
             progress.TryGetValue(bot, out int next);
             if (Vector3.Dot(bot.Feet - bridgeStart.position, bridgeStart.forward) < -0.5f) next = 0;   // retombé au point de contrôle
             bool onBridge = next > 0;
-            if (!onBridge && !bot.IsShielded && (gust.IsGusting || gust.TimeToNextGust < 6.5f))
+            if (!onBridge && !bot.IsShielded && (gust.IsGusting || gust.TimeToNextGust < CrossingTime))
                 return BotOrder.Stay(bridgeStart.position - bridgeStart.forward * 1.2f + Formation(bot) * 0.5f, bridgeStart.position, "attend l'accalmie");
             if (Vector3.Distance(bot.Feet, bridgePath[next].position) < 1.2f) next = Mathf.Min(next + 1, bridgePath.Length - 1);
             progress[bot] = next;

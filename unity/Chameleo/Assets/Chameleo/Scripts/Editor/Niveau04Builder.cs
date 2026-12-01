@@ -66,6 +66,7 @@ namespace Chameleo.EditorTools
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
             new GameObject("HUD").AddComponent<HUD>();
             BakeNavMesh();
+            SnapPointsToNavMesh();
             EditorSceneManager.SaveScene(scene, ScenePath);
             SaveNavMesh("NavMesh_Niveau04");
             Captures(rig, zones, "n4", new Vector3(70f, 110f, 40f), new Vector3(0f, 35f, 95f));
@@ -77,7 +78,28 @@ namespace Chameleo.EditorTools
         static Transform C(string name) => cols.TryGetValue(name, out var t) ? t : null;
 
         /// <summary>Point posé sur le sol réel (rayon lancé juste au-dessus de la hauteur attendue, pas depuis la canopée).</summary>
-        static Vector3 G(float x, float z, float y) => new Vector3(x, GroundY(x, z, y, y + 2.5f), z);
+        static Vector3 G(float x, float z, float y)
+        {
+            float h = GroundY(x, z, y, y + 2.5f);
+            return new Vector3(x, Mathf.Abs(h - y) > 2f ? y : h, z);   // un rayon tombé dans un tronc creux ne donne pas la hauteur du sol
+        }
+
+        /// <summary>Après le calcul du NavMesh : chaque point d'objectif (objet vide) est recalé sur la surface praticable la plus
+        /// proche à la même hauteur — pas de cible dans une tige, un tronc ou un trou de plateforme.</summary>
+        static void SnapPointsToNavMesh()
+        {
+            int moved = 0, missing = 0;
+            foreach (var t in gameplay.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.GetComponents<Component>().Length != 1 || t.childCount > 0 || t.name.StartsWith("Sortie")) continue;
+                if (UnityEngine.AI.NavMesh.SamplePosition(t.position, out var hit, 4f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(hit.position.y - t.position.y) < 2f)
+                {
+                    if ((hit.position - t.position).sqrMagnitude > 0.0025f) { t.position = hit.position; moved++; }
+                }
+                else missing++;
+            }
+            Debug.Log($"NIVEAU04_POINTS recalés {moved}, sans NavMesh proche {missing}");
+        }
 
         static void VoidAt(string name, Transform t)
         {
@@ -135,7 +157,7 @@ namespace Chameleo.EditorTools
                 d.label = "Feuille fragile";
             }
             z.solidLeaves = solid.OrderBy(t => t.position.z).ToArray();
-            z.startTakeoff = Empty("Elan_Feuilles", z.transform, G(z.solidLeaves[0].position.x, 10.2f, 30f)).transform;
+            z.startTakeoff = Empty("Elan_Feuilles", z.transform, G(z.solidLeaves[0].position.x, 10.4f, 30f)).transform;
             var branchVisual = I("INT_Z1_BrancheFlexible");
             var branchCol = C("COL_INT_Z1_BrancheFlexible");
             if (branchCol) branchCol.SetParent(branchVisual, true);     // la collision suit la branche qui s'abaisse
@@ -263,7 +285,7 @@ namespace Chameleo.EditorTools
             var gust = Empty("Rafale_Z4", z.transform, new Vector3(3.2f, 42f, 130f)).AddComponent<WindGust>();
             gust.size = new Vector3(22f, 12f, 18f);
             gust.direction = Vector3.right;
-            gust.period = 9f;
+            gust.period = 12f;                                        // accalmies de 9,5 s : le temps de traverser à quatre
             gust.duration = 2.5f;
             gust.phase = 4f;
             z.gust = gust;

@@ -34,6 +34,8 @@ namespace Chameleo.Level04
             if (IsPastExit(bot)) return DefaultOrder(bot);
             if (!bot.Motor.IsGrounded) return BotOrder.Idle();
             int i = LeafIndex(bot), last = solidLeaves.Length - 1;
+            if (i < 0 && bot.Feet.z > solidLeaves[last].position.z + 1f)      // déjà sur la branche abaissée : on continue vers l'arbre suivant
+                return BotOrder.MoveTo(branchTop.position + Formation(bot) * 0.4f, 0.7f, direct: true, note: "monte sur la branche");
             if (i == last)
             {
                 if (branch.IsLowered) return BotOrder.MoveTo(branchTop.position + Formation(bot) * 0.4f, 0.7f, direct: true, note: "monte sur la branche");
@@ -47,8 +49,9 @@ namespace Chameleo.Level04
             Vector3 dir = solidLeaves[next].position - from;
             dir.y = 0f;
             dir.Normalize();
-            Vector3 landing = solidLeaves[next].position - dir * 0.2f + Vector3.up * 0.1f;
-            Vector3 takeoff = i < 0 ? startTakeoff.position : from + dir * 1.15f;
+            // feuilles en quinconce à 4,8 m entre centres : élan près du bord, réception avant le centre (saut de ~2,3 m ≤ 3 m)
+            Vector3 landing = solidLeaves[next].position - dir * 0.9f + Vector3.up * 0.1f;
+            Vector3 takeoff = i < 0 ? startTakeoff.position : from + dir * 1.6f;
             return BotOrder.Jump(takeoff, landing, $"saute sur la feuille {next + 1}");
         }
 

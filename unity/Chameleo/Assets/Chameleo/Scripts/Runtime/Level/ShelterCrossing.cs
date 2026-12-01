@@ -6,7 +6,7 @@ namespace Chameleo
     /// sous un abri quand l'ombre apparaît (map 3 : niches de cristal ; map 4 : abris du rôdeur des nuages).</summary>
     public class ShelterCrossing : PuzzleZone
     {
-        const float Reached = 1.4f, Margin = 0.8f;
+        const float Reached = 1.4f, Margin = 0.8f, HideReach = 6f;
         public DivingPredator predator;
         [Tooltip("Abris dans l'ordre de la progression ; le dernier point est au-delà de la sortie")] public Transform[] route = new Transform[0];
 
@@ -40,7 +40,8 @@ namespace Chameleo
                 float d = Flat(s.position - bot.Feet);
                 if (d < bestD) { bestD = d; best = s; }
             }
-            if (best == null) return BotOrder.MoveTo(target, 0.6f, camouflage: true);
+            // abri trop loin (déjà engagé vers la suite) : on continue de courir — le plongeon vise l'endroit où l'on était au début de l'alerte
+            if (best == null || bestD > HideReach) return BotOrder.MoveTo(target, 0.6f, note: "esquive en courant");
             return BotOrder.MoveTo(best.position, 0.5f, camouflage: bestD < 2.5f, note: "se fond dans la niche");
         }
 
