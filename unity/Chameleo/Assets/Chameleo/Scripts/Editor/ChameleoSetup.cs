@@ -242,8 +242,9 @@ namespace Chameleo.EditorTools
             EnsureFolder(ScenesDir);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = CreateCamera(new Color(0.035f, 0.09f, 0.11f));
-            cam.transform.position = new Vector3(0f, 1.05f, -5f);           // caméléons au-dessus de leurs cartes de présentation
+            cam.transform.position = new Vector3(0f, 1.5f, -5.6f);          // caméléons au centre, entre le titre et leurs plaques
             cam.transform.rotation = Quaternion.identity;
+            cam.fieldOfView = 46f;
             CreateSun(new Vector3(40f, -30f, 0f), 1.2f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.6f, 0.75f, 0.8f);
@@ -256,7 +257,7 @@ namespace Chameleo.EditorTools
                 var d = roster ? roster.characters[i] : null;
                 var slot = new GameObject("Socle_" + (d ? d.displayName : i.ToString()));
                 slot.transform.SetParent(podium.transform);
-                slot.transform.position = new Vector3((i - 1.5f) * 2.36f, 1.0f, 0f);
+                slot.transform.position = new Vector3((i - 1.5f) * 2.0f, 1.0f, 0f);       // les quatre caméléons et leurs plaques tiennent dans le cadre 16:9
                 if (d)
                 {
                     var spot = new GameObject("Projecteur").AddComponent<Light>();

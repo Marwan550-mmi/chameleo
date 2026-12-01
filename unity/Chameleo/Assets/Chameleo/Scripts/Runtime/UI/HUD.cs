@@ -1,271 +1,518 @@
+using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Chameleo
 {
     /// <summary>
-    /// Interface en jeu pour la télévision (1920 × 1080, marges de 48 px) :
-    /// — en haut à gauche, l'objectif du groupe, unique (ObjectiveTracker) ;
-    /// — en haut au centre, la bannière de réussite d'un palier ;
-    /// — en haut à droite, le QR code pour rejoindre et la jauge d'affection ;
-    /// — à droite, au plus trois messages (NotificationCenter), anti-doublon ;
-    /// — en bas, les quatre caméléons (pouvoir, recharge, manette, état lisible) et, au-dessus, une indication courte pour les
-    ///   joueurs humains quand elle apporte quelque chose de plus que l'objectif ;
-    /// — l'écran de victoire de la map.
+    /// HUD en jeu, organisé en quatre zones. Règle : rien ne reste à l'écran s'il n'aide pas à jouer.
+    /// 1. Objectif (haut gauche) : une phrase et une icône ; le nouveau palier est annoncé au centre puis rangé ; la réussite
+    ///    est validée sur place (coche, éclat, phrase courte), sans bannière qui masque le jeu.
+    /// 2. Groupe : un point par palier sous l'objectif ; l'affection du groupe n'apparaît que lorsqu'elle change.
+    /// 3. Équipe (bas, centre) : portraits, recharge du pouvoir en anneau, manette ou bot, état seulement s'il compte.
+    /// 4. Notifications (droite) : deux au plus, qui partent seules. Le QR « Rejoindre » ne s'affiche qu'au début ou après une déconnexion.
     /// </summary>
     public class HUD : MonoBehaviour
     {
-        class Chip
-        {
-            public ChameleonCharacter c;
-            public Text controller, power, state;
-            public Image ring, readyDot;
-        }
+        const float AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 3.8f, QrIntro = 22f, M = UITheme.SafeMargin;
 
-        Transform root;
-        RectTransform objectivePanel, banner, toasts, hintPanel;
-        Text objectiveStep, objectiveTitle, objectiveText, bannerTitle, bannerLine, hintText;
-        Image objectiveCheck, affectionFill;
-        UIPop objectivePop, bannerPop, hintPop;
-        float bannerUntil, hintSince;
-        string shownHint = "";
-        readonly List<Chip> chips = new List<Chip>();
-        readonly List<(RectTransform rt, float until)> live = new List<(RectTransform, float)>();
+        public int BannerCount { get; private set; }
+        public bool VictoryShown => victory && victory.Shown;
+        public string ObjectiveShown { get; private set; } = "";
+
+        RectTransform root;
         VictoryScreen victory;
 
-        public int ObjectivePanelCount => objectivePanel ? 1 : 0;
-        public string ObjectiveShown => objectiveTitle ? objectiveTitle.text : "";
-        public bool VictoryShown => victory && victory.Shown;
-        public int BannerCount { get; private set; }
+        // zone 1 — objectif
+        RectTransform objectiveBox, announceBox;
+        CanvasGroup objectiveGroup, announceGroup;
+        Image objectiveBody, objectiveBadge;
+        TMP_Text objectiveIcon, objectiveText, announceKicker, announceTitle;
+        Coroutine sequence;
+        bool celebrating, pendingObjective, objectiveVisible;
+        static readonly Vector2 ObjectiveHome = new Vector2(M, -M), AnnounceHome = new Vector2(0f, -150f);
 
-        void Start()
+        // zone 2 — groupe
+        RectTransform progressBox;
+        readonly List<Graphic> dots = new List<Graphic>();
+        CanvasGroup progressGroup, affectionGroup;
+        Image affectionFill;
+        float affectionHideAt;
+
+        // zone 3 — équipe
+        RectTransform teamBox;
+        CanvasGroup teamGroup;
+        readonly List<Chip> chips = new List<Chip>();
+
+        // zone 4 — notifications
+        RectTransform toastLayer;
+        readonly List<Toast> toasts = new List<Toast>();
+        JoinQrPanel qr;
+        float qrUntil;
+        bool qrShown;
+
+        int hintZone = -1;
+        float hintAt = -1f, hintAgainAt = float.MaxValue;
+        bool finished;
+
+        sealed class Chip
         {
-            var canvas = UIFactory.ScreenCanvas("HUD", 10, transform);
-            root = canvas.transform;
-            BuildObjective();
-            BuildBanner();
-            BuildCorner();
-            toasts = UIFactory.Rect(root, "Messages", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -340f), new Vector2(520f, 400f));
-            BuildHint();
-            gameObject.AddComponent<PauseMenu>();
-            victory = gameObject.AddComponent<VictoryScreen>();
-            victory.Build(root);
-            ObjectiveTracker.Changed += OnObjective;
-            ObjectiveTracker.Celebrated += OnCelebrated;
-            NotificationCenter.Posted += OnNotice;
-            GameEvents.LevelCompleted += OnLevelCompleted;
-            GameEvents.CharacterFell += OnFell;
-            GameEvents.CharacterRescued += OnRescued;
-            if (ObjectiveTracker.Current == ObjectiveTracker.State.Active) OnObjective();
+            public ChameleonCharacter c;
+            public RectTransform box;
+            public Image gauge, glow, portrait, device, state;
+            public TMP_Text deviceIcon, stateIcon;
+            public bool wasReady = true;
+            public string shownState;
+            public ControllerKind shownKind = (ControllerKind)(-1);
         }
 
-        void OnDestroy()
+        sealed class Toast
         {
-            ObjectiveTracker.Changed -= OnObjective;
-            ObjectiveTracker.Celebrated -= OnCelebrated;
-            NotificationCenter.Posted -= OnNotice;
-            GameEvents.LevelCompleted -= OnLevelCompleted;
-            GameEvents.CharacterFell -= OnFell;
-            GameEvents.CharacterRescued -= OnRescued;
+            public RectTransform box;
+            public CanvasGroup group;
+            public float dieAt;
+            public float height;
         }
 
         // ------------------------------------------------------------------ construction
 
+        void Start()
+        {
+            var canvas = UIFactory.ScreenCanvas("HUD", 10, transform);
+            root = (RectTransform)canvas.transform;
+            UIFactory.EnsureEventSystem();
+            BuildObjective();
+            BuildGroup();
+            teamBox = UIFactory.Node(root, "Equipe", new Vector2(0.5f, 0f), new Vector2(0f, M - 14f), new Vector2(560f, 150f));
+            teamGroup = UIFactory.Group(teamBox);
+            toastLayer = UIFactory.Node(root, "Notifications", new Vector2(1f, 1f), new Vector2(-M, -M), new Vector2(540f, 400f));
+            qr = JoinQrPanel.Create(root, new Vector2(1f, 0f), new Vector2(-M, M), 128f, "Rejoindre");
+            qr.Group.alpha = 0f;
+
+            gameObject.AddComponent<PauseMenu>();
+            victory = gameObject.AddComponent<VictoryScreen>();
+            gameObject.AddComponent<DialogueDirector>();
+
+            ObjectiveTracker.Changed += OnObjectiveChanged;
+            ObjectiveTracker.Celebrated += OnCelebrated;
+            NotificationCenter.Posted += OnNotice;
+            GameEvents.CharacterRescued += OnRescued;
+            GameEvents.AffectionChanged += OnAffection;
+            GameEvents.LevelCompleted += OnLevelCompleted;
+            qrUntil = Time.unscaledTime + QrIntro;
+            if (ObjectiveTracker.Current == ObjectiveTracker.State.Active) OnObjectiveChanged();
+        }
+
+        void OnDestroy()
+        {
+            ObjectiveTracker.Changed -= OnObjectiveChanged;
+            ObjectiveTracker.Celebrated -= OnCelebrated;
+            NotificationCenter.Posted -= OnNotice;
+            GameEvents.CharacterRescued -= OnRescued;
+            GameEvents.AffectionChanged -= OnAffection;
+            GameEvents.LevelCompleted -= OnLevelCompleted;
+        }
+
         void BuildObjective()
         {
-            var card = UITheme.Card(root, "Objectif", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(UITheme.SafeMargin, -UITheme.SafeMargin), new Vector2(780f, 150f));
-            objectivePanel = (RectTransform)card.transform.parent;
-            UIFactory.Panel(card.transform, "Accent", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(8f, -28f), UITheme.Gold);
-            objectiveStep = UIFactory.Label(card.transform, "Etape", "", 22, UITheme.Gold, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -26f), new Vector2(-60f, 30f), FontStyle.Bold);
-            objectiveTitle = UIFactory.Label(card.transform, "Titre", "", 38, UITheme.Text, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -62f), new Vector2(-60f, 46f), FontStyle.Bold);
-            objectiveText = UIFactory.Label(card.transform, "Consigne", "", 25, UITheme.TextSoft, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -110f), new Vector2(-60f, 60f));
-            objectiveCheck = UITheme.Icon(card.transform, "Coche", UITheme.IconCheck, UITheme.Success, new Vector2(1f, 1f), new Vector2(-40f, -40f), 46f);
-            objectiveCheck.enabled = false;
-            objectivePop = UIPop.On(objectivePanel.gameObject);
-            objectivePanel.gameObject.SetActive(false);
+            objectiveBody = UIFactory.Surface(root, "Objectif", new Vector2(0f, 1f), ObjectiveHome, new Vector2(640f, 84f), UITheme.Cream, 42f);
+            objectiveBox = (RectTransform)objectiveBody.transform.parent;
+            objectiveGroup = UIFactory.Group(objectiveBox);
+            objectiveBadge = UIFactory.Disc(objectiveBody.transform, "Pastille", 60f, UITheme.Sun, new Vector2(0f, 0.5f), new Vector2(12f, 0f));
+            objectiveIcon = UIFactory.Icon(objectiveBadge.transform, "Icone", UIIcon.Target, 32f, UITheme.Ink, new Vector2(0.5f, 0.5f), Vector2.zero);
+            objectiveText = UIFactory.TextFill(objectiveBody.transform, "Texte", "", TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(88f, 4f, 30f, 4f));
+            objectiveText.fontSize = 33f;
+            objectiveText.textWrappingMode = TextWrappingModes.NoWrap;
+            objectiveBox.gameObject.SetActive(false);
+
+            announceBox = UIFactory.Node(root, "Annonce", new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1500f, 170f));
+            announceGroup = UIFactory.Group(announceBox);
+            announceKicker = UIFactory.Text(announceBox, "Etape", "", TextRole.Label, UITheme.Sun, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1500f, 36f), TextFx.Shadow);
+            announceKicker.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
+            announceKicker.characterSpacing = 10f;
+            announceTitle = UIFactory.Text(announceBox, "Titre", "", TextRole.Display, UITheme.Paper, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(1500f, 110f), TextFx.Shadow);
+            announceBox.gameObject.SetActive(false);
         }
 
-        void BuildBanner()
+        void BuildGroup()
         {
-            var card = UITheme.Card(root, "Reussite", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(820f, 150f), new Color(0.08f, 0.14f, 0.1f, 0.92f));
-            banner = (RectTransform)card.transform.parent;
-            UITheme.Icon(card.transform, "Etoile", UITheme.IconStar, UITheme.Gold, new Vector2(0f, 0.5f), new Vector2(84f, 0f), 96f);
-            bannerTitle = UIFactory.Label(card.transform, "Titre", "", 52, UITheme.Gold, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(76f, -6f), new Vector2(-170f, 0f), FontStyle.Bold);
-            bannerLine = UIFactory.Label(card.transform, "Detail", "", 28, UITheme.Text, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(76f, 8f), new Vector2(-170f, 0f));
-            bannerPop = UIPop.On(banner.gameObject);
-            banner.gameObject.SetActive(false);
+            progressBox = UIFactory.Node(root, "Progression", new Vector2(0f, 1f), new Vector2(M + 22f, -M - 100f), new Vector2(420f, 28f));
+            progressGroup = UIFactory.Group(progressBox);
+            progressGroup.alpha = 0f;
+
+            var aff = UIFactory.Surface(root, "Affection", new Vector2(1f, 1f), new Vector2(-M, -M), new Vector2(250f, 54f), UITheme.WithAlpha(UITheme.Jungle, 0.85f), 27f, false);
+            affectionGroup = UIFactory.Group(aff.transform.parent);
+            affectionGroup.alpha = 0f;
+            UIFactory.Icon(aff.transform, "Coeur", UIIcon.Heart, 30f, UITheme.Danger, new Vector2(0f, 0.5f), new Vector2(14f, 0f));
+            var track = UIFactory.Panel(aff.transform, "Piste", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 0f), new Vector2(166f, 14f), UITheme.WithAlpha(UITheme.Paper, 0.18f));
+            track.sprite = UISprites.Rounded(7f);
+            affectionFill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Danger);
+            affectionFill.sprite = UISprites.Rounded(7f);
         }
 
-        void BuildCorner()
+        void BuildDots()
         {
-            JoinQrPanel.Create(root, new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -UITheme.SafeMargin), 130f, "Rejoindre");
-            var aff = UITheme.Card(root, "Affection", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -268f), new Vector2(300f, 52f), UITheme.NightSoft, 3f);
-            UITheme.Icon(aff.transform, "Coeur", UITheme.IconHeart, new Color(1f, 0.45f, 0.6f), new Vector2(0f, 0.5f), new Vector2(30f, 0f), 34f);
-            UIFactory.Bar(aff.transform, "Jauge", new Vector2(22f, 0f), new Vector2(210f, 14f), new Color(1f, 1f, 1f, 0.12f), new Color(1f, 0.45f, 0.6f), out affectionFill);
+            var dir = LevelDirector.Current;
+            if (!dir || dots.Count > 0 || dir.zones == null || dir.zones.Length == 0) return;
+            var back = UIFactory.Panel(progressBox, "Fond", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-12f, 0f),
+                new Vector2(dir.zones.Length * 28f + 14f, 32f), UITheme.WithAlpha(UITheme.JungleDeep, 0.6f));
+            back.sprite = UISprites.Rounded(16f);
+            for (int i = 0; i < dir.zones.Length; i++)
+            {
+                bool last = i == dir.zones.Length - 1;
+                Graphic g = last
+                    ? (Graphic)UIFactory.Icon(progressBox, "Finale", UIIcon.FlagCheckered, 26f, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(i * 28f - 4f, 0f))
+                    : UIFactory.Disc(progressBox, "Palier_" + (i + 1), 16f, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(i * 28f, 0f));
+                dots.Add(g);
+            }
+            UIMotion.Fade(progressGroup, 1f, UITheme.Slow);
         }
 
-        void BuildHint()
+        void RefreshDots(int index)
         {
-            var card = UITheme.Card(root, "Indication", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 178f), new Vector2(980f, 60f), UITheme.NightSoft, 3f);
-            hintPanel = (RectTransform)card.transform.parent;
-            UITheme.Icon(card.transform, "Info", UITheme.IconInfo, UITheme.Gold, new Vector2(0f, 0.5f), new Vector2(34f, 0f), 30f);
-            hintText = UIFactory.Label(card.transform, "Texte", "", 26, new Color(1f, 0.93f, 0.7f), TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(30f, 0f), new Vector2(-80f, 0f));
-            hintPop = UIPop.On(hintPanel.gameObject);
-            hintPanel.gameObject.SetActive(false);
+            for (int i = 0; i < dots.Count; i++)
+            {
+                var g = dots[i];
+                int n = i + 1;
+                Color c = n < index ? UITheme.Sun : n == index ? UITheme.Paper : UITheme.WithAlpha(UITheme.Paper, 0.35f);
+                UIMotion.Tint(g, c, UITheme.Base);
+                UIMotion.Scale(g.transform, n == index ? 1.35f : 1f, UITheme.Base, Ease.OutBack);
+            }
         }
 
         void BuildChips()
         {
+            if (chips.Count > 0 || ChameleonCharacter.All.Count < 4) return;
             var list = new List<ChameleonCharacter>(ChameleonCharacter.All);
             list.Sort((a, b) => a.Id.CompareTo(b.Id));
-            for (int i = 0; i < list.Count; i++)
-            {
-                var c = list[i];
-                var card = UITheme.Card(root, "Joueur_" + c.DisplayName, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - 1.5f) * 440f, UITheme.SafeMargin - 12f), new Vector2(420f, 104f), UITheme.NightSoft, 4f);
-                UIFactory.Panel(card.transform, "Couleur", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 6f), c.Definition.color);
-                var chip = new Chip { c = c };
-                var ringBack = UITheme.Icon(card.transform, "Pouvoir_Fond", UITheme.IconRing, new Color(1f, 1f, 1f, 0.15f), new Vector2(0f, 0.5f), new Vector2(52f, 3f), 72f);
-                chip.ring = UITheme.Icon(card.transform, "Pouvoir_Recharge", UITheme.IconRing, c.Definition.color, new Vector2(0f, 0.5f), new Vector2(52f, 3f), 72f);
-                chip.ring.type = Image.Type.Filled;
-                chip.ring.fillMethod = Image.FillMethod.Radial360;
-                chip.ring.fillOrigin = (int)Image.Origin360.Top;
-                chip.readyDot = UITheme.Icon(card.transform, "Pret", UITheme.IconDot, c.Definition.color, new Vector2(0f, 0.5f), new Vector2(52f, 3f), 30f);
-                // zones fixes, sans chevauchement : nom (haut gauche), manette (haut droite), pouvoir (bas gauche), état (bas droite)
-                UIFactory.Label(card.transform, "Nom", c.DisplayName, 31, c.Definition.color, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(100f + 95f, -30f), new Vector2(190f, 40f), FontStyle.Bold);
-                chip.controller = UIFactory.Label(card.transform, "Manette", "", 18, UITheme.TextSoft, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f - 65f, -26f), new Vector2(130f, 26f));
-                chip.power = UIFactory.Label(card.transform, "Pouvoir", "", 20, UITheme.Text, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(100f + 105f, 26f), new Vector2(210f, 30f));
-                chip.power.horizontalOverflow = HorizontalWrapMode.Overflow;
-                chip.state = UIFactory.Label(card.transform, "Etat", "", 19, UITheme.Gold, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-12f - 55f, 26f), new Vector2(110f, 30f), FontStyle.Bold);
-                chip.state.resizeTextForBestFit = true;
-                chip.state.resizeTextMinSize = 13;
-                chip.state.resizeTextMaxSize = 19;
-                chips.Add(chip);
-            }
+            for (int i = 0; i < list.Count; i++) chips.Add(BuildChip(list[i], i, list.Count));
+            UIMotion.Enter(teamGroup, new Vector2(0f, -40f), UITheme.Slow);
         }
 
-        // ------------------------------------------------------------------ objectif unique
-
-        void OnObjective()
+        Chip BuildChip(ChameleonCharacter c, int i, int count)
         {
-            var t = ObjectiveTracker.Text;
-            objectiveStep.text = ObjectiveTracker.IsFinale ? "FINALE" : $"PALIER {ObjectiveTracker.Index} / {ObjectiveTracker.Total}";
-            objectiveTitle.text = t.title;
-            objectiveText.text = t.instruction;
-            objectiveCheck.enabled = false;
-            objectivePanel.gameObject.SetActive(true);
-            objectivePop.Show(0.85f, 0.4f);
-            shownHint = "";
-            hintPanel.gameObject.SetActive(false);
+            var def = c.Definition;
+            var chip = new Chip { c = c };
+            chip.box = UIFactory.Node(teamBox, "Joueur_" + c.DisplayName, new Vector2(0.5f, 0f), new Vector2((i - (count - 1) * 0.5f) * 136f, 0f), new Vector2(128f, 150f));
+            chip.box.pivot = new Vector2(0.5f, 0f);
+            chip.glow = UIFactory.Picture(chip.box, "Lueur", UISprites.Glow, new Vector2(0.5f, 1f), new Vector2(0f, 30f), new Vector2(180f, 180f));
+            chip.glow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            chip.glow.rectTransform.anchoredPosition = new Vector2(0f, -56f);
+            chip.glow.color = UITheme.WithAlpha(def.color, 0f);
+            var track = UIFactory.RadialGauge(chip.box, "Piste", 112f, 0.11f, UITheme.WithAlpha(UITheme.JungleDeep, 0.55f), new Vector2(0.5f, 1f), Vector2.zero);
+            track.rectTransform.pivot = new Vector2(0.5f, 1f);
+            chip.gauge = UIFactory.RadialGauge(chip.box, "Pouvoir", 112f, 0.11f, def.color, new Vector2(0.5f, 1f), Vector2.zero);
+            chip.gauge.rectTransform.pivot = new Vector2(0.5f, 1f);
+            chip.portrait = UIFactory.Portrait(chip.box, "Portrait", def, 92f, new Vector2(0.5f, 1f), new Vector2(0f, -10f), 3f);
+            chip.portrait.rectTransform.pivot = new Vector2(0.5f, 1f);
+            chip.portrait.color = UITheme.JungleDeep;
+            chip.device = UIFactory.Disc(chip.portrait.transform, "Manette", 36f, UITheme.JungleDeep, new Vector2(1f, 0f), new Vector2(8f, -6f));
+            chip.deviceIcon = UIFactory.Icon(chip.device.transform, "Icone", UIIcon.Robot, 20f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
+            chip.state = UIFactory.Disc(chip.portrait.transform, "Etat", 40f, UITheme.Info, new Vector2(1f, 1f), new Vector2(10f, 8f));
+            chip.stateIcon = UIFactory.Icon(chip.state.transform, "Icone", UIIcon.Drop, 22f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
+            chip.state.gameObject.SetActive(false);
+            var nameBack = UIFactory.Panel(chip.box, "Nom_Fond", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 1f), new Vector2(118f, 28f), UITheme.WithAlpha(UITheme.JungleDeep, 0.62f));
+            nameBack.sprite = UISprites.Rounded(14f);
+            var label = UIFactory.TextFill(nameBack.transform, "Nom", c.DisplayName, TextRole.Caption, UITheme.Paper, TextAlignmentOptions.Center);
+            label.fontStyle = FontStyles.Bold;
+            nameBack.rectTransform.sizeDelta = new Vector2(Mathf.Max(70f, label.GetPreferredValues(c.DisplayName).x + 24f), 28f);
+            return chip;
+        }
+
+        // ------------------------------------------------------------------ zone 1 : objectif
+
+        void OnObjectiveChanged()
+        {
+            if (finished) return;
+            if (celebrating) { pendingObjective = true; return; }
+            Restart(ShowObjective());
+        }
+
+        void Restart(IEnumerator routine)
+        {
+            if (sequence != null) StopCoroutine(sequence);
+            sequence = StartCoroutine(routine);
+        }
+
+        IEnumerator ShowObjective()
+        {
+            var step = ObjectiveTracker.Text;
+            int index = ObjectiveTracker.Index, total = ObjectiveTracker.Total;
+            bool finale = ObjectiveTracker.IsFinale;
+            if (objectiveVisible) { HideObjective(); yield return new WaitForSecondsRealtime(UITheme.Fast); }
+
+            BuildDots();
+            RefreshDots(index);
+            ObjectiveShown = step.title;                       // le titre du palier est à l'écran dès l'annonce
+            announceKicker.text = finale ? "Finale" : $"Palier {index} sur {total}";
+            announceTitle.text = step.title;
+            announceBox.gameObject.SetActive(true);
+            UIMotion.Enter(announceGroup, new Vector2(0f, -24f), AnnounceHome, UITheme.Slow);
+            AudioManager.PlayUI(Sfx.UiObjective);
+            yield return new WaitForSecondsRealtime(UIMotion.Reduced ? 1.3f : AnnounceHold);
+            UIMotion.Exit(announceGroup, new Vector2(0f, 16f), AnnounceHome, UITheme.Base, () => announceBox.gameObject.SetActive(false));
+
+            objectiveBody.color = UITheme.Cream;
+            objectiveText.color = UITheme.Ink;
+            objectiveBadge.color = finale ? UITheme.Sun : UITheme.Sun;
+            objectiveIcon.text = finale ? UIIcon.FlagCheckered : UIIcon.Target;
+            objectiveBox.gameObject.SetActive(true);
+            objectiveVisible = true;
+            SetObjectiveText(string.IsNullOrEmpty(step.instruction) ? step.title : step.instruction);
+            UIMotion.Enter(objectiveGroup, new Vector2(-40f, 0f), ObjectiveHome, UITheme.Slow);
+            UIMotion.Pop(objectiveBadge.transform, 0.5f, 0.4f, 0.1f);
+            hintAt = Time.unscaledTime + 0.8f;
+            sequence = null;
+        }
+
+        void SetObjectiveText(string text)
+        {
+            objectiveText.text = text;
+            float w = objectiveText.GetPreferredValues(text, 4000f, 0f).x + 88f + 34f;
+            objectiveBox.sizeDelta = new Vector2(Mathf.Clamp(w, 380f, 1100f), 84f);
+        }
+
+        void HideObjective()
+        {
+            objectiveVisible = false;
+            UIMotion.Exit(objectiveGroup, new Vector2(-30f, 0f), ObjectiveHome, UITheme.Fast, () => { if (!objectiveVisible) objectiveBox.gameObject.SetActive(false); });
         }
 
         void OnCelebrated(string cheer)
         {
-            objectiveCheck.enabled = true;
-            if (ObjectiveTracker.IsFinale) return;                  // la finale a son propre écran de victoire
-            bannerTitle.text = GameText.Cheer();
-            bannerLine.text = string.IsNullOrEmpty(cheer) ? ObjectiveTracker.Text.title + " : réussi !" : cheer;
-            banner.gameObject.SetActive(true);
-            bannerPop.Show(0.6f, 0.45f);
-            bannerUntil = Time.unscaledTime + 3.2f;
+            if (finished || ObjectiveTracker.IsFinale) return;     // la finale a son propre moment : l'écran de victoire
             BannerCount++;
-            UIBurst.Spawn(banner, UITheme.Gold, 14);
+            Restart(Celebrate(string.IsNullOrEmpty(cheer) ? GameText.Cheer() : cheer));
         }
 
-        // ------------------------------------------------------------------ messages
+        IEnumerator Celebrate(string cheer)
+        {
+            celebrating = true;
+            announceBox.gameObject.SetActive(false);
+            if (!objectiveVisible)
+            {
+                objectiveBox.gameObject.SetActive(true);
+                objectiveVisible = true;
+                objectiveBox.anchoredPosition = ObjectiveHome;
+                UIMotion.Fade(objectiveGroup, 1f, UITheme.Fast);
+            }
+            UIMotion.Tint(objectiveBody, UITheme.Success, UITheme.Base);
+            UIMotion.Tint(objectiveBadge, UITheme.Paper, UITheme.Base);
+            objectiveIcon.text = UIIcon.CheckFat;
+            objectiveIcon.color = UITheme.Success;
+            objectiveText.color = UITheme.Paper;
+            SetObjectiveText(cheer);
+            UIMotion.Pop(objectiveBadge.transform, 0.3f, 0.45f);
+            UIMotion.Punch(objectiveBox, 0.06f, 0.3f);
+            UIBurst.Spawn((RectTransform)objectiveBadge.transform, UITheme.Sun, 12);
+            AudioManager.PlayUI(Sfx.PalierComplete, 0.8f);
+            yield return new WaitForSecondsRealtime(UIMotion.Reduced ? 1.2f : CelebrateHold);
+            objectiveIcon.color = UITheme.Ink;
+            HideObjective();
+            yield return new WaitForSecondsRealtime(UITheme.Base);
+            celebrating = false;
+            sequence = null;
+            if (pendingObjective && !finished)
+            {
+                pendingObjective = false;
+                Restart(ShowObjective());
+            }
+        }
+
+        // ------------------------------------------------------------------ zone 4 : notifications
 
         void OnNotice(NotificationCenter.Notice n)
         {
-            if (!toasts) return;
-            var card = UITheme.Card(toasts, "Message", new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(520f, 78f), UITheme.Night, 3f);
-            var rt = (RectTransform)card.transform.parent;
-            UIFactory.Panel(card.transform, "Accent", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(6f, 0f), n.color, false);
-            var icon = n.kind == NoticeKind.Success ? UITheme.IconCheck : n.kind == NoticeKind.Alert || n.kind == NoticeKind.Failure ? UITheme.IconAlert : UITheme.IconInfo;
-            UITheme.Icon(card.transform, "Icone", icon, n.color, new Vector2(0f, 0.5f), new Vector2(38f, 0f), 34f);
-            var t = UIFactory.Label(card.transform, "Texte", n.text, 23, UITheme.Text, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(34f, 0f), new Vector2(-90f, -10f));
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = 17;
-            t.resizeTextMaxSize = 23;
-            UIPop.On(rt.gameObject).Show(0.9f, 0.3f);
-            live.Add((rt, Time.unscaledTime + (n.kind == NoticeKind.Alert ? 4f : 5f)));
-            while (live.Count > 3) { if (live[0].rt) Destroy(live[0].rt.gameObject); live.RemoveAt(0); }
+            if (finished || n.kind == NoticeKind.Dialogue) return;
+            string glyph; Color color; Sfx sound;
+            switch (n.kind)
+            {
+                case NoticeKind.Success: glyph = UIIcon.CheckCircle; color = UITheme.Success; sound = Sfx.UiToast; break;
+                case NoticeKind.Alert: glyph = UIIcon.Warning; color = UITheme.Alert; sound = Sfx.Alert; break;
+                case NoticeKind.Failure: glyph = UIIcon.ArrowCounterClockwise; color = UITheme.Danger; sound = Sfx.UiBack; break;
+                case NoticeKind.Joined: glyph = UIIcon.DeviceMobile; color = UITheme.Info; sound = Sfx.UiJoin; break;
+                case NoticeKind.Left: glyph = UIIcon.WifiSlash; color = UITheme.Alert; sound = Sfx.UiLeave; qrUntil = Time.unscaledTime + 30f; break;
+                default: glyph = UIIcon.Info; color = UITheme.Info; sound = Sfx.UiToast; break;
+            }
+            Push(n.text, glyph, color);
+            AudioManager.PlayUI(sound, 0.7f);
+        }
+
+        void OnRescued(ChameleonCharacter saved, ChameleonCharacter rescuer)
+        {
+            if (!saved) return;
+            NotificationCenter.Post(NoticeKind.Success, GameText.Rescued(saved.DisplayName, rescuer && rescuer != saved ? rescuer.DisplayName : null),
+                saved.Definition.color, "sauvetage:" + saved.Id, 6f);
+        }
+
+        void Push(string text, string glyph, Color color)
+        {
+            while (toasts.Count >= 2) Dismiss(toasts[0]);
+            var body = UIFactory.Surface(toastLayer, "Notification", new Vector2(1f, 1f), Vector2.zero, new Vector2(520f, 76f), UITheme.Cream, UITheme.RadiusM);
+            var box = (RectTransform)body.transform.parent;
+            UIFactory.IconBadge(body.transform, "Pastille", glyph, 50f, color, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(13f, 0f));
+            var label = UIFactory.TextFill(body.transform, "Texte", text, TextRole.Label, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(78f, 8f, 22f, 8f));
+            float h = Mathf.Max(76f, label.GetPreferredValues(text, 520f - 100f, 0f).y + 26f);
+            box.sizeDelta = new Vector2(520f, h);
+            var t = new Toast { box = box, group = UIFactory.Group(box), dieAt = Time.unscaledTime + ToastLife + (h > 80f ? 1f : 0f), height = h };
+            toasts.Add(t);
             Layout();
+            UIMotion.Enter(t.group, new Vector2(70f, 0f), UITheme.Base);
         }
 
         void Layout()
         {
-            for (int i = 0; i < live.Count; i++)
-                if (live[i].rt) live[i].rt.anchoredPosition = new Vector2(0f, -(live.Count - 1 - i) * 88f);
-        }
-
-        void OnFell(ChameleonCharacter c) =>
-            NotificationCenter.Post(NoticeKind.Failure, $"{c.DisplayName} est tombé… {GameText.Retry()}", c.Definition.color, "chute:" + c.Id, 6f);
-
-        void OnRescued(ChameleonCharacter saved, ChameleonCharacter rescuer) =>
-            NotificationCenter.Post(NoticeKind.Success, rescuer ? $"{rescuer.DisplayName} a sauvé {saved.DisplayName} !" : $"{saved.DisplayName} est sauvé !", UITheme.Success, "sauvetage:" + saved.Id, 3f);
-
-        void OnLevelCompleted()
-        {
-            banner.gameObject.SetActive(false);
-            hintPanel.gameObject.SetActive(false);
-            objectivePanel.gameObject.SetActive(false);
-            victory.Show();
-        }
-
-        // ------------------------------------------------------------------ mise à jour
-
-        void Update()
-        {
-            if (chips.Count == 0 && ChameleonCharacter.All.Count > 0 && root) BuildChips();
-            foreach (var chip in chips) UpdateChip(chip);
-            if (affectionFill) affectionFill.fillAmount = AffectionGauge.Value / AffectionGauge.Max;
-            if (banner && banner.gameObject.activeSelf && Time.unscaledTime > bannerUntil)
+            float y = affectionGroup.alpha > 0.05f ? -70f : 0f;
+            foreach (var t in toasts)
             {
-                var pop = banner.GetComponent<UIPop>();
-                if (pop.Visible) pop.Hide(0.4f); else if (!pop.enabled) banner.gameObject.SetActive(false);
+                UIMotion.Move(t.box, new Vector2(0f, y), UITheme.Base, Ease.OutCubic);
+                y -= t.height + 12f;
             }
-            for (int i = live.Count - 1; i >= 0; i--)
-            {
-                if (!live[i].rt) { live.RemoveAt(i); continue; }
-                if (Time.unscaledTime > live[i].until) { Destroy(live[i].rt.gameObject); live.RemoveAt(i); Layout(); }
-            }
-            UpdateHint();
         }
 
-        void UpdateChip(Chip chip)
+        void Dismiss(Toast t)
         {
-            var c = chip.c;
-            if (!c) return;
-            chip.controller.text = GameText.Controller(c);
-            var p = c.Power;
-            chip.ring.fillAmount = p.IsActive ? p.ActiveRemaining / Mathf.Max(0.01f, p.Settings.duration) : 1f - p.CooldownNormalized;
-            chip.readyDot.enabled = p.IsReady;
-            string power = p.Settings.name.Length > 12 ? p.Settings.name.Split(' ')[0] : p.Settings.name;   // « Anticiper le danger » → « Anticiper »
-            chip.power.text = p.IsActive ? $"{power} · actif" : p.IsReady ? $"{power} · prêt" : $"{power} · {p.CooldownRemaining:0} s";
-            string state = GameText.StateLabel(c);
-            chip.state.text = state;
-            chip.state.color = c.State == CharacterState.InWater || c.IsRespawning ? UITheme.Danger : UITheme.Gold;
+            toasts.Remove(t);
+            var box = t.box;
+            UIMotion.Exit(t.group, new Vector2(60f, 0f), UITheme.Fast, () => { if (box) Destroy(box.gameObject); });
+            Layout();
         }
 
-        /// <summary>Indication pour les joueurs humains seulement, quand elle dit autre chose que l'objectif ; elle s'efface après 9 s.</summary>
-        void UpdateHint()
+        // ------------------------------------------------------------------ zone 2 : affection, QR
+
+        void OnAffection(float value)
+        {
+            if (finished) return;
+            var fill = affectionFill.rectTransform;
+            float from = fill.anchorMax.x, to = Mathf.Clamp01(value / AffectionGauge.Max);
+            UIMotion.Run(fill, "jauge", UITheme.Slow, Ease.OutCubic, k => fill.anchorMax = new Vector2(Mathf.Lerp(from, to, k), 1f));
+            bool wasHidden = affectionGroup.alpha < 0.05f;
+            UIMotion.Fade(affectionGroup, 1f, UITheme.Base);
+            UIMotion.Punch(affectionGroup.transform, 0.06f);
+            affectionHideAt = Time.unscaledTime + 2.6f;
+            if (wasHidden) Layout();
+        }
+
+        void UpdateQr()
+        {
+            var session = GameSession.Instance;
+            bool phones = session && session.Phones && session.Phones.IsRunning;
+            bool someoneAway = false;
+            if (session) foreach (var s in session.Slots) if (s.IsReserved && !s.IsHuman) someoneAway = true;
+            bool want = phones && !finished && !PauseMenu.Paused && (Time.unscaledTime < qrUntil || someoneAway);
+            if (want == qrShown) return;
+            qrShown = want;
+            if (want) UIMotion.Enter(qr.Group, new Vector2(0f, -30f), UITheme.Base);
+            else UIMotion.Fade(qr.Group, 0f, UITheme.Base);
+        }
+
+        // ------------------------------------------------------------------ indications pour les joueurs humains
+
+        void UpdateHints()
         {
             var dir = LevelDirector.Current;
             var zone = dir ? dir.CurrentZone : null;
-            string h = "";
-            if (zone && ObjectiveTracker.Current == ObjectiveTracker.State.Active)
-                foreach (var c in ChameleonCharacter.All)
-                    if (c.IsHuman) { h = zone.HintFor(c) ?? ""; if (h.Length > 0) break; }
-            if (h == ObjectiveTracker.Text.instruction) h = "";
-            if (h != shownHint)
+            if (!zone || !objectiveVisible || celebrating || hintAt < 0f || Time.unscaledTime < hintAt) return;
+            if (zone.index != hintZone) { hintZone = zone.index; hintAgainAt = Time.unscaledTime + 45f; ShowHints(zone); return; }
+            if (Time.unscaledTime < hintAgainAt) return;
+            hintAgainAt = float.MaxValue;
+            ShowHints(zone);
+        }
+
+        static void ShowHints(PuzzleZone zone)
+        {
+            string objective = ObjectiveTracker.Text.instruction;
+            foreach (var c in ChameleonCharacter.All)
             {
-                shownHint = h;
-                hintSince = Time.unscaledTime;
-                hintText.text = h;
-                hintPanel.gameObject.SetActive(h.Length > 0);
-                if (h.Length > 0) hintPop.Show(0.95f, 0.25f);
+                if (!c || !c.IsHuman) continue;
+                string hint = zone.HintFor(c);
+                if (string.IsNullOrEmpty(hint) || hint == objective) continue;
+                WorldBubble.Show(c.transform, hint, BubbleKind.Hint, UITheme.Sun, 6.5f, 2.1f);
             }
-            else if (h.Length > 0 && Time.unscaledTime - hintSince > 9f && hintPop.Visible) hintPop.Hide(0.5f);
+        }
+
+        // ------------------------------------------------------------------ boucle
+
+        void Update()
+        {
+            if (!root) return;
+            BuildChips();
+            if (dots.Count == 0) BuildDots();
+            if (!finished)
+            {
+                UpdateChips();
+                UpdateHints();
+            }
+            UpdateQr();
+            if (affectionGroup.alpha > 0.5f && Time.unscaledTime > affectionHideAt)
+            {
+                UIMotion.Fade(affectionGroup, 0f, UITheme.Slow, Ease.OutCubic, 0f, Layout);
+                affectionHideAt = float.MaxValue;
+            }
+            for (int i = toasts.Count - 1; i >= 0; i--)
+                if (Time.unscaledTime > toasts[i].dieAt) Dismiss(toasts[i]);
+        }
+
+        void UpdateChips()
+        {
+            foreach (var chip in chips)
+            {
+                var c = chip.c;
+                if (!c) continue;
+                var p = c.Power;
+                float fill = p ? 1f - p.CooldownNormalized : 1f;
+                if (Mathf.Abs(chip.gauge.fillAmount - fill) > 0.004f) chip.gauge.fillAmount = fill;
+                bool ready = !p || p.IsReady;
+                bool active = p && p.IsActive;
+                var col = c.Definition.color;
+                chip.gauge.color = active ? Color.Lerp(col, UITheme.Paper, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : ready ? col : UITheme.WithAlpha(col, 0.55f);
+                if (ready && !chip.wasReady && c.IsHuman)
+                {
+                    UIMotion.Punch(chip.portrait.transform, 0.12f);
+                    chip.glow.color = UITheme.WithAlpha(col, 0.85f);
+                    UIMotion.Tint(chip.glow, UITheme.WithAlpha(col, 0f), 0.8f, Ease.OutCubic, 0.1f);
+                }
+                chip.wasReady = ready;
+
+                var kind = c.ActiveKind;
+                if (kind != chip.shownKind)
+                {
+                    chip.shownKind = kind;
+                    chip.deviceIcon.text = GameText.DeviceIcon(kind);
+                    chip.device.color = kind == ControllerKind.Bot ? UITheme.JungleDeep : UITheme.Sun;
+                    chip.deviceIcon.color = kind == ControllerKind.Bot ? UITheme.PaperSoft : UITheme.Ink;
+                    UIMotion.Pop(chip.device.transform, 0.5f);
+                }
+
+                string icon = GameText.StateIcon(c);
+                if (icon != chip.shownState)
+                {
+                    chip.shownState = icon;
+                    chip.state.gameObject.SetActive(icon != null);
+                    if (icon != null)
+                    {
+                        chip.stateIcon.text = icon;
+                        chip.state.color = icon == UIIcon.Drop ? UITheme.Info : icon == UIIcon.Shield ? UITheme.Success : icon == UIIcon.EyeSlash ? UITheme.JungleSoft : UITheme.Alert;
+                        UIMotion.Pop(chip.state.transform, 0.4f);
+                    }
+                }
+                if (icon == UIIcon.Drop && !UIMotion.Reduced)
+                    chip.state.transform.localScale = Vector3.one * (1f + 0.1f * Mathf.Sin(Time.unscaledTime * 8f));
+            }
+        }
+
+        void OnLevelCompleted()
+        {
+            finished = true;
+            if (sequence != null) StopCoroutine(sequence);
+            if (objectiveVisible) HideObjective();
+            announceBox.gameObject.SetActive(false);
+            UIMotion.Fade(progressGroup, 0f, UITheme.Base);
+            UIMotion.Fade(teamGroup, 0f, UITheme.Base);
+            UIMotion.Fade(affectionGroup, 0f, UITheme.Base);
+            for (int i = toasts.Count - 1; i >= 0; i--) Dismiss(toasts[i]);
         }
     }
 }

@@ -22,6 +22,7 @@ namespace Chameleo
             public CharacterId? character;
             public PhoneInputSource source;
             public float lastSeen, disconnectedAt;
+            public bool ready;
         }
 
         PhoneControllerServer server;
@@ -35,6 +36,16 @@ namespace Chameleo
         public string LastError { get; private set; }
         public event Action<string> Log;
         public event Action StartRequested;
+        /// <summary>Un joueur vient de se déclarer prêt (ou ne l'est plus).</summary>
+        public event Action ReadyChanged;
+
+        /// <summary>Le téléphone qui tient ce caméléon est connecté et son joueur s'est déclaré prêt.</summary>
+        public bool IsReady(CharacterId id)
+        {
+            foreach (var p in byToken.Values)
+                if (p.character == id && p.connection >= 0 && p.ready) return true;
+            return false;
+        }
 
         public void StartServer(int port)
         {
@@ -86,6 +97,14 @@ namespace Chameleo
                 case "hello": Hello(connection, m); break;
                 case "pick": if (p != null) Pick(p, m.c); break;
                 case "leave": if (p != null) Leave(p); break;
+                case "ready":
+                    if (p != null && p.character.HasValue && p.ready != (m.c == "1"))
+                    {
+                        p.ready = m.c == "1";
+                        BroadcastLobby();
+                        ReadyChanged?.Invoke();
+                    }
+                    break;
                 case "start": if (p != null && p.character.HasValue) StartRequested?.Invoke(); break;
                 case "map":
                     if (p != null && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Accueil") MapCatalog.Step(m.c == "-1" ? -1 : 1);
@@ -115,7 +134,7 @@ namespace Chameleo
                 p.source.connected = true;
                 p.source.name = p.name;
                 GameSession.Instance?.Assign(p.character.Value, p.source, p.name);
-                Say($"{p.name} est de retour avec {Name(p.character.Value)}");
+                Say($"{p.name} est de retour avec {Name(p.character.Value)}", NoticeKind.Joined);
             }
             BroadcastLobby();
         }
@@ -129,9 +148,10 @@ namespace Chameleo
             foreach (var other in byToken.Values)
                 if (other != p && other.character == id) { other.character = null; other.source = null; }   // réservation expirée reprise
             p.character = id;
+            p.ready = false;
             p.source = new PhoneInputSource { name = p.name, connected = true };
             session.Assign(id, p.source, p.name);
-            Say($"{p.name} joue {Name(id)}");
+            Say($"{p.name} joue {Name(id)}", NoticeKind.Joined);
             BroadcastLobby();
         }
 
@@ -153,7 +173,9 @@ namespace Chameleo
             if (p.character.HasValue) GameSession.Instance?.Unassign(p.character.Value);
             p.character = null;
             p.source = null;
+            p.ready = false;
             BroadcastLobby();
+            ReadyChanged?.Invoke();
         }
 
         void MarkDisconnected(Player p)
@@ -162,7 +184,9 @@ namespace Chameleo
             p.connection = -1;
             p.disconnectedAt = Time.unscaledTime;
             if (p.source != null) p.source.connected = false;      // le bot reprend la main tout de suite
-            if (p.character.HasValue) Say($"{p.name} s'est déconnecté : un bot joue {Name(p.character.Value)}");
+            p.ready = false;
+            ReadyChanged?.Invoke();
+            if (p.character.HasValue) Say($"{p.name} s'est déconnecté : un bot joue {Name(p.character.Value)}", NoticeKind.Left);
             BroadcastLobby();
         }
 
@@ -177,6 +201,8 @@ namespace Chameleo
                     assigned = p.character.HasValue ? Key(p.character.Value) : "",
                     palier = CurrentPalier(),
                     map = MapCatalog.Current.title,
+                    mapKey = MapCatalog.Current.scene,
+                    ready = p.ready,
                     slots = BuildSlots(p)
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));
@@ -197,7 +223,8 @@ namespace Chameleo
                     key = Key(id), name = d ? d.displayName : id.ToString(), color = d ? d.Hex : "#FFFFFF",
                     power = d ? d.power.name : "", role = d ? d.title : "", placeholder = d && !d.modelPrefab,
                     taken = viewer.character != id && !IsAvailable(id, viewer),
-                    owner = slot != null && slot.IsHuman ? slot.owner : ""
+                    owner = slot != null && slot.IsHuman ? slot.owner : "",
+                    ready = IsReady(id) || slot != null && slot.IsHuman && !(slot.source is PhoneInputSource)
                 };
             }
             return list;
@@ -227,10 +254,10 @@ namespace Chameleo
             return zone ? zone.title : "Salle d'attente";
         }
 
-        void Say(string text)
+        void Say(string text, NoticeKind kind = NoticeKind.Info)
         {
             Log?.Invoke(text);
-            GameEvents.Notify(text, Color.white);
+            NotificationCenter.Post(kind, text, Color.white, null, 3f);
         }
 
         static string Name(CharacterId id)

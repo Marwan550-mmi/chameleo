@@ -8,7 +8,8 @@ namespace Chameleo
     /// <summary>
     /// Mode démo (présentation sur la télévision, vérification) : lancé avec « -chameleo-demo », la partie démarre seule
     /// avec quatre bots. Options : « -chameleo-map 2|3|4 » (map jouée, 2 par défaut), « -chameleo-palier N » (reprise au palier N), « -chameleo-captures DOSSIER »
-    /// (une capture d'écran toutes les 4 s), « -chameleo-quitter S » (ferme le jeu après S secondes).
+    /// (une capture d'écran toutes les 4 s), « -chameleo-quitter S » (ferme le jeu après S secondes),
+    /// « -chameleo-visite DOSSIER » (parcourt les écrans du menu et les capture), « -chameleo-pause-a S » (capture la pause après S secondes de jeu).
     /// </summary>
     public class DemoMode : MonoBehaviour
     {
@@ -18,18 +19,22 @@ namespace Chameleo
         float quitAfter;
         int shot;
         bool autostart;
+        string tour;
+        float pauseAt;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
             bool demo = System.Array.IndexOf(args, "-chameleo-demo") >= 0;
-            if (!demo && Arg(args, "-chameleo-captures") == null && Arg(args, "-chameleo-quitter") == null) return;
+            if (!demo && Arg(args, "-chameleo-captures") == null && Arg(args, "-chameleo-quitter") == null && Arg(args, "-chameleo-visite") == null) return;
             var go = new GameObject("ModeDemo");
             DontDestroyOnLoad(go);
             var d = go.AddComponent<DemoMode>();
             d.autostart = demo;
             d.captures = Arg(args, "-chameleo-captures");
+            d.tour = Arg(args, "-chameleo-visite");
+            float.TryParse(Arg(args, "-chameleo-pause-a") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.pauseAt);
             if (int.TryParse(Arg(args, "-chameleo-map"), out int map) && map >= 2 && map - 2 < MapCatalog.Maps.Length) { MapCatalog.Select(map - 2); d.level = MapCatalog.Current.scene; }
             int.TryParse(Arg(args, "-chameleo-palier") ?? "1", out d.palier);
             float.TryParse(Arg(args, "-chameleo-quitter") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.quitAfter);
@@ -46,6 +51,7 @@ namespace Chameleo
         {
             if (!string.IsNullOrEmpty(captures)) { Directory.CreateDirectory(captures); StartCoroutine(Shots()); }
             if (quitAfter > 0f) StartCoroutine(QuitLater());
+            if (!string.IsNullOrEmpty(tour)) { Directory.CreateDirectory(tour); StartCoroutine(Tour()); }
             if (!autostart) yield break;
             yield return new WaitForSeconds(2f);
             if (SceneManager.GetActiveScene().name != level) SceneManager.LoadScene(level);
@@ -53,6 +59,64 @@ namespace Chameleo
             yield return new WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4);
             if (palier > 1) LevelDirector.Current.JumpToZone(Mathf.Clamp(palier - 1, 0, LevelDirector.Current.zones.Length - 1), true);
             if (ScreenFader.Instance) StartCoroutine(ScreenFader.Instance.Fade(0f, 0.3f));
+            if (pauseAt > 0f && !string.IsNullOrEmpty(captures)) StartCoroutine(CapturePause());
+            if (!string.IsNullOrEmpty(captures))
+            {
+                ObjectiveTracker.Celebrated += _ => StartCoroutine(CaptureAfter(0.7f, $"reussite_{++celebrations}.png"));
+                GameEvents.LevelCompleted += () => StartCoroutine(CaptureAfter(4.5f, "victoire.png"));
+            }
+        }
+
+        /// <summary>Visite des écrans du menu pour les captures de contrôle (accueil, mondes, équipe, paramètres).</summary>
+        IEnumerator Tour()
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            var menu = FindFirstObjectByType<TitleScreen>();
+            if (!menu) yield break;
+            yield return Shot("1_accueil");
+            menu.Go(TitleScreen.Page.Worlds);
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Shot("2_mondes");
+            MapCatalog.Select(1);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Shot("3_mondes_grottes");
+            MapCatalog.Select(0);
+            menu.Go(TitleScreen.Page.Team);
+            yield return new WaitForSecondsRealtime(1.8f);
+            yield return Shot("4_equipe");
+            yield return new WaitForSecondsRealtime(6f);
+            yield return Shot("5_equipe_joueurs");
+            menu.OpenSettings();
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("6_parametres");
+        }
+
+        int celebrations;
+
+        /// <summary>Capture d'un moment précis (validation d'un palier, victoire), en temps réel.</summary>
+        IEnumerator CaptureAfter(float delay, string name)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            ScreenCapture.CaptureScreenshot(Path.Combine(captures, name));
+        }
+
+        IEnumerator CapturePause()
+        {
+            yield return new WaitForSeconds(pauseAt);
+            var pause = FindFirstObjectByType<PauseMenu>();
+            if (!pause) yield break;
+            pause.Open();
+            yield return new WaitForSecondsRealtime(1.4f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(captures, "pause.png"));
+            yield return new WaitForSecondsRealtime(0.6f);
+            pause.Resume();
+        }
+
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(tour, name + ".png"));
+            yield return new WaitForSecondsRealtime(0.3f);
         }
 
         IEnumerator Shots()
@@ -64,9 +128,38 @@ namespace Chameleo
             }
         }
 
+        readonly System.Collections.Generic.List<float> frames = new System.Collections.Generic.List<float>();
+        int maxCanvases, maxTweens;
+
+        void Update()
+        {
+            if (!LevelDirector.Current) return;            // mesure pendant le jeu seulement
+            frames.Add(Time.unscaledDeltaTime);
+            if (frames.Count % 60 == 0)
+            {
+                maxCanvases = Mathf.Max(maxCanvases, FindObjectsByType<Canvas>(FindObjectsSortMode.None).Length);
+                maxTweens = Mathf.Max(maxTweens, UIMotion.ActiveCount);
+            }
+        }
+
+        /// <summary>Bilan de performance dans le journal (images par seconde, temps d'image, canevas, animations d'interface).</summary>
+        void LogPerformance()
+        {
+            if (frames.Count < 30) return;
+            var sorted = new System.Collections.Generic.List<float>(frames);
+            sorted.Sort();
+            float sum = 0f;
+            foreach (var f in frames) sum += f;
+            float avg = sum / frames.Count, p95 = sorted[Mathf.Min(sorted.Count - 1, (int)(sorted.Count * 0.95f))];
+            Debug.Log($"CHAMELEO_PERF {SceneManager.GetActiveScene().name} : {1f / avg:0.0} images/s en moyenne, temps d'image moyen {avg * 1000f:0.0} ms, " +
+                      $"95e centile {p95 * 1000f:0.0} ms, canevas max {maxCanvases}, animations d'interface max {maxTweens}, " +
+                      $"mémoire {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024)} Mo");
+        }
+
         IEnumerator QuitLater()
         {
             yield return new WaitForSecondsRealtime(quitAfter);
+            LogPerformance();
             Application.Quit();
         }
     }

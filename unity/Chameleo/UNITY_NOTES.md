@@ -125,3 +125,49 @@ Corrections principales : animations calées sur la vitesse réelle (foulées me
 Architecture (`Runtime/UI`) : `GameText` (tous les textes joueurs : objectifs courts des paliers, réussites variées, encouragements, états lisibles, répliques), `ObjectiveTracker` (un seul objectif actif, identité « scène/palier », jamais réaffiché, fête unique et seulement pour le palier réellement en cours, silence pour les paliers sautés), `NotificationCenter` (catégories info / réussite / alerte / échec / réplique, anti-doublon par clé), `UITheme` (palette bleu nuit + or, cartes à ombre et liseré, icônes dessinées en code), `UIPop` et `UIBurst` (animations), `HUD`, `VictoryScreen`, `PauseMenu` (Échap ou P), `WorldBubble` (une bulle par objet, style par catégorie), `TitleScreen` + `MenuCharacter` (sélection : caméléons 3D animés, projecteur, joie à la sélection, cartes nom / rôle / pouvoir / caractéristiques / joueur). `GameSession.Assign` refuse un caméléon déjà tenu par un autre joueur actif. Manette du téléphone (`controller.html`) redessinée.
 
 Tests (`InterfaceTests`) : les trois maps jouées en entier sans objectif en double ni objectif périmé, une fête par palier, une victoire ; reprise de palier sans objectif éclair ni fête ; messages et bulles sans doublon ; sélection synchronisée et sans double attribution. Protocole de la manette : `Tools/test_manette.mjs` (7/7 sur l'application du Bureau).
+
+## Refonte professionnelle de l'interface (décembre 2026)
+
+### Direction artistique et système de design (`Runtime/UI/UITheme.cs`)
+« Jungle du soir » : fonds vert profond (`Jungle`, `JungleDeep`), surfaces crème (`Cream`) avec encre sombre (`Ink`),
+soleil (`Sun`) pour l'action principale et la progression, couleurs des quatre caméléons comme accents (orange Caléo,
+bleu Caléa, vert Caléon, violet Caléane). États : `Success`, `Alert`, `Danger`, `Info`. Typographie par rôles (`TextRole` :
+Hero 150, Display 72, Title 48, Heading 36, Body 28, Label 24, Caption 20), espacements, rayons, ombre douce, durées
+d'animation (Fast 0,14 s, Base 0,24 s, Slow 0,42 s), marge de sécurité télévision 64 px. Tous les écrans passent par
+`UIFactory` (UIKit.cs), `UIButton`, `UISprites` (formes dessinées en code), `UIMotion` (animations), `UIIcon` (icônes).
+
+### Bibliothèques étudiées
+| Bibliothèque | Décision | Raison |
+|---|---|---|
+| TextMeshPro (inclus dans com.unity.ugui 2.0, Unity 6) | **Installée** (ressources essentielles importées, `Assets/TextMesh Pro`) | Texte net à toutes les tailles sur télévision, ombres et contours, kerning |
+| UGUI | Conservée | Toute l'interface est construite en code ; les bulles suivent la 3D |
+| UI Toolkit | Non retenue | Réécriture complète sans gain mesurable ; pas de bulles liées à la 3D |
+| DOTween / PrimeTween | Non installées | Besoin couvert par `UIMotion` (≈ 200 lignes, interruptible, temps réel, mode réduit) sans registre de paquets supplémentaire |
+| Feel (More Mountains) | Non installée | Payante, inutile ici |
+| Cinemachine | Non installée | Les mouvements de caméra du menu et de la victoire sont simples (parallaxe, rapprochement) |
+| Post-traitement URP (profondeur de champ) | Utilisé (déjà présent) | Flou du décor derrière la pause et le choix du monde (`UIBlur`) |
+| Sons d'interface | Synthétisés (`Audio.cs`, `Sfx.Ui*`) | Originaux, aucune licence ; volumes réglables (`UISettings`) |
+
+### Ressources graphiques (provenance et licences, dossier `Assets/Chameleo/Fonts`)
+- **Fredoka** (titres, boutons) et **Nunito** (textes) : Google Fonts, dépôt officiel `github.com/google/fonts`, licence SIL Open Font
+  License 1.1 (`LICENCE_Fredoka_OFL.txt`, `LICENCE_Nunito_OFL.txt`). Instances statiques et sous-ensemble latin générés par
+  `Tools/polices.py` (fontTools).
+- **Icônes Phosphor (Fill)** : `@phosphor-icons/web` 2.1.2 (jsDelivr), licence MIT (`LICENCE_Phosphor_MIT.txt`). Sous-ensemble des
+  87 icônes du jeu (`Tools/icones.txt` → `ChameleoIcones.ttf`, codes dans `UIIcon.cs`). Les mêmes icônes servent au téléphone.
+- **Portraits** des caméléons : rendus des modèles 3D du jeu (`UIAssetsBuilder.RenderPortraits`).
+- **Vignettes des mondes** : images réelles des maps tirées des rushes du tournage (`Resources/Chameleo/Mondes`).
+
+### Écrans
+- Accueil → Choix du monde → Équipe (choix des caméléons et salon) → partie (`TitleScreen`, `MenuScreens.cs`).
+- HUD en 4 zones (objectif unique, progression, équipe, notifications) ; pause (reprendre, recommencer, paramètres, accueil) ;
+  victoire mise en scène ; paramètres (volumes, animations réduites, aussi par `-chameleo-animations-reduites`).
+- Répliques des caméléons : `DialogueDirector` (rares, personnalité, anti-répétition, délais).
+- Téléphone : `Resources/Chameleo/controller.html` (portrait d'abord, mêmes couleurs/polices/icônes que la télévision, « prêt »,
+  vibrations). Après modification des polices, portraits ou vignettes : `python3 Tools/integrer_manette.py`.
+
+### Régénérer les ressources
+```
+unity run . -- -executeMethod Chameleo.EditorTools.UIAssetsBuilder.BuildAll   # polices TMP, portraits
+python3 Tools/integrer_manette.py                                           # page du téléphone
+```
+Captures de contrôle : `-chameleo-visite DOSSIER` (menus), `-chameleo-pause-a S` (pause), `CHAMELEO_PERF` dans le journal.

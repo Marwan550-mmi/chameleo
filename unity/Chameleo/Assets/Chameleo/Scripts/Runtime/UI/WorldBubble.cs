@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,126 +8,186 @@ namespace Chameleo
     public enum BubbleKind { Hint, Dialogue, Alert, Success, Failure }
 
     /// <summary>
-    /// Bulle au-dessus d'un objet ou d'un caméléon. Chaque catégorie a son style dans une même famille (coins arrondis, liseré,
-    /// pointe vers le personnage) : réplique d'un caméléon (couleur claire du personnage, texte sombre), indication (sombre, liseré
-    /// or), alerte « ! » (pastille orange qui pulse), réussite (verte), échec (rouge doux). Une seule bulle par objet : une nouvelle
-    /// remplace l'ancienne, jamais de pile.
+    /// Bulle au-dessus d'un objet ou d'un caméléon, dessinée à l'écran (taille constante, lisible sur la télévision, jamais hors
+    /// de la zone de sécurité). Une famille de styles : réplique (crème cerclée de la couleur du personnage), indication (crème,
+    /// liseré soleil, icône), alerte (pastille orange « ! » qui pulse), réussite (verte), échec (rouge doux).
+    /// Une seule bulle par objet : la même phrase prolonge la bulle, une nouvelle phrase la remplace, jamais de pile.
     /// </summary>
     public class WorldBubble : MonoBehaviour
     {
+        const float MaxTextWidth = 430f, Pad = 18f;
         static readonly Dictionary<Transform, WorldBubble> active = new Dictionary<Transform, WorldBubble>();
+        static RectTransform layer;
         public static int ShownCount { get; private set; }
         public static string LastText { get; private set; }
 
         Transform anchor;
-        float until, born, height;
-        Text text;
-        Image back, tail;
-        Outline outline;
+        float until, height;
+        RectTransform rt, box;
+        CanvasGroup group;
+        Image body, ring, tail, tailRing, badge;
+        TMP_Text text, icon, badgeIcon;
+        bool closing;
 
-        public string Message => text ? text.text : "";
+        public string Message { get; private set; } = "";
         public bool IsAlert { get; private set; }
         public BubbleKind Kind { get; private set; }
 
-        /// <summary>Indication (style or) — compatibilité des appels existants.</summary>
+        /// <summary>Indication (style soleil) — compatibilité des appels existants.</summary>
         public static WorldBubble Show(Transform anchor, string message, Color color, float duration, float height = 1.9f)
             => Open(anchor, message, color, duration, height, BubbleKind.Hint);
 
         public static WorldBubble Show(Transform anchor, string message, BubbleKind kind, Color color, float duration, float height = 1.9f)
             => Open(anchor, message, color, duration, height, kind);
 
-        /// <summary>Réplique d'un caméléon, dans sa couleur.</summary>
+        /// <summary>Réplique d'un caméléon, cerclée de sa couleur.</summary>
         public static WorldBubble Say(ChameleonCharacter c, string message, float duration = 1.8f)
             => c ? Open(c.transform, message, c.Definition.color, duration, 1.9f, BubbleKind.Dialogue) : null;
 
         public static WorldBubble ShowAlert(Transform anchor, float duration, float height = 1.6f)
             => Open(anchor, "!", UITheme.Alert, duration, height, BubbleKind.Alert);
 
+        public static bool HasAlert(Transform anchor) => anchor && active.TryGetValue(anchor, out var b) && b && b.IsAlert && Time.time < b.until;
+
         static WorldBubble Open(Transform anchor, string message, Color color, float duration, float height, BubbleKind kind)
         {
-            if (!anchor) return null;
-            if (active.TryGetValue(anchor, out var b) && b && b.Message == message && b.Kind == kind && Time.time < b.until)
+            if (!anchor || string.IsNullOrEmpty(message)) return null;
+            if (active.TryGetValue(anchor, out var b) && b && !b.closing && b.Message == message && b.Kind == kind && Time.time < b.until)
             {
                 b.until = Mathf.Max(b.until, Time.time + duration);       // même message : on prolonge, sans nouvelle apparition
                 return b;
             }
             ShownCount++;
             LastText = message;
-            if (!b) b = Create(anchor, height);
+            if (!b) b = Create(anchor);
+            b.height = height;
             b.Set(message, color, duration, kind);
             return b;
         }
 
-        public static bool HasAlert(Transform anchor) => anchor && active.TryGetValue(anchor, out var b) && b && b.IsAlert && Time.time < b.until;
-
-        static WorldBubble Create(Transform anchor, float height)
+        static RectTransform Layer()
         {
-            var go = new GameObject("Bulle_" + anchor.name, typeof(RectTransform), typeof(Canvas));
-            var canvas = go.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 50;
-            var rt = (RectTransform)go.transform;
-            rt.sizeDelta = new Vector2(420f, 130f);
-            rt.localScale = Vector3.one * 0.012f;
-            var b = go.AddComponent<WorldBubble>();
+            if (layer) return layer;
+            var canvas = UIFactory.ScreenCanvas("Bulles", 8);
+            canvas.GetComponent<GraphicRaycaster>().enabled = false;
+            layer = (RectTransform)canvas.transform;
+            return layer;
+        }
+
+        static WorldBubble Create(Transform anchor)
+        {
+            var rt = UIFactory.Node(Layer(), "Bulle_" + anchor.name, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 80f));
+            rt.pivot = new Vector2(0.5f, 0f);
+            var b = rt.gameObject.AddComponent<WorldBubble>();
             b.anchor = anchor;
-            b.height = height;
-            b.tail = UIFactory.Panel(go.transform, "Pointe", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -46f), new Vector2(28f, 28f), Color.white, false);
+            b.rt = rt;
+            b.group = UIFactory.Group(rt);
+            // pointe (losange) sous la bulle, cerclée comme elle
+            b.tailRing = UIFactory.Panel(rt, "Pointe_Contour", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(30f, 30f), Color.white);
+            b.tailRing.sprite = UISprites.Rounded(5f);
+            b.tailRing.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            b.body = UIFactory.Surface(rt, "Bulle", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 80f), UITheme.Cream, UITheme.RadiusM);
+            b.box = (RectTransform)b.body.transform.parent;
+            b.box.anchorMin = Vector2.zero;
+            b.box.anchorMax = Vector2.one;
+            b.box.sizeDelta = Vector2.zero;
+            b.box.anchoredPosition = new Vector2(0f, 12f);
+            b.ring = UIFactory.Ring(b.box, UITheme.RadiusM, 4f, Color.white);
+            b.tail = UIFactory.Panel(rt, "Pointe", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 7f), new Vector2(22f, 22f), UITheme.Cream);
+            b.tail.sprite = UISprites.Rounded(4f);
             b.tail.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            b.back = UIFactory.Panel(go.transform, "Fond", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400f, 96f), Color.white);
-            b.outline = b.back.gameObject.AddComponent<Outline>();
-            b.outline.effectDistance = new Vector2(3f, -3f);
-            b.text = UIFactory.Label(go.transform, "Texte", "", 42, Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(390f, 96f), FontStyle.Bold);
+            b.icon = UIFactory.Icon(b.body.transform, "Icone", UIIcon.Sparkle, 26f, UITheme.SunDeep, new Vector2(0f, 0.5f), new Vector2(Pad + 14f, 0f));
+            b.text = UIFactory.TextFill(b.body.transform, "Texte", "", TextRole.Body, UITheme.Ink, TextAlignmentOptions.Center, new Vector4(Pad, 10f, Pad, 10f));
+            b.badge = UIFactory.Disc(rt, "Alerte", 64f, UITheme.Alert, new Vector2(0.5f, 0f), new Vector2(0f, 4f));
+            b.badgeIcon = UIFactory.Icon(b.badge.transform, "Icone", UIIcon.Warning, 34f, UITheme.Paper, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f));
             active[anchor] = b;
             return b;
         }
 
         void Set(string message, Color color, float duration, BubbleKind kind)
         {
+            Message = message;
             Kind = kind;
-            IsAlert = kind == BubbleKind.Alert && message == "!";   // pastille « ! » ; une alerte écrite reste une bulle orange
-            text.text = message;
-            Color fill, ink, edge;
-            switch (kind)
-            {
-                case BubbleKind.Dialogue: fill = Color.Lerp(color, Color.white, 0.72f); ink = Color.Lerp(color, Color.black, 0.7f); edge = color; break;
-                case BubbleKind.Alert: fill = UITheme.Alert; ink = new Color(0.12f, 0.07f, 0.02f); edge = new Color(1f, 1f, 1f, 0.9f); break;
-                case BubbleKind.Success: fill = new Color(0.12f, 0.3f, 0.16f, 0.95f); ink = new Color(0.8f, 1f, 0.82f); edge = UITheme.Success; break;
-                case BubbleKind.Failure: fill = new Color(0.32f, 0.12f, 0.12f, 0.95f); ink = new Color(1f, 0.86f, 0.84f); edge = UITheme.Danger; break;
-                default: fill = new Color(0.07f, 0.1f, 0.16f, 0.92f); ink = Color.white; edge = Color.Lerp(color, UITheme.Gold, 0.5f); break;
-            }
-            text.color = ink;
-            text.fontSize = IsAlert ? 84 : 40;
-            back.sprite = IsAlert ? UIFactory.Circle : UIFactory.Rounded;
-            back.color = fill;
-            tail.color = IsAlert ? new Color(0f, 0f, 0f, 0f) : fill;
-            outline.effectColor = edge;
-            float width = IsAlert ? 110f : Mathf.Clamp(message.Length * 21f + 60f, 170f, 900f);
-            back.rectTransform.sizeDelta = new Vector2(width, IsAlert ? 110f : 92f);
-            text.rectTransform.sizeDelta = new Vector2(width - 20f, 96f);
+            IsAlert = kind == BubbleKind.Alert;
             until = Time.time + duration;
-            born = Time.time;
+            closing = false;
+
+            bool alert = IsAlert;
+            body.transform.parent.gameObject.SetActive(!alert);
+            tail.gameObject.SetActive(!alert);
+            tailRing.gameObject.SetActive(!alert);
+            badge.gameObject.SetActive(alert);
+            if (alert)
+            {
+                rt.sizeDelta = new Vector2(64f, 64f);
+                AudioManager.PlayUI(Sfx.Alert, 0.25f);
+            }
+            else
+            {
+                Color fill = UITheme.Cream, edge = UITheme.Sun;
+                string glyph = null;
+                switch (kind)
+                {
+                    case BubbleKind.Dialogue: edge = color; break;
+                    case BubbleKind.Hint: edge = UITheme.Sun; glyph = UIIcon.Sparkle; break;
+                    case BubbleKind.Success: fill = UITheme.Tint(UITheme.Success, 0.18f); edge = UITheme.Success; glyph = UIIcon.CheckCircle; break;
+                    case BubbleKind.Failure: fill = UITheme.Tint(UITheme.Danger, 0.14f); edge = UITheme.Danger; glyph = UIIcon.WarningCircle; break;
+                }
+                body.color = fill;
+                tail.color = fill;
+                ring.color = edge;
+                tailRing.color = edge;
+                icon.gameObject.SetActive(glyph != null);
+                if (glyph != null) { icon.text = glyph; icon.color = kind == BubbleKind.Hint ? UITheme.SunDeep : edge; }
+                text.text = message;
+                float left = glyph != null ? Pad + 34f : Pad;
+                text.rectTransform.offsetMin = new Vector2(left, 10f);
+                var pref = text.GetPreferredValues(message, MaxTextWidth, 0f);
+                float w = Mathf.Min(pref.x, MaxTextWidth) + left + Pad + 4f;
+                float h = text.GetPreferredValues(message, w - left - Pad, 0f).y + 22f;
+                rt.sizeDelta = new Vector2(Mathf.Max(w, 96f), Mathf.Max(h, 56f) + 12f);
+            }
+            group.alpha = 0f;
+            UIMotion.Fade(group, 1f, UITheme.Fast);
+            UIMotion.Pop(rt, 0.7f, 0.32f);
+            Place();
         }
 
         void LateUpdate()
         {
-            if (!anchor || Time.time > until)
-            {
-                if (anchor) active.Remove(anchor);
-                Destroy(gameObject);
-                return;
-            }
-            transform.position = anchor.position + Vector3.up * (height + (IsAlert ? Mathf.Sin(Time.time * 6f) * 0.08f : 0f));
+            if (!anchor) { Destroy(gameObject); return; }
+            if (!closing && Time.time > until) Close();
+            if (IsAlert && !UIMotion.Reduced && !closing)
+                badge.rectTransform.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * 7f));
+            Place();
+        }
+
+        void Close()
+        {
+            closing = true;
+            UIMotion.Scale(rt, 0.88f, UITheme.Fast, Ease.InCubic);
+            UIMotion.Fade(group, 0f, UITheme.Fast, Ease.InCubic, 0f, () => { if (this) Destroy(gameObject); });
+        }
+
+        /// <summary>Position à l'écran : au-dessus de l'objet, gardée dans la zone de sécurité de la télévision.</summary>
+        void Place()
+        {
             var cam = Camera.main;
-            if (cam) transform.rotation = cam.transform.rotation;
-            float age = Time.time - born;
-            float pop = Mathf.Clamp01(age / 0.18f);
-            float bounce = 1f + Mathf.Sin(pop * Mathf.PI) * 0.12f;
-            float fade = Mathf.Clamp01((until - Time.time) / 0.3f);
-            float zoom = cam ? Mathf.Clamp(Vector3.Distance(cam.transform.position, transform.position) / 22f, 0.8f, 2.4f) : 1f;
-            float pulse = IsAlert ? 1f + Mathf.Sin(Time.time * 8f) * 0.06f : 1f;
-            transform.localScale = Vector3.one * 0.012f * zoom * Mathf.Lerp(0.5f, 1f, pop) * bounce * pulse * Mathf.Lerp(0.85f, 1f, fade);
+            if (!cam || !layer) return;
+            var sp = cam.WorldToScreenPoint(anchor.position + Vector3.up * height);
+            bool behind = sp.z < 0f;
+            if (behind) { group.alpha = 0f; return; }
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, sp, null, out var local)) return;
+            var half = layer.rect.size * 0.5f;
+            float m = UITheme.SafeMargin;
+            local.x = Mathf.Clamp(local.x, -half.x + m + rt.sizeDelta.x * 0.5f, half.x - m - rt.sizeDelta.x * 0.5f);
+            local.y = Mathf.Clamp(local.y, -half.y + m + 140f, half.y - m - rt.sizeDelta.y - 110f);
+            rt.anchoredPosition = local;
+        }
+
+        void OnDestroy()
+        {
+            if (anchor && active.TryGetValue(anchor, out var b) && b == this) active.Remove(anchor);
         }
     }
 }

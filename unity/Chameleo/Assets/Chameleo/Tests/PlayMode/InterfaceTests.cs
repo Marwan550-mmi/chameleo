@@ -124,9 +124,71 @@ namespace Chameleo.Tests
             var podiums = Object.FindObjectsByType<MenuCharacter>(FindObjectsSortMode.None);
             Assert.AreEqual(4, podiums.Length, "quatre caméléons présentés en 3D");
             Assert.AreEqual(1, podiums.Count(p => p.Selected), "seul le caméléon choisi est mis en avant");
-            var owner = GameObject.Find("Carte_Caléa").GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Joueur");
+            var owner = GameObject.Find("Carte_Caléa").GetComponentsInChildren<TMPro.TMP_Text>().First(t => t.name == "Joueur");
             Assert.AreEqual("Léa", owner.text, "la carte indique le joueur");
             Assert.IsFalse(session.Assign(CharacterId.Calea, new ProgrammableInputSource(ControllerKind.Scripted), "Tom"), "Caléa ne peut pas être prise deux fois");
+        }
+        [UnityTest]
+        public IEnumerator Menus_accueil_mondes_equipe_et_retour()
+        {
+            var session = GameSession.Ensure();
+            for (int i = 0; i < 4; i++) session.Unassign((CharacterId)i);
+            SceneManager.LoadScene("Accueil");
+            yield return null;
+            yield return TestKit.Wait(0.5f);
+            var menu = Object.FindFirstObjectByType<TitleScreen>();
+            Assert.AreEqual(TitleScreen.Page.Home, menu.Current, "on arrive sur l'accueil");
+            Assert.IsNotNull(GameObject.Find("Page_Accueil"), "page d'accueil affichée");
+            menu.Go(TitleScreen.Page.Worlds);
+            yield return TestKit.Wait(0.6f);
+            Assert.IsNotNull(GameObject.Find("Page_Mondes"), "choix du monde affiché");
+            Assert.AreEqual(3, Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Monde_") && r.gameObject.activeInHierarchy), "trois mondes présentés");
+            Assert.IsNull(GameObject.Find("Page_Accueil"), "l'accueil s'est effacé");
+            MapCatalog.Select(2);
+            menu.Go(TitleScreen.Page.Team);
+            yield return TestKit.Wait(0.6f);
+            Assert.IsNotNull(GameObject.Find("Page_Equipe"), "équipe affichée");
+            Assert.AreEqual(4, Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Carte_") && r.gameObject.activeInHierarchy), "une plaque par caméléon");
+            menu.Back();
+            yield return TestKit.Wait(0.6f);
+            Assert.AreEqual(TitleScreen.Page.Worlds, menu.Current, "Échap ramène au choix du monde");
+            MapCatalog.Select(0);
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_portraits_du_HUD_et_repliques_limitees()
+        {
+            SceneManager.LoadScene("Niveau02_ChutesEmeraude");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            yield return TestKit.Wait(1f);
+            Assert.AreEqual(4, Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Joueur_") && r.gameObject.activeInHierarchy), "un portrait par caméléon dans le HUD");
+
+            var pause = Object.FindFirstObjectByType<PauseMenu>();
+            pause.Open();
+            yield return null;
+            Assert.IsTrue(PauseMenu.Paused, "pause ouverte");
+            Assert.AreEqual(0f, Time.timeScale, "le jeu est arrêté");
+            pause.Resume();
+            yield return null;
+            Assert.IsFalse(PauseMenu.Paused);
+            Assert.AreEqual(1f, Time.timeScale, "le jeu reprend");
+
+            // les bots parlent aussi pendant ce temps : on attend qu'une réplique passe, puis on vérifie qu'une seconde est retenue
+            var a = ChameleonCharacter.Find(CharacterId.Caleon);
+            var b = ChameleonCharacter.Find(CharacterId.Caleane);
+            bool first = false;
+            float t0 = Time.time;
+            while (!first && Time.time - t0 < 30f)
+            {
+                first = DialogueDirector.Request(a, DialogueMoment.ComeHere);
+                if (!first) yield return null;
+            }
+            int spoken = DialogueDirector.SpokenCount;
+            bool second = DialogueDirector.Request(b, DialogueMoment.ComeHere);
+            Assert.IsTrue(first, "une réplique finit par passer");
+            Assert.IsFalse(second, "une seconde réplique aussitôt après est retenue (pas de bavardage)");
+            Assert.AreEqual(spoken, DialogueDirector.SpokenCount);
         }
     }
 }

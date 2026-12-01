@@ -1,21 +1,23 @@
 {
-  "name": "Chameleo.Editor",
-  "rootNamespace": "Chameleo.EditorTools",
-  "references": [
-    "Chameleo.Runtime",
-    "Unity.InputSystem",
-    "Unity.RenderPipelines.Universal.Runtime",
-    "Unity.RenderPipelines.Core.Runtime",
-    "Unity.AI.Navigation",
-    "Unity.AI.Navigation.Editor"
-  ],
-  "includePlatforms": [
-    "Editor"
-  ],
-  "excludePlatforms": [],
-  "allowUnsafeCode": false,
-  "overrideReferences": false,
-  "autoReferenced": true,
-  "defineConstraints": [],
-  "noEngineReferences": false
+    "name": "Chameleo.Editor",
+    "rootNamespace": "Chameleo.EditorTools",
+    "references": [
+        "Chameleo.Runtime",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.AI.Navigation",
+        "Unity.AI.Navigation.Editor",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "noEngineReferences": false
 }

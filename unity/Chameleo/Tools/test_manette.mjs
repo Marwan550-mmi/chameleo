@@ -22,11 +22,33 @@ ok(!!next, `▶ : map suivante sélectionnée (« ${next?.map} »)`);
 inbox.length = 0; send({ t: 'map', c: '-1' });
 const back = await wait(m => m.t === 'lobby' && m.map && m.map.includes('Map 2'));
 ok(!!back, `◀ : retour à la map 2 (« ${back?.map} »)`);
-inbox.length = 0; send({ t: 'start' });
-const started = await wait(m => (m.t === 'lobby' || m.t === 'state') && m.palier && m.palier !== "Salle d'attente", 15000);
-ok(!!started, `partie lancée depuis le téléphone (« ${started?.palier} »)`);
+// deuxième téléphone : même caméléon demandé en même temps → refusé ; un autre → accepté
+const open = () => new Promise((res, rej) => { const w = new WebSocket(`ws://${host}/ws`); const box = [];
+  w.onmessage = e => box.push(JSON.parse(e.data)); w.onopen = () => res({ w, box }); w.onerror = rej; });
+const waitIn = async (box, pred, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const m = box.find(pred); if (m) return m; await new Promise(r => setTimeout(r, 50)); } return null; };
+const p2 = await open();
+p2.w.send(JSON.stringify({ t: 'hello', token: '', name: 'Tom' }));
+const l2 = await waitIn(p2.box, m => m.t === 'lobby');
+p2.box.length = 0; p2.w.send(JSON.stringify({ t: 'pick', c: 'calea' }));
+const refused = await waitIn(p2.box, m => m.t === 'lobby');
+ok(!!refused && !refused.assigned && refused.slots.find(x => x.key === 'calea')?.taken, 'Caléa déjà prise : refusée au second téléphone (pas de double attribution)');
+p2.box.length = 0; p2.w.send(JSON.stringify({ t: 'pick', c: 'caleo' }));
+ok(!!(await waitIn(p2.box, m => m.t === 'lobby' && m.assigned === 'caleo')), 'second téléphone : Caléo attribué');
+// reconnexion : le téléphone se coupe puis revient avec son jeton → il retrouve son caméléon
+const token2 = l2?.token; p2.w.close(); await new Promise(r => setTimeout(r, 800));
+const p3 = await open();
+p3.w.send(JSON.stringify({ t: 'hello', token: token2, name: 'Tom' }));
+ok(!!(await waitIn(p3.box, m => m.t === 'lobby' && m.assigned === 'caleo')), 'reconnexion : Caléo retrouvé avec le même jeton');
+// « prêt » : quand tous les joueurs sur téléphone sont prêts, la partie démarre seule après le compte à rebours
+inbox.length = 0; send({ t: 'ready', c: '1' });
+ok(!!(await wait(m => m.t === 'lobby' && m.ready === true)), 'Caléa se déclare prête (le salon le confirme)');
+p3.w.send(JSON.stringify({ t: 'ready', c: '1' }));
+const started = await wait(m => (m.t === 'lobby' || m.t === 'state') && m.palier && m.palier !== "Salle d'attente", 20000);
+ok(!!started, `tout le monde est prêt : la partie démarre seule (« ${started?.palier} »)`);
+setInterval(() => p3.w.readyState === 1 && p3.w.send(JSON.stringify({ t: 'in', x: 0, y: 0, b: 0 })), 1000).unref?.();
 for (let i = 0; i < 20; i++) { send({ t: 'in', x: 0.6, y: 0.8, b: i % 5 === 0 ? 1 : 0 }); await new Promise(r => setTimeout(r, 100)); }
 const state = await wait(m => m.t === 'state' && m.c === 'calea', 4000);
 ok(!!state, `état de Caléa renvoyé au téléphone (état « ${state?.st} »)`);
-ws.close();
+ws.close(); p3.w.close();
 console.log(log.join('\n'));
+process.exit(process.exitCode ?? 0);

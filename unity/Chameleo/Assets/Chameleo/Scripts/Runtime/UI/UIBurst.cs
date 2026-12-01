@@ -1,40 +1,47 @@
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Chameleo
 {
-    /// <summary>Éclat d'étoiles dans l'interface (réussite d'un palier, victoire) : quelques étoiles qui jaillissent puis s'effacent.</summary>
+    /// <summary>Éclat d'étoiles dans l'interface (validation d'un palier, victoire) : quelques étoiles qui jaillissent puis s'effacent.</summary>
     public class UIBurst : MonoBehaviour
     {
         Vector2 velocity;
         float life, age, spin;
-        Image img;
+        TMP_Text glyph;
         RectTransform rt;
+        Color color;
 
-        public static void Spawn(RectTransform around, Color color, int count)
+        public static void Spawn(RectTransform around, Color color, int count, float speed = 1f)
         {
+            if (!around) return;
+            if (UIMotion.Reduced) count = Mathf.Min(count, 4);
             for (int i = 0; i < count; i++)
             {
-                var star = UITheme.Icon(around, "Eclat", UITheme.IconStar, Color.Lerp(color, Color.white, Random.value * 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Random.Range(18f, 34f));
-                var b = star.gameObject.AddComponent<UIBurst>();
+                var c = Color.Lerp(color, Color.white, Random.value * 0.45f);
+                var t = UIFactory.Icon(around, "Eclat", i % 3 == 0 ? UIIcon.Sparkle : UIIcon.Star, Random.Range(16f, 30f), c, new Vector2(0.5f, 0.5f), Vector2.zero);
+                var b = t.gameObject.AddComponent<UIBurst>();
                 float a = Random.Range(0f, Mathf.PI * 2f);
-                b.velocity = new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 0.6f) * Random.Range(260f, 520f);
-                b.life = Random.Range(0.7f, 1.2f);
-                b.spin = Random.Range(-300f, 300f);
-                b.img = star;
-                b.rt = (RectTransform)star.transform;
+                b.velocity = new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 0.7f) * Random.Range(240f, 500f) * speed * (UIMotion.Reduced ? 0.4f : 1f);
+                b.life = Random.Range(0.6f, 1.1f);
+                b.spin = Random.Range(-260f, 260f);
+                b.glyph = t;
+                b.color = c;
+                b.rt = t.rectTransform;
             }
         }
 
         void Update()
         {
-            age += Time.unscaledDeltaTime;
-            rt.anchoredPosition += velocity * Time.unscaledDeltaTime;
-            velocity *= 1f - 2.2f * Time.unscaledDeltaTime;
-            rt.Rotate(0f, 0f, spin * Time.unscaledDeltaTime);
-            var c = img.color;
-            c.a = 1f - age / life;
-            img.color = c;
+            float dt = Time.unscaledDeltaTime;
+            age += dt;
+            rt.anchoredPosition += velocity * dt;
+            velocity *= 1f - 2.4f * dt;
+            rt.Rotate(0f, 0f, spin * dt);
+            float k = age / life;
+            rt.localScale = Vector3.one * (k < 0.2f ? k / 0.2f : 1f - (k - 0.2f) * 0.5f);
+            color.a = 1f - k * k;
+            glyph.color = color;
             if (age >= life) Destroy(gameObject);
         }
     }

@@ -1,50 +1,59 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace Chameleo
 {
-    /// <summary>Accueil et sélection : connexion des téléphones, clavier pour tester, cartes des personnages, lancement.</summary>
+    /// <summary>
+    /// Contrôleur du menu principal : Accueil → choix du monde → équipe (choix des caméléons et salon) → partie.
+    /// Gère la navigation entre les pages, les joueurs au clavier, la synchronisation avec les téléphones
+    /// (attribution, choix de la map, « prêt »), le compte à rebours quand tout le monde est prêt et le lancement.
+    /// </summary>
     public class TitleScreen : MonoBehaviour
     {
+        public enum Page { Home, Worlds, Team }
+        const float CountdownSeconds = 3f;
+
         public string firstLevel = "Niveau02_ChutesEmeraude";
-        Text mapLabel;
-        readonly Text[] owners = new Text[4];
-        Text url;
-        int keyboardChoice = -1, keyboardScheme = -1;
+        public Page Current { get; private set; } = Page.Home;
+        public int KeyboardChoice => keyboardChoice;
+        public Camera Cam { get; private set; }
+        public float CountdownLeft => countdownEnd > 0f ? Mathf.Max(0f, countdownEnd - Time.unscaledTime) : 0f;
+
+        readonly MenuCharacter[] podiums = new MenuCharacter[4];
+        HomePage home;
+        WorldsPage worlds;
+        TeamPage team;
+        SettingsPanel settings;
+        int keyboardChoice = -1, keyboardScheme = -1, lastHumans;
         bool starting;
-        float nextUrl;
+        float countdownEnd = -1f;
+        Vector3 camHome;
+        UnityEngine.UI.Image backdropA, backdropB;
+        int backdropShown = -1;
 
         void Start()
         {
             var session = GameSession.Ensure();
             if (session.Phones) session.Phones.StartRequested += Launch;
+            UIFactory.EnsureEventSystem();
+            Cam = Camera.main;
+            if (Cam) camHome = Cam.transform.position;
+            FindPodiums();
+            AddAmbience();
+            BuildBackdrop();
+
             var canvas = UIFactory.ScreenCanvas("Accueil", 5, transform);
-            var root = canvas.transform;
-            UIFactory.Panel(root, "Voile_Haut", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 250f), new Color(0.02f, 0.06f, 0.06f, 0.55f), false);
-            UIFactory.Panel(root, "Voile_Bas", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 470f), new Color(0.02f, 0.05f, 0.06f, 0.6f), false);
-            var logo = UIFactory.Label(root, "Titre", "Chaméléo", 132, new Color(0.62f, 1f, 0.62f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(1200f, 160f), FontStyle.Bold);
-            var glow = logo.gameObject.AddComponent<Outline>();
-            glow.effectColor = new Color(0.05f, 0.25f, 0.12f, 0.9f);
-            glow.effectDistance = new Vector2(4f, -4f);
-            UIFactory.Label(root, "Sous_titre", "Jouez ensemble sur la télévision, chacun avec son téléphone comme manette.", 28, UITheme.TextSoft, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1300f, 44f));
-            url = UIFactory.Label(root, "Adresse", "", 26, UITheme.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(1300f, 40f), FontStyle.Bold);
-            JoinQrPanel.Create(root, new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -UITheme.SafeMargin), 210f, "Scanne pour jouer");
-            var roster = CharacterRoster.Load();
-            for (int i = 0; i < 4; i++) BuildCard(root, roster.characters[i], i);
-            var stage = GameObject.Find("Vitrine_Personnages");
-            for (int i = 0; i < 4; i++)
-            {
-                var slot = stage ? stage.transform.Find("Socle_" + roster.characters[i].displayName) : null;
-                if (slot) { foreach (var spin in slot.GetComponents<Spin>()) spin.enabled = false; podiums[i] = slot.gameObject.AddComponent<MenuCharacter>(); }
-            }
-            var pill = UITheme.Card(root, "Choix_Map", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(820f, 74f), UITheme.Night, 4f);
-            mapLabel = UIFactory.Label(pill.transform, "Map", "", 36, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, FontStyle.Bold);
-            UIFactory.Label(root, "Jouer", "Entrée : jouer", 30, UITheme.Gold, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-UITheme.SafeMargin - 150f, 77f), new Vector2(300f, 40f), FontStyle.Bold);
-            UIFactory.Label(root, "Aide", "Clavier : Espace ou J pour rejoindre · ← → choisir son caméléon · ↑ ↓ changer de monde", 19, new Color(1f, 1f, 1f, 0.55f), TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(UITheme.SafeMargin + 260f, -UITheme.SafeMargin - 10f), new Vector2(520f, 50f));
+            home = new HomePage(this, canvas.transform);
+            worlds = new WorldsPage(this, canvas.transform);
+            team = new TeamPage(this, canvas.transform, podiums, Cam);
+            settings = new SettingsPanel(canvas.transform);
+            foreach (MenuPage p in new MenuPage[] { home, worlds, team }) p.Root.gameObject.SetActive(false);   // construites actives : tailles de texte justes
+            settings.Closed += () => { if (Current == Page.Home) UIBlur.Set(0f, UITheme.Base); };
+            lastHumans = session.HumanCount;
+            Show(lastHumans > 0 ? Page.Team : Page.Home, true);
+            if (ScreenFader.Instance) StartCoroutine(ScreenFader.Instance.Fade(0f, 0.6f));
         }
 
         void OnDestroy()
@@ -53,94 +62,174 @@ namespace Chameleo
             if (session && session.Phones) session.Phones.StartRequested -= Launch;
         }
 
-        readonly MenuCharacter[] podiums = new MenuCharacter[4];
-        readonly Image[] borders = new Image[4];
-        readonly Image[] checks = new Image[4];
-
-        /// <summary>Carte de présentation sous chaque caméléon : nom, rôle, pouvoir en une phrase, cinq caractéristiques, joueur.</summary>
-        void BuildCard(Transform root, CharacterDefinition d, int i)
+        void FindPodiums()
         {
-            var card = UITheme.Card(root, "Carte_" + d.displayName, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - 1.5f) * 440f, 138f), new Vector2(410f, 310f), UITheme.Night, 6f);
-            borders[i] = card;
-            UIFactory.Panel(card.transform, "Couleur", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 10f), d.color);
-            UIFactory.Label(card.transform, "Nom", d.displayName, 42, d.color, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -40f), new Vector2(-40f, 50f), FontStyle.Bold);
-            UIFactory.Label(card.transform, "Role", d.title, 22, UITheme.TextSoft, TextAnchor.UpperRight, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -46f), new Vector2(-40f, 30f));
-            UIFactory.Label(card.transform, "Pouvoir", $"<b>{d.power.name}</b> — {FirstSentence(d.power.description)}", 21, UITheme.Text, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -104f), new Vector2(-40f, 58f));
-            string[] labels = { "Puissance", "Protection", "Vigilance", "Intuition", "Entraide" };
-            int[] values = { d.profile.puissance, d.profile.protection, d.profile.vigilance, d.profile.intuition, d.profile.entraide };
-            for (int k = 0; k < 5; k++)
+            var roster = CharacterRoster.Load();
+            var stage = GameObject.Find("Vitrine_Personnages");
+            for (int i = 0; i < 4; i++)
             {
-                float y = 150f - k * 22f;
-                UIFactory.Label(card.transform, labels[k], labels[k], 17, UITheme.TextSoft, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(90f, y), new Vector2(160f, 22f));
-                for (int pip = 0; pip < 5; pip++)
-                    UITheme.Icon(card.transform, "Pip", UITheme.IconDot, pip < values[k] ? d.color : new Color(1f, 1f, 1f, 0.14f), new Vector2(0f, 0f), new Vector2(200f + pip * 24f, y), 15f);
+                var slot = stage ? stage.transform.Find("Socle_" + roster.characters[i].displayName) : null;
+                if (!slot) continue;
+                foreach (var spin in slot.GetComponents<Spin>()) spin.enabled = false;
+                podiums[i] = slot.GetComponent<MenuCharacter>();
+                if (!podiums[i]) podiums[i] = slot.gameObject.AddComponent<MenuCharacter>();
             }
-            owners[i] = UIFactory.Label(card.transform, "Joueur", "", 23, UITheme.Gold, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(54f, 24f), new Vector2(-80f, 30f), FontStyle.Bold);
-            checks[i] = UITheme.Icon(card.transform, "Choisi", UITheme.IconCheck, UITheme.Success, new Vector2(0f, 0f), new Vector2(30f, 24f), 28f);
         }
 
-        static string FirstSentence(string text)
+        /// <summary>
+        /// Décor derrière les caméléons : la vraie image du monde choisi, assombrie et entourée d'un vignettage,
+        /// qui change en fondu quand on choisit un autre monde (télévision ou téléphone).
+        /// </summary>
+        void BuildBackdrop()
         {
-            if (string.IsNullOrEmpty(text)) return "";
-            int dot = text.IndexOf(". ");                    // fin de phrase réelle (pas le « ! » d'une bulle « ! »)
-            string first = dot > 0 ? text.Substring(0, dot + 1) : text;
-            return first.Length > 96 ? first.Substring(0, 94).TrimEnd() + "…" : first;
+            if (!Cam) return;
+            var canvas = UIFactory.ScreenCanvas("Decor_Accueil", -10, transform);
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = Cam;
+            canvas.planeDistance = 40f;
+            canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>().enabled = false;
+            var root = canvas.transform;
+            UIFactory.Panel(root, "Fond", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, UITheme.JungleDeep, false);
+            backdropA = Layer(root, "Decor_A");
+            backdropB = Layer(root, "Decor_B");
+            var shade = UIFactory.Panel(root, "Voile", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, UITheme.WithAlpha(UITheme.JungleDeep, 0.58f), false);
+            shade.raycastTarget = false;
+            var glow = UIFactory.Picture(root, "Lumiere", UISprites.Glow, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(2600f, 1300f));
+            glow.color = UITheme.WithAlpha(UITheme.JungleSoft, 0.55f);
+            UIFactory.EdgeShade(root, "Vignette_Haut", true, 420f, UITheme.WithAlpha(UITheme.JungleDeep, 0.85f));
+            UIFactory.EdgeShade(root, "Vignette_Bas", false, 380f, UITheme.WithAlpha(UITheme.JungleDeep, 0.9f));
         }
+
+        static UnityEngine.UI.Image Layer(Transform root, string name)
+        {
+            var img = UIFactory.Picture(root, name, null, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2140f, 1204f));
+            img.color = new Color(1f, 1f, 1f, 0f);
+            return img;
+        }
+
+        void RefreshBackdrop()
+        {
+            if (!backdropA || backdropShown == MapCatalog.Selected) return;
+            backdropShown = MapCatalog.Selected;
+            (backdropA, backdropB) = (backdropB, backdropA);
+            backdropA.sprite = UIFactory.WorldSprite(MapCatalog.Current.scene);
+            backdropA.transform.SetAsLastSibling();
+            backdropA.transform.SetSiblingIndex(2);
+            backdropA.color = new Color(1f, 1f, 1f, 0f);
+            UIMotion.Tint(backdropA, new Color(1f, 1f, 1f, 0.5f), UITheme.Slow * 1.6f);
+            UIMotion.Tint(backdropB, new Color(1f, 1f, 1f, 0f), UITheme.Slow * 1.6f);
+            if (!UIMotion.Reduced)
+            {
+                var r = backdropA.rectTransform;
+                r.localScale = Vector3.one * 1.06f;
+                UIMotion.Scale(r, 1f, 2.4f, Ease.OutCubic);
+            }
+        }
+
+        /// <summary>Un décor qui vit : pollen lumineux qui flotte devant les caméléons.</summary>
+        void AddAmbience()
+        {
+            if (UIMotion.Reduced || FindFirstObjectByType<AmbientParticles>()) return;
+            var go = new GameObject("Pollen_Accueil");
+            var amb = go.AddComponent<AmbientParticles>();
+            amb.preset = AmbientParticles.Preset.Pollen;
+        }
+
+        // ------------------------------------------------------------------ navigation
+
+        public void Go(Page page) => Show(page, false);
+
+        public void Back()
+        {
+            if (Current == Page.Team) Show(Page.Worlds, false);
+            else if (Current == Page.Worlds) Show(Page.Home, false);
+        }
+
+        void Show(Page page, bool instant)
+        {
+            bool forward = page > Current;
+            if (!instant) PageOf(Current).Exit(forward);
+            Current = page;
+            PageOf(page).Enter(forward || instant);
+            if (!instant) AudioManager.PlayUI(forward ? Sfx.UiSelect : Sfx.UiBack);
+            countdownEnd = -1f;
+        }
+
+        MenuPage PageOf(Page p) => p == Page.Home ? home : p == Page.Worlds ? (MenuPage)worlds : team;
+
+        public void OpenSettings()
+        {
+            UIBlur.Set(1f);
+            settings.Open();
+        }
+
+        public void Quit()
+        {
+            AudioManager.PlayUI(Sfx.UiBack);
+            Application.Quit();
+        }
+
+        // ------------------------------------------------------------------ boucle
 
         void Update()
         {
             var session = GameSession.Instance;
-            if (!session || !url) return;
-            if (Time.unscaledTime >= nextUrl)
-            {
-                url.text = session.Phones && session.Phones.IsRunning ? $"Même Wi-Fi que la télévision, puis ouvrez {session.JoinUrl}" : "Téléphones indisponibles : jouez au clavier ou à la manette";
-                nextUrl = Time.unscaledTime + 2f;
-            }
-            var roster = CharacterRoster.Load();
-            for (int i = 0; i < 4; i++)
-            {
-                var s = session.Slots[i];
-                bool human = s.IsHuman;
-                owners[i].text = human ? $"{s.owner}" : "Libre · joué par un bot";
-                owners[i].color = human ? UITheme.Gold : UITheme.TextSoft;
-                checks[i].enabled = human;
-                var outline = borders[i].GetComponent<Outline>();
-                if (outline)
-                {
-                    outline.effectColor = human ? roster.characters[i].color : UITheme.Line;
-                    outline.effectDistance = human ? new Vector2(4f, -4f) : new Vector2(1.5f, -1.5f);
-                }
-                if (podiums[i]) podiums[i].SetSelected(human);
-            }
+            if (!session || starting) return;
+            DriftCamera();
+            RefreshBackdrop();
+
+            // un joueur qui rejoint depuis l'accueil arrive directement sur l'équipe
+            int humans = session.HumanCount;
+            if (humans > lastHumans && Current == Page.Home && !settings.IsOpen) Show(Page.Team, false);
+            lastHumans = humans;
+
+            if (settings.IsOpen) { settings.Tick(); return; }
             var k = Keyboard.current;
-            if (k == null) return;
-            if (k.spaceKey.wasPressedThisFrame) Join(session, 0);
-            if (k.jKey.wasPressedThisFrame) Join(session, 1);
-            if (keyboardChoice >= 0 && (k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame))
-                Move(session, k.rightArrowKey.wasPressedThisFrame ? 1 : -1);
-            if (k.upArrowKey.wasPressedThisFrame) MapCatalog.Step(-1);
-            if (k.downArrowKey.wasPressedThisFrame) MapCatalog.Step(1);
-            if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) MapCatalog.Select(0);
-            if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) MapCatalog.Select(1);
-            if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) MapCatalog.Select(2);
-            RefreshMap();
-            if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) Launch();
+            if (k != null)
+            {
+                if (k.spaceKey.wasPressedThisFrame) JoinKeyboard(session, 0);
+                if (k.jKey.wasPressedThisFrame) JoinKeyboard(session, 1);
+                if (Current == Page.Team && keyboardChoice >= 0 && (k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame))
+                    MoveKeyboard(session, k.rightArrowKey.wasPressedThisFrame ? 1 : -1);
+                if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) MapCatalog.Select(0);
+                if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) MapCatalog.Select(1);
+                if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) MapCatalog.Select(2);
+            }
+            PageOf(Current).Tick();
+            UpdateCountdown(session);
         }
 
-        int shownMap = -1;
-
-        /// <summary>Le sélecteur de map : télévision (↑ ↓, 2 / 3 / 4) ou téléphones (◀ ▶ dans le salon).</summary>
-        void RefreshMap()
+        /// <summary>Très léger mouvement de caméra (parallaxe) pour que l'écran respire ; supprimé si les animations sont réduites.</summary>
+        void DriftCamera()
         {
-            if (!mapLabel || shownMap == MapCatalog.Selected) return;
-            shownMap = MapCatalog.Selected;
-            var m = MapCatalog.Current;
-            mapLabel.text = $"◀   {m.title}   ▶";
-            mapLabel.color = m.color;
-            AudioManager.Play(Sfx.Click, Vector3.zero);
+            if (!Cam || UIMotion.Reduced) return;
+            float t = Time.unscaledTime;
+            Cam.transform.position = camHome + new Vector3(Mathf.Sin(t * 0.21f) * 0.12f, Mathf.Sin(t * 0.17f) * 0.05f, 0f);
         }
 
-        void Join(GameSession session, int scheme)
+        /// <summary>Tous les joueurs sur téléphone se sont déclarés prêts : compte à rebours, puis départ.</summary>
+        void UpdateCountdown(GameSession session)
+        {
+            bool allReady = Current == Page.Team && session.Phones;
+            int phones = 0;
+            if (allReady)
+                for (int i = 0; i < 4; i++)
+                {
+                    var s = session.Slots[i];
+                    if (!(s.source is PhoneInputSource)) continue;
+                    if (!s.IsHuman) { allReady = false; break; }
+                    phones++;
+                    if (!session.Phones.IsReady((CharacterId)i)) { allReady = false; break; }
+                }
+            allReady &= phones > 0;
+            if (!allReady) { countdownEnd = -1f; return; }
+            if (countdownEnd < 0f) { countdownEnd = Time.unscaledTime + CountdownSeconds; AudioManager.PlayUI(Sfx.UiConfirm); }
+            else if (Time.unscaledTime >= countdownEnd) Launch();
+        }
+
+        // ------------------------------------------------------------------ joueurs au clavier
+
+        void JoinKeyboard(GameSession session, int scheme)
         {
             if (keyboardScheme == scheme) return;
             for (int i = 0; i < 4; i++)
@@ -149,36 +238,57 @@ namespace Chameleo
                     keyboardChoice = i;
                     keyboardScheme = scheme;
                     session.Assign((CharacterId)i, new KeyboardInputSource(scheme), scheme == 0 ? "Clavier ZQSD" : "Clavier flèches");
+                    if (Current != Page.Team) Show(Page.Team, false);
                     return;
                 }
+            AudioManager.PlayUI(Sfx.UiBack);
         }
 
-        void Move(GameSession session, int step)
+        void MoveKeyboard(GameSession session, int step)
         {
             for (int n = 1; n <= 4; n++)
             {
                 int next = (keyboardChoice + step * n + 8) % 4;
                 if (session.Slots[next].IsReserved) continue;
-                var src = session.Slots[keyboardChoice].source;
-                session.Unassign((CharacterId)keyboardChoice);
-                session.Assign((CharacterId)next, src, keyboardScheme == 0 ? "Clavier ZQSD" : "Clavier flèches");
-                keyboardChoice = next;
-                AudioManager.Play(Sfx.Click, Vector3.zero);
+                Reassign(session, next);
                 return;
             }
         }
+
+        /// <summary>Clic sur une plaque : le joueur au clavier prend ce caméléon s'il est libre.</summary>
+        public void AssignKeyboardTo(int index)
+        {
+            var session = GameSession.Instance;
+            if (!session) return;
+            if (keyboardChoice < 0) { JoinKeyboard(session, 0); if (keyboardChoice < 0) return; }
+            if (index == keyboardChoice) return;
+            if (session.Slots[index].IsReserved) { AudioManager.PlayUI(Sfx.UiBack); return; }
+            Reassign(session, index);
+        }
+
+        void Reassign(GameSession session, int next)
+        {
+            var src = session.Slots[keyboardChoice].source;
+            session.Unassign((CharacterId)keyboardChoice);
+            session.Assign((CharacterId)next, src, keyboardScheme == 0 ? "Clavier ZQSD" : "Clavier flèches");
+            keyboardChoice = next;
+            AudioManager.PlayUI(Sfx.UiMove);
+        }
+
+        // ------------------------------------------------------------------ lancement
 
         public void Launch()
         {
             if (starting) return;
             starting = true;
+            UIBlur.Set(0f, UITheme.Fast);
             ScreenFader.Instance.StartCoroutine(LoadLevel());   // le fondu survit au changement de scène
         }
 
         IEnumerator LoadLevel()
         {
-            AudioManager.Play(Sfx.Success, Vector3.zero);
-            yield return ScreenFader.Instance.Fade(1f, 0.8f);
+            AudioManager.PlayUI(Sfx.UiConfirm);
+            yield return ScreenFader.Instance.Fade(1f, 0.7f);
             string scene = MapCatalog.Current.scene;
             SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(scene) ? scene : firstLevel);
             yield return null;

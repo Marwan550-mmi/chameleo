@@ -121,14 +121,15 @@ namespace Chameleo
     public class PhoneSlotInfo
     {
         public string key, name, color, power, owner, role;
-        public bool taken, placeholder;
+        public bool taken, placeholder, ready;
     }
 
     [Serializable]
     public class LobbyMessage
     {
         public string t = "lobby";
-        public string token, assigned, palier, map;
+        public string token, assigned, palier, map, mapKey;
+        public bool ready;
         public PhoneSlotInfo[] slots;
     }
 

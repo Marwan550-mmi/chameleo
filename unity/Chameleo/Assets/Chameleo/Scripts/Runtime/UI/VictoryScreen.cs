@@ -1,68 +1,181 @@
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Chameleo
 {
-    /// <summary>Écran de fin de map : titre, phrase propre à la map, les quatre caméléons mis en valeur, bilan et suite du voyage.</summary>
+    /// <summary>
+    /// Victoire d'une map : un vrai moment de récompense, sans écran surchargé. Les quatre caméléons dansent sous les confettis,
+    /// la caméra se rapproche lentement du groupe et tourne autour de lui, le nom du monde apparaît avec un éclat d'étoiles,
+    /// puis un bilan court (portraits, temps, paliers, sauvetages) et la suite de l'aventure. Affichée une seule fois par map.
+    /// </summary>
     public class VictoryScreen : MonoBehaviour
     {
-        RectTransform panel;
-        Text title, line, stats, next;
-        Image dim;
-        Image[] medals;
-        Text[] names;
+        const float MinDuration = 11f;
         public bool Shown { get; private set; }
-        public int ShowCount { get; private set; }
+        public static int ShowCount { get; private set; }
 
-        public void Build(Transform root)
+        float startTime;
+        int falls;
+        readonly Dictionary<CharacterId, int> rescues = new Dictionary<CharacterId, int>();
+        RectTransform root;
+
+        void OnEnable()
         {
-            dim = UIFactory.Panel(root, "Voile", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.06f, 0.55f), false);
-            var card = UITheme.Card(root, "Victoire", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1240f, 640f), new Color(0.06f, 0.09f, 0.15f, 0.94f), 10f);
-            panel = (RectTransform)card.transform.parent;
-            UIFactory.Panel(card.transform, "Bandeau", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 10f), UITheme.Gold);
-            UITheme.Icon(card.transform, "Etoile", UITheme.IconStar, UITheme.Gold, new Vector2(0.5f, 1f), new Vector2(0f, -86f), 96f);
-            title = UIFactory.Label(card.transform, "Titre", "", 74, UITheme.Gold, TextAnchor.MiddleCenter, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -178f), new Vector2(-60f, 90f), FontStyle.Bold);
-            line = UIFactory.Label(card.transform, "Phrase", "", 32, UITheme.Text, TextAnchor.MiddleCenter, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -244f), new Vector2(-80f, 50f));
-            medals = new Image[4];
-            names = new Text[4];
-            for (int i = 0; i < 4; i++)
-            {
-                float x = (i - 1.5f) * 250f;
-                medals[i] = UITheme.Icon(card.transform, "Medaille_" + i, UITheme.IconDot, Color.white, new Vector2(0.5f, 0.5f), new Vector2(x, -30f), 120f);
-                UITheme.Icon(medals[i].transform, "Etoile", UITheme.IconStar, new Color(1f, 1f, 1f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, 64f);
-                names[i] = UIFactory.Label(card.transform, "Nom_" + i, "", 30, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, -118f), new Vector2(240f, 40f), FontStyle.Bold);
-            }
-            stats = UIFactory.Label(card.transform, "Bilan", "", 28, UITheme.TextSoft, TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 120f), new Vector2(-80f, 40f));
-            next = UIFactory.Label(card.transform, "Suite", "", 26, UITheme.Gold, TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 64f), new Vector2(-80f, 36f), FontStyle.Bold);
-            UIPop.On(panel.gameObject);
-            panel.gameObject.SetActive(false);
-            dim.gameObject.SetActive(false);
+            startTime = Time.time;
+            GameEvents.LevelCompleted += Show;
+            GameEvents.CharacterFell += OnFell;
+            GameEvents.CharacterRescued += OnRescued;
         }
 
-        public void Show()
+        void OnDisable()
         {
-            if (Shown) return;                                    // une seule fois par map
+            GameEvents.LevelCompleted -= Show;
+            GameEvents.CharacterFell -= OnFell;
+            GameEvents.CharacterRescued -= OnRescued;
+        }
+
+        void OnFell(ChameleonCharacter c) => falls++;
+
+        void OnRescued(ChameleonCharacter saved, ChameleonCharacter rescuer)
+        {
+            if (!rescuer || rescuer == saved) return;
+            rescues[rescuer.Id] = rescues.TryGetValue(rescuer.Id, out int n) ? n + 1 : 1;
+        }
+
+        void Show()
+        {
+            if (Shown) return;
             Shown = true;
             ShowCount++;
-            var d = LevelDirector.Current;
-            string scene = d ? d.gameObject.scene.name : "";
-            title.text = $"{GameText.MapName(scene)} : réussie !";
-            line.text = GameText.VictoryLine(scene);
+            var dir = LevelDirector.Current;
+            if (dir) dir.victoryDuration = Mathf.Max(dir.victoryDuration, MinDuration);   // lu juste après, par la transition vers la suite
+            StartCoroutine(Sequence(dir ? dir.victoryDuration : MinDuration, dir));
+        }
+
+        IEnumerator Sequence(float total, LevelDirector dir)
+        {
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (!c) continue;
+                c.Visual.PlayVictory(total + 2f);
+                FxFactory.Burst(FxKind.Confetti, c.Center, c.Definition.color, 1f);
+            }
+            if (!AudioManager.MusicPlaying) AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
+            AudioManager.PlayUI(Sfx.PalierComplete);
+            StartCoroutine(MoveCamera(total));
+
+            var canvas = UIFactory.ScreenCanvas("Victoire", 30, transform);
+            canvas.GetComponent<GraphicRaycaster>().enabled = false;
+            root = (RectTransform)canvas.transform;
+            Shade(true);
+            Shade(false);
+
+            string scene = SceneManager.GetActiveScene().name;
+            var ribbonBody = UIFactory.Surface(root, "Bandeau", new Vector2(0.5f, 1f), new Vector2(0f, -UITheme.SafeMargin), new Vector2(430f, 66f), UITheme.Sun, 33f);
+            var ribbon = ribbonBody.transform.parent;
+            UIFactory.Icon(ribbonBody.transform, "Trophee", UIIcon.Trophy, 34f, UITheme.Ink, new Vector2(0f, 0.5f), new Vector2(26f, 0f));
+            UIFactory.TextFill(ribbonBody.transform, "Texte", "Monde réussi !", TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Center, new Vector4(60f, 0f, 20f, 0f)).fontSize = 32f;
+            var title = UIFactory.Text(root, "Monde", GameText.MapName(scene), TextRole.Display, UITheme.Paper, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1600f, 110f), TextFx.Shadow);
+            title.fontSize = 86f;
+            var line = UIFactory.Text(root, "Phrase", GameText.VictoryLine(scene), TextRole.Heading, UITheme.Sun, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0f, -262f), new Vector2(1600f, 56f), TextFx.Shadow);
+
+            UIMotion.Pop(ribbon, 0.4f, 0.45f);
+            UIBurst.Spawn((RectTransform)title.transform, UITheme.Sun, 22, 1.4f);
+            UIMotion.Enter(UIFactory.Group(title), new Vector2(0f, -30f), UITheme.Slow, 0.15f);
+            UIMotion.Enter(UIFactory.Group(line), new Vector2(0f, -20f), UITheme.Slow, 0.45f);
+
+            yield return new WaitForSeconds(1.3f);
+            BuildSummary(dir, total);
+        }
+
+        /// <summary>Voiles dégradés en haut et en bas : le texte reste lisible, le décor reste visible.</summary>
+        void Shade(bool top)
+        {
+            var img = UIFactory.EdgeShade(root, top ? "Voile_Haut" : "Voile_Bas", top, 460f, UITheme.WithAlpha(UITheme.JungleDeep, 0.78f));
+            var g = UIFactory.Group(img);
+            g.alpha = 0f;
+            UIMotion.Fade(g, 1f, 0.8f);
+        }
+
+        void BuildSummary(LevelDirector dir, float total)
+        {
+            var body = UIFactory.Surface(root, "Bilan", new Vector2(0.5f, 0f), new Vector2(0f, UITheme.SafeMargin + 56f), new Vector2(1180f, 230f), UITheme.Cream, UITheme.RadiusL);
+            var box = (RectTransform)body.transform.parent;
+            UIMotion.Enter(UIFactory.Group(box), new Vector2(0f, -60f), UITheme.Slow);
+
+            var roster = CharacterRoster.Load();
             for (int i = 0; i < 4; i++)
             {
-                var c = ChameleonCharacter.Find((CharacterId)i);
-                medals[i].color = c ? c.Definition.color : Color.gray;
-                names[i].text = c ? c.DisplayName : "";
-                names[i].color = c ? Color.Lerp(c.Definition.color, Color.white, 0.25f) : Color.white;
+                var def = roster.characters[i];
+                float x = 54f + i * 148f;
+                var portrait = UIFactory.Portrait(body.transform, "Portrait_" + i, def, 104f, new Vector2(0f, 1f), new Vector2(x - 6f, -26f), 5f);
+                UIMotion.Pop(portrait.transform, 0.3f, 0.45f, 0.15f + i * 0.09f);
+                UIFactory.Text(body.transform, "Nom_" + i, def.displayName, TextRole.Label, UITheme.Deep(def.color, 0.3f), TextAlignmentOptions.Center,
+                    new Vector2(0f, 1f), new Vector2(x - 26f, -136f), new Vector2(144f, 34f)).font = UITheme.DisplayFont;
+                if (rescues.TryGetValue(def.id, out int n) && n > 0)
+                {
+                    var tag = UIFactory.IconBadge(portrait.transform, "Sauvetages", UIIcon.Lifebuoy, 38f, UITheme.Success, UITheme.Paper, new Vector2(1f, 1f), new Vector2(8f, 6f));
+                    UIFactory.Text(body.transform, "Sauvetages_" + i, n == 1 ? "1 sauvetage" : $"{n} sauvetages", TextRole.Caption, UITheme.InkSoft, TextAlignmentOptions.Center,
+                        new Vector2(0f, 1f), new Vector2(x - 26f, -170f), new Vector2(144f, 28f));
+                }
             }
-            float t = d ? Time.time - d.StartTime : 0f;
-            stats.text = $"Temps {(int)(t / 60f)} min {(int)(t % 60f):00} s   ·   Chutes {(d ? d.Falls : 0)}   ·   Sauvetages {(d ? d.Rescues : 0)}";
-            string following = d && !string.IsNullOrEmpty(d.nextScene) && d.nextScene != "Accueil" ? "Prochaine étape : " + GameText.MapName(d.nextScene) : "Retour à l'accueil";
-            next.text = following;
-            dim.gameObject.SetActive(true);
-            panel.gameObject.SetActive(true);
-            panel.GetComponent<UIPop>().Show(0.6f, 0.6f);
-            UIBurst.Spawn(panel, UITheme.Gold, 26);
+            UIFactory.Panel(body.transform, "Separateur", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(650f, 4f), new Vector2(3f, 170f), UITheme.CreamShade, false);
+
+            int zones = dir && dir.zones != null ? dir.zones.Length : 0;
+            int totalRescues = 0;
+            foreach (var r in rescues.Values) totalRescues += r;
+            float seconds = Time.time - startTime;
+            Stat(body.transform, 0, UIIcon.Timer, "Temps", $"{Mathf.FloorToInt(seconds / 60f)} min {Mathf.FloorToInt(seconds % 60f):00} s");
+            Stat(body.transform, 1, UIIcon.FlagCheckered, "Paliers", zones > 0 ? $"{zones} sur {zones}" : "Tous");
+            Stat(body.transform, 2, UIIcon.Lifebuoy, "Sauvetages", totalRescues.ToString());
+
+            // la suite de l'aventure, avec le temps restant avant d'y aller
+            string next = dir ? dir.nextScene : "";
+            bool nextIsWorld = false;
+            foreach (var m in MapCatalog.Maps) if (m.scene == next) nextIsWorld = true;
+            var track = UIFactory.Panel(body.transform, "Attente", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(1100f, 8f), UITheme.CreamShade);
+            track.sprite = UISprites.Rounded(4f);
+            var fill = UIFactory.Panel(track.transform, "Progression", Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Sun);
+            fill.sprite = UISprites.Rounded(4f);
+            float remaining = Mathf.Max(1f, total - 1.3f);
+            UIMotion.Run(fill, "attente", remaining, Ease.Linear, k => fill.rectTransform.anchorMax = new Vector2(k, 1f));
+            var nextText = UIFactory.Text(root, "Suite", nextIsWorld ? $"Prochain monde : <b>{GameText.MapName(next)}</b>" : "Retour à l'accueil",
+                TextRole.Body, UITheme.Paper, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, UITheme.SafeMargin - 6f), new Vector2(1180f, 44f), TextFx.Shadow);
+            UIFactory.Icon(nextText.transform, "Fleche", nextIsWorld ? UIIcon.ArrowRight : UIIcon.House, 28f, UITheme.Sun, new Vector2(0.5f, 0.5f),
+                new Vector2(nextText.GetPreferredValues().x * 0.5f + 30f, 0f));
+            UIMotion.Enter(UIFactory.Group(nextText), new Vector2(0f, -16f), UITheme.Slow, 0.6f);
+        }
+
+        static void Stat(Transform parent, int row, string icon, string label, string value)
+        {
+            float y = -34f - row * 58f;
+            UIFactory.IconBadge(parent, "Stat_" + row, icon, 46f, UITheme.Jungle, UITheme.Sun, new Vector2(0f, 1f), new Vector2(690f, y));
+            UIFactory.Text(parent, "Libelle_" + row, label, TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(752f, y - 4f), new Vector2(200f, 40f));
+            var v = UIFactory.Text(parent, "Valeur_" + row, value, TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Right, new Vector2(1f, 1f), new Vector2(-40f, y - 2f), new Vector2(260f, 44f));
+            v.fontSize = 32f;
+            UIMotion.Pop(v.transform, 0.6f, 0.35f, 0.4f + row * 0.12f);
+        }
+
+        /// <summary>La caméra du groupe se rapproche et pivote lentement : on profite des personnages et du décor.</summary>
+        IEnumerator MoveCamera(float total)
+        {
+            var cam = GroupCamera.Main;
+            if (!cam) yield break;
+            var from = cam.offset;
+            var to = Quaternion.Euler(0f, UIMotion.Reduced ? 0f : 26f, 0f) * new Vector3(from.x, from.y * 0.56f, from.z * 0.74f);
+            float duration = Mathf.Min(total, 8f), t = 0f;
+            while (t < duration && cam)
+            {
+                t += Time.deltaTime;
+                cam.offset = Vector3.Lerp(from, to, UIMotion.Evaluate(Ease.InOutCubic, Mathf.Clamp01(t / duration)));
+                yield return null;
+            }
         }
     }
 }

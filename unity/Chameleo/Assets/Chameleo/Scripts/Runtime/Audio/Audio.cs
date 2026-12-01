@@ -7,7 +7,8 @@ namespace Chameleo
     public enum Sfx
     {
         Jump, Land, TongueOut, TongueHit, Splash, Hurt, ShieldUp, ShieldBlock, Force, LogRoll, Reveal, Anticipate,
-        Alert, Hiss, Plate, Ring, Zip, FishJump, Success, Camouflage, Click, PalierComplete, Fall
+        Alert, Hiss, Plate, Ring, Zip, FishJump, Success, Camouflage, Click, PalierComplete, Fall,
+        UiMove, UiSelect, UiConfirm, UiBack, UiJoin, UiLeave, UiObjective, UiToast
     }
 
     /// <summary>Sons et musiques synthétisés à l'exécution (aucun fichier audio externe, aucune licence à gérer).</summary>
@@ -21,6 +22,29 @@ namespace Chameleo
         static readonly Dictionary<Sfx, AudioClip> clips = new Dictionary<Sfx, AudioClip>();
         public static float SfxVolume = 0.8f, MusicVolume = 0.55f;
         public static bool Muted;
+        public static bool MusicPlaying => music && music.isPlaying;
+
+        /// <summary>Applique les volumes réglés (menu Paramètres) à la musique et à l'ambiance en cours.</summary>
+        public static void ApplyVolumes()
+        {
+            if (!host) return;
+            if (music) music.volume = MusicVolume;
+            if (ambience) ambience.volume = Mathf.Min(ambience.volume, 1f) * (MusicVolume > 0.001f ? 1f : 0f);
+        }
+
+        /// <summary>Son d'interface (non spatialisé, sans variation de hauteur).</summary>
+        public static void PlayUI(Sfx id, float volume = 1f)
+        {
+            if (Muted || !Application.isPlaying) return;
+            Ensure();
+            var src = pool[next];
+            next = (next + 1) % PoolSize;
+            src.clip = Get(id);
+            src.volume = volume * SfxVolume;
+            src.pitch = 1f;
+            src.ignoreListenerPause = true;      // les sons d'interface restent audibles pendant la pause
+            src.Play();
+        }
 
         static void Ensure()
         {
@@ -51,6 +75,7 @@ namespace Chameleo
             src.clip = Get(id);
             src.volume = volume * SfxVolume;
             src.pitch = UnityEngine.Random.Range(0.95f, 1.05f);
+            src.ignoreListenerPause = false;
             src.Play();
         }
 
@@ -103,7 +128,7 @@ namespace Chameleo
                 case Sfx.LogRoll: return Clip(id, 1.3f, (t, d) => Noise(0.05f) * (0.6f + 0.4f * Mathf.Sin(t * 28f)) * Env(t, d, 0.05f, 1.1f) * 0.6f);
                 case Sfx.Reveal: return Arpeggio(id, new[] { 784f, 988f, 1175f, 1568f }, 0.09f, 0.5f, 0.35f);
                 case Sfx.Anticipate: return Clip(id, 0.6f, (t, d) => Tone(t, 660 + 40 * Mathf.Sin(t * 30f), 0) * Env(t, d, 0.02f, 0.5f) * 0.35f);
-                case Sfx.Alert: return Clip(id, 0.35f, (t, d) => Tone(t, t < d / 2 ? 880 : 660, 1) * Env(t, d, 0.003f, 0.3f) * 0.3f);
+                case Sfx.Alert: return Clip(id, 0.42f, (t, d) => Tone(t, t < d / 2 ? 880 : 698, 0) * Env(t, d, 0.012f, 0.36f) * 0.32f);   // deux notes douces, pas de sirène
                 case Sfx.Hiss: return Clip(id, 0.8f, (t, d) => Noise(0.9f) * Env(t, d, 0.05f, 0.6f) * 0.35f);
                 case Sfx.Plate: return Clip(id, 0.12f, (t, d) => Tone(t, 260, 1) * Env(t, d, 0.001f, 0.1f) * 0.35f);
                 case Sfx.Ring: return Arpeggio(id, new[] { 523f, 784f, 1046f }, 0.07f, 0.8f, 0.35f);
@@ -113,6 +138,15 @@ namespace Chameleo
                 case Sfx.Camouflage: return Clip(id, 0.35f, (t, d) => Noise(0.5f) * Tone(t, 200, 0) * Env(t, d, 0.05f, 0.25f) * 0.4f);
                 case Sfx.Click: return Clip(id, 0.05f, (t, d) => Tone(t, 1200, 1) * Env(t, d, 0.001f, 0.04f) * 0.3f);
                 case Sfx.PalierComplete: return Arpeggio(id, new[] { 523f, 659f, 784f, 1046f, 1318f }, 0.11f, 0.9f, 0.4f);
+                // ---- interface : sons doux, courts, sans agressivité (aucun fichier externe)
+                case Sfx.UiMove: return Clip(id, 0.06f, (t, d) => (Tone(t, 1320, 0) * 0.6f + Tone(t, 660, 0) * 0.4f) * Env(t, d, 0.001f, 0.045f) * 0.16f);
+                case Sfx.UiSelect: return Clip(id, 0.11f, (t, d) => Tone(t, Lerp(480, 920, t / 0.06f), 0) * Env(t, d, 0.002f, 0.09f) * 0.28f);
+                case Sfx.UiConfirm: return Arpeggio(id, new[] { 784f, 1175f }, 0.075f, 0.45f, 0.26f);
+                case Sfx.UiBack: return Clip(id, 0.14f, (t, d) => Tone(t, Lerp(700, 420, t / d), 0) * Env(t, d, 0.004f, 0.12f) * 0.2f);
+                case Sfx.UiJoin: return Arpeggio(id, new[] { 523f, 659f, 784f, 1046f }, 0.06f, 0.5f, 0.26f);
+                case Sfx.UiLeave: return Arpeggio(id, new[] { 659f, 523f, 392f }, 0.08f, 0.4f, 0.2f);
+                case Sfx.UiObjective: return Clip(id, 0.9f, (t, d) => (Tone(t, 880, 0) + Tone(t, 1320, 0) * 0.35f + Tone(t, 1760, 0) * 0.12f) * Env(t, d, 0.004f, 0.8f) * 0.17f);
+                case Sfx.UiToast: return Clip(id, 0.16f, (t, d) => Tone(t, 1046, 0) * Env(t, d, 0.003f, 0.13f) * 0.13f);
                 default: return Clip(id, 0.6f, (t, d) => Tone(t, Lerp(500, 120, t / d), 0) * Env(t, d, 0.01f, 0.5f) * 0.35f);
             }
         }

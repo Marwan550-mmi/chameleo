@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Chameleo
 {
-    public enum NoticeKind { Info, Success, Alert, Failure, Dialogue }
+    public enum NoticeKind { Info, Success, Alert, Failure, Dialogue, Joined, Left }
 
     /// <summary>
     /// Point d'entrée unique des messages affichés en jeu. Anti-doublon : un même message (ou une même clé) n'est pas reposté
