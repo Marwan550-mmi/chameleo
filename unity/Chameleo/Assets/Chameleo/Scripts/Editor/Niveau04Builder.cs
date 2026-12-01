@@ -47,6 +47,17 @@ namespace Chameleo.EditorTools
                 if (t.name.StartsWith("TRIGGER_") || t.name.StartsWith("PATH_") || t.name.StartsWith("PLACEHOLDER_") || t.name == "INT_Z3_TrajetRapace" || t.name == "INT_Z3_Alerte")
                     t.gameObject.SetActive(false);
             FinishEnvironment(env);
+            int big = 0, occluder = Layers.Occluder;
+            if (occluder < 0) { ChameleoSetup.ConfigureProject(); occluder = Layers.Occluder; }
+            foreach (var mf in env.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var r = mf.GetComponent<Renderer>();
+                if (!r || r.name.StartsWith("NUA_") || r.bounds.size.x < 20f && r.bounds.size.z < 20f) continue;
+                mf.gameObject.layer = occluder;                       // arbres géants : estompés précisément par la caméra de groupe
+                mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+                big++;
+            }
+            Debug.Log($"NIVEAU04_ESTOMPAGE {big} grands décors");
             Physics.SyncTransforms();
             TournageBuilder.Lighting("niveau_04", true);
             var rig = SetupCamera(env.transform);
@@ -67,6 +78,7 @@ namespace Chameleo.EditorTools
             new GameObject("HUD").AddComponent<HUD>();
             BakeNavMesh();
             SnapPointsToNavMesh();
+            EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             EditorSceneManager.SaveScene(scene, ScenePath);
             SaveNavMesh("NavMesh_Niveau04");
             Captures(rig, zones, "n4", new Vector3(70f, 110f, 40f), new Vector3(0f, 35f, 95f));
@@ -82,6 +94,33 @@ namespace Chameleo.EditorTools
         {
             float h = GroundY(x, z, y, y + 2.5f);
             return new Vector3(x, Mathf.Abs(h - y) > 2f ? y : h, z);   // un rayon tombé dans un tronc creux ne donne pas la hauteur du sol
+        }
+
+        /// <summary>Chaque place de la finale doit être reliée à pied au point de contrôle de la finale ; sinon on prend l'emplacement
+        /// atteignable le plus proche autour du socle (une place inatteignable bloquait la cérémonie).</summary>
+        static void EnsureReachable(RainbowFinale finale)
+        {
+            var path = new UnityEngine.AI.NavMeshPath();
+            Vector3 from = finale.checkpoint.transform.position;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(from, out var start, 3f, UnityEngine.AI.NavMesh.AllAreas)) { Debug.LogWarning("NIVEAU04_FINALE départ hors NavMesh"); return; }
+            bool Reach(Vector3 p) => UnityEngine.AI.NavMesh.SamplePosition(p, out var h, 0.6f, UnityEngine.AI.NavMesh.AllAreas)
+                                     && UnityEngine.AI.NavMesh.CalculatePath(start.position, h.position, UnityEngine.AI.NavMesh.AllAreas, path)
+                                     && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete;
+            foreach (var place in finale.socles)
+            {
+                if (!place || Reach(place.position)) continue;
+                Vector3 c = place.position, best = c;
+                bool found = false;
+                for (float r = 0.8f; r <= 4f && !found; r += 0.6f)
+                    for (int a = 0; a < 16 && !found; a++)
+                    {
+                        Vector3 p = c + Quaternion.Euler(0f, a * 22.5f, 0f) * Vector3.forward * r;
+                        if (UnityEngine.AI.NavMesh.SamplePosition(p, out var h, 0.6f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(h.position.y - c.y) < 1f && Reach(h.position))
+                        { best = h.position; found = true; }
+                    }
+                Debug.Log($"NIVEAU04_FINALE {place.name} inatteignable → {(found ? "déplacée en " + best : "AUCUNE place atteignable")}");
+                if (found) place.position = best;
+            }
         }
 
         /// <summary>Après le calcul du NavMesh : chaque point d'objectif (objet vide) est recalé sur la surface praticable la plus

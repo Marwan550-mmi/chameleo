@@ -56,7 +56,10 @@ namespace Chameleo
             foreach (var p in new List<Player>(byConnection.Values))
                 if (now - p.lastSeen > SilenceTimeout) { server.Disconnect(p.connection); MarkDisconnected(p); }
             if (now >= nextState) { nextState = now + 0.2f; PushStates(); }
+            if (MapCatalog.Selected != shownMap) { shownMap = MapCatalog.Selected; BroadcastLobby(); }   // map choisie au clavier ou par un téléphone
         }
+
+        int shownMap = -1;
 
         void Handle(NetEvent e)
         {

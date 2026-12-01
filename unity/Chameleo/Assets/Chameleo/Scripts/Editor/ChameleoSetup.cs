@@ -72,7 +72,9 @@ namespace Chameleo.EditorTools
             SetLayer(7, Layers.GroundName);
             SetLayer(8, Layers.GameplayName);
             SetLayer(9, Layers.WaterName);
+            SetLayer(10, Layers.OccluderName);
             Physics.IgnoreLayerCollision(6, 6, true);
+            for (int l = 0; l < 32; l++) Physics.IgnoreLayerCollision(10, l, true);   // collisions d'estompage : seulement pour les rayons de la caméra
             PlayerSettings.companyName = "Chameleo";
             PlayerSettings.productName = "Chaméléo";
             PlayerSettings.runInBackground = true;
@@ -355,7 +357,7 @@ namespace Chameleo.EditorTools
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                 locationPathName = Path.Combine(dir, "Chameleo.app"),
                 target = BuildTarget.StandaloneOSX,
-                options = BuildOptions.None
+                options = BuildOptions.CleanBuildCache   // cache de build reconstruit (chemins absolus d'un ancien emplacement du projet)
             };
             var report = BuildPipeline.BuildPlayer(options);
             Debug.Log($"CHAMELEO_BUILD {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");

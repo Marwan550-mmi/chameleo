@@ -74,10 +74,13 @@ namespace Chameleo
         public const string GroundName = "Ground";
         public const string GameplayName = "Gameplay";
         public const string WaterName = "Water";
+        public const string OccluderName = "Estompage";
 
         public static int Character => Resolve(CharacterName);
         public static int Ground => Resolve(GroundName);
         public static int Gameplay => Resolve(GameplayName);
+        /// <summary>Grands décors (arbres géants) testés précisément par la caméra de groupe ; ni sol, ni obstacle pour les caméléons.</summary>
+        public static int Occluder => LayerMask.NameToLayer(OccluderName);   // -1 si la couche n'existe pas : rien n'est désactivé
         public static int Water => Resolve(WaterName);
 
         /// <summary>Tout ce sur quoi on peut marcher ou se cogner (sans personnages, eau ni déclencheurs).</summary>
@@ -90,6 +93,8 @@ namespace Chameleo
                 if (c >= 0) mask &= ~(1 << c);
                 if (w >= 0) mask &= ~(1 << w);
                 mask &= ~(1 << 2); // Ignore Raycast
+                int o = LayerMask.NameToLayer(OccluderName);
+                if (o >= 0) mask &= ~(1 << o);   // collisions d'estompage de la caméra : ni sol ni obstacle
                 return mask;
             }
         }

@@ -24,8 +24,8 @@ namespace Chameleo
         bool pathComplete = true;
         float sidestepUntil, nextCallout, lastStuckTime = -10f;
         int stuckCount;
-        float progressAt;
-        Vector3 progressPos;
+        float progressAt, bestDist;
+        Vector3 progressTarget;
         const float GiveUpAfter = 12f;
         Vector3 arrivedPoint = new Vector3(float.NaN, 0f, 0f);
         float arrivedSince = -1f;
@@ -294,8 +294,10 @@ namespace Chameleo
         {
             Vector3 pos = self.Feet;
             float dist = Flat(target - pos);
-            if (dist <= tolerance) { progressAt = Time.time; progressPos = pos; return true; }
-            if (Flat(pos - progressPos) > 0.5f) { progressAt = Time.time; progressPos = pos; }
+            if (dist <= tolerance) { progressAt = Time.time; bestDist = dist; return true; }
+            // progression = se rapprocher du but (un bot qui s'agite sur place ne progresse pas)
+            if ((target - progressTarget).sqrMagnitude > 0.25f) { progressTarget = target; bestDist = dist; progressAt = Time.time; }
+            else if (dist < bestDist - 0.5f) { bestDist = dist; progressAt = Time.time; }
             else if (Time.time - progressAt > GiveUpAfter && !pathComplete && self.Motor.IsGrounded)
             {
                 // dernier recours : aucun chemin et aucune progression depuis 12 s → retour au point de contrôle (comme une chute)

@@ -228,7 +228,7 @@ namespace Chameleo.EditorTools
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
-            volume.sharedProfile = Profile("PP_" + prefix, 0.65f, 8f, sunset ? 16f : 12f, 0.22f);
+            volume.sharedProfile = Profile("PP_" + prefix, 0.7f, 10f, sunset ? 16f : 12f, 0.22f, sunset ? 14f : 4f);   // lumière du soir dorée pour la canopée
         }
     }
 }

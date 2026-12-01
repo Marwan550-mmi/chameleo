@@ -50,6 +50,17 @@ namespace Chameleo.EditorTools
             System.IO.File.WriteAllText("Logs/releve_pont_map2.txt", sb.ToString());
         }
 
+        /// <summary>Taille des objets du décor de la map 4 (réglage de l'estompage par la caméra).</summary>
+        public static void Map4DecorSizes()
+        {
+            EditorSceneManager.OpenScene(Niveau04Builder.ScenePath);
+            var sb = new StringBuilder();
+            var env = GameObject.Find("Niveau04_Canopee").GetComponentsInChildren<Renderer>(true)
+                .Where(r => r.transform.root.name == "Niveau04_Canopee" && r.gameObject.layer == 0).OrderByDescending(r => r.bounds.size.magnitude).Take(30);
+            foreach (var r in env) sb.AppendLine($"{r.name} c={r.bounds.center:F0} s={r.bounds.size:F0} parent={r.transform.parent.name}");
+            System.IO.File.WriteAllText("Logs/tailles_decor_map4.txt", sb.ToString());
+        }
+
         /// <summary>Gros plan sur le premier serpent de la map 2 (vérification du modèle de l'équipe et de son orientation).</summary>
         [MenuItem("Chaméléo/Outils/Gros plan du serpent")]
         public static void SnakeCloseUp()

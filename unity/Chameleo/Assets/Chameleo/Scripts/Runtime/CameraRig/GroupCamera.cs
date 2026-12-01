@@ -131,9 +131,11 @@ namespace Chameleo
         /// <summary>Les décors entre la caméra et un caméléon ne gardent que leur ombre.</summary>
         void UpdateFades()
         {
-            if (fadeables.Count == 0) return;
             Vector3 eye = transform.position;
             float now = Time.time;
+            int occluders = Layers.Occluder >= 0 ? 1 << Layers.Occluder : 0;
+            bool backfaces = Physics.queriesHitBackfaces;
+            Physics.queriesHitBackfaces = true;                        // caméra à l'intérieur d'un houppier : on touche ses faces vues de dedans
             foreach (var ch in ChameleonCharacter.All)
             {
                 Vector3 to = ch.Center - eye;
@@ -141,7 +143,11 @@ namespace Chameleo
                 float dist = to.magnitude - 0.6f;
                 foreach (var r in fadeables)
                     if (r && r.bounds.IntersectRay(ray, out float hit) && hit < dist) faded[r] = now + 0.4f;
+                if (occluders == 0) continue;
+                foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))     // grands décors : test exact
+                    if (h.collider.TryGetComponent<Renderer>(out var big)) faded[big] = now + 0.4f;
             }
+            Physics.queriesHitBackfaces = backfaces;
             var restore = new List<Renderer>();
             foreach (var kv in faded)
             {

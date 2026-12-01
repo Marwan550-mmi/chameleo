@@ -24,7 +24,7 @@ namespace Chameleo
         {
             var args = System.Environment.GetCommandLineArgs();
             bool demo = System.Array.IndexOf(args, "-chameleo-demo") >= 0;
-            if (!demo && Arg(args, "-chameleo-captures") == null) return;
+            if (!demo && Arg(args, "-chameleo-captures") == null && Arg(args, "-chameleo-quitter") == null) return;
             var go = new GameObject("ModeDemo");
             DontDestroyOnLoad(go);
             var d = go.AddComponent<DemoMode>();

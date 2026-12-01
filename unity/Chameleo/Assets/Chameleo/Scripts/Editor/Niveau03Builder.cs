@@ -242,7 +242,7 @@ namespace Chameleo.EditorTools
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
-            volume.sharedProfile = Profile("PP_Niveau03", 1.15f, 12f, 16f, 0.3f);
+            volume.sharedProfile = Profile("PP_Niveau03", 1.15f, 12f, 16f, 0.28f, -8f, 0.15f);   // grotte froide, cristaux lumineux
             var colors = new GameObject("PostTraitement_Couleurs", typeof(Volume)).GetComponent<Volume>();
             colors.transform.SetParent(level);
             colors.isGlobal = true;

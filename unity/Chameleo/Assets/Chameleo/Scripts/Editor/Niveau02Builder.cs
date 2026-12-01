@@ -264,7 +264,7 @@ namespace Chameleo.EditorTools
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
-            volume.sharedProfile = Profile("PP_Niveau02", 0.65f, 8f, 12f, 0.22f);
+            volume.sharedProfile = Profile("PP_Niveau02", 0.7f, 10f, 14f, 0.2f, 6f);          // matin ensoleillé, verts francs
             var colors = new GameObject("PostTraitement_Couleurs", typeof(Volume)).GetComponent<Volume>();
             colors.transform.SetParent(level);
             colors.isGlobal = true;
@@ -273,7 +273,7 @@ namespace Chameleo.EditorTools
             colors.sharedProfile = Profile("PP_Niveau02_Finale", 1.6f, 14f, 38f, 0.1f);
         }
 
-        internal static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette)
+        internal static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette, float temperature = 0f, float exposure = 0f)
         {
             string path = $"{genDir}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
@@ -285,6 +285,8 @@ namespace Chameleo.EditorTools
             var ca = p.Add<ColorAdjustments>(true);
             ca.contrast.Override(contrast);
             ca.saturation.Override(saturation);
+            if (exposure != 0f) ca.postExposure.Override(exposure);
+            if (temperature != 0f) p.Add<WhiteBalance>(true).temperature.Override(temperature);
             var t = p.Add<Tonemapping>(true);
             t.mode.Override(TonemappingMode.Neutral);
             var v = p.Add<Vignette>(true);

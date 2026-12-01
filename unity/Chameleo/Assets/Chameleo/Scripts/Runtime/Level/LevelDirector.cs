@@ -68,6 +68,7 @@ namespace Chameleo
         {
             Current = this;
             Physics.IgnoreLayerCollision(Layers.Character, Layers.Character, true);   // les caméléons ne se bloquent pas entre eux
+            if (Layers.Occluder >= 0) for (int l = 0; l < 32; l++) Physics.IgnoreLayerCollision(Layers.Occluder, l, true);
             ChameleonCharacter.CheckpointProvider = CheckpointFor;
             GameEvents.CharacterFell += OnFell;
             GameEvents.CharacterRescued += OnRescued;

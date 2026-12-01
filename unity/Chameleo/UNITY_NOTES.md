@@ -1,11 +1,12 @@
-# Chaméléo — projet Unity (map 2 « Les chutes d'émeraude », map 3 « Les grottes de cristal »)
+# Chaméléo — projet Unity (maps 2, 3 et 4)
 
 Unity **6.3 LTS (6000.3.27f1)**, URP. Projet : `unity/Chameleo`. Date : 27 novembre 2026.
 
 ## Jouer
 
-- **Application Mac** : `Chameleo.app` (« Chaméléo > 6. Construire le jeu (Mac) », dossier `Builds/Mac` ou `CHAMELEO_BUILD_DIR`). Cmd + Q pour quitter.
+- **Application Mac** : `~/Desktop/Chameleo_Jeu/Chameleo.app` (version précédente gardée dans `Chameleo_Jeu/Sauvegarde_version_27_novembre`). Fabriquée par (« Chaméléo > 6. Construire le jeu (Mac) », dossier `Builds/Mac` ou `CHAMELEO_BUILD_DIR`). Cmd + Q pour quitter.
 - **Dans Unity** : ouvrir `Assets/Chameleo/Scenes/Accueil.unity`, Play. Les scènes `Niveau02_ChutesEmeraude` et `Niveau03_GrottesCristal` peuvent aussi être lancées seules (clavier = Caléo, trois bots). La fin de la map 2 enchaîne sur la map 3 ; la fin de la map 3 revient à l'accueil.
+- **Choix de la map** (accueil) : ↑ ↓ ou touches 2 / 3 / 4 sur la télévision, ◀ ▶ dans le salon d'un téléphone. La map 2 enchaîne sur la 3, la 3 sur la 4, la 4 revient à l'accueil.
 - **Téléphones** : même Wi-Fi que l'ordinateur, scanner le QR code (accueil ou coin du HUD), choisir son caméléon, « Jouer ». Les places libres sont jouées par des bots ; un téléphone déconnecté est remplacé tout de suite par un bot et retrouve son caméléon en se reconnectant (jeton gardé par le téléphone).
 - **Clavier (tests)** : accueil — Espace rejoindre (ZQSD), J rejoindre (flèches), ← → changer de caméléon, Entrée jouer. En jeu — ZQSD déplacement, Espace saut, E langue, F pouvoir, Maj gauche (maintenir) camouflage ; second joueur : flèches, J saut, K langue, L pouvoir, M camouflage.
 - **Mode démo** : `Chameleo.app/Contents/MacOS/Chaméléo -chameleo-demo` — les quatre bots jouent seuls. Options : `-chameleo-palier N`, `-chameleo-captures DOSSIER`, `-chameleo-quitter S`.
@@ -99,3 +100,22 @@ Décisions (à valider) : la « chaîne vivante » de la fiche (salle 4) et le l
 - Modèle définitif de Caléa ; animations de Caléon.
 - Accessoires de gameplay (pont, rondins, serpents, poissons, pontons) en primitives stylisées, à remplacer par des modèles.
 - Map 4 (La Canopée) : composants préparés dans `Runtime/Level04` et partagés (`DivingPredator`, `WinchBridge`, `ShelterCrossing`) (branche pliable par Caléo, catapulte, rafales, rapace, treuil du pont, paliers et ordres des bots), d'après les repères relevés par « Chaméléo > Outils > Repères de la map 4 ». Scène non construite : prochaine étape après la map 3.
+
+## État au 1er décembre 2026 (mission de finalisation)
+
+Statuts : VALIDÉ = testé et fonctionnel ; À AMÉLIORER = fonctionne mais perfectible ; NON VALIDÉ = échec constaté ; NON TESTÉ = pas vérifié.
+
+| Élément | Statut | Preuve |
+|---|---|---|
+| Map 2 jouée depuis le début par 4 bots | VALIDÉ | `AuditGameplayTests` : 8/8 paliers en 153 à 167 s de jeu, plusieurs passages |
+| Map 3 jouée depuis le début | VALIDÉ | 7/7 en 97 à 100 s, cinq passages identiques |
+| Map 4 jouée depuis le début | VALIDÉ | 5/5 en 121 à 128 s ; paliers 1 à 4 et finale testés séparément |
+| Menu des maps 2, 3, 4 | VALIDÉ | test `Menu_propose_les_trois_maps_dans_l_ordre` + capture de l'application |
+| Manettes (protocole) | VALIDÉ | `Tools/test_manette.mjs` contre l'application : 7/7 (page, salon, choix, ◀ ▶, lancement, état) |
+| Pieds qui glissent | VALIDÉ | 0 à 1 % du temps de mouvement (86 à 100 % avant) |
+| Bots qui attendent un humain | VALIDÉ | distance max 10 à 12 m (22 m avant), « Par ici ! » |
+| Caméra de la map 4 | À AMÉLIORER | arbres géants estompés précisément ; groupe parfois hors cadre pendant la catapulte |
+| Graphismes | À AMÉLIORER | MSAA ×4, ombres 4096, étalonnage par map, particules d'ambiance ; pas de nouvelles textures |
+| Vrais téléphones, parties à plusieurs humains | NON TESTÉ | aucun appareil ni joueur disponible pendant la mission |
+
+Corrections principales : animations calées sur la vitesse réelle (foulées mesurées dans les modèles), inertie (24 m/s² d'accélération, 30 de freinage), élan, réception, attente vivante ; bots : cohésion avec les humains, espacement, sauts autonomes ≤ 2,9 m, approche précise, progression mesurée vers le but avec retour au point de contrôle après 12 s sans chemin ; sauvetage déposé sur un point relié au NavMesh ; map 2 : sortie du pont du palier 2 ; map 3 : raccords des sols (rampe) ; map 4 : sauts entre feuilles ≤ 2,3 m, passerelle de la branche, accalmies de 9,5 s, points d'objectif recalés sur le NavMesh, abris, places de la finale atteignables ; couche « Estompage » (arbres géants) exclue des collisions et des rayons de jeu ; salon des téléphones renvoyé à chaque changement de map.
