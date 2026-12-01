@@ -64,6 +64,6 @@ namespace Chameleo
         protected virtual void OnActiveTick(float dt) { }
         protected virtual void OnEnd() { }
 
-        protected void Say(string text) => WorldBubble.Show(Owner.transform, text, Owner.Definition.color, 1.6f);
+        protected void Say(string text) => WorldBubble.Say(Owner, text, 1.8f);
     }
 }

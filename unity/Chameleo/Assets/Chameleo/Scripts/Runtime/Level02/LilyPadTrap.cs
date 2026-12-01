@@ -68,7 +68,7 @@ namespace Chameleo.Level02
         {
             triggeredAt = Time.time;
             TriggerCount++;
-            WorldBubble.Show(c.transform, "Oh non ! Il noircit…", new Color(0.3f, 0.3f, 0.3f), 1.6f);
+            WorldBubble.Show(c.transform, "Oh non, il noircit !", BubbleKind.Failure, UITheme.Danger, 1.6f);
         }
 
         public void ResetPad()

@@ -56,12 +56,12 @@ namespace Chameleo.Level02
                 if (here) onCenter++;
                 if ((int)c.Id < slotLights.Length) MaterialLibrary.SetEmission(slotLights[(int)c.Id], here ? c.Definition.color * 2.5f : Color.black);
             }
-            if (onA > 1 || onB > 1) { GroupFall("deux caléos sur le même petit nénuphar"); return; }
+            if (onA > 1 || onB > 1) { GroupFall("deux caméléons sur le même petit nénuphar"); return; }
             if (onCenter > 0 && firstOnCenter < 0f) firstOnCenter = Time.time;
             if (!bRaised && active > 0 && onCenter == active)
             {
                 SetPadB(true, false);
-                GameEvents.Notify("Le cercle est complet : le nénuphar suivant remonte !", new Color(0.5f, 1f, 0.6f));
+                NotificationCenter.Post(NoticeKind.Success, "Le cercle est complet : le nénuphar suivant remonte !", UITheme.Success);
                 AudioManager.Play(Sfx.Ring, center.position);
             }
             if (!bRaised && firstOnCenter >= 0f && Time.time - firstOnCenter > window) GroupFall("le cercle s'est enfoncé");
@@ -85,7 +85,7 @@ namespace Chameleo.Level02
             if (falling || IsComplete) return;
             falling = true;
             GroupFalls++;
-            GameEvents.Notify($"Un seul tombe, tout le groupe tombe ! ({reason}) On recommence ensemble.", new Color(1f, 0.6f, 0.4f));
+            NotificationCenter.Post(NoticeKind.Failure, GameText.CollectiveFall + " " + GameText.Retry(), new Color(1f, 0.6f, 0.4f), "chute-collective", 5f);
             foreach (var c in ChameleonCharacter.All.ToArray())
             {
                 if (IsPastExit(c)) continue;
@@ -176,7 +176,7 @@ namespace Chameleo.Level02
         {
             if (IsPastExit(c)) return null;
             if (On(c, center, centerRadius) && !bRaised) return "Restez tous les quatre sur le cercle !";
-            return "Un petit nénuphar = un seul caléo. Si un seul tombe, tout le groupe tombe.";
+            return "Un petit nénuphar = un seul caméléon. Si l'un tombe, tout le groupe recommence.";
         }
     }
 }

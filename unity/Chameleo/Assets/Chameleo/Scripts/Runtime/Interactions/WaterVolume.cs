@@ -55,7 +55,7 @@ namespace Chameleo
             caught[c] = Time.time;
             FxFactory.Burst(FxKind.Splash, new Vector3(c.Feet.x, surfaceY, c.Feet.z), Color.white);
             AudioManager.Play(Sfx.Splash, c.Center);
-            if (mode == Mode.Current) WorldBubble.Show(c.transform, "À l'aide !", Color.white, 2f);
+            if (mode == Mode.Current) WorldBubble.Say(c, GameText.Help, 2f);
             CharacterFell?.Invoke(c);
         }
 

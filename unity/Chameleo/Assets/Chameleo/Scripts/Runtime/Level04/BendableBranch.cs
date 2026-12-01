@@ -26,7 +26,7 @@ namespace Chameleo.Level04
         {
             if (tongue.Owner.Id != CharacterId.Caleo)
             {
-                if (Time.time > hintUntil) { WorldBubble.Show(tongue.Owner.transform, "Trop lourde… il faut la Force de Caléo", Color.white, 2.2f); hintUntil = Time.time + 4f; }
+                if (Time.time > hintUntil) { WorldBubble.Say(tongue.Owner, "Trop lourde… il faut la Force de Caléo !", 2.2f); hintUntil = Time.time + 4f; }
                 return;
             }
             StartCoroutine(Lower());
@@ -47,7 +47,7 @@ namespace Chameleo.Level04
             Physics.SyncTransforms();
             moving = false;
             IsLowered = true;
-            GameEvents.Notify("Caléo abaisse la branche : la voie vers l'arbre suivant est ouverte !", new Color(1f, 0.6f, 0.2f));
+            NotificationCenter.Post(NoticeKind.Success, "Caléo abaisse la branche : la voie est ouverte !", new Color(1f, 0.6f, 0.2f));
         }
 
         public void ForceLower() { branch.rotation = loweredRotation; OpenWalkway(); IsLowered = true; Physics.SyncTransforms(); }

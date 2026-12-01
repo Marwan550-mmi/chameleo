@@ -48,7 +48,7 @@ namespace Chameleo.Level04
                 warned = true;
                 AudioManager.Play(Sfx.Alert, transform.position, 0.5f);
                 foreach (var c in ChameleonCharacter.All)
-                    if (Contains(c.Feet)) WorldBubble.Show(c.transform, "Rafale !", new Color(0.7f, 0.85f, 1f), 1.2f);
+                    if (Contains(c.Feet)) WorldBubble.Show(c.transform, "Rafale !", BubbleKind.Alert, UITheme.Alert, 1.2f);
             }
             if (!IsGusting) return;
             warned = false;
@@ -66,7 +66,7 @@ namespace Chameleo.Level04
         public void Anticipate(float duration, ChameleonCharacter by)
         {
             WorldBubble.ShowAlert(transform, duration, 1f);
-            WorldBubble.Show(by.transform, IsGusting ? "Rafale en cours !" : $"Accalmie : {TimeToNextGust:0} s", by.Definition.color, duration);
+            WorldBubble.Say(by, IsGusting ? "Rafale en cours !" : $"Calme encore {TimeToNextGust:0} s", duration);
         }
 
         public bool Threatens(Vector3 position, float horizon) => Contains(position) && (IsGusting || TimeToNextGust < horizon);

@@ -241,9 +241,9 @@ namespace Chameleo.EditorTools
         {
             EnsureFolder(ScenesDir);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var cam = CreateCamera(new Color(0.07f, 0.2f, 0.16f));
-            cam.transform.position = new Vector3(0f, 1.4f, -6f);
-            cam.transform.rotation = Quaternion.Euler(6f, 0f, 0f);
+            var cam = CreateCamera(new Color(0.035f, 0.09f, 0.11f));
+            cam.transform.position = new Vector3(0f, 1.05f, -5f);           // caméléons au-dessus de leurs cartes de présentation
+            cam.transform.rotation = Quaternion.identity;
             CreateSun(new Vector3(40f, -30f, 0f), 1.2f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.6f, 0.75f, 0.8f);
@@ -256,7 +256,19 @@ namespace Chameleo.EditorTools
                 var d = roster ? roster.characters[i] : null;
                 var slot = new GameObject("Socle_" + (d ? d.displayName : i.ToString()));
                 slot.transform.SetParent(podium.transform);
-                slot.transform.position = new Vector3((i - 1.5f) * 1.9f, -1.1f, 0f);
+                slot.transform.position = new Vector3((i - 1.5f) * 2.36f, 1.0f, 0f);
+                if (d)
+                {
+                    var spot = new GameObject("Projecteur").AddComponent<Light>();
+                    spot.transform.SetParent(slot.transform, false);
+                    spot.transform.localPosition = new Vector3(0f, 3.2f, -1.6f);
+                    spot.transform.LookAt(slot.transform.position + Vector3.up * 0.6f);
+                    spot.type = LightType.Spot;
+                    spot.color = Color.Lerp(d.color, Color.white, 0.35f);
+                    spot.intensity = 2.2f;
+                    spot.range = 8f;
+                    spot.spotAngle = 42f;
+                }
                 var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Object.DestroyImmediate(disc.GetComponent<Collider>());
                 disc.transform.SetParent(slot.transform, false);
@@ -271,7 +283,7 @@ namespace Chameleo.EditorTools
                     FitHeight(model.transform, d.visualHeight * 1.3f);
                     foreach (var r in model.GetComponentsInChildren<Renderer>()) r.sharedMaterial = d.modelMaterial;
                 }
-                slot.AddComponent<Spin>().speed = 18f;
+                // pas de rotation continue : MenuCharacter anime le caméléon (attente, joie à la sélection)
             }
             new GameObject("Accueil").AddComponent<TitleScreen>();
             EditorSceneManager.SaveScene(scene, AccueilScene);

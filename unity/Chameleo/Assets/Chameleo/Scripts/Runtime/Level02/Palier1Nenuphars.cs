@@ -27,7 +27,7 @@ namespace Chameleo.Level02
             if (hints) hints.AddFailure();
             if (warned) return;
             warned = true;
-            GameEvents.Notify($"{c.DisplayName} est emporté par le courant ! Visez-le avec la langue pour le ramener.", c.Definition.color);
+            NotificationCenter.Post(NoticeKind.Alert, GameText.InCurrent(c.DisplayName), c.Definition.color, "courant:" + c.Id, 6f);
         }
 
         protected override void OnCompleted()

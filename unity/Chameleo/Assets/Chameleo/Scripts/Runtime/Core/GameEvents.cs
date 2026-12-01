@@ -27,7 +27,11 @@ namespace Chameleo
         public static void RaiseDetected(ChameleonCharacter c) => CharacterDetected?.Invoke(c);
         public static void RaisePalierStarted(int index, string title) => PalierStarted?.Invoke(index, title);
         public static void RaisePalierCompleted(int index, string title) => PalierCompleted?.Invoke(index, title);
-        public static void Notify(string text, Color color) => Notification?.Invoke(text, color);
+        public static void Notify(string text, Color color)
+        {
+            Notification?.Invoke(text, color);
+            NotificationCenter.Post(NoticeKind.Info, text, color);
+        }
         public static void RaiseAffection(float value) => AffectionChanged?.Invoke(value);
         public static void RaiseLevelCompleted() => LevelCompleted?.Invoke();
 

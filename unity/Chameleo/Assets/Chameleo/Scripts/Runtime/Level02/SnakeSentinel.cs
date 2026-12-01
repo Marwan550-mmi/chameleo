@@ -98,7 +98,7 @@ namespace Chameleo.Level02
             seen.Clear();
             SetMode(Mode.Alerted);
             WorldBubble.ShowAlert(transform, 1.2f, 1.2f);
-            WorldBubble.Show(c.transform, "Repéré !", new Color(1f, 0.4f, 0.3f), 1.4f);
+            WorldBubble.Show(c.transform, GameText.Spotted, BubbleKind.Failure, UITheme.Danger, 1.4f);
             AudioManager.Play(Sfx.Hiss, transform.position);
             GameEvents.RaiseDetected(c);
         }
@@ -115,7 +115,7 @@ namespace Chameleo.Level02
             if (Vector3.Distance(transform.position, target.Feet) > 0.9f) return;
             bool hurt = target.ReceiveHit(new HitInfo { origin = transform.position, source = "serpent", sendToCheckpoint = true });
             Hits++;
-            if (!hurt) WorldBubble.Show(transform, "Repoussé par le bouclier !", new Color(0.5f, 1f, 0.6f), 1.5f);
+            if (!hurt) WorldBubble.Show(transform, "Repoussé par le bouclier !", BubbleKind.Success, UITheme.Success, 1.5f);
             SetMode(hurt ? Mode.Returning : Mode.Stunned);
             target = null;
         }

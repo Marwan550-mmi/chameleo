@@ -95,7 +95,7 @@ namespace Chameleo
             }
             target = best ? best.Feet : (defaultImpact ? defaultImpact.position : areaCenter);
             AudioManager.Play(Sfx.Alert, target, 0.7f);
-            if (best) WorldBubble.Show(best.transform, warningText, new Color(1f, 0.5f, 0.4f), warning);
+            if (best) WorldBubble.Show(best.transform, warningText, BubbleKind.Alert, UITheme.Alert, warning);
         }
 
         void Strike()
@@ -114,7 +114,7 @@ namespace Chameleo
         public void Anticipate(float duration, ChameleonCharacter by)
         {
             WorldBubble.ShowAlert(shadow.gameObject.activeSelf ? shadow : transform, duration, 1.4f);
-            WorldBubble.Show(by.transform, IsWarning || IsDiving ? "Il plonge !" : $"Plongeon dans {TimeToDive:0} s", by.Definition.color, duration);
+            WorldBubble.Say(by, IsWarning || IsDiving ? "Il plonge !" : $"Il plonge dans {TimeToDive:0} s", duration);
         }
 
         public bool Threatens(Vector3 position, float horizon) =>

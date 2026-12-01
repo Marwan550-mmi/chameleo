@@ -24,16 +24,27 @@ namespace Chameleo
             if (session.Phones) session.Phones.StartRequested += Launch;
             var canvas = UIFactory.ScreenCanvas("Accueil", 5, transform);
             var root = canvas.transform;
-            UIFactory.Panel(root, "Fond", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.03f, 0.12f, 0.1f, 0.55f), false);
-            UIFactory.Label(root, "Titre", "Chaméléo", 150, new Color(0.55f, 1f, 0.6f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(1400f, 180f), FontStyle.Bold);
-            UIFactory.Label(root, "Sous_titre", "Un jeu coopératif pour 1 à 4 caméléons — la télévision affiche, les téléphones servent de manettes", 28, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-150f, -235f), new Vector2(1250f, 50f));
-            mapLabel = UIFactory.Label(root, "Map", "", 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 175f), new Vector2(1300f, 56f), FontStyle.Bold);
-            UIFactory.Label(root, "Map_Aide", "Choisir le monde : ↑ ↓ ou 2 / 3 / 4 (ou ◀ ▶ sur un téléphone)", 22, new Color(0.85f, 0.95f, 1f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 135f), new Vector2(1300f, 30f));
-            url = UIFactory.Label(root, "Adresse", "", 34, new Color(1f, 0.95f, 0.6f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-150f, -300f), new Vector2(1250f, 60f), FontStyle.Bold);
-            JoinQrPanel.Create(root, new Vector2(1f, 1f), new Vector2(-30f, -30f), 300f, "Scanne pour jouer");
+            UIFactory.Panel(root, "Voile_Haut", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 250f), new Color(0.02f, 0.06f, 0.06f, 0.55f), false);
+            UIFactory.Panel(root, "Voile_Bas", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 470f), new Color(0.02f, 0.05f, 0.06f, 0.6f), false);
+            var logo = UIFactory.Label(root, "Titre", "Chaméléo", 132, new Color(0.62f, 1f, 0.62f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(1200f, 160f), FontStyle.Bold);
+            var glow = logo.gameObject.AddComponent<Outline>();
+            glow.effectColor = new Color(0.05f, 0.25f, 0.12f, 0.9f);
+            glow.effectDistance = new Vector2(4f, -4f);
+            UIFactory.Label(root, "Sous_titre", "Jouez ensemble sur la télévision, chacun avec son téléphone comme manette.", 28, UITheme.TextSoft, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1300f, 44f));
+            url = UIFactory.Label(root, "Adresse", "", 26, UITheme.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(1300f, 40f), FontStyle.Bold);
+            JoinQrPanel.Create(root, new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -UITheme.SafeMargin), 210f, "Scanne pour jouer");
             var roster = CharacterRoster.Load();
             for (int i = 0; i < 4; i++) BuildCard(root, roster.characters[i], i);
-            UIFactory.Label(root, "Aide", "Clavier pour tester : Espace = rejoindre (ZQSD) · J = rejoindre (flèches) · ← → = changer de caméléon · Entrée = jouer\nLes places libres sont jouées par des bots.", 24, new Color(1f, 1f, 1f, 0.8f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1700f, 80f));
+            var stage = GameObject.Find("Vitrine_Personnages");
+            for (int i = 0; i < 4; i++)
+            {
+                var slot = stage ? stage.transform.Find("Socle_" + roster.characters[i].displayName) : null;
+                if (slot) { foreach (var spin in slot.GetComponents<Spin>()) spin.enabled = false; podiums[i] = slot.gameObject.AddComponent<MenuCharacter>(); }
+            }
+            var pill = UITheme.Card(root, "Choix_Map", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(820f, 74f), UITheme.Night, 4f);
+            mapLabel = UIFactory.Label(pill.transform, "Map", "", 36, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, FontStyle.Bold);
+            UIFactory.Label(root, "Jouer", "Entrée : jouer", 30, UITheme.Gold, TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-UITheme.SafeMargin - 150f, 77f), new Vector2(300f, 40f), FontStyle.Bold);
+            UIFactory.Label(root, "Aide", "Clavier : Espace ou J pour rejoindre · ← → choisir · ↑ ↓ changer de monde", 20, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(UITheme.SafeMargin + 330f, 77f), new Vector2(660f, 40f));
         }
 
         void OnDestroy()
@@ -42,39 +53,63 @@ namespace Chameleo
             if (session && session.Phones) session.Phones.StartRequested -= Launch;
         }
 
+        readonly MenuCharacter[] podiums = new MenuCharacter[4];
+        readonly Image[] borders = new Image[4];
+        readonly Image[] checks = new Image[4];
+
+        /// <summary>Carte de présentation sous chaque caméléon : nom, rôle, pouvoir en une phrase, cinq caractéristiques, joueur.</summary>
         void BuildCard(Transform root, CharacterDefinition d, int i)
         {
-            var p = UIFactory.Panel(root, "Carte_" + d.displayName, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2((i - 1.5f) * 430f, -110f), new Vector2(400f, 470f), new Color(0.05f, 0.07f, 0.1f, 0.85f));
-            UIFactory.Panel(p.transform, "Couleur", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 14f), d.color);
-            UIFactory.Label(p.transform, "Nom", d.displayName, 44, d.color, TextAnchor.UpperCenter, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -50f), new Vector2(0f, 56f), FontStyle.Bold);
-            UIFactory.Label(p.transform, "Titre", d.title + (!d.modelPrefab ? " (modèle provisoire)" : ""), 22, Color.white, TextAnchor.UpperCenter, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -92f), new Vector2(0f, 30f));
-            UIFactory.Label(p.transform, "Pouvoir", $"Pouvoir : {d.power.name}\n{d.power.description}", 20, new Color(0.85f, 0.95f, 1f), TextAnchor.UpperCenter, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -170f), new Vector2(-30f, 110f));
+            var card = UITheme.Card(root, "Carte_" + d.displayName, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - 1.5f) * 440f, 138f), new Vector2(410f, 310f), UITheme.Night, 6f);
+            borders[i] = card;
+            UIFactory.Panel(card.transform, "Couleur", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 10f), d.color);
+            UIFactory.Label(card.transform, "Nom", d.displayName, 42, d.color, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -40f), new Vector2(-40f, 50f), FontStyle.Bold);
+            UIFactory.Label(card.transform, "Role", d.title, 22, UITheme.TextSoft, TextAnchor.UpperRight, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -46f), new Vector2(-40f, 30f));
+            UIFactory.Label(card.transform, "Pouvoir", $"<b>{d.power.name}</b> — {FirstSentence(d.power.description)}", 21, UITheme.Text, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -104f), new Vector2(-40f, 58f));
             string[] labels = { "Puissance", "Protection", "Vigilance", "Intuition", "Entraide" };
             int[] values = { d.profile.puissance, d.profile.protection, d.profile.vigilance, d.profile.intuition, d.profile.entraide };
             for (int k = 0; k < 5; k++)
             {
-                float y = 190f - k * 28f;
-                UIFactory.Label(p.transform, labels[k], labels[k], 18, Color.white, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(110f, y), new Vector2(180f, 26f));
-                UIFactory.Bar(p.transform, labels[k] + "_Barre", Vector2.zero, new Vector2(160f, 12f), new Color(1f, 1f, 1f, 0.12f), d.color, out var fill);
-                var bar = (RectTransform)fill.transform.parent;
-                bar.anchorMin = bar.anchorMax = new Vector2(0f, 0f);
-                bar.anchoredPosition = new Vector2(290f, y);
-                fill.fillAmount = values[k] / 5f;
+                float y = 126f - k * 22f;
+                UIFactory.Label(card.transform, labels[k], labels[k], 17, UITheme.TextSoft, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(90f, y), new Vector2(160f, 22f));
+                for (int pip = 0; pip < 5; pip++)
+                    UITheme.Icon(card.transform, "Pip", UITheme.IconDot, pip < values[k] ? d.color : new Color(1f, 1f, 1f, 0.14f), new Vector2(0f, 0f), new Vector2(200f + pip * 24f, y), 15f);
             }
-            owners[i] = UIFactory.Label(p.transform, "Joueur", "Bot", 26, new Color(1f, 0.95f, 0.6f), TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 30f), new Vector2(0f, 40f), FontStyle.Bold);
+            owners[i] = UIFactory.Label(card.transform, "Joueur", "", 24, UITheme.Gold, TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(54f, 26f), new Vector2(-80f, 34f), FontStyle.Bold);
+            checks[i] = UITheme.Icon(card.transform, "Choisi", UITheme.IconCheck, UITheme.Success, new Vector2(0f, 0f), new Vector2(30f, 26f), 30f);
+        }
+
+        static string FirstSentence(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            int dot = text.IndexOfAny(new[] { '.', '!' });
+            return dot > 0 && dot < 90 ? text.Substring(0, dot + 1) : (text.Length > 90 ? text.Substring(0, 88) + "…" : text);
         }
 
         void Update()
         {
             var session = GameSession.Instance;
             if (!session || !url) return;
-            if (Time.unscaledTime >= nextUrl) url.text = session.Phones && session.Phones.IsRunning ? $"Sur le même Wi-Fi, ouvrez {session.JoinUrl} sur chaque téléphone" : "Serveur des téléphones indisponible : jeu au clavier ou à la manette";
-            if (Time.unscaledTime >= nextUrl) nextUrl = Time.unscaledTime + 2f;
+            if (Time.unscaledTime >= nextUrl)
+            {
+                url.text = session.Phones && session.Phones.IsRunning ? $"Même Wi-Fi que la télévision, puis ouvrez {session.JoinUrl}" : "Téléphones indisponibles : jouez au clavier ou à la manette";
+                nextUrl = Time.unscaledTime + 2f;
+            }
+            var roster = CharacterRoster.Load();
             for (int i = 0; i < 4; i++)
             {
                 var s = session.Slots[i];
-                owners[i].text = s.IsHuman ? $"{s.owner} ({s.kind})" : "Bot";
+                bool human = s.IsHuman;
+                owners[i].text = human ? $"{s.owner}" : "Libre · joué par un bot";
+                owners[i].color = human ? UITheme.Gold : UITheme.TextSoft;
+                checks[i].enabled = human;
+                var outline = borders[i].GetComponent<Outline>();
+                if (outline)
+                {
+                    outline.effectColor = human ? roster.characters[i].color : UITheme.Line;
+                    outline.effectDistance = human ? new Vector2(4f, -4f) : new Vector2(1.5f, -1.5f);
+                }
+                if (podiums[i]) podiums[i].SetSelected(human);
             }
             var k = Keyboard.current;
             if (k == null) return;
@@ -99,7 +134,7 @@ namespace Chameleo
             if (!mapLabel || shownMap == MapCatalog.Selected) return;
             shownMap = MapCatalog.Selected;
             var m = MapCatalog.Current;
-            mapLabel.text = $"◀  {m.title}  ▶";
+            mapLabel.text = $"◀   {m.title}   ▶";
             mapLabel.color = m.color;
             AudioManager.Play(Sfx.Click, Vector3.zero);
         }

@@ -50,7 +50,7 @@ namespace Chameleo.Level02
             holder = tongue;
             AudioManager.Play(Sfx.Ring, ring.position);
             FxFactory.Burst(FxKind.Sparkle, ring.position, new Color(1f, 0.85f, 0.4f), 1.4f);
-            GameEvents.Notify("La tyrolienne est prête ! Sautez près de Caléon pour vous accrocher à sa langue.", tongue.Owner.Definition.color);
+            NotificationCenter.Post(NoticeKind.Success, "La tyrolienne est prête : sautez près de Caléon pour vous y accrocher !", tongue.Owner.Definition.color);
         }
 
         public void OnTongueReleased(TongueAbility tongue)
@@ -65,7 +65,7 @@ namespace Chameleo.Level02
         {
             if (rider)
             {
-                WorldBubble.Show(tongue.Owner.transform, $"Tiens bon : {rider.DisplayName} traverse !", tongue.Owner.Definition.color, 2f);
+                WorldBubble.Say(tongue.Owner, $"Je tiens bon, {rider.DisplayName} !", 2f);
                 return false;
             }
             if (!holderCrossing) StartCoroutine(HolderCross());

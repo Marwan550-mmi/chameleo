@@ -1,0 +1,131 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Chameleo.Tests
+{
+    /// <summary>Interface : un seul objectif à la fois, jamais deux fois le même, une seule fête par palier réussi, une seule victoire,
+    /// messages et bulles sans doublon, sélection des personnages synchronisée.</summary>
+    public class InterfaceTests
+    {
+        [SetUp] public void SetUp() => TestKit.Setup();
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.timeScale = 1f;
+            TestKit.Teardown();
+            if (GameSession.Instance) Object.Destroy(GameSession.Instance.gameObject);
+            var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
+            SceneManager.SetActiveScene(empty);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var s = SceneManager.GetSceneAt(i);
+                if (s != empty && s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
+            }
+            if (ScreenFader.Instance) yield return ScreenFader.Instance.Fade(0f, 0.01f);
+        }
+
+        static IEnumerator PlayWholeMap(string scene, float gameSeconds)
+        {
+            SceneManager.LoadScene(scene);
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var hud = Object.FindFirstObjectByType<HUD>();
+            Assert.IsNotNull(hud, "HUD présent");
+            Time.timeScale = 3f;
+            float t0 = Time.time;
+            int maxPanels = 0, lastZone = -1, stale = 0;
+            while (Time.time - t0 < gameSeconds && !dir.LevelFinished)
+            {
+                yield return null;
+                int panels = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name == "Objectif" && r.gameObject.activeInHierarchy);
+                maxPanels = Mathf.Max(maxPanels, panels);
+                if (dir.CurrentIndex != lastZone) { lastZone = dir.CurrentIndex; continue; }        // une image pour basculer
+                string expected = scene + "/" + dir.CurrentZone.index;
+                if (ObjectiveTracker.Current == ObjectiveTracker.State.Active && ObjectiveTracker.ActiveId != expected) stale++;
+            }
+            yield return TestKit.Wait(1f);
+            Time.timeScale = 1f;
+            string shown = string.Join(", ", ObjectiveTracker.ShowCount.Select(kv => $"{kv.Key}×{kv.Value}"));
+            string cheers = string.Join(", ", ObjectiveTracker.CelebrationCount.Select(kv => $"{kv.Key}×{kv.Value}"));
+            Debug.Log($"INTERFACE {scene} : objectifs [{shown}] — fêtes [{cheers}] — bannières {hud.BannerCount} — panneaux max {maxPanels} — décalages {stale} — victoire {hud.VictoryShown}");
+            Assert.IsTrue(dir.LevelFinished, "la map est terminée par les bots");
+            Assert.AreEqual(1, maxPanels, "un seul panneau d'objectif à l'écran, à chaque image");
+            Assert.AreEqual(dir.zones.Length, ObjectiveTracker.ShowCount.Count, "chaque palier affiche son objectif");
+            Assert.IsTrue(ObjectiveTracker.ShowCount.Values.All(v => v == 1), $"aucun objectif affiché deux fois ({shown})");
+            Assert.IsTrue(ObjectiveTracker.CelebrationCount.Values.All(v => v == 1), $"une seule fête par palier ({cheers})");
+            Assert.AreEqual(dir.zones.Length - 1, hud.BannerCount, "une bannière de réussite par palier, pas pour la finale");
+            Assert.AreEqual(0, stale, "jamais d'ancien objectif affiché après un changement de palier");
+            Assert.IsTrue(hud.VictoryShown, "écran de victoire de la map");
+        }
+
+        [UnityTest, Timeout(1200000)] public IEnumerator Map2_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau02_ChutesEmeraude", 600f); }
+        [UnityTest, Timeout(1200000)] public IEnumerator Map3_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau03_GrottesCristal", 500f); }
+        [UnityTest, Timeout(1200000)] public IEnumerator Map4_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau04_Canopee", 500f); }
+
+        [UnityTest]
+        public IEnumerator Reprise_a_un_palier_sans_objectif_eclair_ni_fete()
+        {
+            SceneManager.LoadScene("Niveau02_ChutesEmeraude");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            LevelDirector.Current.autoTransition = false;
+            LevelDirector.Current.JumpToZone(4, true);
+            yield return TestKit.Wait(0.5f);
+            Assert.AreEqual(0, ObjectiveTracker.CelebrationCount.Count, "les paliers sautés ne sont pas fêtés");
+            // au chargement, la map ouvre normalement sur le palier 1 ; les paliers sautés (2 à 4) ne doivent jamais apparaître
+            foreach (int skipped in new[] { 2, 3, 4 })
+                Assert.IsFalse(ObjectiveTracker.ShowCount.ContainsKey("Niveau02_ChutesEmeraude/" + skipped), $"palier {skipped} sauté : pas d'objectif éclair");
+            Assert.AreEqual("Niveau02_ChutesEmeraude/5", ObjectiveTracker.ActiveId, "objectif actif : le palier repris");
+            Assert.AreEqual(GameText.For("Niveau02_ChutesEmeraude", 5, "", "").title, Object.FindFirstObjectByType<HUD>().ObjectiveShown);
+        }
+
+        [Test]
+        public void Notifications_identiques_ne_se_repetent_pas()
+        {
+            NotificationCenter.Reset();
+            Assert.IsTrue(NotificationCenter.Post(NoticeKind.Alert, "Caléa est emportée par le courant !"));
+            Assert.IsFalse(NotificationCenter.Post(NoticeKind.Alert, "Caléa est emportée par le courant !"), "même message aussitôt : ignoré");
+            Assert.IsTrue(NotificationCenter.Post(NoticeKind.Success, "Le chemin est ouvert !"), "autre message : affiché");
+            Assert.AreEqual(2, NotificationCenter.PostedCount);
+            Assert.AreEqual(1, NotificationCenter.SuppressedCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Une_seule_bulle_par_personnage_et_par_message()
+        {
+            TestKit.FlatGround();
+            var c = TestKit.Spawn(CharacterId.Caleo, new Vector3(0f, 0.05f, 0f), out _);
+            yield return null;
+            int before = WorldBubble.ShownCount;
+            WorldBubble.Say(c, "Je passe devant !");
+            WorldBubble.Say(c, "Je passe devant !");
+            yield return null;
+            Assert.AreEqual(before + 1, WorldBubble.ShownCount, "la même réplique prolonge la bulle au lieu d'en recréer une");
+            Assert.AreEqual(1, Object.FindObjectsByType<WorldBubble>(FindObjectsSortMode.None).Length, "une seule bulle au-dessus du caméléon");
+        }
+
+        [UnityTest]
+        public IEnumerator Selection_des_personnages_synchronisee_avec_les_cartes()
+        {
+            SceneManager.LoadScene("Accueil");
+            yield return null;
+            yield return TestKit.Wait(0.3f);
+            var session = GameSession.Ensure();
+            session.Assign(CharacterId.Calea, new ProgrammableInputSource(ControllerKind.Scripted), "Léa");
+            yield return TestKit.Wait(0.3f);
+            var podiums = Object.FindObjectsByType<MenuCharacter>(FindObjectsSortMode.None);
+            Assert.AreEqual(4, podiums.Length, "quatre caméléons présentés en 3D");
+            Assert.AreEqual(1, podiums.Count(p => p.Selected), "seul le caméléon choisi est mis en avant");
+            var owner = GameObject.Find("Carte_Caléa").GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Joueur");
+            Assert.AreEqual("Léa", owner.text, "la carte indique le joueur");
+            Assert.IsFalse(session.Assign(CharacterId.Calea, new ProgrammableInputSource(ControllerKind.Scripted), "Tom"), "Caléa ne peut pas être prise deux fois");
+        }
+    }
+}

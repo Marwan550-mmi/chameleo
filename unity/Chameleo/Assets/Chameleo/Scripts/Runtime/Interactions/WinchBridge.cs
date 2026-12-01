@@ -32,7 +32,7 @@ namespace Chameleo
         public bool ApplyForce(ChameleonCharacter by, Vector3 direction)
         {
             if (!IsForceAvailable) return false;
-            if (by.Id != CharacterId.Caleo) { WorldBubble.Show(by.transform, "Trop lourd… il faut la Force de Caléo", by.Definition.color, 2f); return false; }
+            if (by.Id != CharacterId.Caleo) { WorldBubble.Say(by, "Trop lourd… il faut la Force de Caléo !", 2f); return false; }
             StartCoroutine(Tighten());
             return true;
         }
@@ -51,7 +51,7 @@ namespace Chameleo
             foreach (var c in deck) if (c) c.enabled = true;
             moving = false;
             IsTight = true;
-            GameEvents.Notify(message, new Color(1f, 0.6f, 0.2f));
+            NotificationCenter.Post(NoticeKind.Success, message, new Color(1f, 0.6f, 0.2f));
         }
 
         public void ForceTight() { StopAllCoroutines(); bridge.position = rest; foreach (var c in deck) if (c) c.enabled = true; IsTight = true; moving = false; }

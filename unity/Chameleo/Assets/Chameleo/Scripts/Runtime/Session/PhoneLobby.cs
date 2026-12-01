@@ -195,7 +195,7 @@ namespace Chameleo
                 list[i] = new PhoneSlotInfo
                 {
                     key = Key(id), name = d ? d.displayName : id.ToString(), color = d ? d.Hex : "#FFFFFF",
-                    power = d ? d.power.name : "", placeholder = d && !d.modelPrefab,
+                    power = d ? d.power.name : "", role = d ? d.title : "", placeholder = d && !d.modelPrefab,
                     taken = viewer.character != id && !IsAvailable(id, viewer),
                     owner = slot != null && slot.IsHuman ? slot.owner : ""
                 };

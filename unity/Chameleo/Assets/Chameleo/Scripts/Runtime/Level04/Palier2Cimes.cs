@@ -37,7 +37,7 @@ namespace Chameleo.Level04
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c)) return null;
-            if (c.Id == CharacterId.Caleo) return "Caléo : utilise ta Force sur la catapulte, puis balance-toi à l'accroche entre deux rafales.";
+            if (c.Id == CharacterId.Caleo) return "Caléo : ta Force lance la catapulte, puis ta langue sur la liane pendant l'accalmie.";
             return "Monte sur la catapulte : Caléo va te propulser.";
         }
     }

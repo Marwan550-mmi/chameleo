@@ -107,7 +107,7 @@ namespace Chameleo
             Status = CurrentOrder.note;
             if (Time.time > nextCallout && dist < 14f)
             {
-                WorldBubble.Show(self.transform, "Par ici !", self.Definition.color, 1.8f);
+                WorldBubble.Say(self, GameText.ComeHere, 1.8f);
                 nextCallout = Time.time + Random.Range(7f, 11f);
             }
             return true;

@@ -57,14 +57,17 @@ namespace Chameleo
         public PlayerSlot Slot(CharacterId id) => Slots[(int)id];
         public ICharacterInputSource SourceFor(CharacterId id) => Slots[(int)id].source;
 
-        public void Assign(CharacterId id, ICharacterInputSource source, string owner)
+        /// <summary>Attribue un caméléon ; refusé (faux) s'il est déjà tenu par un autre joueur actif — pas de double attribution.</summary>
+        public bool Assign(CharacterId id, ICharacterInputSource source, string owner)
         {
             var slot = Slots[(int)id];
+            if (source != null && slot.source != null && slot.source != source && slot.source.IsActive) return false;
             slot.source = source;
             slot.kind = source != null ? source.Kind : ControllerKind.Bot;
             slot.owner = owner ?? "";
             var live = ChameleonCharacter.Find(id);
             if (live) live.SetHumanInput(source);
+            return true;
         }
 
         public void Unassign(CharacterId id) => Assign(id, null, "");
@@ -117,7 +120,7 @@ namespace Chameleo
     [Serializable]
     public class PhoneSlotInfo
     {
-        public string key, name, color, power, owner;
+        public string key, name, color, power, owner, role;
         public bool taken, placeholder;
     }
 

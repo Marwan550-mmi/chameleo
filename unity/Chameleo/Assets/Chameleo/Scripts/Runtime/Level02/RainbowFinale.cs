@@ -45,7 +45,7 @@ namespace Chameleo.Level02
         IEnumerator Finale()
         {
             FinaleStarted = true;
-            GameEvents.Notify("Le groupe est réuni à la Source des couleurs !", new Color(1f, 0.9f, 0.4f));
+            NotificationCenter.Post(NoticeKind.Success, "Toute la famille est réunie !", UITheme.Gold);
             var party = new List<ChameleonCharacter>(ChameleonCharacter.All);
             var starts = new List<Vector3>();
             foreach (var c in party) { c.InputLocked = true; c.ForceState(CharacterState.Scripted, this); starts.Add(c.Feet); }

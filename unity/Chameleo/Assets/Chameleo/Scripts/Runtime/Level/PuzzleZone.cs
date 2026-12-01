@@ -27,6 +27,10 @@ namespace Chameleo
             IsStarted = true;
             StartTime = Time.time;
             GameEvents.RaisePalierStarted(index, title);
+            var dir = LevelDirector.Current;
+            int total = dir ? dir.zones.Length - 1 : index;
+            bool finale = dir && dir.zones.Length > 0 && dir.zones[dir.zones.Length - 1] == this;
+            ObjectiveTracker.Begin(gameObject.scene.name, index, total, finale, GameText.For(gameObject.scene.name, index, title, objective));
         }
 
         protected void Complete()
@@ -37,14 +41,21 @@ namespace Chameleo
             AudioManager.Play(Sfx.PalierComplete, transform.position);
             AffectionGauge.Add(4f, null);
             GameEvents.RaisePalierCompleted(index, title);
+            ObjectiveTracker.Complete(gameObject.scene.name, index);
         }
 
         /// <summary>Marque le palier comme réussi sans le jouer (reprise à un point de contrôle, tests).</summary>
         public void ForceComplete()
         {
-            if (!IsStarted) Begin();
-            OnForceComplete();
-            Complete();
+            bool muted = ObjectiveTracker.Muted;
+            ObjectiveTracker.Muted = true;                     // palier sauté : pas d'objectif éclair ni de fête
+            try
+            {
+                if (!IsStarted) Begin();
+                OnForceComplete();
+                Complete();
+            }
+            finally { ObjectiveTracker.Muted = muted; }
         }
 
         protected virtual void OnForceComplete() { }
