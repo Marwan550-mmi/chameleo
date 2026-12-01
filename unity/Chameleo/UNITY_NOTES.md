@@ -171,3 +171,13 @@ unity run . -- -executeMethod Chameleo.EditorTools.UIAssetsBuilder.BuildAll   # 
 python3 Tools/integrer_manette.py                                           # page du téléphone
 ```
 Captures de contrôle : `-chameleo-visite DOSSIER` (menus), `-chameleo-pause-a S` (pause), `CHAMELEO_PERF` dans le journal.
+
+### Validation de la refonte (1er décembre 2026)
+| Vérification | Où | Résultat |
+|---|---|---|
+| 55 tests (interface, maps 2-3-4 jouées en entier, pouvoirs, mécaniques, manettes) | Unity, PlayMode | **55 / 55** |
+| Maps 2, 3 et 4 terminées par les bots, une réussite par palier, victoire | Application du Bureau | 162 s, 110 s, 156 s ; 0 erreur |
+| Protocole des téléphones (conflit, reconnexion, « prêt » et départ automatique) | Application, 2 téléphones simulés | 11 / 11 |
+| Page du téléphone à 360×740, 390×844, 430×932, 844×390, 667×375 | Chrome, serveur simulé | Vérifiée visuellement |
+| Performance (images/s moyennes, canevas, animations d'interface) | Application | 171 à 310 images/s, 3-4 canevas, ≤ 18 animations |
+| Vrais téléphones, vrais joueurs | — | Non testé |
