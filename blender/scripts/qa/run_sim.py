@@ -30,7 +30,8 @@ def run(level_number):
             ob["coop"] = text
     camera = sim.camera_check(simlib.occluder_tree(), getattr(mod, "CAM_OFFSETS", None))
     sim.build_scene(mod.CAPSULES)
-    out = os.path.join(os.path.dirname(HERE), "..", "exports", mod.LEVEL, f"{mod.LEVEL}_points_de_passage.json")
+    out = globals().get("SORTIE_POINTS") or os.path.join(os.path.dirname(HERE), "..", "exports", mod.LEVEL,
+                                                     f"{mod.LEVEL}_points_de_passage.json")
     simlib.save_waypoints(sim, os.path.normpath(out))
     return {"salles": sim.report, "echecs": sim.errors[:12] + [e for e in sim.errors[12:] if not e.startswith("Z1")][:12], "avertissements": sim.warnings[:15],
             "nb_avertissements": len(sim.warnings), "camera": camera[:25], "nb_camera": len(camera), "images": sim.frame,

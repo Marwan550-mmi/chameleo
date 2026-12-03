@@ -116,7 +116,9 @@ namespace Chameleo.Tests
         }
 
         [UnityTest, Timeout(1800000)] public IEnumerator Audit_map2_quatre_bots() { yield return Run("Niveau02_ChutesEmeraude", "4 bots", 900f, false); }
-        [UnityTest, Timeout(1800000)] public IEnumerator Audit_map3_quatre_bots() { yield return Run("Niveau03_GrottesCristal", "4 bots", 900f, false); }
+        [UnityTest, Timeout(1800000)] public IEnumerator Audit_map3_quatre_bots() { yield return Run("Niveau03_GrottesLumiere", "4 bots", 900f, false); }
+        [UnityTest, Timeout(1800000)] public IEnumerator Audit_map1_quatre_bots() { yield return Run("Niveau01_GrandeForet", "4 bots", 900f, false); }
+        [UnityTest, Timeout(1800000)] public IEnumerator Audit_ancienne_map3_quatre_bots() { yield return Run("Niveau03_GrottesCristal", "4 bots", 900f, false); }
         [UnityTest, Timeout(1800000)] public IEnumerator Audit_map4_quatre_bots() { yield return Run("Niveau04_Canopee", "4 bots", 900f, false); }
         [UnityTest, Timeout(600000)] public IEnumerator Audit_map2_humain_immobile() { yield return Run("Niveau02_ChutesEmeraude", "humain immobile (Caléane) + 3 bots", 120f, true); }
     }

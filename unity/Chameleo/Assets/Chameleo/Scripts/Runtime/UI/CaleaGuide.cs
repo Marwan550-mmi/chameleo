@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Chameleo
+{
+    /// <summary>Nature d'une intervention de Caléa (règle les délais et l'apparence, jamais le personnage qui parle).</summary>
+    public enum GuideKind { Tutorial, Objective, Hint, Tip, Reminder, Warning }
+
+    /// <summary>
+    /// Caléa, la Vigilante, est la SEULE à guider les joueurs : tutoriels, premières explications, objectifs, conseils, avertissements,
+    /// indices quand on bloque, rappels. Tout passe par <see cref="Say"/> ; aucun autre personnage ne donne d'indication.
+    /// Règles : une intervention à la fois (au moins <see cref="Gap"/> s entre deux, sauf alerte), jamais la même phrase deux fois de
+    /// suite, au plus <see cref="MaxRepeats"/> fois la même indication, et plus du tout une fois la notion comprise
+    /// (<see cref="MarkUnderstood"/>). À ne pas confondre avec son pouvoir (Anticiper : bulles « ! » au-dessus des dangers).
+    /// </summary>
+    public static class CaleaGuide
+    {
+        public struct Line
+        {
+            public string key, text;
+            public GuideKind kind;
+            public CharacterId? to;
+            public float time;
+        }
+
+        public const float Gap = 4f, WarningGap = 1.2f, DefaultCooldown = 30f, SameTextWindow = 25f, Stale = 12f;
+        public const int MaxRepeats = 3, QueueSize = 3;
+
+        static readonly Dictionary<string, float> lastByKey = new Dictionary<string, float>();
+        static readonly Dictionary<string, int> countByKey = new Dictionary<string, int>();
+        static readonly HashSet<string> understood = new HashSet<string>();
+        static readonly List<Line> pending = new List<Line>();
+        public static readonly List<Line> History = new List<Line>();
+        static float lastTime = -100f;
+        static string lastText;
+
+        public static event Action<Line> Spoken;
+        public static bool Enabled = true;
+        public static int Count => History.Count;
+        public static float LastTime => lastTime;
+
+        static readonly string[] Names = { "Caléo", "Caléa", "Caléon", "Caléane" };
+        static readonly string[] KeepCapital = { "Caléo", "Caléa", "Caléon", "Caléane", "Révéler", "Force", "Bouclier", "Anticiper" };
+
+        /// <summary>Caléa prend la parole. <paramref name="to"/> : le frère à qui elle s'adresse (null = tout le monde).
+        /// <paramref name="concept"/> : notion qui, une fois comprise, rend la phrase inutile. Renvoie faux si la phrase est écartée.</summary>
+        public static bool Say(string key, string text, GuideKind kind = GuideKind.Tip, ChameleonCharacter to = null,
+                               float cooldown = DefaultCooldown, string concept = null)
+        {
+            if (!Enabled || string.IsNullOrEmpty(text) || string.IsNullOrEmpty(key)) return false;
+            if (concept != null && understood.Contains(concept)) return false;
+            float now = Time.unscaledTime;
+            if (lastByKey.TryGetValue(key, out float t) && now - t < cooldown) return false;
+            countByKey.TryGetValue(key, out int n);
+            if (n >= MaxRepeats && kind != GuideKind.Warning) return false;
+            text = Address(to, text);
+            if (text == lastText && now - lastTime < SameTextWindow) return false;
+            foreach (var p in pending) if (p.text == text) return false;
+            lastByKey[key] = now;
+            countByKey[key] = n + 1;
+            var line = new Line { key = key, text = text, kind = kind, to = to ? to.Id : (CharacterId?)null, time = now };
+            float gap = kind == GuideKind.Warning ? WarningGap : Gap;
+            if (pending.Count == 0 && now - lastTime >= gap) { Emit(line); return true; }
+            if (kind == GuideKind.Warning) pending.Insert(0, line);
+            else pending.Add(line);
+            while (pending.Count > QueueSize) pending.RemoveAt(pending.Count - 1);
+            return true;
+        }
+
+        /// <summary>Fait parler la phrase suivante de la file quand le délai est passé (appelé par le panneau du HUD).</summary>
+        public static void Tick()
+        {
+            if (pending.Count == 0) return;
+            float now = Time.unscaledTime;
+            var next = pending[0];
+            if (now - lastTime < (next.kind == GuideKind.Warning ? WarningGap : Gap)) return;
+            pending.RemoveAt(0);
+            if (now - next.time > Stale && next.kind != GuideKind.Objective) return;     // la situation a changé : phrase périmée
+            next.time = now;
+            Emit(next);
+        }
+
+        static void Emit(Line line)
+        {
+            lastTime = line.time;
+            lastText = line.text;
+            History.Add(line);
+            if (History.Count > 400) History.RemoveAt(0);
+            Spoken?.Invoke(line);
+        }
+
+        public static void MarkUnderstood(string concept) { if (!string.IsNullOrEmpty(concept)) understood.Add(concept); }
+        public static bool IsUnderstood(string concept) => understood.Contains(concept);
+
+        /// <summary>Nouvelle map : délais et file remis à zéro ; les notions comprises sont gardées pour toute la session.</summary>
+        public static void ResetLevel()
+        {
+            lastByKey.Clear();
+            countByKey.Clear();
+            pending.Clear();
+            lastText = null;
+            lastTime = -100f;
+        }
+
+        public static void ResetAll()
+        {
+            ResetLevel();
+            understood.Clear();
+            History.Clear();
+        }
+
+        /// <summary>Caléa s'adresse à un frère par son prénom (« Caléo, … ») ; quand le joueur est Caléa, elle lui parle directement.</summary>
+        public static string Address(ChameleonCharacter to, string text)
+        {
+            text = text.Trim();
+            foreach (var name in Names)
+            {
+                if (!text.StartsWith(name + " : ")) continue;
+                text = text.Substring(name.Length + 3);
+                return name == "Caléa" ? Capital(text) : name + ", " + Lower(text);
+            }
+            if (!to || to.Id == CharacterId.Calea) return Capital(text);
+            foreach (var name in Names) if (text.StartsWith(name)) return text;
+            return to.DisplayName + ", " + Lower(text);
+        }
+
+        static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+
+        static string Lower(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            foreach (var k in KeepCapital) if (s.StartsWith(k)) return s;
+            return char.ToLower(s[0]) + s.Substring(1);
+        }
+
+        // ------------------------------------------------------------------ noms des commandes (selon la manette du joueur)
+
+        public enum Control { Move, Jump, Tongue, Camouflage, Power }
+
+        public static string ControlName(ChameleonCharacter c, Control control)
+        {
+            var kind = c ? c.ActiveKind : ControllerKind.Phone;
+            string label = c && c.HumanInput != null ? c.HumanInput.Label : "";
+            bool arrows = label.Contains("flèches");
+            switch (kind)
+            {
+                case ControllerKind.Keyboard:
+                    switch (control)
+                    {
+                        case Control.Move: return arrows ? "les flèches" : "Z Q S D";
+                        case Control.Jump: return arrows ? "J" : "Espace";
+                        case Control.Tongue: return arrows ? "K" : "E";
+                        case Control.Power: return arrows ? "L" : "F";
+                        default: return arrows ? "M (maintenu)" : "Maj gauche (maintenu)";
+                    }
+                case ControllerKind.Gamepad:
+                    switch (control)
+                    {
+                        case Control.Move: return "le stick gauche";
+                        case Control.Jump: return "A";
+                        case Control.Tongue: return "X";
+                        case Control.Power: return "Y";
+                        default: return "LB (maintenu)";
+                    }
+                default:
+                    switch (control)
+                    {
+                        case Control.Move: return "le stick";
+                        case Control.Jump: return "le bouton Saut";
+                        case Control.Tongue: return "le bouton Langue";
+                        case Control.Power: return "le bouton Pouvoir";
+                        default: return "le bouton Camouflage (maintenu)";
+                    }
+            }
+        }
+    }
+}

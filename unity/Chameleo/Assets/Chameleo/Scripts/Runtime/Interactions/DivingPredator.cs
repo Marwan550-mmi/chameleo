@@ -95,7 +95,8 @@ namespace Chameleo
             }
             target = best ? best.Feet : (defaultImpact ? defaultImpact.position : areaCenter);
             AudioManager.Play(Sfx.Alert, target, 0.7f);
-            if (best) WorldBubble.Show(best.transform, warningText, BubbleKind.Alert, UITheme.Alert, warning);
+            // avertissement donné par Caléa (la seule à guider) ; l'ombre au sol marque la cible
+            if (best) CaleaGuide.Say("plongeon:" + dangerName, warningText + " Vite, à l'abri !", GuideKind.Warning, null, 18f);
         }
 
         void Strike()

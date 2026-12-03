@@ -49,9 +49,15 @@ namespace Chameleo
 
         public static bool HasAlert(Transform anchor) => anchor && active.TryGetValue(anchor, out var b) && b && b.IsAlert && Time.time < b.until;
 
+        /// <summary>Bulle affichée dans le décor : sur quoi, de quel type, quel texte (contrôle « seule Caléa guide » dans les tests).</summary>
+        public struct Record { public string anchor; public BubbleKind kind; public string text; }
+        public static readonly System.Collections.Generic.List<Record> History = new System.Collections.Generic.List<Record>();
+
         static WorldBubble Open(Transform anchor, string message, Color color, float duration, float height, BubbleKind kind)
         {
             if (!anchor || string.IsNullOrEmpty(message)) return null;
+            if (History.Count > 500) History.RemoveAt(0);
+            History.Add(new Record { anchor = anchor.name, kind = kind, text = message });
             if (active.TryGetValue(anchor, out var b) && b && !b.closing && b.Message == message && b.Kind == kind && Time.time < b.until)
             {
                 b.until = Mathf.Max(b.until, Time.time + duration);       // même message : on prolonge, sans nouvelle apparition

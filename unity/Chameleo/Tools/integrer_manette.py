@@ -95,7 +95,7 @@ MOCK = r"""<script>
       this.onopen && this.onopen();
       const pad = screen === 'manette';
       this.onmessage({ data: JSON.stringify({ t:'lobby', token:'demo', assigned: who === 'aucun' ? '' : who, slots, ready: extra === 'pret',
-        map:'Map 3 — Les grottes de cristal', mapKey:'Niveau03_GrottesCristal', palier: pad ? 'Le gouffre de la cascade' : "Salle d'attente" }) });
+        map:'Map 3 — Les grottes de cristal', mapKey:'Niveau03_GrottesLumiere', palier: pad ? 'Le gouffre de la cascade' : "Salle d'attente" }) });
       if (pad) this.onmessage({ data: JSON.stringify({ t:'state', c: who, palier:'Le gouffre de la cascade',
         hint: extra === 'eau' ? '' : 'Lance ta langue vers les cristaux pour te balancer.', cd: 0.35, camo:false, act:false, st: extra === 'eau' ? 'InWater' : 'Normal' }) });
     }, 30); } send() {} close() {} };

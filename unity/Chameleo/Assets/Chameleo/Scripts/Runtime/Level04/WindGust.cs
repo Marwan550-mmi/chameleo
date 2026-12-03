@@ -48,7 +48,7 @@ namespace Chameleo.Level04
                 warned = true;
                 AudioManager.Play(Sfx.Alert, transform.position, 0.5f);
                 foreach (var c in ChameleonCharacter.All)
-                    if (Contains(c.Feet)) WorldBubble.Show(c.transform, "Rafale !", BubbleKind.Alert, UITheme.Alert, 1.2f);
+                    if (Contains(c.Feet)) { CaleaGuide.Say("rafale:" + name, GameText.GustWarning, GuideKind.Warning, null, 16f); break; }
             }
             if (!IsGusting) return;
             warned = false;

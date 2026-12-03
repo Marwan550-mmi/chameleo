@@ -242,7 +242,7 @@ namespace Chameleo
                 {
                     c = Key(c.Id), st = c.State.ToString(), cd = c.Power ? c.Power.CooldownNormalized : 0f,
                     act = c.Power && c.Power.IsActive, camo = c.IsCamouflaged, rooted = c.State == CharacterState.Rooted,
-                    hint = zone ? zone.HintFor(c) ?? "" : "", palier = CurrentPalier()
+                    hint = zone && !string.IsNullOrEmpty(zone.HintFor(c)) ? CaleaGuide.Address(c, zone.HintFor(c)) : ""   /* indication de Caléa */, palier = CurrentPalier()
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));
             }

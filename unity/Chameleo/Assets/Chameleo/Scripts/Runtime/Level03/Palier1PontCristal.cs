@@ -15,7 +15,7 @@ namespace Chameleo.Level03
         void Start()
         {
             foreach (var d in decoys)
-                if (d) d.Pressed += c => WorldBubble.Say(c, "Ce cristal reste éteint…", 2f);
+                if (d) d.Pressed += c => CaleaGuide.Say("cristal-eteint:" + d.name, GameText.WrongCrystal, GuideKind.Tip, c, 15f);
         }
 
         protected override void OnForceComplete() { if (bridge) bridge.forcedOn = true; }

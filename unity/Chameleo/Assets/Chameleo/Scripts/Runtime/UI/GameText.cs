@@ -22,6 +22,14 @@ namespace Chameleo
         // ------------------------------------------------------------------ paliers : nom, objectif (une phrase), réussite propre au palier
         static readonly Dictionary<string, Step[]> steps = new Dictionary<string, Step[]>
         {
+            ["Niveau01_GrandeForet"] = new[]
+            {
+                new Step("Les pierres de couleur", "Bleu, puis orange : sautez sur les pierres solides !", "Le ruisseau est franchi !"),
+                new Step("La branche", "Balancez-vous à la branche, puis tirez le levier !", "Le pont-levis est baissé !"),
+                new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),
+                new Step("Les trois leviers", "Caléo, traverse le ravin et tire le bon levier !", "Le ravin est franchi !"),
+                new Step("Le cœur de la forêt", "Chacun sur le socle de sa couleur !", ""),
+            },
             ["Niveau02_ChutesEmeraude"] = new[]
             {
                 new Step("Le courant coloré", "Passez par le pont, pas par les nénuphars !", "Le courant est derrière vous !"),
@@ -43,6 +51,16 @@ namespace Chameleo
                 new Step("Le pont de pierre", "Trouvez le levier de cristal !", "Le pont de pierre est remonté !"),
                 new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
             },
+            ["Niveau03_GrottesLumiere"] = new[]
+            {
+                new Step("Le pont de cristal", "Tenez le cristal violet : le pont apparaît !", "Le pont de cristal a tenu bon !"),
+                new Step("Le cristal bloquant", "Caléo, brise le cristal !", "Le passage est libre !"),
+                new Step("Les stalactites", "Hissez-vous à la langue, de stalactite en stalactite !", "Le gouffre est franchi !"),
+                new Step("Le sentier obscur", "Suivez les cristaux-guides, sans tomber !", "Le sentier est derrière vous !"),
+                new Step("La chose du noir", "Cachez-vous dans les niches quand l'ombre surgit !", "La chose du noir vous a perdus de vue !"),
+                new Step("Le pont vivant", "Trouvez le levier de cristal : Caléo le tire !", "Le pont de pierre est remonté !"),
+                new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
+            },
             ["Niveau04_Canopee"] = new[]
             {
                 new Step("Les feuilles-couleurs", "Sautez sur les feuilles solides !", "Les feuilles ont tenu bon !"),
@@ -62,15 +80,19 @@ namespace Chameleo
 
         static readonly Dictionary<string, World> worlds = new Dictionary<string, World>
         {
+            ["Niveau01_GrandeForet"] = new World("La grande forêt", "Pierres de couleur, branches et un esprit invisible.", UIIcon.TreeEvergreen),
             ["Niveau02_ChutesEmeraude"] = new World("Les chutes d'émeraude", "Rivières colorées, nénuphars et serpents.", UIIcon.Waves),
             ["Niveau03_GrottesCristal"] = new World("Les grottes de cristal", "Cristaux, gouffres et une ombre qui rôde.", UIIcon.Diamond),
+            ["Niveau03_GrottesLumiere"] = new World("Les grottes de cristal", "Dans le noir, les cristaux montrent le chemin.", UIIcon.Diamond),
             ["Niveau04_Canopee"] = new World("La canopée", "De cime en cime, au-dessus des nuages.", UIIcon.Tree),
         };
 
         static readonly Dictionary<string, string> victoryLines = new Dictionary<string, string>
         {
+            ["Niveau01_GrandeForet"] = "Les couleurs de la forêt se rallument !",
             ["Niveau02_ChutesEmeraude"] = "L'arc-en-ciel est de retour !",
             ["Niveau03_GrottesCristal"] = "Le cœur de cristal brille à nouveau !",
+            ["Niveau03_GrottesLumiere"] = "Tous les cristaux de la grotte se rallument !",
             ["Niveau04_Canopee"] = "La canopée s'illumine de toutes ses couleurs !",
         };
 
@@ -107,6 +129,34 @@ namespace Chameleo
         public static string PowerIcon(CharacterId id) => powerIcon.TryGetValue(id, out var s) ? s : UIIcon.Lightning;
         public static readonly string[] TraitNames = { "Puissance", "Protection", "Vigilance", "Intuition", "Entraide" };
         public static readonly string[] TraitIcons = { UIIcon.HandFist, UIIcon.Shield, UIIcon.Eye, UIIcon.Sparkle, UIIcon.HandHeart };
+
+        // ------------------------------------------------------------------ Caléa, la guide : premières explications, conseils, alertes
+        // (seule Caléa guide les joueurs ; ces phrases passent toutes par CaleaGuide.Say, qui ajoute le prénom du frère concerné)
+        public const string Welcome = "Bienvenue dans la grande forêt ! Je suis Caléa : je vous montre le chemin.";
+        public const string FallTip = "prends ton élan et saute juste au bord.";
+        public const string TooHeavy = "c'est trop lourd pour nous : il faut la Force de Caléo !";
+        public const string DiveWarning = "Attention, l'ombre plonge : vite, à l'abri !";
+        public const string GustWarning = "Attention, rafale ! Attendez l'accalmie.";
+        public const string WrongCrystal = "ce cristal reste éteint… ce n'est pas le bon.";
+        public const string WrongLever = "ce levier ne fait rien… ce n'est pas le bon.";
+        public static string WaitingFor(string name) => $"{name}, par ici : on t'attend !";
+        public static string OnlyFor(string name) => $"seul {name} peut activer cette plaque.";
+        public static string TutoMove(ChameleonCharacter c) => $"bouge avec {CaleaGuide.ControlName(c, CaleaGuide.Control.Move)}.";
+        public static string TutoJump(ChameleonCharacter c) => $"saute avec {CaleaGuide.ControlName(c, CaleaGuide.Control.Jump)} : prends ton élan juste au bord.";
+        public static string TutoTongue(ChameleonCharacter c) => $"lance ta langue avec {CaleaGuide.ControlName(c, CaleaGuide.Control.Tongue)} vers ce qui brille.";
+        public static string TutoCamouflage(ChameleonCharacter c) => $"maintiens {CaleaGuide.ControlName(c, CaleaGuide.Control.Camouflage)} pour te camoufler : immobile, personne ne te voit.";
+
+        public static string TutoPower(ChameleonCharacter c)
+        {
+            string key = CaleaGuide.ControlName(c, CaleaGuide.Control.Power);
+            switch (c.Id)
+            {
+                case CharacterId.Caleo: return $"ta Force ({key}) brise, pousse et tire ce qui est trop lourd pour nous.";
+                case CharacterId.Calea: return $"utilise ton pouvoir ({key}) : il montre les dangers avant qu'ils frappent.";
+                case CharacterId.Caleon: return $"ton Bouclier ({key}) protège ceux qui sont tout près de toi.";
+                default: return $"ton pouvoir Révéler ({key}) fait briller la bonne solution.";
+            }
+        }
 
         // ------------------------------------------------------------------ réussites et encouragements (sans répétition immédiate)
         static readonly string[] cheers =
@@ -172,7 +222,8 @@ namespace Chameleo
         }
 
         // ------------------------------------------------------------------ alertes
-        public static string InCurrent(string name) => $"{name} est emporté ! Lancez-lui la langue.";
+        public static string InCurrent(string name) => $"{name} est emporté par le courant !";
+        public static string RescueTip(string name) => $"Lancez la langue à {name} pour le tirer du courant !";
         public const string CollectiveFall = "Un de vous est tombé : on recommence ensemble.";
         public const string Spotted = "Repéré !";
         public const string Help = "À l'aide !";
@@ -187,14 +238,13 @@ namespace Chameleo
         {
             [CharacterId.Caleo] = new Dictionary<DialogueMoment, string[]>
             {
-                [DialogueMoment.Discovery] = new[] { "On fonce, je passe devant !", "Restez derrière moi.", "Pas de quoi avoir peur !" },
-                [DialogueMoment.Danger] = new[] { "Attention, tout le monde !", "Je m'en occupe !" },
+                [DialogueMoment.Discovery] = new[] { "On fonce !", "Rien ne me fait peur !", "Pas de quoi avoir peur !" },
+                [DialogueMoment.Danger] = new[] { "Je m'en occupe !", "Grrr… même pas peur !" },
                 [DialogueMoment.Help] = new[] { "Accroche-toi, j'arrive !", "Je te tiens !" },
                 [DialogueMoment.Success] = new[] { "Ça, c'est fait !", "Rien ne nous arrête !" },
                 [DialogueMoment.Failure] = new[] { "Oups… on y retourne !", "Pas grave, on recommence !" },
                 [DialogueMoment.Encourage] = new[] { "Allez, on lâche rien !", "Encore un effort !" },
                 [DialogueMoment.Thanks] = new[] { "Merci, {0} !", "Bien vu, {0} !" },
-                [DialogueMoment.ComeHere] = new[] { "Par ici, c'est solide !", "Suivez-moi !" },
             },
             [CharacterId.Calea] = new Dictionary<DialogueMoment, string[]>
             {
@@ -209,25 +259,23 @@ namespace Chameleo
             },
             [CharacterId.Caleon] = new Dictionary<DialogueMoment, string[]>
             {
-                [DialogueMoment.Discovery] = new[] { "Restons ensemble, d'accord ?", "Tout va bien se passer." },
-                [DialogueMoment.Danger] = new[] { "Mettez-vous à l'abri !", "Je vous protège !" },
+                [DialogueMoment.Discovery] = new[] { "Quel endroit paisible…", "Tout va bien se passer." },
+                [DialogueMoment.Danger] = new[] { "Je vous protège !", "Pas de panique, je suis là." },
                 [DialogueMoment.Help] = new[] { "Je suis là, ne t'inquiète pas.", "On t'attend, prends ton temps." },
                 [DialogueMoment.Success] = new[] { "Bravo, tout le monde !", "Je suis fier de nous." },
                 [DialogueMoment.Failure] = new[] { "Ce n'est rien, on réessaie.", "Personne n'est blessé, on repart !" },
                 [DialogueMoment.Encourage] = new[] { "Courage, on avance bien.", "Vous êtes formidables !" },
                 [DialogueMoment.Thanks] = new[] { "Merci du fond du cœur, {0}.", "Merci, {0} !" },
-                [DialogueMoment.ComeHere] = new[] { "Venez près de moi.", "Par ici, tout le monde !" },
             },
             [CharacterId.Caleane] = new Dictionary<DialogueMoment, string[]>
             {
-                [DialogueMoment.Discovery] = new[] { "Oh… c'est magnifique ici.", "Je sens quelque chose par là…" },
-                [DialogueMoment.Danger] = new[] { "J'ai un drôle de pressentiment…", "Quelque chose approche…" },
-                [DialogueMoment.Help] = new[] { "Viens, c'est par là, je le sens.", "Fais-moi confiance !" },
+                [DialogueMoment.Discovery] = new[] { "Oh… c'est magnifique ici.", "Je sens de la magie ici…" },
+                [DialogueMoment.Danger] = new[] { "J'ai un drôle de pressentiment…", "Brr… je n'aime pas ça…" },
+                [DialogueMoment.Help] = new[] { "Je suis avec toi !", "Tiens bon, on arrive !" },
                 [DialogueMoment.Success] = new[] { "Ça brille de partout !", "Comme dans mon rêve !" },
                 [DialogueMoment.Failure] = new[] { "Oh non… on y retourne ?", "Juste un petit faux pas." },
                 [DialogueMoment.Encourage] = new[] { "Je crois en nous !", "On y est presque, je le sens." },
                 [DialogueMoment.Thanks] = new[] { "Merci, {0}, tu es un amour !", "Merci, {0} !" },
-                [DialogueMoment.ComeHere] = new[] { "Venez voir par ici !", "C'est par là !" },
             },
         };
 

@@ -62,7 +62,7 @@ namespace Chameleo
             if (wrong && !found && Time.time > wrongHintUntil)
             {
                 var who = ChameleonCharacter.Find(requiredCharacter);
-                WorldBubble.Show(wrong.transform, $"Seul {(who ? who.DisplayName : requiredCharacter.ToString())} peut activer cette plaque", Color.white, 2.5f);
+                CaleaGuide.Say("plaque:" + name, GameText.OnlyFor(who ? who.DisplayName : requiredCharacter.ToString()), GuideKind.Tip, wrong, 15f);
                 wrongHintUntil = Time.time + 5f;
             }
             if (plateTop) plateTop.localPosition = Vector3.Lerp(plateTop.localPosition, topRest + (IsPressed ? Vector3.down * 0.07f : Vector3.zero), Time.deltaTime * 10f);

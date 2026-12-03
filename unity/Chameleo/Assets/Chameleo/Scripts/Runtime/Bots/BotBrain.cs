@@ -107,7 +107,7 @@ namespace Chameleo
             Status = CurrentOrder.note;
             if (Time.time > nextCallout && dist < 14f)
             {
-                DialogueDirector.Request(self, DialogueMoment.ComeHere);
+                CaleaGuide.Say("attente:" + lag.Id, "Par ici : on t'attend !", GuideKind.Tip, lag, 30f);   // seule Caléa guide
                 nextCallout = Time.time + Random.Range(7f, 11f);
             }
             return true;

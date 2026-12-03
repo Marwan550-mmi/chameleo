@@ -1,0 +1,464 @@
+{
+"lumieres": [
+{
+"nom": "LIGHT_Fond_01",
+"type": "POINT",
+"x": -40.21,
+"y": 145.89,
+"z": 5.53,
+"couleur": "#3D8BFF",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_02",
+"type": "POINT",
+"x": 20.03,
+"y": 208.75,
+"z": -19.86,
+"couleur": "#FF8A2A",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_03",
+"type": "POINT",
+"x": 53.65,
+"y": 143.37,
+"z": -22.9,
+"couleur": "#A44DFF",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_04",
+"type": "POINT",
+"x": 35.0,
+"y": 137.97,
+"z": -8.33,
+"couleur": "#3DDC5A",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_05",
+"type": "POINT",
+"x": 39.25,
+"y": 26.68,
+"z": 11.3,
+"couleur": "#3D8BFF",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_06",
+"type": "POINT",
+"x": 34.73,
+"y": -24.93,
+"z": -19.37,
+"couleur": "#3D8BFF",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_07",
+"type": "POINT",
+"x": 32.82,
+"y": 186.81,
+"z": 12.86,
+"couleur": "#FF8A2A",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_08",
+"type": "POINT",
+"x": -21.3,
+"y": 152.89,
+"z": -22.04,
+"couleur": "#3D8BFF",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_09",
+"type": "POINT",
+"x": 49.37,
+"y": 133.57,
+"z": 8.85,
+"couleur": "#A44DFF",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_10",
+"type": "POINT",
+"x": 35.48,
+"y": 91.71,
+"z": 11.07,
+"couleur": "#A44DFF",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_11",
+"type": "POINT",
+"x": -56.98,
+"y": 107.53,
+"z": 13.16,
+"couleur": "#FF8A2A",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Fond_12",
+"type": "POINT",
+"x": 39.78,
+"y": 102.36,
+"z": -1.64,
+"couleur": "#FF8A2A",
+"energie": 2500.0,
+"taille": 2.0
+},
+{
+"nom": "LIGHT_Appoint_Z1",
+"type": "AREA",
+"x": 0.0,
+"y": 18.0,
+"z": 14.0,
+"couleur": "#9C8CFF",
+"energie": 16000.0,
+"taille": 26.0
+},
+{
+"nom": "LIGHT_Appoint_Z2",
+"type": "AREA",
+"x": 0.0,
+"y": 66.0,
+"z": 17.0,
+"couleur": "#7FA8FF",
+"energie": 15000.0,
+"taille": 26.0
+},
+{
+"nom": "LIGHT_Appoint_Z2_Sentier",
+"type": "AREA",
+"x": 1.0,
+"y": 97.0,
+"z": 15.0,
+"couleur": "#6F86FF",
+"energie": 6000.0,
+"taille": 18.0
+},
+{
+"nom": "LIGHT_Appoint_Z3",
+"type": "AREA",
+"x": 0.0,
+"y": 129.0,
+"z": 16.0,
+"couleur": "#5C6DD6",
+"energie": 9000.0,
+"taille": 26.0
+},
+{
+"nom": "LIGHT_Appoint_Z4",
+"type": "AREA",
+"x": 0.0,
+"y": 157.0,
+"z": 16.0,
+"couleur": "#7FD6FF",
+"energie": 15000.0,
+"taille": 26.0
+},
+{
+"nom": "LIGHT_Appoint_Z5",
+"type": "AREA",
+"x": 0.0,
+"y": 190.0,
+"z": 18.0,
+"couleur": "#FFE2C4",
+"energie": 18000.0,
+"taille": 28.0
+},
+{
+"nom": "LIGHT_Z1_Lanterne_01",
+"type": "POINT",
+"x": -6.62,
+"y": -9.0,
+"z": 2.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z1_Lanterne_02",
+"type": "POINT",
+"x": 7.78,
+"y": -9.0,
+"z": 2.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z1_Lanterne_03",
+"type": "POINT",
+"x": -6.42,
+"y": 25.0,
+"z": 2.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z1_Lanterne_04",
+"type": "POINT",
+"x": 7.38,
+"y": 27.5,
+"z": 2.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z1_Cristal",
+"type": "POINT",
+"x": 1.5,
+"y": 11.6,
+"z": 2.6,
+"couleur": "#A44DFF",
+"energie": 300.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z1_Pont",
+"type": "POINT",
+"x": 0.0,
+"y": 17.5,
+"z": 1.5,
+"couleur": "#A44DFF",
+"energie": 500.0,
+"taille": 1.5
+},
+{
+"nom": "LIGHT_Z2_Stalactite",
+"type": "POINT",
+"x": 0.0,
+"y": 61.5,
+"z": 5.8,
+"couleur": "#7FE8FF",
+"energie": 400.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z2_Guide_01",
+"type": "POINT",
+"x": 6.0,
+"y": 90.5,
+"z": 5.2,
+"couleur": "#7FE8FF",
+"energie": 140.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z2_Guide_02",
+"type": "POINT",
+"x": 2.0,
+"y": 96.5,
+"z": 5.4,
+"couleur": "#7FE8FF",
+"energie": 140.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z2_Guide_03",
+"type": "POINT",
+"x": -4.0,
+"y": 102.5,
+"z": 5.6,
+"couleur": "#7FE8FF",
+"energie": 140.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z2_Lanterne_01",
+"type": "POINT",
+"x": -5.92,
+"y": 49.0,
+"z": 2.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z2_Lanterne_02",
+"type": "POINT",
+"x": 7.38,
+"y": 74.5,
+"z": 5.2,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z3_Niche_Orange",
+"type": "POINT",
+"x": -9.1,
+"y": 115.0,
+"z": 6.4,
+"couleur": "#FF8A2A",
+"energie": 180.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z3_Niche_Bleu",
+"type": "POINT",
+"x": 9.1,
+"y": 121.5,
+"z": 6.4,
+"couleur": "#3D8BFF",
+"energie": 180.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z3_Niche_Vert",
+"type": "POINT",
+"x": -9.1,
+"y": 128.0,
+"z": 6.4,
+"couleur": "#3DDC5A",
+"energie": 180.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z3_Niche_Violet",
+"type": "POINT",
+"x": 9.1,
+"y": 134.5,
+"z": 6.4,
+"couleur": "#A44DFF",
+"energie": 180.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z4_Lanterne_01",
+"type": "POINT",
+"x": -5.62,
+"y": 142.5,
+"z": 6.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z4_Lanterne_02",
+"type": "POINT",
+"x": 6.58,
+"y": 169.0,
+"z": 6.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z4_Levier",
+"type": "POINT",
+"x": 2.6,
+"y": 165.6,
+"z": 6.6,
+"couleur": "#C77DFF",
+"energie": 250.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z5_Socle_Orange",
+"type": "POINT",
+"x": -0.0,
+"y": 185.4,
+"z": 7.23,
+"couleur": "#FF8A2A",
+"energie": 260.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z5_Socle_Bleu",
+"type": "POINT",
+"x": -5.6,
+"y": 191.0,
+"z": 7.23,
+"couleur": "#3D8BFF",
+"energie": 260.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z5_Socle_Vert",
+"type": "POINT",
+"x": 0.0,
+"y": 196.6,
+"z": 7.23,
+"couleur": "#3DDC5A",
+"energie": 260.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z5_Socle_Violet",
+"type": "POINT",
+"x": 5.6,
+"y": 191.0,
+"z": 7.23,
+"couleur": "#A44DFF",
+"energie": 260.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z5_Coeur",
+"type": "POINT",
+"x": 0.0,
+"y": 191.0,
+"z": 8.03,
+"couleur": "#FFE2B0",
+"energie": 1500.0,
+"taille": 1.5
+},
+{
+"nom": "LIGHT_Z5_Lanterne_01",
+"type": "POINT",
+"x": -3.42,
+"y": 178.5,
+"z": 6.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "LIGHT_Z5_Lanterne_02",
+"type": "POINT",
+"x": 4.58,
+"y": 178.5,
+"z": 6.0,
+"couleur": "#FFB45A",
+"energie": 120.0,
+"taille": 0.5
+},
+{
+"nom": "SUN_Grotte",
+"type": "SUN",
+"x": 0.0,
+"y": 90.0,
+"z": 60.0,
+"couleur": "#8EA2FF",
+"energie": 1.2,
+"taille": 0.0
+},
+{
+"nom": "SUN_Contre",
+"type": "SUN",
+"x": 0.0,
+"y": 90.0,
+"z": 60.0,
+"couleur": "#FFB98A",
+"energie": 0.4,
+"taille": 0.0
+}
+]
+}

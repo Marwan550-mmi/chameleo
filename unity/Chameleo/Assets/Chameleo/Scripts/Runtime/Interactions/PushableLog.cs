@@ -44,7 +44,7 @@ namespace Chameleo
         {
             if (heavyHint.TryGetValue(c, out float until) && Time.time < until) return;
             heavyHint[c] = Time.time + 4f;
-            WorldBubble.Say(c, "Trop lourd pour moi… Caléo ?", 2.2f);
+            CaleaGuide.Say("trop-lourd", GameText.TooHeavy, GuideKind.Tip, c, 15f);
             StartCoroutine(Wiggle());
         }
 

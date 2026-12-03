@@ -26,6 +26,26 @@ namespace Chameleo.EditorTools
             Debug.Log("MAP_INSPECTOR_DONE");
         }
 
+        /// <summary>Matériaux réellement posés sur les objets d'une scène (contrôle de l'import FBX) → Logs/materiaux_scene.txt.
+        /// Scène par la variable d'environnement CHAMELEO_SCENE, filtre de noms par CHAMELEO_FILTRE (séparés par des virgules).</summary>
+        public static void DumpMaterials()
+        {
+            string scene = System.Environment.GetEnvironmentVariable("CHAMELEO_SCENE") ?? Niveau01Builder.ScenePath;
+            string[] filters = (System.Environment.GetEnvironmentVariable("CHAMELEO_FILTRE") ?? "").Split(',').Where(f => f.Length > 0).ToArray();
+            EditorSceneManager.OpenScene(scene);
+            var sb = new StringBuilder();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (filters.Length > 0 && !filters.Any(f => r.name.StartsWith(f))) continue;
+                var mf = r.GetComponent<MeshFilter>();
+                var mesh = mf ? mf.sharedMesh : null;
+                sb.AppendLine($"{r.name} | maillage {(mesh ? mesh.name : "-")} sous-maillages {(mesh ? mesh.subMeshCount : 0)} | " +
+                              string.Join(", ", r.sharedMaterials.Select(m => m ? m.name : "null")));
+            }
+            File.WriteAllText("Logs/materiaux_scene.txt", sb.ToString());
+            Debug.Log("MAP_INSPECTOR_MATERIAUX_DONE");
+        }
+
         static void Map(StringBuilder sb, string title, float x0, float x1, float z0, float z1, float floor, float waterY)
         {
             int mask = 1 << LayerMask.NameToLayer(Layers.GroundName);

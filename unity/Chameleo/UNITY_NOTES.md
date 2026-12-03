@@ -1,4 +1,4 @@
-# Chaméléo — projet Unity (maps 2, 3 et 4)
+# Chaméléo — projet Unity (maps 1, 2, 3 et 4)
 
 Unity **6.3 LTS (6000.3.27f1)**, URP. Projet : `unity/Chameleo`. Date : 27 novembre 2026.
 
@@ -181,3 +181,33 @@ Captures de contrôle : `-chameleo-visite DOSSIER` (menus), `-chameleo-pause-a S
 | Page du téléphone à 360×740, 390×844, 430×932, 844×390, 667×375 | Chrome, serveur simulé | Vérifiée visuellement |
 | Performance (images/s moyennes, canevas, animations d'interface) | Application | 171 à 310 images/s, 3-4 canevas, ≤ 18 animations |
 | Vrais téléphones, vrais joueurs | — | Non testé |
+
+## Intégration des maps 1 et 3 (décembre 2026)
+
+### Fichiers choisis
+- **Map 1 « La grande forêt »** : `Documents/Chaméléo/niveau_01.blend` (greybox de l'équipe détaillée).
+- **Map 3 « Les grottes de cristal »** : `Documents/Chaméléo/niveau_03.blend`. Le dossier ne contient que quatre maps (`niveau_01` à
+  `niveau_04`) ; les maps 2 et 4 sont déjà en jeu et l'ancienne map 3 Unity venait d'un autre fichier (`Cameleo_Export/glb map 3`).
+  `niveau_03.blend` est donc la seule map déjà réalisée qui pouvait la remplacer ; elle suit la fiche « Lumière · Prudence » prévue pour la
+  map 3. L'ancienne map 3 (`Niveau03_GrottesCristal`, `Niveau03Builder`) reste dans le projet et ses tests, hors de la campagne.
+- Copies de travail : `blender/levels/niveau_01_reprise.blend`, `niveau_03_reprise.blend` (étapes dans `blender/levels/etapes/`).
+
+### Chaîne
+Blender (reprise `04_reprise.py`, finitions et export `03_finitions.py` avec `EXPORT_DIR`/`EXPORT_PREFIX`, simulation `qa/run_sim.py`)
+→ `blender/exports/niveau_0X_reprise/` → `Assets/Chameleo/Art/Niveau01_Foret`, `Art/Niveau03_Lumiere` → `Niveau01Builder`,
+`Niveau03LumiereBuilder` (menu « Chaméléo > Reconstruire les maps 1 et 3 (reprises) », ou `ChameleoSetup.BuildNewMaps`).
+
+| Map | Scène | Paliers |
+|---|---|---|
+| 1 — La grande forêt | `Niveau01_GrandeForet` | pierres de couleur (Caléo stabilise l'orange) · branche, levier et pont-levis · esprit de la forêt et buissons de camouflage · trois leviers (Caléo se hisse à la langue, Caléane révèle le bon) · cœur de la forêt |
+| 3 — Les grottes de cristal | `Niveau03_GrottesLumiere` | pont de cristal · cristal bloquant · stalactites et corniche · sentier obscur · la chose du noir · pont vivant · fusion de lumière |
+
+Campagne : `MapCatalog` (1 → 2 → 3 → 4 → accueil), `LevelDirector.NextScene`. Application : `ChameleoSetup.CampaignScenes`.
+
+### Seule Caléa guide
+`CaleaGuide` (une seule voix, file, délais, pas de répétition, notions comprises), `CaleaTutor` (accueil, premières explications au
+moment où le palier en a besoin, indication du palier, rappel après deux chutes, redite seulement si l'on reste bloqué),
+`CaleaGuidePanel` (zone 5 du HUD : portrait et prénom de Caléa en bleu ; alerte = liseré orange et triangle, distincte du « ! » de son
+pouvoir). L'objectif du palier porte son portrait. Redirigés vers Caléa : indices de palier (`HintFor`, téléphone compris), « trop lourd »,
+plaques réservées, cristal éteint, levier sans effet, plongeons, rafales, tyrolienne, courant, « par ici » des bots, légendes révélées.
+Les autres caméléons gardent leurs répliques de personnalité, sans consigne.

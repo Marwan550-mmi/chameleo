@@ -31,7 +31,7 @@ namespace Chameleo.Level04
         {
             if (by.Id != CharacterId.Caleo || launching) return false;
             var riders = Riders(by);
-            if (riders.Count == 0) { WorldBubble.Say(by, "Montez d'abord sur la catapulte !", 2f); return false; }
+            if (riders.Count == 0) { CaleaGuide.Say("catapulte-vide", "Montez d'abord sur la catapulte !", GuideKind.Tip, null, 15f); return false; }
             StartCoroutine(Launch(riders));
             return true;
         }

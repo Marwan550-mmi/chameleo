@@ -54,3 +54,23 @@ Corrections faites grâce à la simulation : pont-levis relevé qui coupait le l
 - Finale : actions J1–J4 et « Fusion » recopiées dans les placeholders, sans mécanique inventée.
 - Règles validées le 27 novembre 2026 : plateforme qui ne porte que sa couleur, stabilisation de l'orange par Caléo, lancer seulement avec l'ancrage de Caléon, rayons (révélation 8 m, anticipation 16 m, bouclier 2,5 m).
 - Import Unity : comme pour les niveaux 2 à 4 (FBX `blender/exports/niveau_01/`, Forward −Z / Up Y, `MeshCollider` sur les `COL_*`).
+
+## Reprise artistique de décembre 2026 (map 1 de la campagne Unity)
+
+Fichier de travail : `blender/levels/niveau_01_reprise.blend`, copie de `Documents/Chaméléo/niveau_01.blend` (l'original et `niveau_01.blend`
+ne sont pas modifiés ; étapes dans `levels/etapes/` : `_00_depart`, `_01_blender_fini`). Script relançable : `blender/scripts/niveau_01/04_reprise.py`
+(sous-collections `REP_*`, outils communs `blender/scripts/reprise/rlib.py`).
+
+| Avant | Après |
+|---|---|
+| Sol d'un vert uniforme | herbe nuancée par facette (claire / sombre, ≈ 260 facettes chacune), même style low-poly que les maps 2 et 4 |
+| Rien n'indique le chemin | sentier de terre aux bords irréguliers et effilés, pierres plates ; absent de la clairière de l'esprit (le trajet révélé reste lisible) |
+| Rives nues | lisières de mousse et de touffes, fleurs (les quatre couleurs des frères dans la salle des couleurs), champignons, feuilles mortes |
+| — | souches et troncs couchés avec collision convexe (hors du parcours) |
+| — | rais de lumière légers au-dessus des clairières |
+
+Contrôles : simulation coopérative `qa/run_sim.py` relancée sur la reprise : **5 salles sur 5, 0 échec, 0 personnage masqué** ; vérification
+de `03_finitions.py` (24 points d'apparition, aucun suffixe ni échelle, passage étroit signalé uniquement sur le pont de planches, voulu).
+Exports : `blender/exports/niveau_01_reprise/` (décor, interactifs, collisions, points de passage, lumières en JSON), via
+`03_finitions.py` lancé avec `EXPORT_DIR` et `EXPORT_PREFIX` (les exports d'origine `exports/niveau_01/` sont intacts).
+Vues de contrôle avant / après au cadrage du jeu : `blender/scripts/qa/vues_jeu.py`.

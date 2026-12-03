@@ -137,33 +137,37 @@ namespace Chameleo
             Hint(Root, "← → choisir · Entrée valider · Échap retour", new Vector2(0f, 0f), new Vector2(UITheme.SafeMargin, UITheme.SafeMargin), TextAlignmentOptions.BottomLeft);
         }
 
+        // Quatre mondes côte à côte : cartes de 404 × 560 espacées de 428 (largeur utile 1 688 sur 1 920, marges de sécurité respectées).
+        const float CardW = 404f, CardH = 560f, CardStep = 428f, PicH = 226f;
+
         Card BuildCard(int i)
         {
             var m = MapCatalog.Maps[i];
             var world = GameText.WorldOf(m.scene);
-            var body = UIFactory.Surface(Root, "Monde_" + i, new Vector2(0.5f, 0.5f), new Vector2((i - (MapCatalog.Maps.Length - 1) * 0.5f) * 570f, -18f), new Vector2(520f, 590f), UITheme.Cream, UITheme.RadiusL);
+            var body = UIFactory.Surface(Root, "Monde_" + i, new Vector2(0.5f, 0.5f), new Vector2((i - (MapCatalog.Maps.Length - 1) * 0.5f) * CardStep, -18f), new Vector2(CardW, CardH), UITheme.Cream, UITheme.RadiusL);
             var box = (RectTransform)body.transform.parent;
             box.pivot = new Vector2(0.5f, 0.5f);
             var card = new Card { box = box, group = UIFactory.Group(box) };
             card.group.blocksRaycasts = true;
             card.ring = UIFactory.Ring(box, UITheme.RadiusL, 8f, UITheme.WithAlpha(UITheme.Sun, 0f));
 
-            var frame = UIFactory.Panel(body.transform, "Vignette", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(-28f, 290f), Color.white);
+            var frame = UIFactory.Panel(body.transform, "Vignette", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(-24f, PicH), Color.white);
             frame.sprite = UISprites.Rounded(UITheme.RadiusM);
             frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            var picture = UIFactory.Picture(frame.transform, "Image", UIFactory.WorldSprite(m.scene), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(516f, 290f));
+            var picture = UIFactory.Picture(frame.transform, "Image", UIFactory.WorldSprite(m.scene), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(CardW - 4f, PicH));
             picture.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            UIFactory.IconBadge(body.transform, "Embleme", world.icon, 78f, m.color, UITheme.Ink, new Vector2(0f, 1f), new Vector2(26f, -256f));
+            float below = -12f - PicH;
+            UIFactory.IconBadge(body.transform, "Embleme", world.icon, 68f, m.color, UITheme.Ink, new Vector2(0f, 1f), new Vector2(22f, below + 42f));
 
             string number = m.title.Split('—')[0].Trim();
-            var kicker = UIFactory.Text(body.transform, "Numero", number, TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(118f, -312f), new Vector2(380f, 30f));
+            var kicker = UIFactory.Text(body.transform, "Numero", number, TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(102f, below - 8f), new Vector2(280f, 30f));
             kicker.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
             kicker.characterSpacing = 8f;
-            UIFactory.Text(body.transform, "Nom", world.name, TextRole.Title, UITheme.Ink, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(30f, -356f), new Vector2(470f, 64f)).fontSize = 44f;
-            UIFactory.Text(body.transform, "Description", world.description, TextRole.Body, UITheme.InkSoft, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(30f, -420f), new Vector2(460f, 80f)).fontSize = 26f;
+            UIFactory.Text(body.transform, "Nom", world.name, TextRole.Title, UITheme.Ink, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 50f), new Vector2(CardW - 44f, 58f)).fontSize = 38f;
+            UIFactory.Text(body.transform, "Description", world.description, TextRole.Body, UITheme.InkSoft, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 110f), new Vector2(CardW - 50f, 96f)).fontSize = 24f;
             int steps = GameText.StepCount(m.scene);
-            UIFactory.Icon(body.transform, "Drapeau", UIIcon.FlagCheckered, 26f, UITheme.InkSoft, new Vector2(0f, 0f), new Vector2(28f, 26f));
-            UIFactory.Text(body.transform, "Paliers", $"{steps} paliers", TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 0f), new Vector2(66f, 26f), new Vector2(300f, 34f));
+            UIFactory.Icon(body.transform, "Drapeau", UIIcon.FlagCheckered, 26f, UITheme.InkSoft, new Vector2(0f, 0f), new Vector2(26f, 24f));
+            UIFactory.Text(body.transform, "Paliers", $"{steps} paliers", TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 0f), new Vector2(62f, 24f), new Vector2(260f, 34f));
 
             var hot = UIHotspot.On(box);
             int index = i;

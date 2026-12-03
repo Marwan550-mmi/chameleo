@@ -40,13 +40,30 @@ namespace Chameleo.EditorTools
         {
             ConfigureProject();
             ConfigureCharacters();
+            Niveau01Builder.Build();
             Niveau02Builder.Build();
             Niveau03Builder.Build();
+            Niveau03LumiereBuilder.Build();
             Niveau04Builder.Build();
             BuildMenuScenes();
             ConfigureBuildSettings();
             AssetDatabase.SaveAssets();
             Debug.Log("CHAMELEO_BUILD_ALL_DONE");
+        }
+
+        /// <summary>Reconstruit les maps 1 et 3 (reprises Blender de décembre 2026), l'accueil et la liste des scènes ;
+        /// les maps 2 et 4 déjà validées restent telles quelles.</summary>
+        [MenuItem("Chaméléo/Reconstruire les maps 1 et 3 (reprises)")]
+        public static void BuildNewMaps()
+        {
+            ConfigureProject();
+            ConfigureCharacters();
+            Niveau01Builder.Build();
+            Niveau03LumiereBuilder.Build();
+            BuildMenuScenes();
+            ConfigureBuildSettings();
+            AssetDatabase.SaveAssets();
+            Debug.Log("CHAMELEO_BUILD_NEW_MAPS_DONE");
         }
 
         /// <summary>Reconstruit les maps 3 et 4, l'accueil et la liste des scènes (la map 2 reste telle quelle).</summary>
@@ -347,14 +364,16 @@ namespace Chameleo.EditorTools
         [MenuItem("Chaméléo/5. Scènes de la build")]
         public static void ConfigureBuildSettings()
         {
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(AccueilScene, true),
-                new EditorBuildSettingsScene(Niveau02Builder.ScenePath, true),
-                new EditorBuildSettingsScene(Map3Scene, true),
-                new EditorBuildSettingsScene(Niveau04Builder.ScenePath, true),
-            };
+            // L'ancienne map 3 (décor GLB) reste chargeable dans l'éditeur (ses tests), mais n'est plus dans la campagne ni dans l'application.
+            EditorBuildSettings.scenes = CampaignScenes.Select(p => new EditorBuildSettingsScene(p, true))
+                .Append(new EditorBuildSettingsScene(Map3Scene, true)).ToArray();
         }
+
+        /// <summary>Scènes embarquées dans l'application : l'accueil puis les quatre maps de la campagne, dans l'ordre.</summary>
+        public static readonly string[] CampaignScenes =
+        {
+            AccueilScene, Niveau01Builder.ScenePath, Niveau02Builder.ScenePath, Niveau03LumiereBuilder.ScenePath, Niveau04Builder.ScenePath,
+        };
 
         /// <summary>Application Mac jouable (dossier donné par CHAMELEO_BUILD_DIR, sinon Builds/Mac).</summary>
         [MenuItem("Chaméléo/6. Construire le jeu (Mac)")]
@@ -367,7 +386,7 @@ namespace Chameleo.EditorTools
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             var options = new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                scenes = CampaignScenes,
                 locationPathName = Path.Combine(dir, "Chameleo.app"),
                 target = BuildTarget.StandaloneOSX,
                 options = BuildOptions.CleanBuildCache   // cache de build reconstruit (chemins absolus d'un ancien emplacement du projet)

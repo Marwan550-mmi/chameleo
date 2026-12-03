@@ -28,7 +28,7 @@ namespace Chameleo.EditorTools
         static readonly string[] Solid = { "_Ground", "_Platform", "_Bridge", "_Ledge", "_Ramp", "_Pillar", "_Wall", "_Deco_Rock", "_Deco_Stalagmite",
                                            "_Deco_CrystalWall", "_Deco_PillarCrystal", "_Deco_Barrels", "_Deco_PoolRim", "_Deco_Corniche", "_Deco_Scaffold" };
         static readonly Color Orange = new Color(1f, 0.55f, 0.15f), Bleu = new Color(0.25f, 0.55f, 1f), Vert = new Color(0.3f, 0.85f, 0.35f), Violet = new Color(0.7f, 0.42f, 1f);
-        static Mesh crystalMesh, coneMesh, ringMesh;
+        internal static Mesh crystalMesh, coneMesh, ringMesh;
 
         [MenuItem("Chaméléo/3 bis. Construire la map 3")]
         public static void Build()
@@ -251,7 +251,7 @@ namespace Chameleo.EditorTools
             colors.sharedProfile = Profile("PP_Niveau03_Finale", 1.9f, 14f, 40f, 0.12f);
         }
 
-        static Light PointLight(string name, Transform parent, Vector3 pos, Color color, float intensity, float range)
+        internal static Light PointLight(string name, Transform parent, Vector3 pos, Color color, float intensity, float range)
         {
             var l = Empty(name, parent, pos).AddComponent<Light>();
             l.type = LightType.Point;
@@ -264,7 +264,7 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ éléments fabriqués
 
-        static Material Glow(string name, Color c, float emission, float alpha = 1f)
+        internal static Material Glow(string name, Color c, float emission, float alpha = 1f)
         {
             var m = ChameleoSetup.SaveMaterial(name, new Color(c.r, c.g, c.b, alpha), 0.9f, alpha < 1f);
             m.EnableKeyword("_EMISSION");
@@ -274,7 +274,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Pose un maillage centré sur <paramref name="center"/> et mis à la taille <paramref name="size"/>.</summary>
-        static GameObject MeshAt(string name, Transform parent, Mesh mesh, Material mat, Vector3 center, Vector3 size, Quaternion? rot = null, int layer = 0)
+        internal static GameObject MeshAt(string name, Transform parent, Mesh mesh, Material mat, Vector3 center, Vector3 size, Quaternion? rot = null, int layer = 0)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent);
@@ -290,7 +290,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Amas de cristaux (un grand et deux petits penchés), posé au sol en <paramref name="foot"/>.</summary>
-        static Renderer Crystal(string name, Transform parent, Vector3 foot, Material mat, float height)
+        internal static Renderer Crystal(string name, Transform parent, Vector3 foot, Material mat, float height)
         {
             var root = Empty(name, parent, foot).transform;
             var main = MeshAt("Cristal", root, crystalMesh, mat, foot + Vector3.up * height * 0.5f, new Vector3(height * 0.34f, height, height * 0.34f));
@@ -300,7 +300,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Socle de cristal : plaque de pression + cristal de couleur.</summary>
-        static PressurePlate Pedestal(string name, Transform parent, Vector3 pos, Color color, out Renderer crystal)
+        internal static PressurePlate Pedestal(string name, Transform parent, Vector3 pos, Color color, out Renderer crystal)
         {
             var root = Empty(name, parent, pos);
             var plate = root.AddComponent<PressurePlate>();
@@ -315,7 +315,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Accroche de langue suspendue à une stalactite.</summary>
-        static TongueAnchor Anchor(string name, Transform parent, Vector3 pos, TongueTargetKind kind, Vector3 swingDir, Transform landing = null, float hang = 6f)
+        internal static TongueAnchor Anchor(string name, Transform parent, Vector3 pos, TongueTargetKind kind, Vector3 swingDir, Transform landing = null, float hang = 6f)
         {
             var a = Empty(name, parent, pos);
             var ring = new GameObject("Anneau", typeof(MeshFilter), typeof(MeshRenderer));
@@ -639,7 +639,7 @@ namespace Chameleo.EditorTools
         // ------------------------------------------------------------------ maillages procéduraux
 
         /// <summary>Prisme hexagonal à pointe (cristal), facettes nettes.</summary>
-        static Mesh CrystalMesh()
+        internal static Mesh CrystalMesh()
         {
             const int sides = 6;
             const float r = 0.5f, body = 1.4f, tip = 0.6f;
@@ -664,7 +664,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Cône pointant vers le bas (stalactite), base en haut.</summary>
-        static Mesh ConeMesh(float radius, float height, int sides)
+        internal static Mesh ConeMesh(float radius, float height, int sides)
         {
             var v = new List<Vector3>();
             var t = new List<int>();

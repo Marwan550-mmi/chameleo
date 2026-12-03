@@ -502,9 +502,9 @@ namespace Chameleo.Tests
             yield return TestKit.WaitUntil(() => finale.RainbowProgress >= 1f, 30f);
             Assert.That(finale.RainbowProgress, Is.EqualTo(1f), "l'arc-en-ciel apparaît et monte");
             Assert.IsTrue(dir.LevelFinished, "fin de la map 2");
-            yield return TestKit.WaitUntil(() => SceneManager.GetActiveScene().name == "Niveau03_GrottesCristal", 20f);
+            yield return TestKit.WaitUntil(() => SceneManager.GetActiveScene().name == "Niveau03_GrottesLumiere", 20f);
             Time.timeScale = 1f;
-            Assert.AreEqual("Niveau03_GrottesCristal", SceneManager.GetActiveScene().name, "transition vers la map 3");
+            Assert.AreEqual("Niveau03_GrottesLumiere", SceneManager.GetActiveScene().name, "transition vers la map 3 (grottes de cristal, reprise Blender)");
         }
     }
 

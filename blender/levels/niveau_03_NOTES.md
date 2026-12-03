@@ -62,3 +62,19 @@ Corrections faites grâce à la simulation : amas de cristaux décoratifs regrou
 - Finale : actions J1–J4 (« Déplacement, Saut, Langue, Couleur ») et « Fusion » recopiées dans les placeholders, sans mécanique inventée.
 - Salle 2 : la fiche dit « Caléon s'accroche » ; dans la simulation, chacun utilise ensuite la même stalactite (Bouton Langue commun).
 - Import Unity : comme pour les niveaux 2 et 4 (FBX `blender/exports/niveau_03/`, Forward −Z / Up Y, `MeshCollider` sur les `COL_*`).
+
+## Reprise artistique de décembre 2026 (nouvelle map 3 de la campagne Unity)
+
+Ce niveau remplace dans la campagne l'ancienne map 3 Unity (décor GLB `Cameleo_Export/glb map 3`), qui reste dans le projet.
+Fichier de travail : `blender/levels/niveau_03_reprise.blend`, copie de `Documents/Chaméléo/niveau_03.blend` (originaux intacts ; étapes dans
+`levels/etapes/`). Script relançable : `blender/scripts/niveau_03/04_reprise.py` (sous-collections `REP_*`).
+
+| Avant | Après |
+|---|---|
+| Sols violet uniforme | roche nuancée par facette (claire / sombre) |
+| Grottes vides au sol | éclats de cristal aux quatre couleurs le long des parois, champignons lumineux, cailloux, flaques sombres qui reflètent les cristaux |
+| — | veines de cristal lumineuses partant des parois ; veines cyan le long du sentier obscur (on voit où marcher sans éclairer la salle) |
+| — | 20 stalagmites de lisière avec collision convexe (hors du parcours) |
+
+Contrôles : simulation coopérative relancée : **5 salles sur 5, 0 échec, 0 personnage masqué** (recul caméra ≤ ×1,8) ; vérification de
+`03_finitions.py` (passages étroits signalés : pont de cristal et sentier obscur, voulus). Exports : `blender/exports/niveau_03_reprise/`.

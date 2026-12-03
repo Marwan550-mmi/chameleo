@@ -136,7 +136,7 @@ namespace Chameleo
             Stat(body.transform, 2, UIIcon.Lifebuoy, "Sauvetages", totalRescues.ToString());
 
             // la suite de l'aventure, avec le temps restant avant d'y aller
-            string next = dir ? dir.nextScene : "";
+            string next = dir ? dir.NextScene : "";
             bool nextIsWorld = false;
             foreach (var m in MapCatalog.Maps) if (m.scene == next) nextIsWorld = true;
             var track = UIFactory.Panel(body.transform, "Attente", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(1100f, 8f), UITheme.CreamShade);

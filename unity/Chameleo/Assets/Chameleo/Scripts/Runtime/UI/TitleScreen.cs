@@ -15,7 +15,7 @@ namespace Chameleo
         public enum Page { Home, Worlds, Team }
         const float CountdownSeconds = 3f;
 
-        public string firstLevel = "Niveau02_ChutesEmeraude";
+        public string firstLevel = "Niveau01_GrandeForet";
         public Page Current { get; private set; } = Page.Home;
         public int KeyboardChoice => keyboardChoice;
         public Camera Cam { get; private set; }
@@ -191,9 +191,10 @@ namespace Chameleo
                 if (k.jKey.wasPressedThisFrame) JoinKeyboard(session, 1);
                 if (Current == Page.Team && keyboardChoice >= 0 && (k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame))
                     MoveKeyboard(session, k.rightArrowKey.wasPressedThisFrame ? 1 : -1);
-                if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) MapCatalog.Select(0);
-                if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) MapCatalog.Select(1);
-                if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) MapCatalog.Select(2);
+                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) MapCatalog.Select(0);
+                if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) MapCatalog.Select(1);
+                if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) MapCatalog.Select(2);
+                if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) MapCatalog.Select(3);
             }
             PageOf(Current).Tick();
             UpdateCountdown(session);

@@ -15,6 +15,7 @@ namespace Chameleo
     {
         string level = MapCatalog.Maps[0].scene;
         string captures;
+        string human;                // -chameleo-humain caleo|calea|caleon|caleane : un joueur simulé (immobile) pour voir Caléa le guider
         int palier;
         float quitAfter;
         int shot;
@@ -34,8 +35,9 @@ namespace Chameleo
             d.autostart = demo;
             d.captures = Arg(args, "-chameleo-captures");
             d.tour = Arg(args, "-chameleo-visite");
+            d.human = Arg(args, "-chameleo-humain");
             float.TryParse(Arg(args, "-chameleo-pause-a") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.pauseAt);
-            if (int.TryParse(Arg(args, "-chameleo-map"), out int map) && map >= 2 && map - 2 < MapCatalog.Maps.Length) { MapCatalog.Select(map - 2); d.level = MapCatalog.Current.scene; }
+            if (int.TryParse(Arg(args, "-chameleo-map"), out int map) && map >= 1 && map - 1 < MapCatalog.Maps.Length) { MapCatalog.Select(map - 1); d.level = MapCatalog.Current.scene; }
             int.TryParse(Arg(args, "-chameleo-palier") ?? "1", out d.palier);
             float.TryParse(Arg(args, "-chameleo-quitter") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.quitAfter);
             if (demo) LevelDirector.DefaultHumanWhenAlone = false;
@@ -58,6 +60,13 @@ namespace Chameleo
             yield return null;
             yield return new WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4);
             if (palier > 1) LevelDirector.Current.JumpToZone(Mathf.Clamp(palier - 1, 0, LevelDirector.Current.zones.Length - 1), true);
+            if (!string.IsNullOrEmpty(human))
+                foreach (var c in ChameleonCharacter.All)
+                    if (c.Id.ToString().ToLowerInvariant() == human.ToLowerInvariant()) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
+            float started = Time.time;
+            GameEvents.LevelCompleted += () => Debug.Log($"CHAMELEO_DEMO_FIN {SceneManager.GetActiveScene().name} en {Time.time - started:0} s, " +
+                                                         $"chutes {LevelDirector.Current.Falls}, interventions de Caléa {CaleaGuide.Count}");
+            CaleaGuide.Spoken += l => Debug.Log($"CHAMELEO_CALEA [{l.kind}] {l.text}");
             if (ScreenFader.Instance) StartCoroutine(ScreenFader.Instance.Fade(0f, 0.3f));
             if (pauseAt > 0f && !string.IsNullOrEmpty(captures)) StartCoroutine(CapturePause());
             if (!string.IsNullOrEmpty(captures))
@@ -77,7 +86,7 @@ namespace Chameleo
             menu.Go(TitleScreen.Page.Worlds);
             yield return new WaitForSecondsRealtime(1.6f);
             yield return Shot("2_mondes");
-            MapCatalog.Select(1);
+            MapCatalog.Select(2);
             yield return new WaitForSecondsRealtime(1f);
             yield return Shot("3_mondes_grottes");
             MapCatalog.Select(0);

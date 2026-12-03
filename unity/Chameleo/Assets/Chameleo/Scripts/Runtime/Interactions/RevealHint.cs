@@ -49,7 +49,7 @@ namespace Chameleo
             foreach (var g in showWhileRevealed) if (g) g.SetActive(true);
             if (!sparkles) sparkles = FxFactory.CreateLoop(FxKind.Sparkle, transform, color);
             sparkles.Play();
-            if (!string.IsNullOrEmpty(caption)) WorldBubble.Show(transform, caption, color, duration);
+            if (!string.IsNullOrEmpty(caption)) CaleaGuide.Say("revele:" + caption, caption, GuideKind.Hint, null, 25f);   // Caléa commente ce que Caléane révèle
             if (director) director.OnHintRevealed(this);
         }
 

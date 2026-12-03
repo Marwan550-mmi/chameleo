@@ -32,7 +32,7 @@ namespace Chameleo
         public bool ApplyForce(ChameleonCharacter by, Vector3 direction)
         {
             if (!IsForceAvailable) return false;
-            if (by.Id != CharacterId.Caleo) { WorldBubble.Say(by, "Trop lourd… il faut la Force de Caléo !", 2f); return false; }
+            if (by.Id != CharacterId.Caleo) { CaleaGuide.Say("trop-lourd", GameText.TooHeavy, GuideKind.Tip, by, 15f); return false; }
             StartCoroutine(Tighten());
             return true;
         }

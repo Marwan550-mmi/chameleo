@@ -37,10 +37,16 @@ def clear_camera_corridor():
         sys.path.insert(0, qa)
     import camera_clear
     importlib.reload(camera_clear)
-    wp = os.path.join(L.EXPORT_DIR, "niveau_01_points_de_passage.json")
+    wp = os.path.join(L.EXPORT_DIR, f"{PREFIX}_points_de_passage.json")
     return camera_clear.clear(L.level_root(), camera_clear.gameplay_points(B.MAIN_PATH, wp), B.CAM_OFFSET,
                               offset_for=lambda p: B.cam_offset(p.y))
 
+
+# Reprise de décembre 2026 : export vers un autre dossier et un autre préfixe (copie de travail), sans toucher aux
+# exports d'origine. Par défaut, comportement inchangé.
+PREFIX = globals().get("EXPORT_PREFIX", "niveau_01")
+if globals().get("EXPORT_DIR"):
+    L.EXPORT_DIR = globals()["EXPORT_DIR"]
 
 SPAWN_LEVEL = B.SPAWN_LEVEL
 
@@ -195,7 +201,7 @@ def export():
             for ob in objects:
                 tmp.objects.link(ob)
             vl.active_layer_collection = vl.layer_collection.children[tmp.name]
-            path = os.path.join(L.EXPORT_DIR, f"niveau_01_{name}.fbx")
+            path = os.path.join(L.EXPORT_DIR, f"{PREFIX}_{name}.fbx")
             bpy.ops.export_scene.fbx(filepath=path, use_active_collection=True, use_visible=False, global_scale=1.0,
                                      apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
                                      bake_space_transform=True, object_types={"MESH", "EMPTY", "LIGHT"}, use_mesh_modifiers=True,

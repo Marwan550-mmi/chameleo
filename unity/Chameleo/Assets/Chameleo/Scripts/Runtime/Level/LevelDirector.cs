@@ -56,6 +56,9 @@ namespace Chameleo
         public bool autoTransition = true;
         public float victoryDuration = 7f;
 
+        /// <summary>Suite de la campagne (MapCatalog) ; à défaut, la scène réglée dans la map (map hors campagne, tests).</summary>
+        public string NextScene => MapCatalog.NextOf(gameObject.scene.name) ?? nextScene;
+
         public int CurrentIndex { get; private set; }
         public PuzzleZone CurrentZone => CurrentIndex < zones.Length ? zones[CurrentIndex] : null;
         public bool LevelFinished { get; private set; }
@@ -174,7 +177,8 @@ namespace Chameleo
         {
             yield return new WaitForSeconds(victoryDuration);
             yield return ScreenFader.Instance.Fade(1f, 1.2f);
-            if (!string.IsNullOrEmpty(nextScene) && Application.CanStreamedLevelBeLoaded(nextScene)) SceneManager.LoadScene(nextScene);
+            string next = NextScene;
+            if (!string.IsNullOrEmpty(next) && Application.CanStreamedLevelBeLoaded(next)) SceneManager.LoadScene(next);
             else yield return ScreenFader.Instance.Fade(0f, 0.8f);
         }
     }

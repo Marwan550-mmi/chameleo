@@ -90,7 +90,7 @@ namespace Chameleo.EditorTools
         static Transform C(string name) => cols.TryGetValue(name, out var t) ? t : null;
 
         /// <summary>Point posé sur le sol réel (rayon lancé juste au-dessus de la hauteur attendue, pas depuis la canopée).</summary>
-        static Vector3 G(float x, float z, float y)
+        internal static Vector3 G(float x, float z, float y)
         {
             float h = GroundY(x, z, y, y + 2.5f);
             return new Vector3(x, Mathf.Abs(h - y) > 2f ? y : h, z);   // un rayon tombé dans un tronc creux ne donne pas la hauteur du sol
@@ -98,7 +98,7 @@ namespace Chameleo.EditorTools
 
         /// <summary>Chaque place de la finale doit être reliée à pied au point de contrôle de la finale ; sinon on prend l'emplacement
         /// atteignable le plus proche autour du socle (une place inatteignable bloquait la cérémonie).</summary>
-        static void EnsureReachable(RainbowFinale finale)
+        internal static void EnsureReachable(RainbowFinale finale)
         {
             var path = new UnityEngine.AI.NavMeshPath();
             Vector3 from = finale.checkpoint.transform.position;
@@ -125,7 +125,7 @@ namespace Chameleo.EditorTools
 
         /// <summary>Après le calcul du NavMesh : chaque point d'objectif (objet vide) est recalé sur la surface praticable la plus
         /// proche à la même hauteur — pas de cible dans une tige, un tronc ou un trou de plateforme.</summary>
-        static void SnapPointsToNavMesh()
+        internal static void SnapPointsToNavMesh()
         {
             int moved = 0, missing = 0;
             foreach (var t in gameplay.GetComponentsInChildren<Transform>(true))
@@ -140,7 +140,7 @@ namespace Chameleo.EditorTools
             Debug.Log($"NIVEAU04_POINTS recalés {moved}, sans NavMesh proche {missing}");
         }
 
-        static void VoidAt(string name, Transform t)
+        internal static void VoidAt(string name, Transform t)
         {
             var r = t.GetComponent<Renderer>();
             var v = Empty(name.Replace("TRIGGER_", "Vide_"), gameplay, r ? r.bounds.center : t.position).AddComponent<VoidVolume>();

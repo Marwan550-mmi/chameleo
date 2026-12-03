@@ -26,7 +26,7 @@ namespace Chameleo.Level04
         {
             if (tongue.Owner.Id != CharacterId.Caleo)
             {
-                if (Time.time > hintUntil) { WorldBubble.Say(tongue.Owner, "Trop lourde… il faut la Force de Caléo !", 2.2f); hintUntil = Time.time + 4f; }
+                if (Time.time > hintUntil) { CaleaGuide.Say("trop-lourd", GameText.TooHeavy, GuideKind.Tip, tongue.Owner, 15f); hintUntil = Time.time + 4f; }
                 return;
             }
             StartCoroutine(Lower());

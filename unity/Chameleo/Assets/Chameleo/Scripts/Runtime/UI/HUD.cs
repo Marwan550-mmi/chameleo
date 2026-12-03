@@ -13,6 +13,8 @@ namespace Chameleo
     /// 2. Groupe : un point par palier sous l'objectif ; l'affection du groupe n'apparaît que lorsqu'elle change.
     /// 3. Équipe (bas, centre) : portraits, recharge du pouvoir en anneau, manette ou bot, état seulement s'il compte.
     /// 4. Notifications (droite) : deux au plus, qui partent seules. Le QR « Rejoindre » ne s'affiche qu'au début ou après une déconnexion.
+    /// 5. Caléa (bas, gauche) : la seule voix qui guide les joueurs (CaleaGuide, CaleaTutor, CaleaGuidePanel). L'objectif du palier
+    ///    porte aussi son portrait : c'est elle qui le donne.
     /// </summary>
     public class HUD : MonoBehaviour
     {
@@ -28,7 +30,7 @@ namespace Chameleo
         // zone 1 — objectif
         RectTransform objectiveBox, announceBox;
         CanvasGroup objectiveGroup, announceGroup;
-        Image objectiveBody, objectiveBadge;
+        Image objectiveBody, objectiveBadge, objectivePortrait;
         TMP_Text objectiveIcon, objectiveText, announceKicker, announceTitle;
         Coroutine sequence;
         bool celebrating, pendingObjective, objectiveVisible;
@@ -53,8 +55,7 @@ namespace Chameleo
         float qrUntil;
         bool qrShown;
 
-        int hintZone = -1;
-        float hintAt = -1f, hintAgainAt = float.MaxValue;
+        CaleaGuidePanel guide;
         bool finished;
 
         sealed class Chip
@@ -94,6 +95,8 @@ namespace Chameleo
             gameObject.AddComponent<PauseMenu>();
             victory = gameObject.AddComponent<VictoryScreen>();
             gameObject.AddComponent<DialogueDirector>();
+            guide = CaleaGuidePanel.Create(root);
+            gameObject.AddComponent<CaleaTutor>();
 
             ObjectiveTracker.Changed += OnObjectiveChanged;
             ObjectiveTracker.Celebrated += OnCelebrated;
@@ -101,6 +104,7 @@ namespace Chameleo
             GameEvents.CharacterRescued += OnRescued;
             GameEvents.AffectionChanged += OnAffection;
             GameEvents.LevelCompleted += OnLevelCompleted;
+            CaleaGuide.Spoken += OnCaleaSpoke;
             qrUntil = Time.unscaledTime + QrIntro;
             if (ObjectiveTracker.Current == ObjectiveTracker.State.Active) OnObjectiveChanged();
         }
@@ -113,6 +117,7 @@ namespace Chameleo
             GameEvents.CharacterRescued -= OnRescued;
             GameEvents.AffectionChanged -= OnAffection;
             GameEvents.LevelCompleted -= OnLevelCompleted;
+            CaleaGuide.Spoken -= OnCaleaSpoke;
         }
 
         void BuildObjective()
@@ -122,6 +127,9 @@ namespace Chameleo
             objectiveGroup = UIFactory.Group(objectiveBox);
             objectiveBadge = UIFactory.Disc(objectiveBody.transform, "Pastille", 60f, UITheme.Sun, new Vector2(0f, 0.5f), new Vector2(12f, 0f));
             objectiveIcon = UIFactory.Icon(objectiveBadge.transform, "Icone", UIIcon.Target, 32f, UITheme.Ink, new Vector2(0.5f, 0.5f), Vector2.zero);
+            var roster = CharacterRoster.Load();
+            objectivePortrait = UIFactory.Portrait(objectiveBadge.transform, "Portrait_Calea", roster ? roster.characters[(int)CharacterId.Calea] : null, 64f,
+                                                   new Vector2(0.5f, 0.5f), Vector2.zero, 4f);
             objectiveText = UIFactory.TextFill(objectiveBody.transform, "Texte", "", TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(88f, 4f, 30f, 4f));
             objectiveText.fontSize = 33f;
             objectiveText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -258,12 +266,13 @@ namespace Chameleo
             objectiveText.color = UITheme.Ink;
             objectiveBadge.color = finale ? UITheme.Sun : UITheme.Sun;
             objectiveIcon.text = finale ? UIIcon.FlagCheckered : UIIcon.Target;
+            objectiveIcon.gameObject.SetActive(false);
+            objectivePortrait.gameObject.SetActive(true);                // l'objectif est donné par Caléa
             objectiveBox.gameObject.SetActive(true);
             objectiveVisible = true;
             SetObjectiveText(string.IsNullOrEmpty(step.instruction) ? step.title : step.instruction);
             UIMotion.Enter(objectiveGroup, new Vector2(-40f, 0f), ObjectiveHome, UITheme.Slow);
             UIMotion.Pop(objectiveBadge.transform, 0.5f, 0.4f, 0.1f);
-            hintAt = Time.unscaledTime + 0.8f;
             sequence = null;
         }
 
@@ -302,6 +311,8 @@ namespace Chameleo
             UIMotion.Tint(objectiveBadge, UITheme.Paper, UITheme.Base);
             objectiveIcon.text = UIIcon.CheckFat;
             objectiveIcon.color = UITheme.Success;
+            objectiveIcon.gameObject.SetActive(true);
+            objectivePortrait.gameObject.SetActive(false);
             objectiveText.color = UITheme.Paper;
             SetObjectiveText(cheer);
             UIMotion.Pop(objectiveBadge.transform, 0.3f, 0.45f);
@@ -408,28 +419,18 @@ namespace Chameleo
             else UIMotion.Fade(qr.Group, 0f, UITheme.Base);
         }
 
-        // ------------------------------------------------------------------ indications pour les joueurs humains
+        // ------------------------------------------------------------------ zone 5 : Caléa
 
-        void UpdateHints()
+        /// <summary>Quand Caléa parle, son portrait dans l'équipe s'illumine aussi : on sait qui guide.</summary>
+        void OnCaleaSpoke(CaleaGuide.Line line)
         {
-            var dir = LevelDirector.Current;
-            var zone = dir ? dir.CurrentZone : null;
-            if (!zone || !objectiveVisible || celebrating || hintAt < 0f || Time.unscaledTime < hintAt) return;
-            if (zone.index != hintZone) { hintZone = zone.index; hintAgainAt = Time.unscaledTime + 45f; ShowHints(zone); return; }
-            if (Time.unscaledTime < hintAgainAt) return;
-            hintAgainAt = float.MaxValue;
-            ShowHints(zone);
-        }
-
-        static void ShowHints(PuzzleZone zone)
-        {
-            string objective = ObjectiveTracker.Text.instruction;
-            foreach (var c in ChameleonCharacter.All)
+            foreach (var chip in chips)
             {
-                if (!c || !c.IsHuman) continue;
-                string hint = zone.HintFor(c);
-                if (string.IsNullOrEmpty(hint) || hint == objective) continue;
-                WorldBubble.Show(c.transform, hint, BubbleKind.Hint, UITheme.Sun, 6.5f, 2.1f);
+                if (!chip.c || chip.c.Id != CharacterId.Calea) continue;
+                var col = chip.c.Definition.color;
+                chip.glow.color = UITheme.WithAlpha(col, 0.9f);
+                UIMotion.Tint(chip.glow, UITheme.WithAlpha(col, 0f), 1.2f, Ease.OutCubic, 0.3f);
+                UIMotion.Punch(chip.portrait.transform, 0.08f);
             }
         }
 
@@ -443,7 +444,6 @@ namespace Chameleo
             if (!finished)
             {
                 UpdateChips();
-                UpdateHints();
             }
             UpdateQr();
             if (affectionGroup.alpha > 0.5f && Time.unscaledTime > affectionHideAt)
@@ -513,6 +513,7 @@ namespace Chameleo
             UIMotion.Fade(teamGroup, 0f, UITheme.Base);
             UIMotion.Fade(affectionGroup, 0f, UITheme.Base);
             for (int i = toasts.Count - 1; i >= 0; i--) Dismiss(toasts[i]);
+            if (guide) guide.Hide();
         }
     }
 }

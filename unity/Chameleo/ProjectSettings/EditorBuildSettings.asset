@@ -9,14 +9,20 @@ EditorBuildSettings:
     path: Assets/Chameleo/Scenes/Accueil.unity
     guid: 6c861e72529b840438d55d554c710f35
   - enabled: 1
+    path: Assets/Chameleo/Scenes/Niveau01_GrandeForet.unity
+    guid: 06a25850076e049308468771c9190f02
+  - enabled: 1
     path: Assets/Chameleo/Scenes/Niveau02_ChutesEmeraude.unity
     guid: 6d5c2dd50b12d478ca43ff2b7ca5a5eb
   - enabled: 1
-    path: Assets/Chameleo/Scenes/Niveau03_GrottesCristal.unity
-    guid: 2931a0e722a7a4c5fbec6952ebb0ba45
+    path: Assets/Chameleo/Scenes/Niveau03_GrottesLumiere.unity
+    guid: 0c0d6a3d8aef644e4a1d9c27ad441e7b
   - enabled: 1
     path: Assets/Chameleo/Scenes/Niveau04_Canopee.unity
     guid: 8a08cf97d4cd0420ab991973e5793227
+  - enabled: 1
+    path: Assets/Chameleo/Scenes/Niveau03_GrottesCristal.unity
+    guid: 2931a0e722a7a4c5fbec6952ebb0ba45
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

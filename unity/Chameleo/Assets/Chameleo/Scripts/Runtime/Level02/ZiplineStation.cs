@@ -50,7 +50,8 @@ namespace Chameleo.Level02
             holder = tongue;
             AudioManager.Play(Sfx.Ring, ring.position);
             FxFactory.Burst(FxKind.Sparkle, ring.position, new Color(1f, 0.85f, 0.4f), 1.4f);
-            NotificationCenter.Post(NoticeKind.Success, "La tyrolienne est prête : sautez près de Caléon pour vous y accrocher !", tongue.Owner.Definition.color);
+            NotificationCenter.Post(NoticeKind.Success, "La tyrolienne est prête !", tongue.Owner.Definition.color);
+            CaleaGuide.Say("tyrolienne", "Sautez près de Caléon pour vous accrocher à la tyrolienne !", GuideKind.Tip, null, 30f);
         }
 
         public void OnTongueReleased(TongueAbility tongue)

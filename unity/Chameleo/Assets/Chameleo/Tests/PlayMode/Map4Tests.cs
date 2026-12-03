@@ -82,14 +82,20 @@ namespace Chameleo.Tests
         }
 
         [Test]
-        public void Menu_propose_les_trois_maps_dans_l_ordre()
+        public void Menu_propose_les_quatre_maps_dans_l_ordre()
         {
-            Assert.AreEqual(new[] { "Niveau02_ChutesEmeraude", "Niveau03_GrottesCristal", "Niveau04_Canopee" }, MapCatalog.Maps.Select(m => m.scene).ToArray());
+            Assert.AreEqual(new[] { "Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere", "Niveau04_Canopee" },
+                            MapCatalog.Maps.Select(m => m.scene).ToArray());
             MapCatalog.Select(0);
             MapCatalog.Step(-1);
-            Assert.AreEqual("Niveau04_Canopee", MapCatalog.Current.scene, "◀ depuis la map 2 revient à la map 4");
+            Assert.AreEqual("Niveau04_Canopee", MapCatalog.Current.scene, "◀ depuis la map 1 revient à la map 4");
             MapCatalog.Step(1);
-            Assert.AreEqual("Niveau02_ChutesEmeraude", MapCatalog.Current.scene);
+            Assert.AreEqual("Niveau01_GrandeForet", MapCatalog.Current.scene);
+            Assert.AreEqual("Niveau02_ChutesEmeraude", MapCatalog.NextOf("Niveau01_GrandeForet"), "la map 1 enchaîne sur la map 2");
+            Assert.AreEqual("Niveau03_GrottesLumiere", MapCatalog.NextOf("Niveau02_ChutesEmeraude"), "la map 2 enchaîne sur la nouvelle map 3");
+            Assert.AreEqual("Niveau04_Canopee", MapCatalog.NextOf("Niveau03_GrottesLumiere"));
+            Assert.AreEqual("Accueil", MapCatalog.NextOf("Niveau04_Canopee"), "fin de campagne : retour à l'accueil");
+            Assert.IsNull(MapCatalog.NextOf("Niveau03_GrottesCristal"), "l'ancienne map 3 n'est plus dans la campagne");
         }
     }
 }
