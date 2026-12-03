@@ -47,17 +47,8 @@ namespace Chameleo.EditorTools
                 if (t.name.StartsWith("TRIGGER_") || t.name.StartsWith("PATH_") || t.name.StartsWith("PLACEHOLDER_") || t.name == "INT_Z3_TrajetRapace" || t.name == "INT_Z3_Alerte")
                     t.gameObject.SetActive(false);
             FinishEnvironment(env);
-            int big = 0, occluder = Layers.Occluder;
-            if (occluder < 0) { ChameleoSetup.ConfigureProject(); occluder = Layers.Occluder; }
-            foreach (var mf in env.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var r = mf.GetComponent<Renderer>();
-                if (!r || r.name.StartsWith("NUA_") || r.bounds.size.x < 20f && r.bounds.size.z < 20f) continue;
-                mf.gameObject.layer = occluder;                       // arbres géants : estompés précisément par la caméra de groupe
-                mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
-                big++;
-            }
-            Debug.Log($"NIVEAU04_ESTOMPAGE {big} grands décors");
+            TuneCanopy(env);
+            // arbres géants : estompés précisément par la caméra de groupe (Niveau02Builder.MarkBigOccluders, appelé par SetupCamera)
             Physics.SyncTransforms();
             TournageBuilder.Lighting("niveau_04", true);
             var rig = SetupCamera(env.transform);
@@ -76,7 +67,8 @@ namespace Chameleo.EditorTools
             director.zones = zones.ToArray();
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
             new GameObject("HUD").AddComponent<HUD>();
-            BakeNavMesh();
+            TrailSignsBuilder.Place(director.zones);
+            BakeNavMesh(director.zones);
             SnapPointsToNavMesh();
             EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -84,6 +76,27 @@ namespace Chameleo.EditorTools
             Captures(rig, zones, "n4", new Vector3(70f, 110f, 40f), new Vector3(0f, 35f, 95f));
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("NIVEAU04_BUILD_DONE");
+        }
+
+        /// <summary>
+        /// Finition de décembre 2026 : nuages où l'on marche d'un blanc légèrement froid (ils se détachaient mal du ciel couchant, tout
+        /// était pêche). Rayons et vent : voir Niveau02Builder.SoftenVeils (toutes les maps).
+        /// </summary>
+        static void TuneCanopy(GameObject env)
+        {
+            var seen = new HashSet<Material>();
+            foreach (var r in env.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (!m || !seen.Add(m) || !m.HasProperty("_BaseColor")) continue;
+                    if (m.name == "M_Nuage")
+                    {
+                        m.SetColor("_BaseColor", new Color(0.95f, 0.95f, 1f));
+                        m.SetColor("_EmissionColor", new Color(0.62f, 0.68f, 0.92f) * 0.1f);
+                    }
+                    else continue;
+                    EditorUtility.SetDirty(m);
+                }
         }
 
         static Transform I(string name) => inter.TryGetValue(name, out var t) ? t : null;
@@ -350,9 +363,9 @@ namespace Chameleo.EditorTools
             var src = I("INT_Z5_Source");
             z.source = src;
             z.sourceRenderers = src ? src.GetComponentsInChildren<Renderer>() : new Renderer[0];
-            var colored = ChameleoSetup.SaveMaterial("M_Source_Coloree_Unity", new Color(0.65f, 0.95f, 1f), 0.9f);
+            var colored = ChameleoSetup.SaveMaterial("M_Source_Coloree_Unity", new Color(0.42f, 0.82f, 1f), 0.9f);
             colored.EnableKeyword("_EMISSION");
-            colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 1.6f);
+            colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 0.35f);   // finition : un cœur coloré, pas un disque blanc saturé
             z.coloredMaterial = colored;
             string[] socles = { "INT_Z5_Socle_Orange", "INT_Z5_Socle_Bleu", "INT_Z5_Socle_Vert", "INT_Z5_Socle_Violet" };
             Color[] colors = { new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.35f), new Color(0.66f, 0.38f, 0.98f) };

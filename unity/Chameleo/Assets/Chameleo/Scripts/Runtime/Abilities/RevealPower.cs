@@ -37,6 +37,9 @@ namespace Chameleo
             hint.Reveal(Settings.duration, Owner);
             LastRevealed = hint;
             AudioManager.Play(Sfx.Reveal, hint.RevealPosition);
+            FxFactory.Pulse(Owner.Feet + Vector3.up * 0.05f, 4f, Owner.Definition.color);
+            FxFactory.Pulse(hint.RevealPosition, 2.5f, Owner.Definition.color);
+            GameEvents.RaisePowerHit(Owner, PowerType.Revelation, 1);
             return true;
         }
     }

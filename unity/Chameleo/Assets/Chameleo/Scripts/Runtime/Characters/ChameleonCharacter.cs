@@ -47,7 +47,7 @@ namespace Chameleo
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [DisallowMultipleComponent]
-    public class ChameleonCharacter : MonoBehaviour, ITongueTarget
+    public class ChameleonCharacter : MonoBehaviour, ITongueTarget, IForceInteractable
     {
         public static readonly List<ChameleonCharacter> All = new List<ChameleonCharacter>();
 
@@ -101,7 +101,115 @@ namespace Chameleo
         public Vector3 AttachPoint => Center;
         public TongueTargetKind TargetKind => TongueTargetKind.Ally;
         public bool CanBeTargetedBy(ChameleonCharacter other) => other != this && NeedsRescue;
-        public bool NeedsRescue => State == CharacterState.InWater || State == CharacterState.Stunned;
+        public bool NeedsRescue => State == CharacterState.InWater || State == CharacterState.Stunned || IsStranded;
+
+        /// <summary>Isolé sur un appui précaire (nénuphar piège, pierre qui s'enfonce, feuille fragile) depuis un moment, sans avancer :
+        /// les autres joueurs peuvent le tirer à la langue vers la terre ferme. Les sols ordinaires ne comptent pas, et un simple passage
+        /// sur un nénuphar non plus (les énigmes qui demandent de s'y tenir restent intactes : les bots ne l'en arrachent jamais).</summary>
+        public bool IsStranded => onUnsafe && Time.time - unsafeSince >= GameplayTuning.StrandedDelay && !PadsArePartOfPuzzle;
+
+        static bool PadsArePartOfPuzzle
+        {
+            get
+            {
+                var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+                return zone && zone.WaitingOnUnsafeGroundExpected;
+            }
+        }
+
+        /// <summary>Appel à l'aide (téléphones, HUD) : dans l'eau ou étourdi, ou joueur humain isolé.</summary>
+        public bool WantsHelp => !IsRespawning && (State == CharacterState.InWater || State == CharacterState.Stunned || IsStranded && IsHuman);
+        bool onUnsafe;
+        float unsafeSince;
+        Vector3 unsafeSpot;
+        Collider strandedProbe;
+        bool helpSignalled;
+        float pushedUntil;
+
+        void UpdateHelpState()
+        {
+            var g = State == CharacterState.Normal && Motor.IsGrounded ? Motor.GroundCollider : null;
+            if (g != strandedProbe)
+            {
+                strandedProbe = g;
+                bool unsafeGround = g && (g.GetComponentInParent<UnsafeGround>() || g.GetComponentInParent<Level01.SinkingPlatform>()
+                                          || g.GetComponentInParent<Level02.LilyPadTrap>() || g.GetComponentInParent<Level04.FragileLeaf>());
+                if (unsafeGround != onUnsafe || unsafeGround) { unsafeSince = Time.time; unsafeSpot = Feet; }
+                onUnsafe = unsafeGround;
+            }
+            if (State != CharacterState.Normal) onUnsafe = false;
+            else if (onUnsafe && (Feet - unsafeSpot).sqrMagnitude > 0.36f) { unsafeSince = Time.time; unsafeSpot = Feet; }   // il avance : pas isolé
+            bool needs = WantsHelp;
+            if (needs && !helpSignalled) GameEvents.RaiseNeedsHelp(this);
+            helpSignalled = needs;
+        }
+
+        // ------------------------------------------------------------------ Caléo pousse un camarade (Force, au contact, volontaire)
+
+        public bool IsForceAvailable => State == CharacterState.Normal && !IsRespawning && Time.time > pushedUntil;
+        public Vector3 ClosestPoint(Vector3 from) => Motor != null && Motor.Controller ? Motor.Controller.ClosestPoint(from) : Center;
+
+        public bool ApplyForce(ChameleonCharacter by, Vector3 direction)
+        {
+            if (!by || by == this || by.Id != CharacterId.Caleo || !IsForceAvailable) return false;
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.001f ? direction.normalized : by.transform.forward;
+            // arrivée sûre seulement (sol praticable, pas d'eau, pas de vide) : sinon une petite poussée sur place
+            Vector3 land = Feet;
+            foreach (float d in new[] { GameplayTuning.PushDistance, GameplayTuning.PushDistance * 0.6f, 0.8f })
+                if (SafeLanding(Feet + direction * d, out land)) break;
+                else land = Feet;
+            StartCoroutine(PushedRoutine(land, by));
+            return true;
+        }
+
+        bool SafeLanding(Vector3 p, out Vector3 land)
+        {
+            land = p;
+            if (!Physics.Raycast(p + Vector3.up * 2.6f, Vector3.down, out var hit, 5f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) return false;
+            if (hit.point.y < Feet.y - 1.2f || hit.point.y > Feet.y + GameplayTuning.PushHeight + 0.2f) return false;
+            foreach (var w in Registry<WaterVolume>.All) if (w && w.Contains(hit.point) && hit.point.y < w.surfaceY) return false;
+            if (hit.collider.GetComponentInParent<UnsafeGround>()) return false;
+            if (HasNavMesh() && !UnityEngine.AI.NavMesh.SamplePosition(hit.point, out _, 0.7f, UnityEngine.AI.NavMesh.AllAreas)) return false;
+            land = hit.point + Vector3.up * 0.05f;
+            return true;
+        }
+
+        static int navCheckedScene = -1;
+        static bool navPresent;
+
+        /// <summary>La scène a-t-elle un NavMesh ? (sinon on ne peut pas exiger qu'une arrivée y soit reliée — scènes de test)</summary>
+        static bool HasNavMesh()
+        {
+            int scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
+            if (scene != navCheckedScene)
+            {
+                navCheckedScene = scene;
+                navPresent = UnityEngine.AI.NavMesh.CalculateTriangulation().vertices.Length > 0;
+            }
+            return navPresent;
+        }
+
+        IEnumerator PushedRoutine(Vector3 land, ChameleonCharacter by)
+        {
+            if (!TrySetState(CharacterState.Scripted, this)) yield break;
+            pushedUntil = Time.time + GameplayTuning.PushAllyCooldown;
+            Vector3 from = Feet;
+            FaceTowards(land + (land - from));
+            Visual.PlayOneShot("Jump", 0.5f);
+            FxFactory.Burst(FxKind.Dust, from, new Color(0.85f, 0.7f, 0.5f), 0.8f);
+            for (float t = 0f; t < GameplayTuning.PushDuration; t += Time.deltaTime)
+            {
+                float k = t / GameplayTuning.PushDuration;
+                MoveExternal(Vector3.Lerp(from, land, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * GameplayTuning.PushHeight, false);
+                yield return null;
+            }
+            MoveExternal(land, false);
+            Motor.ResetMotion(land);
+            ReleaseState(this);
+            AudioManager.Play(Sfx.Land, land, 0.8f);
+            GameEvents.RaiseAllyPushed(this, by);
+        }
 
         /// <summary>Monte les composants d'un personnage à partir de sa fiche (même code pour les quatre).</summary>
         public void Setup(CharacterDefinition def, CharacterStats commonStats)
@@ -156,12 +264,14 @@ namespace Chameleo
         {
             if (!All.Contains(this)) All.Add(this);
             Registry<ITongueTarget>.Add(this);
+            Registry<IForceInteractable>.Add(this);
         }
 
         void OnDisable()
         {
             All.Remove(this);
             Registry<ITongueTarget>.Remove(this);
+            Registry<IForceInteractable>.Remove(this);
         }
 
         void Update()
@@ -179,6 +289,7 @@ namespace Chameleo
             if (State == CharacterState.Normal) Motor.Tick(frame.move, frame.jumpPressed, dt);
             else Motor.RefreshGround();
             if (shield != null && !shield.Active) shield.End();
+            UpdateHelpState();
             if (transform.position.y < KillHeight && !IsRespawning) FallAndRespawn("chute");
             Visual.Tick(dt);
         }

@@ -140,5 +140,9 @@ namespace Chameleo
         public string c, st, hint, palier;
         public float cd;
         public bool act, camo, rooted;
+        // décembre 2026 : recharge restante (s), énergie du camouflage (0 à 1) et jauge bloquée, joueur loin du groupe,
+        // besoin d'aide (dans l'eau, sur un appui précaire), camarade en difficulté à portée de langue
+        public float cdr, en = 1f;
+        public bool lockCamo, far, help, allyHelp;
     }
 }

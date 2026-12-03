@@ -211,3 +211,32 @@ moment où le palier en a besoin, indication du palier, rappel après deux chute
 pouvoir). L'objectif du palier porte son portrait. Redirigés vers Caléa : indices de palier (`HintFor`, téléphone compris), « trop lourd »,
 plaques réservées, cristal éteint, levier sans effet, plongeons, rafales, tyrolienne, courant, « par ici » des bots, légendes révélées.
 Les autres caméléons gardent leurs répliques de personnalité, sans consigne.
+
+## Polissage du gameplay (décembre 2026)
+
+Réglages centralisés : `Runtime/Core/GameplayTuning.cs`.
+
+| Système | Ce qui change | Réglages |
+|---|---|---|
+| Caméra (`GroupCamera`) | centre pondéré (joueur humain ×3), caméléons à plus de 10 m du groupe exclus du cadrage et signalés par une flèche à leur couleur au bord de l'écran, recul plafonné et à vitesse limitée, hauteur plafonnée en vol (catapulte, tyrolienne, saut), petite secousse (Force, bouclier) | recul max ×1,6 (avant ×2,2) ; laisse 10 m ; recul +0,45/s, rapprochement −0,25/s ; +3 m de hauteur max |
+| Camouflage (`CamouflageAbility`) | jauge d'énergie : se vide en restant camouflé, se recharge après un délai ; vide → le camouflage tombe et reste bloqué jusqu'à 30 % ; effets à l'activation, à la fin et à l'épuisement ; jauge sous chaque portrait (TV) et anneau sur le bouton (téléphone) | 9 s pleine, recharge 4,5 s après 0,9 s, alerte sous 25 % |
+| Langue | un camarade immobile depuis 2,5 s sur un appui précaire (nénuphar, pierre qui s'enfonce, feuille fragile) est « isolé » : un joueur peut le tirer vers la terre ferme, comme un camarade emporté par le courant ; joie partagée après un sauvetage. Garde-fous : jamais pendant les énigmes où il faut attendre sur ces appuis (nénuphar circulaire, rochers aux poissons) ; les bots ne tirent jamais un frère hors d'un nénuphar (seulement de l'eau) ; en visée automatique, un camarade seulement isolé passe après les anneaux et leviers ; l'appel à l'aide sur les téléphones ne concerne qu'un joueur humain isolé | portée de la langue inchangée (6 m) ; isolé après 2,5 s |
+| Force de Caléo | pousse aussi un camarade, volontairement (au contact, en le regardant, avec le bouton Pouvoir) : bond de 2,4 m vers une arrivée sûre seulement ; un objet à portée reste prioritaire ; les bots ne poussent jamais leurs frères ; onde de choc, secousse, vibration | 2,4 m, 1,3 m de haut, 2 s entre deux poussées du même camarade |
+| Pouvoirs | Vigilance : onde de détection ; Bouclier : onde à l'ouverture, éclat et secousse quand un coup est absorbé ; Révélation : onde et lueur posée sur l'indice (visible même dans le noir) | — |
+| Voix qui guident | Caléa (bleue) : dangers seulement, et dès qu'un joueur s'approche d'un danger actif ; Caléane (violette) : explications, objectif, pistes, puis lueur sur la bonne piste (45 s bloqués) et objectif détaillé (90 s) | — |
+| Téléphones | vraie manette en paysage ; messages courts et vibrations dosées (légère, moyenne, forte) pour le joueur concerné ; recharge en secondes ; « Pouvoir prêt ! » ; « Pouvoir bientôt disponible » ; jauge de camouflage ; « Un ami a besoin de ta langue ! » ; « Rejoins le groupe » ; repli sans vibration (iPhone) : liseré de couleur au bord de l'écran | 1 retour max toutes les 0,45 s, même message pas avant 4 s |
+
+## Finition (décembre 2026)
+
+| Sujet | Ce qui change | Où |
+|---|---|---|
+| Visibilité | `OcclusionFader` (sur la caméra de groupe, les 4 maps) : estompe progressivement (alpha 0,22, ~0,25 s) ce qui cache un caméléon (centre et pieds), ce qui encombre le premier plan (40 % de la distance caméra → groupe) et ce qui entoure la caméra (1,2 m). Petits décors : boîte englobante ; grands décors (≥ 20 m de large ou ≥ 10 m de haut, non plats) : maillage de collision sur la couche « Estompage » posé à la construction (`Niveau02Builder.MarkBigOccluders`, appelé par `SetupCamera`). Jamais le sol ni les plateformes. Matériau de fondu : `Resources/Chameleo/M_Estompage` (Lit transparent). | `CameraRig/OcclusionFader.cs` |
+| Audit de visibilité | `OcclusionFader.HiddenSeconds` : temps pendant lequel chaque décor a caché l'action ; imprimé par l'audit des bots et par l'application (`CHAMELEO_OCCULT`). | tests d'audit, `DemoMode` |
+| Caméra | anticipation : le cadrage prend jusqu'à 2 m d'avance dans le sens du déplacement du groupe (vitesse × 0,35 s, lissée). | `GroupCamera`, `GameplayTuning` |
+| Décors traversés | `MapInspector.AuditDecor` liste les décors en relief posés sur une zone de marche sans collision ; à la construction, les décors solides (rochers, troncs, lanternes, menhirs, ruines, cristaux) reçoivent un cylindre sur la couche du sol et le NavMesh est recuit autour (`AddDecorObstacles`) ; la végétation souple reste traversable ; rien près des points d'apparition, des sorties et des mécanismes. | `Niveau02Builder.BakeNavMesh(zones)` |
+| Panneaux | `TrailSign` : poteau, planchette crème cerclée de bois, pictogramme et deux ou trois mots, posé au sol au démarrage (masqué sans sol), incliné vers la caméra, sans collision. Un panneau par geste attendu, le même partout : « Camoufle-toi » (abris des maps 1, 3, 4 ; serpents de la map 2), « Utilise ta langue » (accroches de la map 2, stalactite de la map 3), « Rejoins tes amis » (nénuphar collectif), « Active le mécanisme » (levier de la map 1, catapulte de la map 4). | `TrailSign.cs`, `TrailSignsBuilder.cs` |
+| Map 1 | brume du ravin bleu-vert très légère (la nappe crème donnait un fond vide) ; esprit moins opaque ; carrés de couleur des abris masqués (repères `hide_render` dans Blender). | `Niveau01Builder` |
+| Map 3 | chaque caméléon porte une petite lueur dans la grotte (`LevelDirector.characterGlow`). | `Niveau03LumiereBuilder` |
+| Map 4 | nuages où l'on marche d'un blanc froid (tout se fondait dans le ciel couchant) ; rayons de soleil et traînées de vent en voiles légers. | `Niveau04Builder.TuneCanopy` |
+| Finales | cœur coloré moins émissif (×0,75), bloom des profils de finale 1,1 (au lieu de 1,6 à 1,9), lumières de finale ×1,6 + 0,8 (au lieu de ×2,5 + 2) : plus de disque blanc saturé. | builders, `RainbowFinale` |
+| HUD | bulle de Caléa / Caléane limitée à 480 px : elle s'arrête avant les portraits des caméléons. | `CaleaGuidePanel` |

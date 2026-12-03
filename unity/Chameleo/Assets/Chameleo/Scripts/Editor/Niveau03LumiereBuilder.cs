@@ -110,8 +110,10 @@ namespace Chameleo.EditorTools
             director.nextScene = "Niveau04_Canopee";
             director.zones = zones.ToArray();
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
+            director.characterGlow = 1.5f;                          // grotte sombre : chaque caméléon porte une petite lueur
             new GameObject("HUD").AddComponent<HUD>();
-            BakeNavMesh();
+            TrailSignsBuilder.Place(director.zones);
+            BakeNavMesh(director.zones);
             Niveau04Builder.SnapPointsToNavMesh();
             Niveau04Builder.EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -136,9 +138,9 @@ namespace Chameleo.EditorTools
                 if (n == "M_Brume_Grotte")
                 {
                     // brume de l'abîme : un voile bleuté dans le noir, pas un aplat clair (rendu Blender : brume très légère)
-                    var c = m.GetColor("_BaseColor");
-                    c.a = 0.1f;
-                    m.SetColor("_BaseColor", new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.8f, c.a));
+                    // valeur absolue (validée le 3 décembre) : l'ancienne version multipliait la couleur courante et assombrissait la
+                    // brume un peu plus à chaque reconstruction de la scène
+                    m.SetColor("_BaseColor", new Color(0.093f, 0.104f, 0.512f, 0.1f));
                     m.EnableKeyword("_EMISSION");
                     m.SetColor("_EmissionColor", new Color(0.18f, 0.2f, 0.45f) * 0.35f);
                 }
@@ -204,7 +206,7 @@ namespace Chameleo.EditorTools
             colors.isGlobal = true;
             colors.priority = 1f;
             colors.weight = 0f;
-            colors.sharedProfile = Profile("PP_Niveau03_Lumiere_Finale", 1.9f, 14f, 40f, 0.12f);
+            colors.sharedProfile = Profile("PP_Niveau03_Lumiere_Finale", 1.1f, 14f, 40f, 0.12f);
         }
 
         // ------------------------------------------------------------------ outils
@@ -494,9 +496,9 @@ namespace Chameleo.EditorTools
             var heart = I("INT_Z5_Coeur");
             z.source = heart;
             z.sourceRenderers = heart.GetComponentsInChildren<Renderer>();
-            var colored = ChameleoSetup.SaveMaterial("M_Coeur_Lumiere_Colore", new Color(0.7f, 0.95f, 1f), 0.9f);
+            var colored = ChameleoSetup.SaveMaterial("M_Coeur_Lumiere_Colore", new Color(0.48f, 0.78f, 1f), 0.9f);
             colored.EnableKeyword("_EMISSION");
-            colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 1.7f);
+            colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 0.35f);   // finition : un cœur coloré, pas un disque blanc saturé
             z.coloredMaterial = colored;
             string[] names = { "Orange", "Bleu", "Vert", "Violet" };
             Color[] colors = { Orange, Bleu, Vert, Violet };

@@ -46,6 +46,45 @@ namespace Chameleo.EditorTools
             Debug.Log("MAP_INSPECTOR_MATERIAUX_DONE");
         }
 
+        /// <summary>
+        /// Audit des décors des quatre maps de la campagne → Logs/audit_decor.txt : décors en relief (rochers, colonnes, piliers, troncs,
+        /// plus de 0,9 m de haut) posés sur une zone où l'on marche (NavMesh) sans collision, que les caméléons traversent donc à l'écran.
+        /// </summary>
+        public static void AuditDecor()
+        {
+            var sb = new StringBuilder();
+            foreach (var scene in new[] { Niveau01Builder.ScenePath, Niveau02Builder.ScenePath, Niveau03LumiereBuilder.ScenePath, Niveau04Builder.ScenePath })
+            {
+                EditorSceneManager.OpenScene(scene);
+                Physics.SyncTransforms();
+                var found = new System.Collections.Generic.List<string>();
+                foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                {
+                    int layer = r.gameObject.layer;
+                    if (layer == Layers.Character || layer == Layers.Gameplay || layer == Layers.Water || layer == Layers.Ground) continue;
+                    if (r.GetComponentInParent<Collider>() || r.GetComponentInParent<ChameleonCharacter>() || r.GetComponentInParent<TrailSign>()) continue;
+                    var b = r.bounds;
+                    float wide = Mathf.Max(b.size.x, b.size.z);
+                    if (b.size.y < 0.9f || wide > 12f || b.size.y < 0.3f * wide) continue;           // relief isolé, ni sol ni grand massif
+                    if (r.sharedMaterials.Any(m => !m || m.renderQueue >= 2900)) continue;         // brumes, rais, effets
+                    int inside = 0;
+                    foreach (var k in new[] { Vector2.zero, new Vector2(0.3f, 0.3f), new Vector2(-0.3f, 0.3f), new Vector2(0.3f, -0.3f), new Vector2(-0.3f, -0.3f) })
+                    {
+                        var p = new Vector3(b.center.x + k.x * b.size.x, b.min.y + 0.2f, b.center.z + k.y * b.size.z);
+                        if (UnityEngine.AI.NavMesh.SamplePosition(p, out var hit, 0.3f, UnityEngine.AI.NavMesh.AllAreas)
+                            && hit.position.y > b.min.y - 0.6f && hit.position.y < b.min.y + Mathf.Min(1.5f, b.size.y)) inside++;
+                    }
+                    if (inside >= 2) found.Add($"  {r.name} ({b.center.x:0.0}, {b.min.y:0.0}, {b.center.z:0.0}) taille {b.size.x:0.0} × {b.size.y:0.0} × {b.size.z:0.0}");
+                }
+                sb.AppendLine($"== {Path.GetFileNameWithoutExtension(scene)} : {found.Count} décors en relief sur une zone de marche, sans collision");
+                foreach (var g in found.GroupBy(f => f.Trim().Split('_', ' ')[0] + "_" + (f.Trim().Split('_').Length > 1 ? f.Trim().Split('_')[1] : "")).OrderByDescending(g => g.Count()))
+                    sb.AppendLine($" {g.Key} ×{g.Count()}");
+                foreach (var f in found.Take(60)) sb.AppendLine(f);
+            }
+            File.WriteAllText("Logs/audit_decor.txt", sb.ToString());
+            Debug.Log("MAP_INSPECTOR_AUDIT_DECOR_DONE");
+        }
+
         static void Map(StringBuilder sb, string title, float x0, float x1, float z0, float z1, float floor, float waterY)
         {
             int mask = 1 << LayerMask.NameToLayer(Layers.GroundName);

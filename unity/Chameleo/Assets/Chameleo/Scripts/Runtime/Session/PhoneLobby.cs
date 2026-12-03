@@ -242,11 +242,34 @@ namespace Chameleo
                 {
                     c = Key(c.Id), st = c.State.ToString(), cd = c.Power ? c.Power.CooldownNormalized : 0f,
                     act = c.Power && c.Power.IsActive, camo = c.IsCamouflaged, rooted = c.State == CharacterState.Rooted,
-                    hint = zone && !string.IsNullOrEmpty(zone.HintFor(c)) ? CaleaGuide.Address(c, zone.HintFor(c)) : ""   /* indication de Caléa */, palier = CurrentPalier()
+                    hint = zone && !string.IsNullOrEmpty(zone.HintFor(c)) ? CaleaGuide.Address(c, zone.HintFor(c)) : ""   /* piste de Caléane */, palier = CurrentPalier(),
+                    cdr = c.Power ? c.Power.CooldownRemaining : 0f, en = c.Camouflage ? c.Camouflage.Energy : 1f,
+                    lockCamo = c.Camouflage && c.Camouflage.Locked, far = GroupCamera.Main && GroupCamera.Main.FarFor(c) > GameplayTuning.StragglerNotice,
+                    help = c.WantsHelp, allyHelp = AllyNeedsHelp(c)
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));
             }
         }
+
+        /// <summary>Un camarade en difficulté à portée de langue (6 m) : la manette le signale.</summary>
+        static bool AllyNeedsHelp(ChameleonCharacter c)
+        {
+            foreach (var o in ChameleonCharacter.All)
+                if (o && o != c && o.WantsHelp && Vector3.Distance(o.Feet, c.Feet) < 7f) return true;
+            return false;
+        }
+
+        /// <summary>Retour ponctuel (vibration, message) envoyé au seul téléphone qui tient ce caméléon.</summary>
+        void OnFeedback(CharacterId id, FeedbackMessage msg)
+        {
+            if (server == null) return;
+            string json = JsonUtility.ToJson(msg);
+            foreach (var p in byConnection.Values)
+                if (p.character.HasValue && p.character.Value == id) server.Send(p.connection, json);
+        }
+
+        void OnEnable() => PhoneFeedback.Sent += OnFeedback;
+        void OnDisable() => PhoneFeedback.Sent -= OnFeedback;
 
         static string CurrentPalier()
         {

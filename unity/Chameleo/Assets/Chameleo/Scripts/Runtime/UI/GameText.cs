@@ -132,7 +132,10 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ Caléa, la guide : premières explications, conseils, alertes
         // (seule Caléa guide les joueurs ; ces phrases passent toutes par CaleaGuide.Say, qui ajoute le prénom du frère concerné)
-        public const string Welcome = "Bienvenue dans la grande forêt ! Je suis Caléa : je vous montre le chemin.";
+        public const string Welcome = "Bienvenue dans la grande forêt ! Je suis Caléane : si vous bloquez, je vous mets sur la piste.";
+        public static string DangerNear(string label) => $"Attention, {label.ToLowerInvariant()} tout près !";
+        public const string LookAtGlow = "Regardez bien ce qui brille… c'est une piste.";
+        public const string FarFromGroup = "Tu es loin du groupe : reviens vers les autres !";
         public const string FallTip = "prends ton élan et saute juste au bord.";
         public const string TooHeavy = "c'est trop lourd pour nous : il faut la Force de Caléo !";
         public const string DiveWarning = "Attention, l'ombre plonge : vite, à l'abri !";
@@ -202,6 +205,7 @@ namespace Chameleo
         {
             if (c.IsRespawning) return UIIcon.ArrowsClockwise;
             if (c.State == CharacterState.InWater) return UIIcon.Drop;
+            if (c.IsStranded) return UIIcon.Lifebuoy;                  // isolé sur un appui précaire : besoin d'aide
             if (c.IsShielded) return UIIcon.Shield;
             if (c.IsCamouflaged) return UIIcon.EyeSlash;
             return null;

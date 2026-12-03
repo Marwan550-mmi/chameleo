@@ -56,6 +56,7 @@ namespace Chameleo.Tests
                 human.SetHumanInput(new ProgrammableInputSource(ControllerKind.Scripted));   // un joueur qui ne bouge pas
             }
             var stats = ChameleonCharacter.All.ToDictionary(c => c, c => new Stats());
+            OcclusionFader.ResetStats();
             var zoneTimes = new List<string>();
             int lastZone = dir.CurrentIndex;
             Time.timeScale = 3f;
@@ -107,8 +108,11 @@ namespace Chameleo.Tests
                 var c = kv.Key; var s = kv.Value;
                 sb.AppendLine($"  {c.DisplayName,-8} {(c.IsHuman ? "humain" : "bot   ")} bloqué {s.stuck,5:0.0} s ({s.stuckEpisodes} fois > 2 s) · attente {s.wait,5:0} s · en mouvement {s.moving,5:0} s · " +
                               $"collé à un autre {s.clump,4:0} s · pieds qui glissent {s.slide,5:0.0} s ({100f * s.slide / Mathf.Max(1f, s.moving):0} % du mouvement) · en l'air {s.air,4:0.0} s ({s.longAir} fois > 2,5 s)" +
-                              (human && c != human ? $" · distance max à l'humain {s.maxHumanDistance:0} m" : ""));
+                              (human && c != human ? $" · distance max à l'humain {s.maxHumanDistance:0} m" : "") +
+                              $" · fin : {c.State} {(c.IsCamouflaged ? "camouflé " : "")}« {c.Bot?.Status} »");
             }
+            foreach (var kv in OcclusionFader.HiddenSeconds.OrderByDescending(kv => kv.Value).Take(8))
+                sb.AppendLine($"  décor qui cache l'action : {kv.Key} — {kv.Value:0.0} s (estompé)");
             string report = sb.ToString();
             Debug.Log(report);
             System.IO.File.AppendAllText("Logs/audit_gameplay.txt", report + "\n");

@@ -8,6 +8,7 @@ namespace Chameleo.Level02
     /// <summary>Palier 7 — La montée et le fleuve aux poissons : avancer de rocher en rocher en sécurisant les rochers.</summary>
     public class Palier7Poissons : PuzzleZone
     {
+        public override bool WaitingOnUnsafeGroundExpected => true;
         public FishRock[] rocks = new FishRock[0];
         public JumpingFish[] fish = new JumpingFish[0];
         public Transform southTakeoff, northLanding;

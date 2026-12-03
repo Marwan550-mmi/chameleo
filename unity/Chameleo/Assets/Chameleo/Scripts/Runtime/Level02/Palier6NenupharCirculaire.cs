@@ -12,6 +12,7 @@ namespace Chameleo.Level02
     /// </summary>
     public class Palier6NenupharCirculaire : PuzzleZone
     {
+        public override bool WaitingOnUnsafeGroundExpected => true;
         public WaterVolume pond;
         public Transform padA, padB, center, nearStand, farStand;
         public float padRadius = 0.7f, centerRadius = 1.55f, window = 15f;

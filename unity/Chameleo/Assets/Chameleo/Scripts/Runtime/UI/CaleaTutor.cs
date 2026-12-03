@@ -8,7 +8,11 @@ using UnityEngine;
 namespace Chameleo
 {
     /// <summary>
-    /// Ce que Caléa dit, et quand (les mots sont dans GameText, l'affichage dans CaleaGuidePanel) :
+    /// Ce que disent les deux voix qui guident (Caléa : dangers ; Caléane : pistes), et quand. Les mots sont dans GameText,
+    /// l'affichage dans CaleaGuidePanel :
+    /// - Caléa prévient un joueur qui s'approche d'un danger actif (une fois par danger et par palier, sans révéler la solution) ;
+    /// - Caléane donne des indices de plus en plus précis si l'équipe bloque : l'indication (début), une lueur sur la bonne piste
+    ///   (45 s), puis l'objectif détaillé (90 s) — jamais la solution jouée à leur place ;
     /// - accueil de la grande forêt, puis premières explications (se déplacer, sauter, la langue, le camouflage, chaque pouvoir)
     ///   au moment où le palier en a besoin, une seule fois par joueur et jamais après que le geste a été fait ;
     /// - l'indication du palier pour chaque joueur humain (PuzzleZone.HintFor), redite seulement s'il reste bloqué ;
@@ -24,7 +28,8 @@ namespace Chameleo
         readonly Dictionary<CharacterId, string> lastHint = new Dictionary<CharacterId, string>();
         readonly Dictionary<CharacterId, float> lastHintAt = new Dictionary<CharacterId, float>();
         readonly Dictionary<CharacterId, int> falls = new Dictionary<CharacterId, int>();
-        int zoneIndex = -1;
+        int zoneIndex = -1, stuckLevel;
+        readonly HashSet<string> warned = new HashSet<string>();
         float zoneStart, levelStart, next;
         string scene;
 
@@ -82,7 +87,10 @@ namespace Chameleo
                 lastHint.Clear();
                 lastHintAt.Clear();
                 falls.Clear();
+                warned.Clear();
+                stuckLevel = 0;
             }
+            ProgressiveHints(zone);
             if (scene == "Niveau01_GrandeForet" && Time.time - levelStart > 2.6f)
                 CaleaGuide.Say("bienvenue", GameText.Welcome, GuideKind.Tutorial, null, 9999f, "bienvenue");
             foreach (var c in ChameleonCharacter.All)
@@ -93,6 +101,8 @@ namespace Chameleo
                 Learn(c);
                 Tutorials(c, zone);
                 ZoneHint(c, zone);
+                DangerAhead(c);
+                FarFromGroup(c);
             }
         }
 
@@ -131,6 +141,54 @@ namespace Chameleo
             {
                 lastHint[c.Id] = hint;
                 lastHintAt[c.Id] = Time.time;
+            }
+        }
+
+        /// <summary>Caléa avertit avant que le danger soit rencontré : danger actif à moins de 6 m d'un joueur.</summary>
+        void DangerAhead(ChameleonCharacter c)
+        {
+            foreach (var d in Registry<IDanger>.All)
+            {
+                if (d == null || !d.IsDangerActive) continue;
+                Vector3 to = d.DangerPosition - c.Feet;
+                to.y = 0f;
+                if (to.magnitude > 6f) continue;
+                string label = string.IsNullOrEmpty(d.DangerLabel) ? "danger" : d.DangerLabel;
+                if (!warned.Add(label + ":" + c.Id)) continue;
+                CaleaGuide.Say($"danger:{scene}:{zoneIndex}:{label}", GameText.DangerNear(label), GuideKind.Warning, null, 25f);
+                return;
+            }
+        }
+
+        /// <summary>Un joueur humain loin du groupe depuis quelques secondes : rappel discret (la caméra ne le suit plus).</summary>
+        void FarFromGroup(ChameleonCharacter c)
+        {
+            var cam = GroupCamera.Main;
+            if (!cam || cam.FarFor(c) < GameplayTuning.StragglerNotice) return;
+            CaleaGuide.Say("loin:" + c.Id, GameText.FarFromGroup, GuideKind.Tip, c, 30f);
+        }
+
+        /// <summary>Indices de Caléane de plus en plus précis quand l'équipe reste bloquée sur un palier.</summary>
+        void ProgressiveHints(PuzzleZone zone)
+        {
+            if (zone.IsComplete) return;
+            float stuck = Time.time - zoneStart;
+            bool humans = false;
+            foreach (var c in ChameleonCharacter.All) if (c && c.IsHuman && !zone.IsPastExit(c)) humans = true;
+            if (!humans) return;
+            if (stuckLevel < 1 && stuck > 45f)
+            {
+                stuckLevel = 1;
+                var caleane = ChameleonCharacter.Find(CharacterId.Caleane);
+                int shown = 0;
+                foreach (var r in zone.GetComponentsInChildren<RevealHint>())
+                    if (r.IsRevealRelevant) { r.Reveal(5f, caleane); shown++; }
+                if (shown > 0) CaleaGuide.Say($"piste:{scene}:{zone.index}", GameText.LookAtGlow, GuideKind.Hint, null, 60f);
+            }
+            else if (stuckLevel < 2 && stuck > 90f)
+            {
+                stuckLevel = 2;
+                if (!string.IsNullOrEmpty(zone.objective)) CaleaGuide.Say($"precis:{scene}:{zone.index}", zone.objective, GuideKind.Hint, null, 90f);
             }
         }
 

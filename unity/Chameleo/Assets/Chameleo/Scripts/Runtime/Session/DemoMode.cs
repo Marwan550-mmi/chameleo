@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using System.IO;
 using UnityEngine;
@@ -64,9 +65,16 @@ namespace Chameleo
                 foreach (var c in ChameleonCharacter.All)
                     if (c.Id.ToString().ToLowerInvariant() == human.ToLowerInvariant()) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
             float started = Time.time;
-            GameEvents.LevelCompleted += () => Debug.Log($"CHAMELEO_DEMO_FIN {SceneManager.GetActiveScene().name} en {Time.time - started:0} s, " +
-                                                         $"chutes {LevelDirector.Current.Falls}, interventions de Caléa {CaleaGuide.Count}");
-            CaleaGuide.Spoken += l => Debug.Log($"CHAMELEO_CALEA [{l.kind}] {l.text}");
+            OcclusionFader.ResetStats();
+            GameEvents.LevelCompleted += () =>
+            {
+                Debug.Log($"CHAMELEO_DEMO_FIN {SceneManager.GetActiveScene().name} en {Time.time - started:0} s, " +
+                          $"chutes {LevelDirector.Current.Falls}, interventions de Caléa {CaleaGuide.Count}");
+                foreach (var kv in OcclusionFader.HiddenSeconds.OrderByDescending(kv => kv.Value).Take(8))
+                    Debug.Log($"CHAMELEO_OCCULT {SceneManager.GetActiveScene().name} {kv.Key} {kv.Value:0.0} s");
+            };
+            CaleaGuide.Spoken += l => Debug.Log($"CHAMELEO_CALEA [{l.kind}] {l.speaker} : {l.text}");
+            PhoneFeedback.Sent += (who, m) => Debug.Log($"CHAMELEO_TEL {who} vibration {m.v} [{m.k}] {m.m}");
             if (ScreenFader.Instance) StartCoroutine(ScreenFader.Instance.Fade(0f, 0.3f));
             if (pauseAt > 0f && !string.IsNullOrEmpty(captures)) StartCoroutine(CapturePause());
             if (!string.IsNullOrEmpty(captures))

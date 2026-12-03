@@ -8,8 +8,11 @@ namespace Chameleo
     public enum GuideKind { Tutorial, Objective, Hint, Tip, Reminder, Warning }
 
     /// <summary>
-    /// Caléa, la Vigilante, est la SEULE à guider les joueurs : tutoriels, premières explications, objectifs, conseils, avertissements,
-    /// indices quand on bloque, rappels. Tout passe par <see cref="Say"/> ; aucun autre personnage ne donne d'indication.
+    /// Les deux voix qui guident l'équipe (rôles fixés en décembre 2026, identiques sur les quatre maps) :
+    /// CALÉA, la Vigilante (bleue), avertit des DANGERS (<see cref="GuideKind.Warning"/>) : ennemis, pièges, plateformes fragiles, menaces ;
+    /// CALÉANE, la Rêveuse (violette), aide à trouver les SOLUTIONS : premières explications, objectif, pistes, indices de plus en plus
+    /// précis quand l'équipe bloque, sans jamais résoudre à sa place. Les deux rôles ne se mélangent jamais.
+    /// Tout passe par <see cref="Say"/> ; aucun autre personnage ne donne d'indication.
     /// Règles : une intervention à la fois (au moins <see cref="Gap"/> s entre deux, sauf alerte), jamais la même phrase deux fois de
     /// suite, au plus <see cref="MaxRepeats"/> fois la même indication, et plus du tout une fois la notion comprise
     /// (<see cref="MarkUnderstood"/>). À ne pas confondre avec son pouvoir (Anticiper : bulles « ! » au-dessus des dangers).
@@ -21,8 +24,12 @@ namespace Chameleo
             public string key, text;
             public GuideKind kind;
             public CharacterId? to;
+            public CharacterId speaker;
             public float time;
         }
+
+        /// <summary>Qui parle : Caléa pour un danger, Caléane pour tout ce qui aide à progresser.</summary>
+        public static CharacterId SpeakerFor(GuideKind kind) => kind == GuideKind.Warning ? CharacterId.Calea : CharacterId.Caleane;
 
         public const float Gap = 4f, WarningGap = 1.2f, DefaultCooldown = 30f, SameTextWindow = 25f, Stale = 12f;
         public const int MaxRepeats = 3, QueueSize = 3;
@@ -54,12 +61,12 @@ namespace Chameleo
             if (lastByKey.TryGetValue(key, out float t) && now - t < cooldown) return false;
             countByKey.TryGetValue(key, out int n);
             if (n >= MaxRepeats && kind != GuideKind.Warning) return false;
-            text = Address(to, text);
+            text = Address(to, text, SpeakerFor(kind));
             if (text == lastText && now - lastTime < SameTextWindow) return false;
             foreach (var p in pending) if (p.text == text) return false;
             lastByKey[key] = now;
             countByKey[key] = n + 1;
-            var line = new Line { key = key, text = text, kind = kind, to = to ? to.Id : (CharacterId?)null, time = now };
+            var line = new Line { key = key, text = text, kind = kind, to = to ? to.Id : (CharacterId?)null, speaker = SpeakerFor(kind), time = now };
             float gap = kind == GuideKind.Warning ? WarningGap : Gap;
             if (pending.Count == 0 && now - lastTime >= gap) { Emit(line); return true; }
             if (kind == GuideKind.Warning) pending.Insert(0, line);
@@ -110,17 +117,18 @@ namespace Chameleo
             History.Clear();
         }
 
-        /// <summary>Caléa s'adresse à un frère par son prénom (« Caléo, … ») ; quand le joueur est Caléa, elle lui parle directement.</summary>
-        public static string Address(ChameleonCharacter to, string text)
+        /// <summary>La voix s'adresse à un frère par son prénom (« Caléo, … ») ; à elle-même, elle parle directement (sans se nommer).</summary>
+        public static string Address(ChameleonCharacter to, string text, CharacterId speaker = CharacterId.Caleane)
         {
             text = text.Trim();
+            string self = speaker == CharacterId.Calea ? "Caléa" : "Caléane";
             foreach (var name in Names)
             {
                 if (!text.StartsWith(name + " : ")) continue;
                 text = text.Substring(name.Length + 3);
-                return name == "Caléa" ? Capital(text) : name + ", " + Lower(text);
+                return name == self ? Capital(text) : name + ", " + Lower(text);
             }
-            if (!to || to.Id == CharacterId.Calea) return Capital(text);
+            if (!to || to.Id == speaker) return Capital(text);
             foreach (var name in Names) if (text.StartsWith(name)) return text;
             return to.DisplayName + ", " + Lower(text);
         }

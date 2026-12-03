@@ -56,7 +56,8 @@ namespace Chameleo.Tests
             string shown = string.Join(", ", ObjectiveTracker.ShowCount.Select(kv => $"{kv.Key}×{kv.Value}"));
             string cheers = string.Join(", ", ObjectiveTracker.CelebrationCount.Select(kv => $"{kv.Key}×{kv.Value}"));
             Debug.Log($"INTERFACE {scene} : objectifs [{shown}] — fêtes [{cheers}] — bannières {hud.BannerCount} — panneaux max {maxPanels} — décalages {stale} — victoire {hud.VictoryShown}");
-            Assert.IsTrue(dir.LevelFinished, "la map est terminée par les bots");
+            string bots = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot?.Status} »"));
+            Assert.IsTrue(dir.LevelFinished, $"la map est terminée par les bots (palier {dir.CurrentZone?.index} « {dir.CurrentZone?.title} » : {bots})");
             Assert.AreEqual(1, maxPanels, "un seul panneau d'objectif à l'écran, à chaque image");
             Assert.AreEqual(dir.zones.Length, ObjectiveTracker.ShowCount.Count, "chaque palier affiche son objectif");
             Assert.IsTrue(ObjectiveTracker.ShowCount.Values.All(v => v == 1), $"aucun objectif affiché deux fois ({shown})");
@@ -181,14 +182,16 @@ namespace Chameleo.Tests
             var b = ChameleonCharacter.Find(CharacterId.Caleane);
             bool first = false;
             float t0 = Time.time;
+            // réplique d'encouragement : depuis décembre 2026, les frères ne donnent plus de consignes (« Par ici ! » n'est plus dans leur bouche)
             while (!first && Time.time - t0 < 30f)
             {
-                first = DialogueDirector.Request(a, DialogueMoment.ComeHere);
+                first = DialogueDirector.Request(a, DialogueMoment.Encourage);
                 if (!first) yield return null;
             }
             int spoken = DialogueDirector.SpokenCount;
-            bool second = DialogueDirector.Request(b, DialogueMoment.ComeHere);
-            Assert.IsTrue(first, "une réplique finit par passer");
+            bool second = DialogueDirector.Request(b, DialogueMoment.Encourage);
+            string recent = string.Join(" | ", WorldBubble.History.Where(r => r.kind == BubbleKind.Dialogue).Reverse().Take(8).Select(r => r.anchor + ":" + r.text));
+            Assert.IsTrue(first, $"une réplique finit par passer (directeur {(DialogueDirector.Instance ? "présent" : "ABSENT")}, répliques {DialogueDirector.SpokenCount}, dernières : {recent})");
             Assert.IsFalse(second, "une seconde réplique aussitôt après est retenue (pas de bavardage)");
             Assert.AreEqual(spoken, DialogueDirector.SpokenCount);
         }

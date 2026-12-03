@@ -80,7 +80,7 @@ namespace Chameleo.Level02
                     rainbow.position = Vector3.Lerp(rainbowStart, rainbowEnd, k);
                     rainbow.localScale = Vector3.one * Mathf.Lerp(0.15f, 1f, Mathf.Sqrt(k));
                 }
-                for (int i = 0; i < finaleLights.Length; i++) if (finaleLights[i]) finaleLights[i].intensity = Mathf.Lerp(lightStart[i], lightStart[i] * 2.5f + 2f, k);
+                for (int i = 0; i < finaleLights.Length; i++) if (finaleLights[i]) finaleLights[i].intensity = Mathf.Lerp(lightStart[i], lightStart[i] * 1.25f + 0.4f, k);   // éclat sans surexposition
                 if (colorVolume) colorVolume.weight = k;
                 if (Random.value < Time.deltaTime * 3f)
                     FxFactory.Burst(FxKind.Sparkle, source.position + Random.insideUnitSphere * 5f + Vector3.up * 3f, Color.HSVToRGB(Random.value, 0.6f, 1f), 1.5f);

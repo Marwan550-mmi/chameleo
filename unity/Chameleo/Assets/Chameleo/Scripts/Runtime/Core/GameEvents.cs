@@ -18,6 +18,10 @@ namespace Chameleo
         public static event Action<string, Color> Notification;
         public static event Action<float> AffectionChanged;
         public static event Action LevelCompleted;
+        // polissage de décembre 2026 : retours de jeu (télévision et téléphones)
+        public static event Action<ChameleonCharacter> CamouflageLow, CamouflageExhausted, NeedsHelp;
+        public static event Action<ChameleonCharacter, ChameleonCharacter> AllyPushed;          // poussé, Caléo
+        public static event Action<ChameleonCharacter, PowerType, int> PowerHit;               // qui, pouvoir, nombre de cibles touchées
 
         public static void RaiseFell(ChameleonCharacter c) => CharacterFell?.Invoke(c);
         public static void RaiseRespawned(ChameleonCharacter c) => CharacterRespawned?.Invoke(c);
@@ -34,6 +38,11 @@ namespace Chameleo
         }
         public static void RaiseAffection(float value) => AffectionChanged?.Invoke(value);
         public static void RaiseLevelCompleted() => LevelCompleted?.Invoke();
+        public static void RaiseCamouflageLow(ChameleonCharacter c) => CamouflageLow?.Invoke(c);
+        public static void RaiseCamouflageExhausted(ChameleonCharacter c) => CamouflageExhausted?.Invoke(c);
+        public static void RaiseNeedsHelp(ChameleonCharacter c) => NeedsHelp?.Invoke(c);
+        public static void RaiseAllyPushed(ChameleonCharacter ally, ChameleonCharacter by) => AllyPushed?.Invoke(ally, by);
+        public static void RaisePowerHit(ChameleonCharacter by, PowerType p, int targets) => PowerHit?.Invoke(by, p, targets);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetAll()

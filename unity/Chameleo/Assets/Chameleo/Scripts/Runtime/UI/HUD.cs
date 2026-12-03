@@ -13,8 +13,8 @@ namespace Chameleo
     /// 2. Groupe : un point par palier sous l'objectif ; l'affection du groupe n'apparaît que lorsqu'elle change.
     /// 3. Équipe (bas, centre) : portraits, recharge du pouvoir en anneau, manette ou bot, état seulement s'il compte.
     /// 4. Notifications (droite) : deux au plus, qui partent seules. Le QR « Rejoindre » ne s'affiche qu'au début ou après une déconnexion.
-    /// 5. Caléa (bas, gauche) : la seule voix qui guide les joueurs (CaleaGuide, CaleaTutor, CaleaGuidePanel). L'objectif du palier
-    ///    porte aussi son portrait : c'est elle qui le donne.
+    /// 5. Guide (bas, gauche) : Caléa avertit des dangers, Caléane donne les pistes (CaleaGuide, CaleaTutor, CaleaGuidePanel).
+    ///    L'objectif du palier porte le portrait de Caléane : c'est elle qui aide à progresser.
     /// </summary>
     public class HUD : MonoBehaviour
     {
@@ -56,13 +56,16 @@ namespace Chameleo
         bool qrShown;
 
         CaleaGuidePanel guide;
+        RectTransform arrows;
+        readonly Dictionary<ChameleonCharacter, RectTransform> arrowOf = new Dictionary<ChameleonCharacter, RectTransform>();
         bool finished;
 
         sealed class Chip
         {
             public ChameleonCharacter c;
             public RectTransform box;
-            public Image gauge, glow, portrait, device, state;
+            public Image gauge, glow, portrait, device, state, camoTrack, camoFill;
+            public CanvasGroup camoGroup;
             public TMP_Text deviceIcon, stateIcon;
             public bool wasReady = true;
             public string shownState;
@@ -97,6 +100,8 @@ namespace Chameleo
             gameObject.AddComponent<DialogueDirector>();
             guide = CaleaGuidePanel.Create(root);
             gameObject.AddComponent<CaleaTutor>();
+            gameObject.AddComponent<CoopFeedback>();
+            arrows = UIFactory.Node(root, "Eloignes", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
 
             ObjectiveTracker.Changed += OnObjectiveChanged;
             ObjectiveTracker.Celebrated += OnCelebrated;
@@ -128,7 +133,7 @@ namespace Chameleo
             objectiveBadge = UIFactory.Disc(objectiveBody.transform, "Pastille", 60f, UITheme.Sun, new Vector2(0f, 0.5f), new Vector2(12f, 0f));
             objectiveIcon = UIFactory.Icon(objectiveBadge.transform, "Icone", UIIcon.Target, 32f, UITheme.Ink, new Vector2(0.5f, 0.5f), Vector2.zero);
             var roster = CharacterRoster.Load();
-            objectivePortrait = UIFactory.Portrait(objectiveBadge.transform, "Portrait_Calea", roster ? roster.characters[(int)CharacterId.Calea] : null, 64f,
+            objectivePortrait = UIFactory.Portrait(objectiveBadge.transform, "Portrait_Caleane", roster ? roster.characters[(int)CharacterId.Caleane] : null, 64f,
                                                    new Vector2(0.5f, 0.5f), Vector2.zero, 4f);
             objectiveText = UIFactory.TextFill(objectiveBody.transform, "Texte", "", TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(88f, 4f, 30f, 4f));
             objectiveText.fontSize = 33f;
@@ -226,6 +231,13 @@ namespace Chameleo
             var label = UIFactory.TextFill(nameBack.transform, "Nom", c.DisplayName, TextRole.Caption, UITheme.Paper, TextAlignmentOptions.Center);
             label.fontStyle = FontStyles.Bold;
             nameBack.rectTransform.sizeDelta = new Vector2(Mathf.Max(70f, label.GetPreferredValues(c.DisplayName).x + 24f), 28f);
+            // jauge du camouflage : visible seulement quand elle sert (camouflé, ou en recharge)
+            chip.camoTrack = UIFactory.Panel(chip.box, "Camouflage", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 36f), new Vector2(84f, 8f), UITheme.WithAlpha(UITheme.JungleDeep, 0.7f));
+            chip.camoTrack.sprite = UISprites.Rounded(4f);
+            chip.camoFill = UIFactory.Panel(chip.camoTrack.transform, "Energie", Vector2.zero, new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Paper);
+            chip.camoFill.sprite = UISprites.Rounded(4f);
+            chip.camoGroup = UIFactory.Group(chip.camoTrack);
+            chip.camoGroup.alpha = 0f;
             return chip;
         }
 
@@ -267,7 +279,7 @@ namespace Chameleo
             objectiveBadge.color = finale ? UITheme.Sun : UITheme.Sun;
             objectiveIcon.text = finale ? UIIcon.FlagCheckered : UIIcon.Target;
             objectiveIcon.gameObject.SetActive(false);
-            objectivePortrait.gameObject.SetActive(true);                // l'objectif est donné par Caléa
+            objectivePortrait.gameObject.SetActive(true);                // l'objectif (comment progresser) est donné par Caléane
             objectiveBox.gameObject.SetActive(true);
             objectiveVisible = true;
             SetObjectiveText(string.IsNullOrEmpty(step.instruction) ? step.title : step.instruction);
@@ -421,12 +433,12 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ zone 5 : Caléa
 
-        /// <summary>Quand Caléa parle, son portrait dans l'équipe s'illumine aussi : on sait qui guide.</summary>
+        /// <summary>Quand Caléa (danger) ou Caléane (piste) parle, son portrait dans l'équipe s'illumine aussi : on sait qui guide.</summary>
         void OnCaleaSpoke(CaleaGuide.Line line)
         {
             foreach (var chip in chips)
             {
-                if (!chip.c || chip.c.Id != CharacterId.Calea) continue;
+                if (!chip.c || chip.c.Id != line.speaker) continue;
                 var col = chip.c.Definition.color;
                 chip.glow.color = UITheme.WithAlpha(col, 0.9f);
                 UIMotion.Tint(chip.glow, UITheme.WithAlpha(col, 0f), 1.2f, Ease.OutCubic, 0.3f);
@@ -444,6 +456,7 @@ namespace Chameleo
             if (!finished)
             {
                 UpdateChips();
+                UpdateArrows();
             }
             UpdateQr();
             if (affectionGroup.alpha > 0.5f && Time.unscaledTime > affectionHideAt)
@@ -476,6 +489,16 @@ namespace Chameleo
                 }
                 chip.wasReady = ready;
 
+                var camo = c.Camouflage;
+                if (camo)
+                {
+                    bool show = c.IsCamouflaged || camo.Energy < 0.999f;
+                    chip.camoGroup.alpha = Mathf.MoveTowards(chip.camoGroup.alpha, show ? 1f : 0f, Time.unscaledDeltaTime * 3f);
+                    chip.camoFill.rectTransform.anchorMax = new Vector2(camo.Energy, 1f);
+                    bool blink = (camo.IsLow || camo.Locked) && Mathf.Repeat(Time.unscaledTime * 3f, 1f) > 0.5f;
+                    chip.camoFill.color = camo.Locked ? UITheme.Danger : blink ? UITheme.Alert : UITheme.Paper;
+                }
+
                 var kind = c.ActiveKind;
                 if (kind != chip.shownKind)
                 {
@@ -500,6 +523,44 @@ namespace Chameleo
                 }
                 if (icon == UIIcon.Drop && !UIMotion.Reduced)
                     chip.state.transform.localScale = Vector3.one * (1f + 0.1f * Mathf.Sin(Time.unscaledTime * 8f));
+            }
+        }
+
+        /// <summary>Caméléon éloigné du groupe (hors du cadrage) : une flèche à sa couleur au bord de l'écran, vers lui.</summary>
+        void UpdateArrows()
+        {
+            var cam = GroupCamera.Main;
+            var camera = cam ? cam.GetComponent<Camera>() : null;
+            foreach (var kv in arrowOf) if (kv.Value) kv.Value.gameObject.SetActive(false);
+            if (!camera) return;
+            foreach (var c in cam.Stragglers)
+            {
+                if (!c) continue;
+                if (!arrowOf.TryGetValue(c, out var a) || !a)
+                {
+                    var disc = UIFactory.Disc(arrows, "Vers_" + c.DisplayName, 64f, c.Definition.color, new Vector2(0.5f, 0.5f), Vector2.zero);
+                    a = (RectTransform)disc.transform;
+                    UIFactory.Portrait(a, "Portrait", c.Definition, 54f, new Vector2(0.5f, 0.5f), Vector2.zero, 3f);
+                    var tip = UIFactory.Icon(a, "Fleche", UIIcon.CaretRight, 30f, c.Definition.color, new Vector2(0.5f, 0.5f), new Vector2(44f, 0f));
+                    tip.name = "Fleche";
+                    arrowOf[c] = a;
+                }
+                Vector3 v = camera.WorldToViewportPoint(c.Center);
+                Vector2 dir = new Vector2(v.x - 0.5f, v.y - 0.5f);
+                if (v.z < 0f) dir = -dir;
+                if (dir.sqrMagnitude < 1e-4f) dir = Vector2.up;
+                dir.Normalize();
+                float hx = 960f - 110f, hy = 540f - 120f;
+                float k = Mathf.Min(hx / Mathf.Max(0.001f, Mathf.Abs(dir.x)), hy / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
+                a.anchoredPosition = dir * k;
+                var arrow = a.Find("Fleche");
+                if (arrow)
+                {
+                    arrow.localPosition = (Vector3)(dir * 44f);
+                    arrow.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+                }
+                a.gameObject.SetActive(true);
+                if (!UIMotion.Reduced) a.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.unscaledTime * 5f));
             }
         }
 

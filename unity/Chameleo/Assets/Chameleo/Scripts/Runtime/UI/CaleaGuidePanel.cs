@@ -5,20 +5,23 @@ using UnityEngine.UI;
 namespace Chameleo
 {
     /// <summary>
-    /// Zone 5 du HUD : les interventions de Caléa, en bas à gauche. Toujours le même visage (portrait de Caléa cerclé de bleu,
-    /// prénom sur une étiquette bleue) et une bulle crème courte ; une alerte se distingue par un liseré orange et un triangle —
-    /// jamais par le « ! » du pouvoir d'Anticipation, qui reste au-dessus des dangers dans le décor.
+    /// Zone 5 du HUD, en bas à gauche : la voix qui guide. Caléa (portrait et étiquette bleus) pour un danger, avec liseré orange et
+    /// triangle ; Caléane (portrait et étiquette violets) pour les pistes et explications. Le « ! » du pouvoir d'Anticipation reste,
+    /// lui, au-dessus des dangers dans le décor.
     /// </summary>
     public class CaleaGuidePanel : MonoBehaviour
     {
-        const float M = UITheme.SafeMargin, BubbleLeft = 118f, MaxWidth = 620f, MinWidth = 260f;
+        // largeur max : la bulle s'arrête avant les portraits des caméléons, centrés en bas (premier portrait à x ≈ 692 sur 1920)
+        const float M = UITheme.SafeMargin, BubbleLeft = 118f, MaxWidth = 480f, MinWidth = 260f;
         public static CaleaGuidePanel Instance { get; private set; }
         public string Shown { get; private set; } = "";
+        public CharacterId Speaker { get; private set; } = CharacterId.Caleane;
 
         RectTransform box, bubbleBox;
         CanvasGroup group;
-        Image bubble, accent, portrait;
-        TMP_Text text, warnIcon;
+        Image bubble, accent, portrait, portraitCalea, portraitCaleane, tagBack;
+        TMP_Text text, warnIcon, tag;
+        Color violet = new Color(0.7f, 0.42f, 1f);
         float hideAt = float.MaxValue;
         bool visible;
         Color blue = UITheme.Info;
@@ -38,17 +41,21 @@ namespace Chameleo
             Instance = this;
             var roster = CharacterRoster.Load();
             var def = roster ? roster.characters[(int)CharacterId.Calea] : null;
+            var defViolet = roster ? roster.characters[(int)CharacterId.Caleane] : null;
             if (def) blue = def.color;
+            if (defViolet) violet = defViolet.color;
             box = UIFactory.Node(root, "Guide_Calea", new Vector2(0f, 0f), Home, new Vector2(BubbleLeft + MaxWidth, 150f));
             box.pivot = new Vector2(0f, 0f);
             group = UIFactory.Group(box);
             group.alpha = 0f;
             var glow = UIFactory.Picture(box, "Lueur", UISprites.Glow, new Vector2(0f, 0f), new Vector2(-34f, -34f), new Vector2(172f, 172f));
             glow.color = UITheme.WithAlpha(blue, 0.35f);
-            portrait = UIFactory.Portrait(box, "Portrait_Calea", def, 104f, new Vector2(0f, 0f), new Vector2(52f, 52f), 6f);
-            var tagBack = UIFactory.Panel(box, "Nom", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(52f, 112f), new Vector2(98f, 30f), blue);
+            portraitCalea = UIFactory.Portrait(box, "Portrait_Calea", def, 104f, new Vector2(0f, 0f), new Vector2(52f, 52f), 6f);
+            portraitCaleane = UIFactory.Portrait(box, "Portrait_Caleane", defViolet, 104f, new Vector2(0f, 0f), new Vector2(52f, 52f), 6f);
+            portrait = portraitCaleane;
+            tagBack = UIFactory.Panel(box, "Nom", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(52f, 112f), new Vector2(110f, 30f), violet);
             tagBack.sprite = UISprites.Rounded(15f);
-            var tag = UIFactory.TextFill(tagBack.transform, "Texte", "Caléa", TextRole.Caption, UITheme.Paper, TextAlignmentOptions.Center);
+            tag = UIFactory.TextFill(tagBack.transform, "Texte", "Caléane", TextRole.Caption, UITheme.Paper, TextAlignmentOptions.Center);
             tag.font = UITheme.DisplayFont;
             tag.fontSize = 21f;
 
@@ -80,9 +87,16 @@ namespace Chameleo
         {
             if (!box) return;
             bool warning = line.kind == GuideKind.Warning;
+            bool calea = line.speaker == CharacterId.Calea;
             Shown = line.text;
+            Speaker = line.speaker;
+            portraitCalea.gameObject.SetActive(calea);
+            portraitCaleane.gameObject.SetActive(!calea);
+            portrait = calea ? portraitCalea : portraitCaleane;
+            tag.text = calea ? "Caléa" : "Caléane";
+            tagBack.color = calea ? blue : violet;
             warnIcon.gameObject.SetActive(warning);
-            accent.color = warning ? UITheme.Alert : blue;
+            accent.color = warning ? UITheme.Alert : calea ? blue : violet;
             float left = warning ? 66f : 28f;
             text.margin = new Vector4(left, 12f, 26f, 12f);
             text.fontStyle = warning ? FontStyles.Bold : FontStyles.Normal;

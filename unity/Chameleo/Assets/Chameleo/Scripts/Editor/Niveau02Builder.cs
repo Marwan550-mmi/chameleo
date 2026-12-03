@@ -65,7 +65,8 @@ namespace Chameleo.EditorTools
             director.zones = zones.ToArray();
             director.startSpawn = SpawnFromFbx(inter, "SPAWN_0", "Depart");
             new GameObject("HUD").AddComponent<HUD>();
-            BakeNavMesh();
+            TrailSignsBuilder.Place(director.zones);
+            BakeNavMesh(director.zones);
             EditorSceneManager.SaveScene(scene, ScenePath);
             SaveNavMesh();
             Captures(cameraRig, zones);
@@ -214,8 +215,40 @@ namespace Chameleo.EditorTools
             }
         }
 
+        /// <summary>
+        /// Rayons de lumière, étincelles et traînées de vent (toutes les maps) : des voiles légers et sans ombre, plus des colonnes
+        /// opaques qui cachaient les caméléons (audit de visibilité de décembre 2026, finale de la map 2 notamment).
+        /// </summary>
+        internal static void SoftenVeils(GameObject env)
+        {
+            var veils = new Dictionary<string, (Color color, float emission)>
+            {
+                ["M_Rayon_Lumiere"] = (new Color(1f, 0.88f, 0.62f, 0.09f), 0.1f),
+                ["M_Etincelles"] = (new Color(1f, 0.95f, 0.77f, 0.5f), 0.6f),
+                ["M_Vent"] = (new Color(1f, 1f, 1f, 0.12f), 0.05f),
+            };
+            var done = new HashSet<Material>();
+            foreach (var r in env.GetComponentsInChildren<Renderer>(true))
+            {
+                bool veil = false;
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (!m || !veils.TryGetValue(m.name, out var v)) continue;
+                    veil = true;
+                    if (!done.Add(m)) continue;
+                    MaterialLibrary.MakeTransparent(m, false);
+                    m.SetColor("_BaseColor", v.color);
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor("_EmissionColor", new Color(v.color.r, v.color.g, v.color.b) * v.emission);
+                    EditorUtility.SetDirty(m);
+                }
+                if (veil) r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+
         internal static void FinishEnvironment(GameObject env)
         {
+            SoftenVeils(env);
             foreach (var r in env.GetComponentsInChildren<Renderer>(true))
             {
                 if (r.sharedMaterials.Any(x => x && x.name == "M_ArcEnCiel")) r.gameObject.SetActive(false);   // remplacé par l'arc-en-ciel de la finale
@@ -270,7 +303,7 @@ namespace Chameleo.EditorTools
             colors.isGlobal = true;
             colors.priority = 1f;
             colors.weight = 0f;
-            colors.sharedProfile = Profile("PP_Niveau02_Finale", 1.6f, 14f, 38f, 0.1f);
+            colors.sharedProfile = Profile("PP_Niveau02_Finale", 1.1f, 14f, 38f, 0.1f);
         }
 
         internal static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette, float temperature = 0f, float exposure = 0f)
@@ -307,7 +340,89 @@ namespace Chameleo.EditorTools
             rig.fadeRoot = env;
             cam.fieldOfView = rig.fieldOfView;
             cam.farClipPlane = 900f;
+            MarkBigOccluders(env);
             return rig;
+        }
+
+        static readonly string[] SolidDecor = { "Rocher", "Arbre", "Pin_", "Lanterne", "Menhir", "Ruine", "Arche", "Cristal", "Souche", "Tronc", "Statue" };
+        static readonly string[] TrunkDecor = { "Arbre", "Pin_" };
+
+        /// <summary>
+        /// Décors solides (rochers, troncs, lanternes, menhirs, ruines, cristaux) posés sur une zone de marche sans collision : un cylindre
+        /// ajusté (le tronc seul pour un arbre) sur la couche du sol, pour que les caméléons ne les traversent plus à l'écran et que le
+        /// NavMesh les contourne. La végétation souple (buissons, roseaux, plantes) reste traversable ; rien près d'un point d'apparition,
+        /// d'une sortie ou d'un mécanisme (les énigmes ne doivent jamais être bloquées). À appeler avant la cuisson du NavMesh.
+        /// </summary>
+        internal static int AddDecorObstacles(PuzzleZone[] zones)
+        {
+            int ground = Layers.Ground;
+            var keep = new List<Vector3>();
+            foreach (var z in zones)
+            {
+                if (!z) continue;
+                if (z.checkpoint) keep.AddRange(z.checkpoint.points.Where(p => p).Select(p => p.position));
+                if (z.exitPoint) keep.Add(z.exitPoint.position);
+            }
+            var gameplay = Object.FindObjectsByType<Collider>(FindObjectsSortMode.None).Where(c => c.gameObject.layer == Layers.Gameplay).Select(c => c.bounds).ToList();
+            var root = new GameObject("Obstacles_Decor").transform;
+            root.SetParent(level);
+            int count = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!SolidDecor.Any(k => r.name.Contains(k)) || r.GetComponentInParent<Collider>() || r.GetComponentInParent<ChameleonCharacter>()) continue;
+                int layer = r.gameObject.layer;
+                if (layer == Layers.Gameplay || layer == Layers.Water || layer == Layers.Character) continue;
+                var b = r.bounds;
+                float wide = Mathf.Max(b.size.x, b.size.z), narrow = Mathf.Min(b.size.x, b.size.z);
+                if (b.size.y < 0.9f || wide > 12f) continue;
+                Vector3 foot = new Vector3(b.center.x, b.min.y, b.center.z);
+                if (keep.Any(p => Flat(p - foot) < 1.8f) || gameplay.Any(g => { var e = g; e.Expand(new Vector3(2.4f, 2f, 2.4f)); return e.Contains(foot); })) continue;
+                int walk = 0;
+                foreach (var k in new[] { Vector2.zero, new Vector2(0.3f, 0.3f), new Vector2(-0.3f, 0.3f), new Vector2(0.3f, -0.3f), new Vector2(-0.3f, -0.3f) })
+                {
+                    var p = new Vector3(b.center.x + k.x * b.size.x, b.min.y + 0.2f, b.center.z + k.y * b.size.z);
+                    if (NavMesh.SamplePosition(p, out var hit, 0.3f, NavMesh.AllAreas) && hit.position.y > b.min.y - 0.6f && hit.position.y < b.min.y + Mathf.Min(1.5f, b.size.y)) walk++;
+                }
+                if (walk < 2) continue;
+                bool trunk = TrunkDecor.Any(k => r.name.Contains(k));
+                var go = new GameObject("Obstacle_" + r.name) { layer = ground };
+                go.transform.SetParent(root, false);
+                go.transform.position = new Vector3(b.center.x, b.min.y + b.size.y * 0.5f, b.center.z);
+                var cap = go.AddComponent<CapsuleCollider>();
+                cap.height = b.size.y;
+                cap.radius = Mathf.Max(0.12f, narrow * (trunk ? 0.1f : 0.36f));
+                count++;
+            }
+            Debug.Log($"OBSTACLES {count} décors solides rendus infranchissables");
+            return count;
+        }
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+
+        /// <summary>
+        /// Grands décors (montagnes, arbres géants, piliers fusionnés, ≥ 20 m de large ou ≥ 10 m de haut, non plats) : maillage de
+        /// collision sur la couche « Estompage », ignorée par toute la physique, pour que la caméra teste exactement s'ils cachent un
+        /// caméléon (OcclusionFader). Le sol et les plateformes plats ne sont jamais concernés ; un objet qui a déjà un collider garde le sien.
+        /// </summary>
+        internal static int MarkBigOccluders(Transform env)
+        {
+            int occluder = Layers.Occluder;
+            if (occluder < 0) { ChameleoSetup.ConfigureProject(); occluder = Layers.Occluder; }
+            int count = 0;
+            foreach (var mf in env.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var r = mf.GetComponent<MeshRenderer>();
+                if (!r || !mf.sharedMesh || mf.GetComponent<Collider>()) continue;
+                var b = r.bounds;
+                float wide = Mathf.Max(b.size.x, b.size.z);
+                bool big = wide >= 20f || b.size.y >= 10f, flat = b.size.y < 0.3f * wide;
+                if (!big || flat || r.sharedMaterials.Any(m => !m || m.renderQueue >= 2900)) continue;
+                mf.gameObject.layer = occluder;
+                mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+                count++;
+            }
+            Debug.Log($"ESTOMPAGE {env.name} : {count} grands décors testés exactement par la caméra");
+            return count;
         }
 
         // ------------------------------------------------------------------ outils de construction
@@ -948,9 +1063,9 @@ namespace Chameleo.EditorTools
             string[] socles = { "INT_Z5_Socle_Orange", "INT_Z5_Socle_Bleu", "INT_Z5_Socle_Vert", "INT_Z5_Socle_Violet" };
             z.socles = socles.Select(n => all.FirstOrDefault(t => t.name == n))
                 .Select(t => t ? Empty("Place_" + t.name.Substring(13), z.transform, t.position + Vector3.up * 0.3f).transform : null).ToArray();
-            var colored = ChameleoSetup.SaveMaterial("M_Source_Coloree_Unity", new Color(0.65f, 0.95f, 1f), 0.9f);
+            var colored = ChameleoSetup.SaveMaterial("M_Source_Coloree_Unity", new Color(0.42f, 0.82f, 1f), 0.9f);
             colored.EnableKeyword("_EMISSION");
-            colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 1.6f);
+            colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 0.35f);   // finition : un cœur coloré, pas un disque blanc saturé
             z.coloredMaterial = colored;
             var rainbow = new GameObject("Arc_En_Ciel", typeof(MeshFilter), typeof(MeshRenderer));
             rainbow.transform.SetParent(z.transform);
@@ -983,7 +1098,8 @@ namespace Chameleo.EditorTools
 
         internal static NavMeshSurface surface;
 
-        internal static void BakeNavMesh()
+        /// <summary>NavMesh des bots ; avec les paliers, une seconde cuisson après avoir rendu solides les décors posés sur les chemins.</summary>
+        internal static void BakeNavMesh(PuzzleZone[] zones = null)
         {
             surface = new GameObject("Navigation_Bots").AddComponent<NavMeshSurface>();
             surface.transform.SetParent(level);
@@ -992,6 +1108,11 @@ namespace Chameleo.EditorTools
             surface.layerMask = 1 << ground;
             surface.agentTypeID = 0;
             surface.BuildNavMesh();
+            if (zones != null && AddDecorObstacles(zones) > 0)
+            {
+                Physics.SyncTransforms();
+                surface.BuildNavMesh();
+            }
         }
 
         internal static void SaveNavMesh(string name = "NavMesh_Niveau02")

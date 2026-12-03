@@ -30,9 +30,22 @@ namespace Chameleo.Level02
                 next = Nearest(bot.Feet);                                  // départ, réapparition ou détour : on repart du point le plus proche
             if (Vector3.Distance(bot.Feet, path[next].position) < 1.4f) next = Mathf.Min(next + 1, path.Length - 1);   // progression sans retour en arrière
             progress[bot] = next;
-            bool danger = false;
-            foreach (var s in snakes) if (s && Vector3.Distance(s.transform.position, bot.Feet) < s.viewDistance + 3f) danger = true;
-            return BotOrder.MoveTo(path[next].position + Formation(bot) * 0.5f, 0.8f, camouflage: danger, note: danger ? "camouflé" : "avance");
+            // camouflage économe (jauge limitée) : dans le regard possible d'un serpent seulement, ou à l'approche s'il reste de l'énergie ;
+            // jauge vide près d'un serpent : on recule d'un repère et on attend qu'elle remonte, comme un joueur prudent
+            bool near = false, watched = false;
+            foreach (var s in snakes)
+            {
+                if (!s) continue;
+                Vector3 to = bot.Center - s.transform.position;
+                if (Vector3.ProjectOnPlane(to, Vector3.up).magnitude > s.viewDistance + 1.5f) continue;
+                near = true;
+                if (Vector3.Angle(s.transform.forward, Vector3.ProjectOnPlane(to, Vector3.up)) <= s.viewAngle * 0.5f + 25f) watched = true;
+            }
+            var camo = bot.Camouflage;
+            if (near && camo != null && camo.Locked)
+                return BotOrder.Stay(path[Mathf.Max(0, next - 1)].position + Formation(bot) * 0.5f, path[next].position, "attend que le camouflage se recharge");
+            bool hide = watched || near && camo != null && camo.Energy > 0.6f;
+            return BotOrder.MoveTo(path[next].position + Formation(bot) * 0.5f, 0.8f, camouflage: hide, note: hide ? "camouflé" : "avance");
         }
 
         public override string HintFor(ChameleonCharacter c)

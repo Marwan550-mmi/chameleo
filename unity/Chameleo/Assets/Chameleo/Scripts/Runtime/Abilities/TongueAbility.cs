@@ -101,7 +101,10 @@ namespace Chameleo
                 float angle = flat.sqrMagnitude > 0.04f ? Vector3.Angle(aimDir, flat) : 0f;
                 if (angle > 110f) continue;
                 if (!HasLineOfSight(t)) continue;
-                float score = to.magnitude + angle / 25f + (t.TargetKind == TongueTargetKind.Ally ? -3f : 0f);
+                // un camarade dans l'eau passe avant tout ; un camarade seulement isolé passe après les anneaux et leviers (pas de tir involontaire)
+                var ally = t as ChameleonCharacter;
+                float bias = ally == null ? 0f : ally.State == CharacterState.Normal ? 1.5f : -3f;
+                float score = to.magnitude + angle / 25f + bias;
                 if (score < bestScore) { bestScore = score; best = t; }
             }
             return best;
@@ -319,6 +322,9 @@ namespace Chameleo
             AffectionGauge.Add(8f, owner);
             FxFactory.Burst(FxKind.Sparkle, ally.Center, owner.Definition.color);
             AudioManager.Play(Sfx.Success, ally.Center, 0.6f);
+            ally.Visual.PlayOneShot("Happy", 1.1f);                         // joie partagée : le sauvé et son sauveteur
+            owner.Visual.PlayOneShot("Happy", 1.1f);
+            FxFactory.Pulse(ally.Feet + Vector3.up * 0.05f, 2.2f, owner.Definition.color);
             Detach();
         }
 

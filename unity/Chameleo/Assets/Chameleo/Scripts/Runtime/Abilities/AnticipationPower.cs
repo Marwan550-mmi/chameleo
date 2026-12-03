@@ -22,6 +22,7 @@ namespace Chameleo
             LastDetectedCount = count;
             FxFactory.Pulse(Owner.Feet, Settings.range, Owner.Definition.color);
             AudioManager.Play(Sfx.Anticipate, Owner.Center);
+            GameEvents.RaisePowerHit(Owner, PowerType.Anticipation, count);
             Say(count > 0 ? $"Attention ! {count} danger{(count > 1 ? "s" : "")}" : "Rien à signaler");
             return true;
         }

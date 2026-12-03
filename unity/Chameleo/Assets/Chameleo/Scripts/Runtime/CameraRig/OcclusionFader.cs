@@ -1,0 +1,237 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Chameleo
+{
+    /// <summary>
+    /// Décors qui gênent la vue de la caméra de groupe (finition de décembre 2026), estompés progressivement — jamais tout le décor :
+    /// 1. ce qui se trouve entre la caméra et un caméléon (le personnage reste visible à travers) ;
+    /// 2. ce qui encombre le premier plan (arbre, tronc ou rocher tout près de l'objectif) ;
+    /// 3. ce qui entoure la caméra elle-même (elle ne « traverse » plus un décor) ;
+    /// 4. un grand décor (montagne, massif, pilier) qui cache la sortie du palier en cours, à moins de 45 m (on voit où aller).
+    /// Petits et moyens décors : test sur leur boîte englobante. Grands décors (montagnes, arbres géants, piliers fusionnés) : test exact
+    /// sur un maillage de collision posé à la construction des maps sur la couche « Estompage », qui ne touche ni les caméléons ni la physique.
+    /// Le sol et les plateformes (plats et larges) ne sont jamais estompés. Mesure aussi, pour l'audit, quels décors cachent l'action.
+    /// </summary>
+    [RequireComponent(typeof(Camera))]
+    public class OcclusionFader : MonoBehaviour
+    {
+        const float Interval = 0.12f, Hold = 0.45f, FadeSpeed = 3.5f, FadedAlpha = 0.22f;
+        const float SmallMinHeight = 1.2f, BigSize = 20f, ForegroundShare = 0.4f, CameraClearance = 1.2f, ExitSight = 45f;
+
+        /// <summary>Secondes pendant lesquelles chaque décor a caché au moins un caméléon (audit de visibilité, par nom et position).</summary>
+        public static readonly Dictionary<string, float> HiddenSeconds = new Dictionary<string, float>();
+        public static void ResetStats() => HiddenSeconds.Clear();
+
+        public int FadedCount => fades.Count;
+
+        class Fade
+        {
+            public Material[] original;
+            public float alpha = 1f, until;
+        }
+
+        static Material template;
+        static readonly Dictionary<Material, Material> fadeMaterials = new Dictionary<Material, Material>();
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), BaseMap = Shader.PropertyToID("_BaseMap");
+
+        readonly List<Renderer> small = new List<Renderer>();
+        readonly Dictionary<Renderer, Fade> fades = new Dictionary<Renderer, Fade>();
+        readonly HashSet<Renderer> hiding = new HashSet<Renderer>();
+        readonly HashSet<string> grounds = new HashSet<string>();
+        readonly Plane[] frustum = new Plane[6];
+        readonly Vector3[] targets = new Vector3[2];
+        MaterialPropertyBlock block;
+        Camera cam;
+        float next;
+
+        void Awake()
+        {
+            cam = GetComponent<Camera>();
+            block = new MaterialPropertyBlock();
+            if (!template) template = Resources.Load<Material>("Chameleo/M_Estompage");
+        }
+
+        /// <summary>Recense les petits et moyens décors estompables sous cette racine (toute la scène si null).</summary>
+        public void Collect(Transform root)
+        {
+            small.Clear();
+            var renderers = root ? root.GetComponentsInChildren<MeshRenderer>() : FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            foreach (var r in renderers)
+                if (IsSmallDecor(r)) small.Add(r);
+        }
+
+        static bool IsDecor(Renderer r)
+        {
+            int layer = r.gameObject.layer;
+            if (layer == Layers.Character || layer == Layers.Water || layer == Layers.Gameplay || layer == Layers.Ground) return false;
+            if (r.GetComponentInParent<ChameleonCharacter>() || r.GetComponent<TMPro.TMP_Text>()) return false;
+            foreach (var m in r.sharedMaterials)
+                if (!m || m.renderQueue >= 2900 || !m.HasProperty(BaseColor)) return false;   // déjà transparent, ou shader sans couleur de base
+            return true;
+        }
+
+        static bool IsSmallDecor(Renderer r)
+        {
+            var size = r.bounds.size;
+            return size.y > SmallMinHeight && size.x < BigSize && size.z < BigSize && IsDecor(r);
+        }
+
+        /// <summary>Sol, plateformes : plats et larges, jamais estompés.</summary>
+        static bool IsFlat(Bounds b) => b.size.y < 0.3f * Mathf.Max(b.size.x, b.size.z);
+
+        void LateUpdate()
+        {
+            if (Time.time >= next)
+            {
+                next = Time.time + Interval;
+                Detect();
+            }
+            Animate(Time.deltaTime);
+        }
+
+        void Detect()
+        {
+            Vector3 eye = transform.position;
+            float now = Time.time;
+            var rig = GroupCamera.Main;
+            Vector3 focus = rig ? rig.Focus : eye + transform.forward * 20f;
+            float foreground = Vector3.Distance(eye, focus) * ForegroundShare;
+            int occluders = Layers.Occluder >= 0 ? 1 << Layers.Occluder : 0;
+
+            // 1. entre la caméra et chaque caméléon (centre et pieds)
+            hiding.Clear();
+            grounds.Clear();
+            foreach (var ch in ChameleonCharacter.All)
+            {
+                var g = ch && ch.Motor != null ? ch.Motor.GroundCollider : null;
+                if (!g) continue;
+                string n = g.name;
+                grounds.Add(n.StartsWith("COL_") ? n.Substring(4) : n);   // collision COL_X ↔ décor visible X (convention des exports Blender)
+            }
+            bool backfaces = Physics.queriesHitBackfaces;
+            Physics.queriesHitBackfaces = true;                        // caméra à l'intérieur d'un houppier : on touche ses faces vues de dedans
+            foreach (var ch in ChameleonCharacter.All)
+            {
+                if (!ch || ch.IsRespawning) continue;
+                targets[0] = ch.Center;
+                targets[1] = ch.Feet + Vector3.up * 0.15f;
+                foreach (var target in targets)
+                {
+                    Vector3 to = target - eye;
+                    var ray = new Ray(eye, to.normalized);
+                    float dist = to.magnitude - 0.5f;
+                    foreach (var r in small)
+                        if (r && r.enabled && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
+                    if (occluders == 0) continue;
+                    foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
+                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFlat(big.bounds)) hiding.Add(big);
+                }
+            }
+            // 4. la sortie du palier en cours : un grand décor qui cache où aller s'efface aussi (le parcours reste lisible)
+            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+            if (zone && zone.exitPoint && occluders != 0)
+            {
+                Vector3 to = zone.exitPoint.position + Vector3.up * 0.8f - eye;
+                if (to.magnitude < ExitSight)
+                    foreach (var h in Physics.RaycastAll(new Ray(eye, to.normalized), to.magnitude - 1f, occluders, QueryTriggerInteraction.Ignore))
+                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFlat(big.bounds)) Mark(big, now);
+            }
+            Physics.queriesHitBackfaces = backfaces;
+            foreach (var r in hiding)
+            {
+                if (Supports(r)) continue;                             // pont, plancher, branche où l'on marche : jamais estompé
+                Mark(r, now);
+                string key = Label(r);
+                HiddenSeconds.TryGetValue(key, out float s);
+                HiddenSeconds[key] = s + Interval;
+            }
+
+            // 2. premier plan encombré et 3. décor autour de la caméra
+            GeometryUtility.CalculateFrustumPlanes(cam, frustum);
+            foreach (var r in small)
+            {
+                if (!r || !r.enabled || Supports(r)) continue;
+                var b = r.bounds;
+                float d = Mathf.Sqrt(b.SqrDistance(eye));
+                if (d < CameraClearance || d < foreground && GeometryUtility.TestPlanesAABB(frustum, b)) Mark(r, now);
+            }
+            if (occluders != 0)
+                foreach (var c in Physics.OverlapSphere(eye, CameraClearance, occluders, QueryTriggerInteraction.Ignore))
+                    if (c.TryGetComponent<Renderer>(out var big)) Mark(big, now);
+        }
+
+        /// <summary>Un caméléon se tient sur ce décor (sa collision de sol porte le même nom) : c'est un support, pas un écran.</summary>
+        bool Supports(Renderer r) => grounds.Contains(r.name);
+
+        static string Label(Renderer r)
+        {
+            var p = r.bounds.center;
+            return $"{r.name} ({p.x:0}, {p.y:0}, {p.z:0})";
+        }
+
+        void Mark(Renderer r, float now)
+        {
+            if (!fades.TryGetValue(r, out var f))
+            {
+                if (!template) return;
+                f = new Fade { original = r.sharedMaterials };
+                var swapped = new Material[f.original.Length];
+                for (int i = 0; i < swapped.Length; i++) swapped[i] = FadeMaterialFor(f.original[i]);
+                r.sharedMaterials = swapped;
+                fades[r] = f;
+            }
+            f.until = now + Hold;
+        }
+
+        static Material FadeMaterialFor(Material original)
+        {
+            if (!original) return template;
+            if (fadeMaterials.TryGetValue(original, out var m) && m) return m;
+            m = new Material(template) { name = original.name + " (estompé)" };
+            if (original.HasProperty(BaseMap)) m.SetTexture(BaseMap, original.GetTexture(BaseMap));
+            if (original.HasProperty(BaseColor)) m.SetColor(BaseColor, original.GetColor(BaseColor));
+            fadeMaterials[original] = m;
+            return m;
+        }
+
+        void Animate(float dt)
+        {
+            if (fades.Count == 0) return;
+            float now = Time.time;
+            List<Renderer> done = null;
+            foreach (var kv in fades)
+            {
+                var r = kv.Key;
+                var f = kv.Value;
+                if (!r) { (done ??= new List<Renderer>()).Add(r); continue; }
+                float target = f.until > now ? FadedAlpha : 1f;
+                f.alpha = Mathf.MoveTowards(f.alpha, target, FadeSpeed * dt);
+                if (f.alpha >= 0.999f && target >= 1f)
+                {
+                    r.sharedMaterials = f.original;                    // de nouveau opaque : matériaux d'origine
+                    r.SetPropertyBlock(null);
+                    (done ??= new List<Renderer>()).Add(r);
+                    continue;
+                }
+                for (int i = 0; i < f.original.Length; i++)
+                {
+                    var o = f.original[i];
+                    Color c = o && o.HasProperty(BaseColor) ? o.GetColor(BaseColor) : Color.white;
+                    c.a *= f.alpha;
+                    block.Clear();
+                    block.SetColor(BaseColor, c);
+                    r.SetPropertyBlock(block, i);
+                }
+            }
+            if (done != null) foreach (var r in done) fades.Remove(r);
+        }
+
+        void OnDisable()
+        {
+            foreach (var kv in fades)
+                if (kv.Key) { kv.Key.sharedMaterials = kv.Value.original; kv.Key.SetPropertyBlock(null); }
+            fades.Clear();
+        }
+    }
+}

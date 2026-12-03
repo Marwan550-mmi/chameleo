@@ -83,6 +83,51 @@ namespace Chameleo.Tests
             Assert.That(finale.RainbowProgress, Is.EqualTo(1f).Within(0.01f), "arc-en-ciel complet");
         }
 
+        // ------------------------------------------------------------------ voix qui guident (Caléa : dangers ; Caléane : pistes)
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Guide_Calea_dangers_Caleane_pistes_avec_un_joueur_dans_la_grande_foret()
+        {
+            CaleaGuide.ResetAll();
+            WorldBubble.History.Clear();
+            SceneManager.LoadScene("Niveau01_GrandeForet");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            var input = new ProgrammableInputSource(ControllerKind.Phone);
+            caleo.SetHumanInput(input);                                   // un joueur sur téléphone qui ne fait rien : il a besoin d'aide
+            var spoken = new System.Collections.Generic.List<CaleaGuide.Line>();
+            CaleaGuide.Spoken += spoken.Add;
+            try
+            {
+                yield return TestKit.Wait(30f);
+            }
+            finally { CaleaGuide.Spoken -= spoken.Add; }
+
+            string all = string.Join(" | ", spoken.Select(l => $"{l.kind}:{l.text}"));
+            Debug.Log("CALEA_GUIDE " + all);
+            Assert.GreaterOrEqual(spoken.Count, 3, "Caléa accueille, explique et guide le joueur : " + all);
+            Assert.IsTrue(spoken.Any(l => l.kind == GuideKind.Tutorial), "premières explications données par Caléa");
+            Assert.IsTrue(spoken.Any(l => l.text.StartsWith("Caléo, ")), "Caléa s'adresse au joueur par le prénom de son caméléon");
+            for (int i = 1; i < spoken.Count; i++)
+                Assert.AreNotEqual(spoken[i - 1].text, spoken[i].text, "jamais deux fois la même indication de suite");
+
+            // aucune autre source d'indication : pas de bulle « indice » dans le décor, pas de consigne dans les répliques des autres
+            Assert.IsFalse(WorldBubble.History.Any(b => b.kind == BubbleKind.Hint), "plus aucune bulle d'indice anonyme : " +
+                           string.Join(" | ", WorldBubble.History.Where(b => b.kind == BubbleKind.Hint).Select(b => b.anchor + ":" + b.text)));
+            string[] orders = { "Par ici", "Suivez", "Lance", "Utilise", "Mettez-vous", "Attention", "Restez", "Sautez", "Camoufle" };
+            var others = WorldBubble.History.Where(b => b.kind == BubbleKind.Dialogue && b.anchor != "Caléa").ToList();
+            foreach (var b in others)
+                Assert.IsFalse(orders.Any(o => b.text.Contains(o)), $"{b.anchor} ne guide pas : « {b.text} »");
+
+            // l'objectif affiché porte le portrait de Caléa
+            var hud = Object.FindFirstObjectByType<HUD>();
+            var portrait = hud.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Portrait_Caleane" && t.parent && t.parent.name == "Pastille");
+            Assert.IsNotNull(portrait, "portrait de Caléane (pistes) sur l'objectif");
+            Assert.IsTrue(portrait.gameObject.activeInHierarchy, "l'objectif est présenté par Caléane");
+            Assert.IsNotNull(CaleaGuidePanel.Instance, "zone de Caléa dans le HUD");
+        }
+
         // ------------------------------------------------------------------ map 1 — La grande forêt
 
         [UnityTest] public IEnumerator M1_Scene_cinq_paliers_et_cameleons_au_sol() { yield return Scene(Map1, 5); }

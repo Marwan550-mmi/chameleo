@@ -18,6 +18,7 @@ namespace Chameleo
         public string caption;
         float until;
         ParticleSystem sparkles;
+        Light glowLight;
 
         public Vector3 RevealPosition => transform.position;
         public int RevealPriority => priority;
@@ -48,6 +49,16 @@ namespace Chameleo
             RevealCount++;
             foreach (var g in showWhileRevealed) if (g) g.SetActive(true);
             if (!sparkles) sparkles = FxFactory.CreateLoop(FxKind.Sparkle, transform, color);
+            if (!glowLight)                                              // une lueur posée sur l'indice : visible même dans le noir
+            {
+                glowLight = new GameObject("Lueur_Revelation", typeof(Light)).GetComponent<Light>();
+                glowLight.transform.SetParent(transform, false);
+                glowLight.type = LightType.Point;
+                glowLight.range = 5f;
+                glowLight.shadows = LightShadows.None;
+            }
+            glowLight.color = color;
+            glowLight.enabled = true;
             sparkles.Play();
             if (!string.IsNullOrEmpty(caption)) CaleaGuide.Say("revele:" + caption, caption, GuideKind.Hint, null, 25f);   // Caléa commente ce que Caléane révèle
             if (director) director.OnHintRevealed(this);
@@ -58,9 +69,11 @@ namespace Chameleo
             bool on = IsRevealed;
             float pulse = on ? 1.5f + Mathf.Sin(Time.time * 6f) * 0.8f : 0f;
             foreach (var r in glowRenderers) if (r) MaterialLibrary.SetEmission(r, color * pulse);
+            if (on && glowLight) glowLight.intensity = 1.2f + pulse * 0.8f;
             if (on) return;
             foreach (var g in showWhileRevealed) if (g && g.activeSelf) g.SetActive(false);
             if (sparkles && sparkles.isPlaying) sparkles.Stop();
+            if (glowLight) glowLight.enabled = false;
         }
     }
 }

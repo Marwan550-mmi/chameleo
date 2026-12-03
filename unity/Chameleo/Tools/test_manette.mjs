@@ -2,6 +2,7 @@
 // Usage : node Tools/test_manette.mjs [hôte:port]
 const host = process.argv[2] || '127.0.0.1:8765';
 const log = [];
+const BTN_POWER = 4, BTN_CAMO = 8;   // mêmes bits que controller.html
 const ok = (cond, label) => { log.push(`${cond ? 'OK ' : 'ÉCHEC'} ${label}`); if (!cond) process.exitCode = 1; };
 const page = await fetch(`http://${host}/`).then(r => r.text()).catch(() => '');
 ok(page.includes('mapPrev') && page.includes('Saut'), `page de la manette servie (${page.length} octets, boutons ◀ ▶ présents)`);
@@ -17,11 +18,12 @@ ok(!!lobby && lobby.slots?.length === 4, `salon reçu avec 4 caméléons (map af
 send({ t: 'pick', c: 'calea' });
 ok(!!(await wait(m => m.t === 'lobby' && m.assigned === 'calea')), 'Caléa attribuée à ce téléphone');
 inbox.length = 0; send({ t: 'map', c: '1' });
-const next = await wait(m => m.t === 'lobby' && m.map && m.map.includes('Map 3'));
+// le salon s'ouvre sur la map 1 (campagne de quatre maps depuis décembre 2026)
+const next = await wait(m => m.t === 'lobby' && m.map && m.map.includes('Map 2'));
 ok(!!next, `▶ : map suivante sélectionnée (« ${next?.map} »)`);
 inbox.length = 0; send({ t: 'map', c: '-1' });
-const back = await wait(m => m.t === 'lobby' && m.map && m.map.includes('Map 2'));
-ok(!!back, `◀ : retour à la map 2 (« ${back?.map} »)`);
+const back = await wait(m => m.t === 'lobby' && m.map && m.map.includes('Map 1'));
+ok(!!back, `◀ : retour à la map 1 (« ${back?.map} »)`);
 // deuxième téléphone : même caméléon demandé en même temps → refusé ; un autre → accepté
 const open = () => new Promise((res, rej) => { const w = new WebSocket(`ws://${host}/ws`); const box = [];
   w.onmessage = e => box.push(JSON.parse(e.data)); w.onopen = () => res({ w, box }); w.onerror = rej; });
@@ -49,6 +51,22 @@ setInterval(() => p3.w.readyState === 1 && p3.w.send(JSON.stringify({ t: 'in', x
 for (let i = 0; i < 20; i++) { send({ t: 'in', x: 0.6, y: 0.8, b: i % 5 === 0 ? 1 : 0 }); await new Promise(r => setTimeout(r, 100)); }
 const state = await wait(m => m.t === 'state' && m.c === 'calea', 4000);
 ok(!!state, `état de Caléa renvoyé au téléphone (état « ${state?.st} »)`);
+const champs = ['cdr', 'en', 'lockCamo', 'far', 'help', 'allyHelp'];
+ok(!!state && champs.every(k => k in state), `nouveaux champs de l'état présents (${champs.filter(k => state && k in state).join(', ')})`);
+// pouvoir de Caléa : un retour « fx » (vibration + message court) doit arriver sur CE téléphone
+inbox.length = 0;
+for (let i = 0; i < 4; i++) { send({ t: 'in', x: 0, y: 0, b: BTN_POWER }); await new Promise(r => setTimeout(r, 120)); }
+send({ t: 'in', x: 0, y: 0, b: 0 });
+const fx = await wait(m => m.t === 'fx' && m.m, 5000);
+ok(!!fx && fx.v >= 1 && fx.v <= 3, `retour sur la manette après le pouvoir : « ${fx?.m} » (vibration ${fx?.v}, ${fx?.k})`);
+const cd = await wait(m => m.t === 'state' && m.c === 'calea' && m.cdr > 0.5, 4000);
+ok(!!cd, `recharge du pouvoir affichée en secondes (${cd ? Math.ceil(cd.cdr) + ' s' : '—'})`);
+// camouflage maintenu : la jauge descend
+const t0 = Date.now(); let low = null;
+while (Date.now() - t0 < 3000) { send({ t: 'in', x: 0, y: 0, b: BTN_CAMO }); await new Promise(r => setTimeout(r, 100)); }
+low = inbox.filter(m => m.t === 'state' && m.c === 'calea').pop();
+send({ t: 'in', x: 0, y: 0, b: 0 });
+ok(!!low && low.en < 0.9, `jauge de camouflage qui se vide en restant camouflé (${low ? Math.round(low.en * 100) + ' %' : '—'})`);
 ws.close(); p3.w.close();
 console.log(log.join('\n'));
 process.exit(process.exitCode ?? 0);

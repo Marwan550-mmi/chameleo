@@ -88,7 +88,8 @@ namespace Chameleo.EditorTools
             director.zones = zones.ToArray();
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
             new GameObject("HUD").AddComponent<HUD>();
-            BakeNavMesh();
+            TrailSignsBuilder.Place(director.zones);
+            BakeNavMesh(director.zones);
             Niveau04Builder.SnapPointsToNavMesh();
             Niveau04Builder.EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -118,6 +119,20 @@ namespace Chameleo.EditorTools
                     m.EnableKeyword("_EMISSION");
                     m.SetColor("_EmissionColor", new Color(1f, 0.92f, 0.72f) * 0.12f);
                     m.SetFloat("_Smoothness", 0f);
+                }
+                else if (kv.Key == "M_Brume_Vallee")
+                {
+                    // brume du ravin : voile bleu-vert de la couleur du brouillard, pas une nappe crème qui ressemble à un fond vide
+                    m.SetColor("_BaseColor", new Color(0.66f, 0.82f, 0.8f, 0.14f));
+                    m.SetColor("_EmissionColor", new Color(0.66f, 0.82f, 0.8f) * 0.05f);
+                }
+                else if (kv.Key == "M_Esprit")
+                {
+                    // l'esprit qui plonge reste lisible sans voiler les caméléons (finition de décembre 2026)
+                    var c = m.GetColor("_BaseColor");
+                    c.a = 0.26f;
+                    m.SetColor("_BaseColor", c);
+                    m.SetColor("_EmissionColor", new Color(0.61f, 0.36f, 1f) * 0.45f);
                 }
                 else if (kv.Key.StartsWith("M_Herbe") || kv.Key == "M_Terre_Chemin" || kv.Key == "M_Mousse") m.SetFloat("_Smoothness", 0.08f);
                 else if (kv.Key.StartsWith("M_Fleur") || kv.Key == "M_Champignon_Rouge") m.SetFloat("_Smoothness", 0.3f);
@@ -167,7 +182,7 @@ namespace Chameleo.EditorTools
             colors.isGlobal = true;
             colors.priority = 1f;
             colors.weight = 0f;
-            colors.sharedProfile = Profile("PP_Niveau01_Finale", 1.6f, 14f, 38f, 0.1f);
+            colors.sharedProfile = Profile("PP_Niveau01_Finale", 1.1f, 14f, 38f, 0.1f);
             var root = Empty("Lumieres_Lanternes", level, Vector3.zero).transform;
             foreach (var l in Niveau03LumiereBuilder.ReadLights($"{ArtDir}/{Prefix}_lumieres.json"))
                 if (l.type == "POINT" && l.nom.Contains("Lanterne"))
@@ -350,6 +365,9 @@ namespace Chameleo.EditorTools
             {
                 var zoneT = I("INT_Z3_Zone_" + color);
                 if (!zoneT) continue;
+                // repère de gameplay masqué au rendu dans Blender (hide_render) : le massif de feuillage coloré et sa lueur suffisent,
+                // plus de carré plat de couleur vive au sol
+                foreach (var r in zoneT.GetComponentsInChildren<Renderer>()) r.enabled = false;
                 var s = Empty("Abri_" + color, z.transform, Niveau04Builder.G(zoneT.position.x, zoneT.position.z, 0f)).transform;
                 shelters.Add(s);
                 Niveau03Builder.PointLight("Lueur_" + color, s, s.position + Vector3.up * 1.4f, tint, 0.9f, 4.5f);
@@ -441,9 +459,9 @@ namespace Chameleo.EditorTools
             var heart = I("INT_Z5_Coeur");
             z.source = heart;
             z.sourceRenderers = heart.GetComponentsInChildren<Renderer>();
-            var colored = ChameleoSetup.SaveMaterial("M_Coeur_Foret_Colore", new Color(0.75f, 1f, 0.7f), 0.9f);
+            var colored = ChameleoSetup.SaveMaterial("M_Coeur_Foret_Colore", new Color(0.55f, 0.95f, 0.45f), 0.9f);
             colored.EnableKeyword("_EMISSION");
-            colored.SetColor("_EmissionColor", new Color(0.9f, 1.2f, 0.6f) * 1.4f);
+            colored.SetColor("_EmissionColor", new Color(0.9f, 1.2f, 0.6f) * 0.35f);   // finition : un cœur coloré, pas un disque blanc saturé
             z.coloredMaterial = colored;
             string[] names = { "Orange", "Bleu", "Vert", "Violet" };
             Color[] colors = { Orange, Bleu, Vert, Violet };

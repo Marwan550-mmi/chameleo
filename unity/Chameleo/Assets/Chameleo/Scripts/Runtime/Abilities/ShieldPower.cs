@@ -21,6 +21,7 @@ namespace Chameleo
                 AffectionGauge.Add(3f, Owner);
             }
             AudioManager.Play(Sfx.ShieldUp, Owner.Center);
+            FxFactory.Pulse(Owner.Feet + Vector3.up * 0.05f, Settings.range + 0.5f, Owner.Definition.color);   // la bulle s'ouvre : bien visible
             return true;
         }
 

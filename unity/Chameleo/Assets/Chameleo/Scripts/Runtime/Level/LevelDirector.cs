@@ -54,6 +54,8 @@ namespace Chameleo
         public SpawnGroup startSpawn;
         [Tooltip("Faux dans les tests qui placent eux-mêmes les caméléons")] public bool spawnParty = true;
         public bool autoTransition = true;
+        [Tooltip("Maps sombres (grottes) : petite lumière douce portée par chaque caméléon pour qu'il reste lisible ; 0 = aucune")]
+        public float characterGlow;
         public float victoryDuration = 7f;
 
         /// <summary>Suite de la campagne (MapCatalog) ; à défaut, la scène réglée dans la map (map hors campagne, tests).</summary>
@@ -117,8 +119,23 @@ namespace Chameleo
                 var pose = startSpawn ? startSpawn.GetPose(i) : new Pose(transform.position + Vector3.right * (i - 1.5f) * 1.5f, Quaternion.identity);
                 c.Teleport(pose.position, pose.rotation);
                 if (session) c.SetHumanInput(session.SourceFor(def.id));
+                if (characterGlow > 0f) AddGlow(c, characterGlow);
                 Party.Add(c);
             }
+        }
+
+        /// <summary>Lumière d'appoint d'un caméléon dans le noir : blanc chaud teinté de sa couleur, portée courte, sans ombre.</summary>
+        static void AddGlow(ChameleonCharacter c, float intensity)
+        {
+            var go = new GameObject("Lueur_Personnage");
+            go.transform.SetParent(c.transform, false);
+            go.transform.localPosition = new Vector3(0f, 1.4f, -0.4f);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.range = 3.2f;
+            light.intensity = intensity;
+            light.color = Color.Lerp(new Color(1f, 0.95f, 0.86f), c.Definition.color, 0.3f);
+            light.shadows = LightShadows.None;
         }
 
         public static ChameleonCharacter CreateCharacter(CharacterDefinition def, CharacterStats stats)
