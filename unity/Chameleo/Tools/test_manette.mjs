@@ -51,22 +51,25 @@ setInterval(() => p3.w.readyState === 1 && p3.w.send(JSON.stringify({ t: 'in', x
 for (let i = 0; i < 20; i++) { send({ t: 'in', x: 0.6, y: 0.8, b: i % 5 === 0 ? 1 : 0 }); await new Promise(r => setTimeout(r, 100)); }
 const state = await wait(m => m.t === 'state' && m.c === 'calea', 4000);
 ok(!!state, `état de Caléa renvoyé au téléphone (état « ${state?.st} »)`);
-const champs = ['cdr', 'en', 'lockCamo', 'far', 'help', 'allyHelp'];
-ok(!!state && champs.every(k => k in state), `nouveaux champs de l'état présents (${champs.filter(k => state && k in state).join(', ')})`);
-// pouvoir de Caléa : un retour « fx » (vibration + message court) doit arriver sur CE téléphone
+// manette pure : pendant la partie, aucun texte de jeu n'arrive sur le téléphone (la télévision est le seul écran du jeu)
+const texte = m => ['hint', 'palier', 'far', 'help', 'allyHelp', 'cdr', 'en'].filter(k => k in m && m[k] !== '' && m[k] !== false && m[k] !== 0);
+ok(!!state && texte(state).length === 0 && 'cd' in state && 'lockCamo' in state, `état réduit aux boutons, sans texte de jeu (${state ? Object.keys(state).join(', ') : '—'})`);
+// pouvoir de Caléa : une vibration arrive sur CE téléphone, sans aucun message
 inbox.length = 0;
 for (let i = 0; i < 4; i++) { send({ t: 'in', x: 0, y: 0, b: BTN_POWER }); await new Promise(r => setTimeout(r, 120)); }
 send({ t: 'in', x: 0, y: 0, b: 0 });
-const fx = await wait(m => m.t === 'fx' && m.m, 5000);
-ok(!!fx && fx.v >= 1 && fx.v <= 3, `retour sur la manette après le pouvoir : « ${fx?.m} » (vibration ${fx?.v}, ${fx?.k})`);
-const cd = await wait(m => m.t === 'state' && m.c === 'calea' && m.cdr > 0.5, 4000);
-ok(!!cd, `recharge du pouvoir affichée en secondes (${cd ? Math.ceil(cd.cdr) + ' s' : '—'})`);
-// camouflage maintenu : la jauge descend
-const t0 = Date.now(); let low = null;
-while (Date.now() - t0 < 3000) { send({ t: 'in', x: 0, y: 0, b: BTN_CAMO }); await new Promise(r => setTimeout(r, 100)); }
-low = inbox.filter(m => m.t === 'state' && m.c === 'calea').pop();
+const fx = await wait(m => m.t === 'fx', 5000);
+ok(!!fx && fx.v >= 1 && fx.v <= 3 && !fx.m, `vibration après le pouvoir (force ${fx?.v}, liseré « ${fx?.k} »), sans texte`);
+const cd = await wait(m => m.t === 'state' && m.c === 'calea' && m.cd > 0.05, 4000);
+ok(!!cd, `anneau de recharge du bouton Pouvoir (${cd ? Math.round(cd.cd * 100) + ' %' : '—'})`);
+// camouflage maintenu : le bouton passe à l'état « actif »
+const t0 = Date.now(); let camo = null;
+while (Date.now() - t0 < 1500) { send({ t: 'in', x: 0, y: 0, b: BTN_CAMO }); await new Promise(r => setTimeout(r, 100)); }
+camo = inbox.filter(m => m.t === 'state' && m.c === 'calea').pop();
 send({ t: 'in', x: 0, y: 0, b: 0 });
-ok(!!low && low.en < 0.9, `jauge de camouflage qui se vide en restant camouflé (${low ? Math.round(low.en * 100) + ' %' : '—'})`);
+ok(!!camo && camo.camo === true, 'camouflage maintenu : bouton à l\'état actif');
+const bavard = inbox.filter(m => (m.t === 'state' && texte(m).length) || (m.t === 'fx' && m.m));
+ok(bavard.length === 0, `aucun texte de jeu reçu pendant la partie (${inbox.length} messages contrôlés)`);
 ws.close(); p3.w.close();
 console.log(log.join('\n'));
 process.exit(process.exitCode ?? 0);

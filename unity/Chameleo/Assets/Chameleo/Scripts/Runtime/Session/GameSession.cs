@@ -137,12 +137,10 @@ namespace Chameleo
     public class StateMessage
     {
         public string t = "state";
-        public string c, st, hint, palier;
+        // manette pure : uniquement l'état des boutons (recharge du pouvoir pour l'anneau, camouflage actif ou épuisé) et l'état du
+        // caméléon pour les vibrations ; aucun texte de jeu (objectif, piste, alerte) — la télévision est le seul écran du jeu
+        public string c, st;
         public float cd;
-        public bool act, camo, rooted;
-        // décembre 2026 : recharge restante (s), énergie du camouflage (0 à 1) et jauge bloquée, joueur loin du groupe,
-        // besoin d'aide (dans l'eau, sur un appui précaire), camarade en difficulté à portée de langue
-        public float cdr, en = 1f;
-        public bool lockCamo, far, help, allyHelp;
+        public bool act, camo, rooted, lockCamo;
     }
 }

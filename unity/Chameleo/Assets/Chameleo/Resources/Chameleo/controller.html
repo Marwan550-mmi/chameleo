@@ -166,7 +166,13 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   transition-property: transform, box-shadow; transition-duration:.08s; transition-timing-function:ease-out; }
 .pb .ic { font-size:calc(var(--u) * .34); }
 .pb small { font-family:'Nunito', sans-serif; font-weight:800; font-size:calc(var(--u) * .1); color:var(--inksoft); }
-.pb.down { transform: translateY(4px) scale(.95); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.pb.down { transform: translateY(4px) scale(.95); box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 0 0 6px rgba(255,247,230,.16); }
+.pb.nope { animation: nope .34s ease-out 1; }
+/* halo de la couleur du caméléon derrière les boutons : on sait d'un coup d'œil quelle manette on tient */
+.cluster::before { content:''; position:absolute; inset:-22%; border-radius:50%; pointer-events:none; z-index:-1;
+  background: radial-gradient(circle, rgba(var(--crgb, 255,247,230), .2), transparent 68%); }
+@keyframes nope { 20% { translate:-5px 0; } 40% { translate:5px 0; } 60% { translate:-3px 0; } 80% { translate:2px 0; } }
+.stick.used .rest { opacity:0; transition: opacity .6s ease-out; }
 .pb.jump { background:var(--sun); }
 .pb.power .ic { color:var(--cdeep); }
 .pb.power.ready::after { content:''; position:absolute; inset:-7px; border-radius:50%; border:3px solid var(--c); opacity:.0; animation: ring 1.2s ease-out 1; }
@@ -184,7 +190,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
           mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
 .pb.camo.low { --ecol:#FF9F2E; } .pb.camo.low .en { animation: pulse .6s ease-in-out infinite; }
-.pb.camo.locked { --ecol:#FF6159; opacity:.7; }
+.pb.camo.locked { opacity:.55; }
 .status.help { background:#3F8CFF; color:#fff; } .status.far { background:var(--cream); color:var(--ink); } .status.ally { background:#FFC83D; color:var(--ink); }
 .pb.camo.on { background:var(--soft); color:var(--paper); }
 .pb.camo.on small { color:var(--papersoft); }
@@ -280,18 +286,15 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
 <section id="pad" class="screen">
   <div class="padtop">
     <img id="padFace" class="face" alt="">
-    <div class="who"><span id="who">Caméléon</span><span id="palier"></span></div>
+    <div class="who"><span id="who">Caméléon</span></div>
     <button id="change" class="btn ghost"><i class="ic">&#xe68e;</i>Changer</button>
   </div>
-  <div id="hint" class="hint"><img id="hintFace" class="guide" alt="Caléane"><span><b class="who">Caléane</b><span id="hintText"></span></span></div>
-  <div id="status" class="status"><i class="ic" id="statusIc"></i><span id="statusText"></span></div>
-  <div id="toast" class="toast"><i class="ic" id="toastIc"></i><span id="toastText"></span></div>
   <div id="flash"></div>
   <div class="controls">
     <div id="stick" class="stick"><div class="rest">Glisse<br>pour bouger</div><div id="base"><div id="knob"></div></div></div>
     <div class="cluster">
-      <button id="bPower" class="pb power"><span class="cd" id="cd"></span><b class="cds" id="cds"></b><i class="ic" id="powerIc">&#xe2de;</i><span id="powerName">Pouvoir</span></button>
-      <button id="bCamo" class="pb camo"><span class="en" id="en"></span><i class="ic">&#xe224;</i><span>Camouflage</span><small>maintenir</small></button>
+      <button id="bPower" class="pb power"><span class="cd" id="cd"></span><i class="ic" id="powerIc">&#xe2de;</i><span id="powerName">Pouvoir</span></button>
+      <button id="bCamo" class="pb camo"><i class="ic">&#xe224;</i><span>Camouflage</span><small>maintenir</small></button>
       <button id="bTongue" class="pb tongue"><i class="ic">&#xe57c;</i><span>Langue</span></button>
       <button id="bJump" class="pb jump"><i class="ic">&#xe52e;</i><span>Saut</span></button>
     </div>
@@ -309,32 +312,23 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   const IC = { force:'', anticiper:'', bouclier:'', reveler:'', lightning:'', check:'', lock:'',
                drop:'', eyeSlash:'', robot:'', wifiSlash:'', hourglass:'', user:'' };
   const POWER_IC = { caleo: IC.force, calea: IC.anticiper, caleon: IC.bouclier, caleane: IC.reveler };
-  const FX_IC = { ok: IC.check, info: '\ue2b2', alerte: '\ue4e0', danger: '\ue4e0', aide: '\ue63a' };
   const FX_VIB = { 1: 15, 2: 40, 3: [70, 50, 90] };
-  let lastCdr = 0, toastTimer = 0, lastToast = '', lastToastAt = 0;
 
-  // retour ponctuel : vibration différenciée (1 légère, 2 moyenne, 3 forte) et message court qui s'efface seul ;
-  // sans Vibration API (iPhone), un liseré de couleur pulse au bord de l'écran
-  function feedback(v, text, kind) {
+  // retour ponctuel : vibration courte et différenciée (1 légère, 2 moyenne, 3 forte) ; sans Vibration API (iPhone),
+  // un liseré de couleur pulse au bord de l'écran. Jamais de texte : la télévision est le seul écran du jeu.
+  function feedback(v, kind) {
     const pattern = FX_VIB[v];
-    if (pattern) { if (navigator.vibrate) buzz(pattern); else if (v >= 2) flash(kind); }
-    if (!text) return;
-    const now = performance.now();
-    if (text === lastToast && now - lastToastAt < 2500) return;
-    lastToast = text; lastToastAt = now;
-    const el = $('toast');
-    el.className = 'toast on ' + (kind || 'info');
-    $('toastIc').textContent = FX_IC[kind] || FX_IC.info;
-    $('toastText').textContent = text;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('on'), Math.min(3600, 1600 + text.length * 40));
+    if (!pattern) return;
+    if (navigator.vibrate) buzz(pattern); else if (v >= 2) flash(kind);
   }
+  function nope(el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); buzz(10); }
   function flash(kind) {
     const f = $('flash'); const col = { ok:'#43C977', alerte:'#FF9F2E', danger:'#FF6159', aide:'#3F8CFF' }[kind] || '#FFF7E6';
     f.style.setProperty('--fl', col); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
   }
   const WAITING = "Salle d'attente";
   let ws = null, token = store.get('chameleo.token') || '', assigned = '', slots = [], retry = 500, ready = false, running = false;
+  let cooling = false;
   let move = { x: 0, y: 0 }, buttons = 0, lastSent = '', lastSendTime = 0, lastSt = '', lastCd = 0, wantLobby = false;
   const BTN = { jump: 1, tongue: 2, power: 4, camo: 8 };
 
@@ -387,6 +381,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
       const s = slots.find(x => x.key === assigned);
       if (s) {
         document.documentElement.style.setProperty('--c', s.color);
+        { const h = s.color.replace('#', ''); document.documentElement.style.setProperty('--crgb', [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).join(',')); }
         $('who').textContent = s.name; $('powerName').textContent = s.power;
         $('powerIc').textContent = POWER_IC[s.key] || IC.lightning;
         $('padFace').src = ASSETS.portraits[s.key] || '';
@@ -397,37 +392,20 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
       if (running && assigned && !wantLobby) show('pad');
       else if (!document.querySelector('#pad.on') || !assigned) show('lobby');
     } else if (m.t === 'fx') {
-      feedback(m.v, m.m, m.k);
+      feedback(m.v, m.k);
     } else if (m.t === 'state') {
       const p = Math.round((1 - (m.cd || 0)) * 100);
       $('cd').style.setProperty('--p', p);
       if (m.cd <= 0.001 && lastCd > 0.001) {
         buzz(12); const b = $('bPower'); b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready');
-        if (lastCdr > 1.2) feedback(0, 'Pouvoir prêt !', 'ok');
       }
       lastCd = m.cd || 0;
-      lastCdr = m.cdr || 0;
-      $('bPower').classList.toggle('cooling', lastCdr > 0.05);
-      $('cds').textContent = lastCdr > 0.05 ? Math.ceil(lastCdr) + ' s' : '';
-      const en = m.en === undefined ? 1 : m.en;
-      $('en').style.setProperty('--e', Math.round(en * 100));
-      $('bCamo').classList.toggle('low', en < 0.25 && !m.lockCamo);
+      cooling = (m.cd || 0) > 0.001;
+      $('bPower').classList.toggle('cooling', cooling);
       $('bCamo').classList.toggle('locked', !!m.lockCamo);
-      $('hintText').textContent = m.hint || '';
-      if (!$('hintFace').src && ASSETS.portraits.caleane) $('hintFace').src = ASSETS.portraits.caleane;
-      $('hint').classList.toggle('on', !!m.hint);
-      $('palier').textContent = m.palier || '';
       $('bCamo').classList.toggle('on', !!m.camo);
-      const st = m.st === 'InWater' ? 'water' : m.help ? 'help' : m.allyHelp ? 'ally' : m.far ? 'far' : m.act ? 'active' : m.camo ? 'camo' : '';
-      if (st !== lastSt) {
-        lastSt = st;
-        const el = $('status'); el.className = 'status' + (st ? ' on ' + st : '');
-        $('statusIc').textContent = st === 'water' ? IC.drop : st === 'camo' ? IC.eyeSlash : st === 'help' || st === 'ally' ? '\ue63a' : st === 'far' ? '\ue68e' : IC.lightning;
-        $('statusText').textContent = st === 'water' ? "Dans l'eau ! Tes amis arrivent" : st === 'camo' ? 'Camouflé'
-          : st === 'help' ? 'Tiens bon : un ami peut te tirer' : st === 'ally' ? 'Un ami a besoin de ta langue !'
-          : st === 'far' ? 'Rejoins le groupe' : 'Pouvoir actif !';
-        if (st === 'water') buzz([60, 80, 60]);
-      }
+      const st = m.st === 'InWater' ? 'water' : '';
+      if (st !== lastSt) { lastSt = st; if (st === 'water') buzz([60, 80, 60]); }   // tombé à l'eau : vibration seulement
     }
   }
 
@@ -485,6 +463,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   const stick = $('stick'), base = $('base'), knob = $('knob');
   let stickId = null, cx = 0, cy = 0;
   stick.addEventListener('pointerdown', e => {
+    stick.classList.add('used');                              // l'aide « Glisse pour bouger » s'efface au premier geste
     stickId = e.pointerId; stick.setPointerCapture(e.pointerId);
     const r = stick.getBoundingClientRect(); cx = e.clientX - r.left; cy = e.clientY - r.top;
     stick.classList.add('held'); base.style.display = 'block'; base.style.left = (cx - 75) + 'px'; base.style.top = (cy - 75) + 'px';
@@ -511,9 +490,9 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   }
   bind('bJump', BTN.jump); bind('bTongue', BTN.tongue); bind('bPower', BTN.power); bind('bCamo', BTN.camo);
-  // pouvoir en recharge : on le dit tout de suite, sans attendre le jeu
-  $('bPower').addEventListener('pointerdown', () => { if (lastCdr > 0.05) feedback(1, 'Pouvoir bientôt disponible (' + Math.ceil(lastCdr) + ' s)', 'info'); });
-  $('bCamo').addEventListener('pointerdown', () => { if ($('bCamo').classList.contains('locked')) feedback(1, 'Camouflage en recharge…', 'alerte'); });
+  // pouvoir en recharge, camouflage épuisé : le bouton refuse d'un petit geste et d'une vibration courte, sans texte
+  $('bPower').addEventListener('pointerdown', () => { if (cooling) nope($('bPower')); });
+  $('bCamo').addEventListener('pointerdown', () => { if ($('bCamo').classList.contains('locked')) nope($('bCamo')); });
 
   function sendInput(force) {
     const msg = JSON.stringify({ t: 'in', x: move.x, y: move.y, b: buttons });

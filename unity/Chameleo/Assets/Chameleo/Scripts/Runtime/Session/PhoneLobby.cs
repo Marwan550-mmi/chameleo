@@ -68,9 +68,12 @@ namespace Chameleo
                 if (now - p.lastSeen > SilenceTimeout) { server.Disconnect(p.connection); MarkDisconnected(p); }
             if (now >= nextState) { nextState = now + 0.2f; PushStates(); }
             if (MapCatalog.Selected != shownMap) { shownMap = MapCatalog.Selected; BroadcastLobby(); }   // map choisie au clavier ou par un téléphone
+            string phase = CurrentPalier();
+            if (phase != shownPhase) { shownPhase = phase; BroadcastLobby(); }   // début ou fin de partie : le téléphone passe seul en manette ou au salon
         }
 
         int shownMap = -1;
+        string shownPhase;
 
         void Handle(NetEvent e)
         {
@@ -232,7 +235,6 @@ namespace Chameleo
 
         void PushStates()
         {
-            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
             foreach (var p in byConnection.Values)
             {
                 if (!p.character.HasValue) continue;
@@ -242,28 +244,18 @@ namespace Chameleo
                 {
                     c = Key(c.Id), st = c.State.ToString(), cd = c.Power ? c.Power.CooldownNormalized : 0f,
                     act = c.Power && c.Power.IsActive, camo = c.IsCamouflaged, rooted = c.State == CharacterState.Rooted,
-                    hint = zone && !string.IsNullOrEmpty(zone.HintFor(c)) ? CaleaGuide.Address(c, zone.HintFor(c)) : ""   /* piste de Caléane */, palier = CurrentPalier(),
-                    cdr = c.Power ? c.Power.CooldownRemaining : 0f, en = c.Camouflage ? c.Camouflage.Energy : 1f,
-                    lockCamo = c.Camouflage && c.Camouflage.Locked, far = GroupCamera.Main && GroupCamera.Main.FarFor(c) > GameplayTuning.StragglerNotice,
-                    help = c.WantsHelp, allyHelp = AllyNeedsHelp(c)
+                    lockCamo = c.Camouflage && c.Camouflage.Locked
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));
             }
-        }
-
-        /// <summary>Un camarade en difficulté à portée de langue (6 m) : la manette le signale.</summary>
-        static bool AllyNeedsHelp(ChameleonCharacter c)
-        {
-            foreach (var o in ChameleonCharacter.All)
-                if (o && o != c && o.WantsHelp && Vector3.Distance(o.Feet, c.Feet) < 7f) return true;
-            return false;
         }
 
         /// <summary>Retour ponctuel (vibration, message) envoyé au seul téléphone qui tient ce caméléon.</summary>
         void OnFeedback(CharacterId id, FeedbackMessage msg)
         {
             if (server == null) return;
-            string json = JsonUtility.ToJson(msg);
+            // vibration et couleur du liseré seulement : le texte du retour reste côté jeu (anti-répétition, journal), jamais sur le téléphone
+            string json = JsonUtility.ToJson(new FeedbackMessage { v = msg.v, k = msg.k, m = "" });
             foreach (var p in byConnection.Values)
                 if (p.character.HasValue && p.character.Value == id) server.Send(p.connection, json);
         }
