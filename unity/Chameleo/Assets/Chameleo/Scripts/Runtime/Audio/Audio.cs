@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Chameleo
 {
+    /// <summary>Ambiance sonore d'une map.</summary>
+    public enum Ambience { Water, Forest, Cave, Canopy }
+
     public enum Sfx
     {
         Jump, Land, TongueOut, TongueHit, Splash, Hurt, ShieldUp, ShieldBlock, Force, LogRoll, Reveal, Anticipate,
@@ -176,6 +179,88 @@ namespace Chameleo
             var clip = AudioClip.Create("Musique_Victoire", n, 1, Rate, false);
             clip.SetData(data, 0);
             return clip;
+        }
+
+        /// <summary>Ambiance propre à chaque map (boucles de 8 s, douces, sans motif qui se remarque).</summary>
+        public static AudioClip AmbienceFor(Ambience kind)
+        {
+            switch (kind)
+            {
+                case Ambience.Forest: return Loop("Ambiance_Foret", (t, d) => Wind(t, d, 0.16f) + Birds(t));
+                case Ambience.Cave: return Loop("Ambiance_Grotte", (t, d) => Drone(t) + Wind(t, d, 0.05f) + Drips(t));
+                case Ambience.Canopy: return Loop("Ambiance_Canopee", (t, d) => Wind(t, d, 0.3f, 2) + Rustle(t));
+                default: return WaterAmbience();
+            }
+        }
+
+        const float LoopLength = 8f;
+        static float windLp, rustleHp, rustlePrev;
+
+        static AudioClip Loop(string name, Func<float, float, float> sample)
+        {
+            int n = (int)(LoopLength * Rate);
+            var data = new float[n];
+            windLp = rustleHp = rustlePrev = 0f;
+            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(sample(i / (float)Rate, LoopLength), -1f, 1f);
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>Souffle filtré qui enfle et retombe (une ou plusieurs bouffées par boucle).</summary>
+        static float Wind(float t, float d, float amp, int gusts = 1)
+        {
+            windLp += ((float)rng.NextDouble() * 2f - 1f - windLp) * 0.035f;
+            float swell = 0.775f + 0.225f * Mathf.Sin(t * Mathf.PI * 2f * gusts / d);
+            return windLp * amp * 2.2f * swell;
+        }
+
+        static readonly float[] BirdAt = { 0.6f, 0.78f, 2.9f, 4.4f, 4.55f, 4.7f, 6.6f };
+        static readonly float[] BirdPitch = { 2600f, 3100f, 3400f, 2800f, 3000f, 3300f, 2500f };
+
+        /// <summary>Gazouillis : brèves glissades de fréquence, espacées irrégulièrement.</summary>
+        static float Birds(float t)
+        {
+            float v = 0f;
+            for (int i = 0; i < BirdAt.Length; i++)
+            {
+                float u = t - BirdAt[i];
+                if (u < 0f || u > 0.13f) continue;
+                float f = BirdPitch[i] * (1f + 0.35f * u / 0.13f);
+                v += Mathf.Sin(2f * Mathf.PI * f * u) * Mathf.Sin(Mathf.PI * u / 0.13f) * 0.09f;
+            }
+            return v;
+        }
+
+        /// <summary>Bourdonnement grave de la grotte, qui respire lentement.</summary>
+        static float Drone(float t) =>
+            (Mathf.Sin(2f * Mathf.PI * 55f * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * 82.5f * t)) * 0.035f * (0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * t / LoopLength));
+
+        static readonly float[] DripAt = { 0.9f, 3.3f, 5.1f, 7.0f };
+        static readonly float[] DripPitch = { 1250f, 980f, 1420f, 1100f };
+
+        /// <summary>Gouttes qui tombent et résonnent (écho à 0,18 s).</summary>
+        static float Drips(float t)
+        {
+            float v = 0f;
+            for (int i = 0; i < DripAt.Length; i++)
+                for (int echo = 0; echo < 2; echo++)
+                {
+                    float u = t - DripAt[i] - echo * 0.18f;
+                    if (u < 0f || u > 0.3f) continue;
+                    v += Mathf.Sin(2f * Mathf.PI * DripPitch[i] * (1f - u * 0.6f) * u) * Mathf.Exp(-u * 22f) * (echo == 0 ? 0.16f : 0.06f);
+                }
+            return v;
+        }
+
+        /// <summary>Froissement des feuilles : souffle aigu par petites bouffées.</summary>
+        static float Rustle(float t)
+        {
+            float noise = (float)rng.NextDouble() * 2f - 1f;
+            rustleHp = 0.92f * (rustleHp + noise - rustlePrev);
+            rustlePrev = noise;
+            float puffs = Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * t * 3f / LoopLength)) * Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * t * 7f / LoopLength));
+            return rustleHp * 0.05f * puffs;
         }
 
         /// <summary>Ambiance d'eau qui coule (boucle de 6 s).</summary>

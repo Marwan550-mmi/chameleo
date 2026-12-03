@@ -14,7 +14,15 @@ namespace Chameleo.Level04
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
-            if (IsPastExit(bot)) return DefaultOrder(bot);
+            if (IsPastExit(bot))
+            {
+                // déjà lancés : on attend Caléo à l'arrivée au lieu d'avancer dans les rafales (9 chutes sur 10 de ce palier
+                // venaient de là, audit de décembre 2026) ; on repart ensemble une fois l'équipe réunie
+                foreach (var c in ChameleonCharacter.All)
+                    if (c && c.Id == CharacterId.Caleo && c != bot && !c.IsRespawning && !IsPastExit(c))
+                        return BotOrder.Stay(catapult.arrival.position + Formation(bot) * 0.8f, catapult.bed.position, "attend Caléo à l'arrivée");
+                return DefaultOrder(bot);
+            }
             if (bot.Id != CharacterId.Caleo)
                 return BotOrder.Stay(bedPoint.position + Formation(bot) * 0.45f, catapult.arrival.position, "monte sur la catapulte");
             int left = 0;

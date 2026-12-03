@@ -54,6 +54,7 @@ namespace Chameleo
         public SpawnGroup startSpawn;
         [Tooltip("Faux dans les tests qui placent eux-mêmes les caméléons")] public bool spawnParty = true;
         public bool autoTransition = true;
+        [Tooltip("Ambiance sonore de la map (forêt, chutes, grotte, canopée)")] public Ambience ambience = Ambience.Water;
         [Tooltip("Maps sombres (grottes) : petite lumière douce portée par chaque caméléon pour qu'il reste lisible ; 0 = aucune")]
         public float characterGlow;
         public float victoryDuration = 7f;
@@ -96,11 +97,12 @@ namespace Chameleo
         void Start()
         {
             StartTime = Time.time;
+            if (!GetComponent<LivingDecor>()) gameObject.AddComponent<LivingDecor>();   // végétation qui ploie, cristaux qui s'illuminent
             var fader = ScreenFader.Instance;
             if (fader.Alpha > 0.01f) fader.StartCoroutine(fader.Fade(0f, 0.8f));   // jamais d'écran noir à l'arrivée
             if (spawnParty) SpawnParty();
             if (zones.Length > 0) zones[0].Begin();
-            AudioManager.PlayAmbience(ProceduralAudio.WaterAmbience(), 0.25f);
+            AudioManager.PlayAmbience(ProceduralAudio.AmbienceFor(ambience), ambience == Ambience.Water ? 0.25f : 0.32f);
         }
 
         /// <summary>Faux dans les tests « 4 bots » : sinon le clavier contrôle Caléo si personne n'a rejoint.</summary>

@@ -43,9 +43,24 @@ namespace Chameleo.Level02
             }
             var camo = bot.Camouflage;
             if (near && camo != null && camo.Locked)
-                return BotOrder.Stay(path[Mathf.Max(0, next - 1)].position + Formation(bot) * 0.5f, path[next].position, "attend que le camouflage se recharge");
+                return BotOrder.Stay(SafeWaypoint(next) + Formation(bot) * 0.5f, path[next].position, "attend que le camouflage se recharge");
             bool hide = watched || near && camo != null && camo.Energy > 0.6f;
             return BotOrder.MoveTo(path[next].position + Formation(bot) * 0.5f, 0.8f, camouflage: hide, note: hide ? "camouflé" : "avance");
+        }
+
+        /// <summary>Où attendre la recharge : le repère précédent, ou celui d'avant s'il est hors de portée des serpents (jamais plus loin :
+        /// un repli trop long épuisait de nouveau le camouflage au retour).</summary>
+        Vector3 SafeWaypoint(int next)
+        {
+            int back = Mathf.Max(0, next - 1);
+            for (int i = back; i >= Mathf.Max(0, next - 2); i--)
+            {
+                bool safe = true;
+                foreach (var s in snakes)
+                    if (s && Vector3.ProjectOnPlane(path[i].position - s.transform.position, Vector3.up).magnitude < s.viewDistance + 1f) safe = false;
+                if (safe) return path[i].position;
+            }
+            return path[back].position;
         }
 
         public override string HintFor(ChameleonCharacter c)

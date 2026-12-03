@@ -87,9 +87,11 @@ namespace Chameleo.EditorTools
             director.nextScene = "Niveau02_ChutesEmeraude";
             director.zones = zones.ToArray();
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
+            director.ambience = Ambience.Forest;
             new GameObject("HUD").AddComponent<HUD>();
             TrailSignsBuilder.Place(director.zones);
             BakeNavMesh(director.zones);
+            SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             Niveau04Builder.SnapPointsToNavMesh();
             Niveau04Builder.EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             EditorSceneManager.SaveScene(scene, ScenePath);

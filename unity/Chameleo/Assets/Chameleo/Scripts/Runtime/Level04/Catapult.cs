@@ -42,15 +42,20 @@ namespace Chameleo.Level04
             AudioManager.Play(Sfx.Force, transform.position);
             if (arm) StartCoroutine(Flick());
             var starts = new List<Vector3>();
-            foreach (var r in riders) { r.ForceState(CharacterState.Scripted, this); starts.Add(r.Feet); }
+            var goals = new List<Vector3>();
+            foreach (var r in riders)
+            {
+                r.ForceState(CharacterState.Scripted, this);
+                starts.Add(r.Feet);
+                goals.Add(Landing(arrival.position + PuzzleZone.Formation(r) * 0.8f));
+            }
             for (float t = 0f; t < flightTime; t += Time.deltaTime)
             {
                 float k = t / flightTime;
                 for (int i = 0; i < riders.Count; i++)
                 {
                     if (riders[i].StateOwner != (object)this) continue;
-                    Vector3 goal = arrival.position + PuzzleZone.Formation(riders[i]) * 0.8f;
-                    riders[i].MoveExternal(Vector3.Lerp(starts[i], goal, k) + Vector3.up * arcHeight * 4f * k * (1f - k), false);
+                    riders[i].MoveExternal(Vector3.Lerp(starts[i], goals[i], k) + Vector3.up * arcHeight * 4f * k * (1f - k), false);
                 }
                 yield return null;
             }
@@ -61,9 +66,19 @@ namespace Chameleo.Level04
                 r.Motor.ResetMotion(r.Feet);
                 Launched++;
                 FxFactory.Burst(FxKind.Leaves, r.Center, new Color(0.4f, 0.7f, 0.3f));
+                FxFactory.Burst(FxKind.Dust, r.Feet, new Color(0.85f, 0.75f, 0.6f), 0.9f);   // atterrissage net : poussière, son, vibration
+                AudioManager.Play(Sfx.Land, r.Feet);
+                PhoneFeedback.Send(r, PhoneFeedback.Strength.Medium, "Atterrissage", PhoneFeedback.Ok, true);
             }
+            GroupCamera.Shake(0.1f, 0.2f);
             AffectionGauge.Add(3f * riders.Count, ChameleonCharacter.Find(CharacterId.Caleo));
             launching = false;
+        }
+
+        /// <summary>Point d'arrivée recalé sur le sol navigable le plus proche : jamais au bord de la plateforme.</summary>
+        static Vector3 Landing(Vector3 wanted)
+        {
+            return UnityEngine.AI.NavMesh.SamplePosition(wanted, out var hit, 1.6f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : wanted;
         }
 
         IEnumerator Flick()

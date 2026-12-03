@@ -58,6 +58,15 @@ namespace Chameleo.Tests
             var stats = ChameleonCharacter.All.ToDictionary(c => c, c => new Stats());
             OcclusionFader.ResetStats();
             var zoneTimes = new List<string>();
+            var fallsByZone = new Dictionary<int, int>();
+            var fallSpots = new List<string>();
+            System.Action<ChameleonCharacter> countFall = c =>
+            {
+                fallsByZone.TryGetValue(dir.CurrentIndex, out int n);
+                fallsByZone[dir.CurrentIndex] = n + 1;
+                if (fallSpots.Count < 8) fallSpots.Add($"{c.DisplayName} palier {dir.CurrentIndex + 1} en {c.Feet:F0} « {c.Bot?.Status} »");
+            };
+            GameEvents.CharacterFell += countFall;
             int lastZone = dir.CurrentIndex;
             Time.timeScale = 3f;
             float t0 = Time.time;
@@ -111,6 +120,10 @@ namespace Chameleo.Tests
                               (human && c != human ? $" · distance max à l'humain {s.maxHumanDistance:0} m" : "") +
                               $" · fin : {c.State} {(c.IsCamouflaged ? "camouflé " : "")}« {c.Bot?.Status} »");
             }
+            GameEvents.CharacterFell -= countFall;
+            if (fallsByZone.Count > 0)
+                sb.AppendLine("  chutes par palier : " + string.Join(", ", fallsByZone.OrderBy(kv => kv.Key).Select(kv => $"palier {kv.Key + 1} : {kv.Value}")));
+            foreach (var f in fallSpots) sb.AppendLine("  chute : " + f);
             foreach (var kv in OcclusionFader.HiddenSeconds.OrderByDescending(kv => kv.Value).Take(8))
                 sb.AppendLine($"  décor qui cache l'action : {kv.Key} — {kv.Value:0.0} s (estompé)");
             string report = sb.ToString();

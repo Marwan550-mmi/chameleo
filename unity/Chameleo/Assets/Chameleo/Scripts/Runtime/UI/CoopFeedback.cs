@@ -29,6 +29,7 @@ namespace Chameleo
             GameEvents.CamouflageLow += OnCamoLow;
             GameEvents.CamouflageExhausted += OnCamoEmpty;
             GameEvents.PalierCompleted += OnPalier;
+            ColorShard.Collected += OnShard;
         }
 
         void OnDisable()
@@ -44,6 +45,7 @@ namespace Chameleo
             GameEvents.CamouflageLow -= OnCamoLow;
             GameEvents.CamouflageExhausted -= OnCamoEmpty;
             GameEvents.PalierCompleted -= OnPalier;
+            ColorShard.Collected -= OnShard;
         }
 
         static void Send(ChameleonCharacter c, PhoneFeedback.Strength s, string text, string kind, bool urgent = false) => PhoneFeedback.Send(c, s, text, kind, urgent);
@@ -112,6 +114,13 @@ namespace Chameleo
         void OnPalier(int index, string title)
         {
             foreach (var c in ChameleonCharacter.All) Send(c, M, "Palier réussi, bravo l'équipe !", PhoneFeedback.Ok, true);
+        }
+
+        /// <summary>Éclat de couleur trouvé : annonce sur la télévision (seul écran du jeu) et vibration pour toute l'équipe.</summary>
+        void OnShard(ColorShard shard, int found)
+        {
+            NotificationCenter.Post(NoticeKind.Success, $"Éclat de couleur {found}/{ColorShard.PerMap}", new Color(0.8f, 0.55f, 1f), "eclat", 1f);
+            foreach (var c in ChameleonCharacter.All) Send(c, M, "Éclat de couleur", PhoneFeedback.Ok, true);
         }
 
         void Update()

@@ -77,6 +77,7 @@ namespace Chameleo
             airborneJump = false;
             if (TryRescue()) return;
             PowerReflexes();
+            if (HelpWithSecret(out var help)) { CurrentOrder = help; Execute(help); return; }
             var order = Zone ? Zone.GetOrder(self) : BotOrder.Idle();
             CurrentOrder = order;
             if (order.action == BotAction.MoveTo && WaitForHuman()) return;
@@ -111,6 +112,60 @@ namespace Chameleo
                 nextCallout = Time.time + Random.Range(7f, 11f);
             }
             return true;
+        }
+
+        /// <summary>
+        /// Coup de main pour un éclat de couleur, seulement quand un joueur humain le demande par sa présence : il attend sur une
+        /// fleur-plaque (le bot le plus proche vient sur l'autre) ou devant une gangue (Caléo, s'il est un bot, vient la briser).
+        /// Sans joueur humain, les bots ignorent les secrets et suivent le parcours.
+        /// </summary>
+        bool HelpWithSecret(out BotOrder order)
+        {
+            order = default;
+            foreach (var shard in ColorShard.All)
+            {
+                if (!shard || shard.IsTaken) continue;
+                Vector3 at = shard.transform.position;
+                if (shard.seal == ColorShard.Seal.TwinFlowers && !shard.IsRevealed)
+                {
+                    PressureFlower held = null, free = null;
+                    foreach (var f in shard.flowers)
+                    {
+                        if (!f) continue;
+                        if (f.IsPressed && f.Presser && f.Presser.IsHuman) held = f;
+                        else if (!f.IsPressed) free = f;
+                    }
+                    if (!held || !free || NearestBot(free.transform.position, SecretReach) != self) continue;
+                    order = BotOrder.MoveTo(free.transform.position, 0.35f, direct: Close(free.transform.position), note: "vient tenir la seconde fleur");
+                    return true;
+                }
+                if (shard.IsSealed && self.Id == CharacterId.Caleo && Flat(self.Feet - at) < SecretReach)
+                {
+                    bool waiting = false;
+                    foreach (var c in ChameleonCharacter.All) if (c && c.IsHuman && Flat(c.Feet - at) < 3f) waiting = true;
+                    if (!waiting) continue;
+                    Vector3 stand = at + (self.Feet - at).normalized * 1.3f;
+                    stand.y = self.Feet.y;
+                    order = BotOrder.Power(stand, at + Vector3.up * 1.1f, "brise la gangue");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        const float SecretReach = 22f;
+
+        static ChameleonCharacter NearestBot(Vector3 p, float reach)
+        {
+            ChameleonCharacter best = null;
+            float bestD = reach;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (!c || c.IsHuman || c.Bot == null || c.IsRespawning) continue;
+                float d = Flat(c.Feet - p);
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            return best;
         }
 
         /// <summary>Deux bots qui attendent au même endroit : le second se décale (pas d'empilement).</summary>

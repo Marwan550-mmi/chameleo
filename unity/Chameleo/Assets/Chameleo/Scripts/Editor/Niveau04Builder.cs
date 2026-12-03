@@ -66,9 +66,11 @@ namespace Chameleo.EditorTools
             director.nextScene = "Accueil";
             director.zones = zones.ToArray();
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
+            director.ambience = Ambience.Canopy;
             new GameObject("HUD").AddComponent<HUD>();
             TrailSignsBuilder.Place(director.zones);
             BakeNavMesh(director.zones);
+            SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             SnapPointsToNavMesh();
             EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             EditorSceneManager.SaveScene(scene, ScenePath);

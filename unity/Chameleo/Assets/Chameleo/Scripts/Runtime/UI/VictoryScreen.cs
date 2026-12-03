@@ -105,7 +105,8 @@ namespace Chameleo
 
         void BuildSummary(LevelDirector dir, float total)
         {
-            var body = UIFactory.Surface(root, "Bilan", new Vector2(0.5f, 0f), new Vector2(0f, UITheme.SafeMargin + 56f), new Vector2(1180f, 230f), UITheme.Cream, UITheme.RadiusL);
+            bool shards = ColorShard.CountHere > 0;                     // maps de la campagne : une ligne de plus pour les éclats de couleur
+            var body = UIFactory.Surface(root, "Bilan", new Vector2(0.5f, 0f), new Vector2(0f, UITheme.SafeMargin + 56f), new Vector2(1180f, shards ? 288f : 230f), UITheme.Cream, UITheme.RadiusL);
             var box = (RectTransform)body.transform.parent;
             UIMotion.Enter(UIFactory.Group(box), new Vector2(0f, -60f), UITheme.Slow);
 
@@ -134,6 +135,7 @@ namespace Chameleo
             Stat(body.transform, 0, UIIcon.Timer, "Temps", $"{Mathf.FloorToInt(seconds / 60f)} min {Mathf.FloorToInt(seconds % 60f):00} s");
             Stat(body.transform, 1, UIIcon.FlagCheckered, "Paliers", zones > 0 ? $"{zones} sur {zones}" : "Tous");
             Stat(body.transform, 2, UIIcon.Lifebuoy, "Sauvetages", totalRescues.ToString());
+            if (shards) Stat(body.transform, 3, UIIcon.Diamond, "Éclats de couleur", $"{ColorShard.FoundHere} sur {ColorShard.PerMap}");
 
             // la suite de l'aventure, avec le temps restant avant d'y aller
             string next = dir ? dir.NextScene : "";

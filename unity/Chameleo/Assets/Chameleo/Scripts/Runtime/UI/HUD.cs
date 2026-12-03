@@ -39,6 +39,7 @@ namespace Chameleo
         // zone 2 — groupe
         RectTransform progressBox;
         readonly List<Graphic> dots = new List<Graphic>();
+        TMP_Text shardText;
         CanvasGroup progressGroup, affectionGroup;
         Image affectionFill;
         float affectionHideAt;
@@ -119,6 +120,7 @@ namespace Chameleo
             ObjectiveTracker.Changed -= OnObjectiveChanged;
             ObjectiveTracker.Celebrated -= OnCelebrated;
             NotificationCenter.Posted -= OnNotice;
+            ColorShard.Collected -= OnShardFound;
             GameEvents.CharacterRescued -= OnRescued;
             GameEvents.AffectionChanged -= OnAffection;
             GameEvents.LevelCompleted -= OnLevelCompleted;
@@ -170,7 +172,7 @@ namespace Chameleo
             var dir = LevelDirector.Current;
             if (!dir || dots.Count > 0 || dir.zones == null || dir.zones.Length == 0) return;
             var back = UIFactory.Panel(progressBox, "Fond", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-12f, 0f),
-                new Vector2(dir.zones.Length * 28f + 14f, 32f), UITheme.WithAlpha(UITheme.JungleDeep, 0.6f));
+                new Vector2(dir.zones.Length * 28f + 14f + (ColorShard.CountHere > 0 ? 84f : 0f), 32f), UITheme.WithAlpha(UITheme.JungleDeep, 0.6f));
             back.sprite = UISprites.Rounded(16f);
             for (int i = 0; i < dir.zones.Length; i++)
             {
@@ -180,7 +182,25 @@ namespace Chameleo
                     : UIFactory.Disc(progressBox, "Palier_" + (i + 1), 16f, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(i * 28f, 0f));
                 dots.Add(g);
             }
+            if (ColorShard.CountHere > 0)                                  // éclats de couleur de la map : ◆ trouvés / 3
+            {
+                float x = dir.zones.Length * 28f + 4f;
+                UIFactory.Icon(progressBox, "Eclats_Icone", UIIcon.Diamond, 22f, new Color(0.85f, 0.66f, 1f), new Vector2(0f, 0.5f), new Vector2(x, 0f));
+                shardText = UIFactory.Text(progressBox, "Eclats", ShardLabel(), TextRole.Label, UITheme.Paper, TextAlignmentOptions.Left,
+                    new Vector2(0f, 0.5f), new Vector2(x + 26f, 0f), new Vector2(58f, 30f));
+                ColorShard.Collected += OnShardFound;
+            }
             UIMotion.Fade(progressGroup, 1f, UITheme.Slow);
+        }
+
+        static string ShardLabel() => $"{ColorShard.FoundHere}/{ColorShard.PerMap}";
+
+        void OnShardFound(ColorShard shard, int found)
+        {
+            if (!shardText) return;
+            shardText.text = ShardLabel();
+            shardText.transform.localScale = Vector3.one * 1.35f;            // petit sursaut, puis retour à la taille normale
+            UIMotion.Scale(shardText.transform, 1f, UITheme.Slow, Ease.OutBack);
         }
 
         void RefreshDots(int index)

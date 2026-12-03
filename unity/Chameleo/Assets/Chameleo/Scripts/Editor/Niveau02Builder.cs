@@ -67,6 +67,7 @@ namespace Chameleo.EditorTools
             new GameObject("HUD").AddComponent<HUD>();
             TrailSignsBuilder.Place(director.zones);
             BakeNavMesh(director.zones);
+            SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             EditorSceneManager.SaveScene(scene, ScenePath);
             SaveNavMesh();
             Captures(cameraRig, zones);
@@ -257,7 +258,8 @@ namespace Chameleo.EditorTools
             foreach (Transform t in env.transform)
             {
                 if (!rockMesh && t.name.StartsWith("Z1_Rocher") && t.GetComponent<MeshFilter>()) rockMesh = t.GetComponent<MeshFilter>().sharedMesh;
-                GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
+                if (!LivingDecor.IsReactivePlant(t.name))                   // la végétation qui ploie au passage ne doit pas être fusionnée
+                    GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
             }
             AssetDatabase.SaveAssets();
         }
@@ -1113,6 +1115,31 @@ namespace Chameleo.EditorTools
                 Physics.SyncTransforms();
                 surface.BuildNavMesh();
             }
+            BatchPlantsAwayFromPaths();
+        }
+
+        /// <summary>
+        /// Végétation réactive (LivingDecor) loin des chemins : refusionnée en lots statiques, elle ne sera jamais frôlée ; seule celle au
+        /// bord d'une zone de marche reste mobile. Sans ce tri, la map 2 (très végétale) perdait les quatre cinquièmes de ses images/s.
+        /// </summary>
+        internal static int BatchPlantsAwayFromPaths()
+        {
+            int batched = 0, kept = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!LivingDecor.IsReactivePlant(r.name)) continue;
+                var go = r.gameObject;
+                var flags = GameObjectUtility.GetStaticEditorFlags(go);
+                if ((flags & StaticEditorFlags.BatchingStatic) != 0) continue;
+                var b = r.bounds;
+                var foot = new Vector3(b.center.x, b.min.y + 0.2f, b.center.z);
+                bool nearPath = NavMesh.SamplePosition(foot, out var hit, Mathf.Max(b.extents.x, b.extents.z) + 1f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - b.min.y) < 1.5f;
+                if (nearPath) { kept++; continue; }
+                GameObjectUtility.SetStaticEditorFlags(go, flags | StaticEditorFlags.BatchingStatic);
+                batched++;
+            }
+            Debug.Log($"VEGETATION {kept} plantes vivantes au bord des chemins, {batched} refusionnées en lots statiques");
+            return batched;
         }
 
         internal static void SaveNavMesh(string name = "NavMesh_Niveau02")
