@@ -10,6 +10,7 @@ namespace Chameleo
     public class CharacterVisual : MonoBehaviour
     {
         ChameleonCharacter owner;
+        Personality personality;
         Transform visualRoot, model, rootBone;
         Vector3 rootBoneRest;
         Animation anim;
@@ -247,9 +248,11 @@ namespace Chameleo
                 if (Time.time < victoryUntil) bob = Mathf.Abs(Mathf.Sin(Time.time * 7f)) * 0.25f;
             }
             visualRoot.localScale = new Vector3(1f / Mathf.Sqrt(stretch), stretch, 1f / Mathf.Sqrt(stretch));
-            visualRoot.localPosition = new Vector3(0f, bob, 0f);
+            if (!personality) personality = GetComponent<Personality>();
+            float pYaw = personality ? personality.Yaw : 0f, pRoll = personality ? personality.Roll : 0f, pHop = personality ? personality.Hop : 0f;
+            visualRoot.localPosition = new Vector3(0f, bob + pHop, 0f);                  // personnalité : sautille, se pose
             float lean = Mathf.Clamp(speed / 4f, 0f, 1f) * (HasClips ? 4f : 9f);
-            visualRoot.localRotation = Quaternion.Euler(lean, 0f, 0f);
+            visualRoot.localRotation = Quaternion.Euler(lean, pYaw, pRoll);               // se tourne vers un ami, penche la tête
             bool hurtBlink = Time.time < hurtUntil && Mathf.Repeat(Time.time * 12f, 1f) < 0.5f;
             foreach (var r in renderers) if (r) r.enabled = !hurtBlink && !owner.IsRespawning;
         }

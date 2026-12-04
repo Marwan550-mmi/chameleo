@@ -1,0 +1,2 @@
+# Textures de la refonte : stockées directement dans Git (quota Git LFS du dépôt dépassé).
+*.png -filter -diff -merge -text

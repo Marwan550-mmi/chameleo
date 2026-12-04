@@ -21,6 +21,7 @@ namespace Chameleo.EditorTools
     {
         public const string ScenePath = ChameleoSetup.ScenesDir + "/Niveau02_ChutesEmeraude.unity";
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau02";
+        const string RefontePrefix = "niveau_02_refonte";                  // exports de la refonte 3D (blender/exports/niveau_02_refonte)
         const string GenDir = ArtDir + "/Genere";
 
         internal static Transform level, gameplay;
@@ -41,16 +42,21 @@ namespace Chameleo.EditorTools
             genDir = GenDir;
             ChameleoSetup.EnsureFolder(GenDir);
             PrepareImporters();
+            PrepareImportersAt(ArtDir, RefontePrefix);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject("Niveau02_ChutesEmeraude").transform;
-            var env = Place("niveau_02_environment");
-            var col = Place("niveau_02_collisions");
-            var inter = Place("niveau_02_interactive");
+            var env = Place(RefontePrefix + "_environment");              // décor de la refonte 3D (texturé, parois habillées)
+            var col = Place("niveau_02_collisions");                      // collisions validées, inchangées
+            var inter = Place(RefontePrefix + "_interactive");
             SetupCollisions(col);
             CollectMaterials(env, inter);
             SetupEnvironment(env, inter);
+            FallsPalette();
+            GraphicsBuilder.Surfaces(mats.Values);
+            GraphicsBuilder.Water(env.transform, 5f);
             Physics.SyncTransforms();
             SetupLighting();
+            GraphicsBuilder.ReflectionProbe(level, B(5f, 120f, 6f), new Vector3(110f, 60f, 300f), GenDir + "/Reflets_Niveau02.exr", 0.6f, env, inter);
             var cameraRig = SetupCamera(env.transform);
             AddAmbience(cameraRig, AmbientParticles.Preset.Pollen);
             gameplay = new GameObject("Gameplay").transform;
@@ -282,11 +288,7 @@ namespace Chameleo.EditorTools
             RenderSettings.ambientSkyColor = new Color(0.62f, 0.78f, 0.9f);
             RenderSettings.ambientEquatorColor = new Color(0.45f, 0.58f, 0.5f);
             RenderSettings.ambientGroundColor = new Color(0.22f, 0.26f, 0.2f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.66f, 0.82f, 0.86f);
-            RenderSettings.fogStartDistance = 70f;
-            RenderSettings.fogEndDistance = 320f;
+            GraphicsBuilder.Fog(new Color(0.66f, 0.82f, 0.86f), 0.0042f);    // profondeur : la vallée se fond dans l'air humide des chutes
             string skyPath = GenDir + "/Ciel_Niveau02.mat";
             AssetDatabase.DeleteAsset(skyPath);
             var sky = new Material(Shader.Find("Skybox/Procedural"));
@@ -299,13 +301,34 @@ namespace Chameleo.EditorTools
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
-            volume.sharedProfile = Profile("PP_Niveau02", 0.7f, 10f, 14f, 0.2f, 6f);          // matin ensoleillé, verts francs
+            volume.sharedProfile = Profile("PP_Niveau02", 0.7f, 15f, 6f, 0.22f, 6f);          // matin ensoleillé, verts francs
+            GraphicsBuilder.Atmosphere(volume.sharedProfile, GraphicsBuilder.Falls);             // ombres bleutées, embruns lumineux
             var colors = new GameObject("PostTraitement_Couleurs", typeof(Volume)).GetComponent<Volume>();
             colors.transform.SetParent(level);
             colors.isGlobal = true;
             colors.priority = 1f;
             colors.weight = 0f;
             colors.sharedProfile = Profile("PP_Niveau02_Finale", 1.1f, 14f, 38f, 0.1f);
+        }
+
+        /// <summary>
+        /// Palette de la refonte (décembre 2026) : verts plus profonds (les textures ajoutent la nuance), brume de vallée plus
+        /// légère et sans lueur (deux nappes superposées blanchissaient le fond des chutes). Couleurs absolues.
+        /// </summary>
+        static void FallsPalette()
+        {
+            var palette = new Dictionary<string, Color>
+            {
+                ["M_Herbe"] = new Color(0.38f, 0.66f, 0.27f), ["M_Mousse"] = new Color(0.42f, 0.68f, 0.28f),
+                ["M_Feuillage_C"] = new Color(0.47f, 0.69f, 0.24f), ["M_Brume_Vallee"] = new Color(0.86f, 0.95f, 0.94f, 0.1f),
+            };
+            foreach (var kv in palette)
+                if (mats.TryGetValue(kv.Key, out var m) && m && m.HasProperty("_BaseColor"))
+                {
+                    m.SetColor("_BaseColor", kv.Value);
+                    if (kv.Key.StartsWith("M_Brume")) m.SetColor("_EmissionColor", Color.black);
+                    EditorUtility.SetDirty(m);
+                }
         }
 
         internal static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette, float temperature = 0f, float exposure = 0f)
@@ -372,6 +395,8 @@ namespace Chameleo.EditorTools
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 if (!SolidDecor.Any(k => r.name.Contains(k)) || r.GetComponentInParent<Collider>() || r.GetComponentInParent<ChameleonCharacter>()) continue;
+                if (r.name.StartsWith("REF_")) continue;                 // décor fusionné de la refonte (cristaux de paroi, rochers de rivière…) :
+                                                                           // sa boîte englobante n'est pas un volume, une capsule y bloquerait le passage
                 int layer = r.gameObject.layer;
                 if (layer == Layers.Gameplay || layer == Layers.Water || layer == Layers.Character) continue;
                 var b = r.bounds;
@@ -1057,6 +1082,7 @@ namespace Chameleo.EditorTools
         {
             var z = Zone<RainbowFinale>("SourceDesCouleurs", 8, "La Source des couleurs",
                 "Réunissez les quatre caméléons autour de la Source pour lui rendre ses couleurs.");
+            z.staging = RainbowFinale.Staging.Falls;                     // mise en scène propre à la map (refonte)
             z.checkpoint = SpawnFromFbx(inter, "SPAWN_Z5_", "Final");
             var all = inter.GetComponentsInChildren<Transform>(true);
             var src = all.FirstOrDefault(t => t.name == "INT_Z5_Source");

@@ -24,8 +24,10 @@ namespace Chameleo.EditorTools
         public const string ScenePath = ChameleoSetup.ScenesDir + "/" + SceneName + ".unity";
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau01_Foret";
         const string GenDir = ArtDir + "/Genere";
-        const string Prefix = "niveau_01_reprise";
+        const string Prefix = "niveau_01_refonte";                 // décor et éléments interactifs de la refonte 3D (texturés)
+        const string ValidatedPrefix = "niveau_01_reprise";        // collisions et lumières validées de la reprise, inchangées
         static Dictionary<string, Transform> inter, cols;
+        static GameObject[] reflectionRoots;
         static readonly Color Orange = new Color(1f, 0.55f, 0.15f), Bleu = new Color(0.25f, 0.55f, 1f), Vert = new Color(0.3f, 0.85f, 0.35f),
                               Violet = new Color(0.7f, 0.42f, 1f), Or = new Color(1f, 0.82f, 0.35f);
 
@@ -44,7 +46,7 @@ namespace Chameleo.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject(SceneName).transform;
             var env = PlaceAt($"{ArtDir}/{Prefix}_environment.fbx");
-            var col = PlaceAt($"{ArtDir}/{Prefix}_collisions.fbx");
+            var col = PlaceAt($"{ArtDir}/{ValidatedPrefix}_collisions.fbx");
             var interGo = PlaceAt($"{ArtDir}/{Prefix}_interactive.fbx");
             foreach (var go in new[] { env, col, interGo }) go.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             SetupCollisions(col, false);
@@ -53,6 +55,9 @@ namespace Chameleo.EditorTools
             anim.SetParent(level);
             TuneMaterials(anim);
             TuneForest();
+            ForestPalette();
+            GraphicsBuilder.Surfaces(mats.Values);                    // refonte : roche, herbe, écorce, mousse texturées
+            GraphicsBuilder.Water(env.transform, 4.5f);
             inter = interGo.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             cols = col.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             foreach (var t in inter.Values)
@@ -64,10 +69,12 @@ namespace Chameleo.EditorTools
                     t.gameObject.SetActive(false);
             FinishEnvironment(env);
             Physics.SyncTransforms();
+            reflectionRoots = new[] { env, interGo };
             var check = I("INT_Z1_Plateforme_Bleu");
             Debug.Log($"NIVEAU01_AXES pierre bleue {(check ? check.position.ToString() : "?")} (attendu ≈ (-1.8, 0, 0.8))");
 
             SetupLighting1();
+            GraphicsBuilder.ReflectionProbe(level, W(58f, 0f, 2f), new Vector3(70f, 40f, 170f), GenDir + "/Reflets_Niveau01.exr", 0.6f, reflectionRoots);
             var rig = SetupCamera(env.transform);
             rig.offset = new Vector3(0f, 14f, -11.5f);
             AddAmbience(rig, AmbientParticles.Preset.Pollen);
@@ -106,6 +113,28 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ matériaux et lumière
 
+        /// <summary>
+        /// Palette de la refonte (décembre 2026) : verts plus profonds et naturels (les textures ajoutent déjà la nuance), eau
+        /// sarcelle profonde qui laisse voir les reflets. Couleurs absolues : la reconstruction ne les décale jamais.
+        /// </summary>
+        static void ForestPalette()
+        {
+            var palette = new Dictionary<string, Color>
+            {
+                ["M_Herbe"] = new Color(0.42f, 0.67f, 0.28f), ["M_Herbe_Claire"] = new Color(0.54f, 0.75f, 0.33f),
+                ["M_Herbe_Sombre"] = new Color(0.31f, 0.56f, 0.24f), ["M_Mousse"] = new Color(0.43f, 0.66f, 0.27f),
+                ["M_Feuillage_C"] = new Color(0.48f, 0.71f, 0.25f), ["M_Fougere"] = new Color(0.27f, 0.6f, 0.27f),
+                ["M_Eau_Riviere"] = new Color(0.1f, 0.4f, 0.47f, 0.86f),
+                ["M_Lit_Riviere"] = new Color(0.05f, 0.15f, 0.17f),           // fond sombre : l'eau claire paraît profonde
+            };
+            foreach (var kv in palette)
+                if (mats.TryGetValue(kv.Key, out var m) && m && m.HasProperty("_BaseColor"))
+                {
+                    m.SetColor("_BaseColor", kv.Value);
+                    EditorUtility.SetDirty(m);
+                }
+        }
+
         /// <summary>Réglages propres à la forêt : rais de lumière très légers et lumineux, herbe mate.</summary>
         static void TuneForest()
         {
@@ -125,8 +154,8 @@ namespace Chameleo.EditorTools
                 else if (kv.Key == "M_Brume_Vallee")
                 {
                     // brume du ravin : voile bleu-vert de la couleur du brouillard, pas une nappe crème qui ressemble à un fond vide
-                    m.SetColor("_BaseColor", new Color(0.66f, 0.82f, 0.8f, 0.14f));
-                    m.SetColor("_EmissionColor", new Color(0.66f, 0.82f, 0.8f) * 0.05f);
+                    m.SetColor("_BaseColor", new Color(0.66f, 0.82f, 0.8f, 0.035f));    // refonte : l'eau profonde se voit à travers
+                    m.SetColor("_EmissionColor", Color.black);
                 }
                 else if (kv.Key == "M_Esprit")
                 {
@@ -146,8 +175,8 @@ namespace Chameleo.EditorTools
 
         static void SetupLighting1()
         {
-            var sun = ChameleoSetup.CreateSun(new Vector3(44f, -32f, 0f), 1.32f);
-            sun.color = new Color(1f, 0.94f, 0.82f);
+            var sun = ChameleoSetup.CreateSun(new Vector3(41f, -32f, 0f), 1.6f);              // refonte : soleil plus franc, ombres qui creusent
+            sun.color = new Color(1f, 0.92f, 0.78f);
             sun.transform.SetParent(level);
             var fill = new GameObject("Ciel", typeof(Light)).GetComponent<Light>();
             fill.type = LightType.Directional;
@@ -158,14 +187,10 @@ namespace Chameleo.EditorTools
             fill.transform.SetParent(level);
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.78f, 0.86f);
-            RenderSettings.ambientEquatorColor = new Color(0.47f, 0.6f, 0.45f);
-            RenderSettings.ambientGroundColor = new Color(0.22f, 0.27f, 0.18f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.72f, 0.85f, 0.8f);
-            RenderSettings.fogStartDistance = 55f;
-            RenderSettings.fogEndDistance = 260f;
+            RenderSettings.ambientSkyColor = new Color(0.56f, 0.7f, 0.8f);
+            RenderSettings.ambientEquatorColor = new Color(0.4f, 0.5f, 0.4f);
+            RenderSettings.ambientGroundColor = new Color(0.17f, 0.21f, 0.14f);
+            GraphicsBuilder.Fog(new Color(0.72f, 0.85f, 0.8f), 0.0045f);   // profondeur : le lointain se fond dans l'air de la vallée
             string skyPath = GenDir + "/Ciel_Niveau01.mat";
             AssetDatabase.DeleteAsset(skyPath);
             var sky = new Material(Shader.Find("Skybox/Procedural"));
@@ -178,7 +203,8 @@ namespace Chameleo.EditorTools
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
-            volume.sharedProfile = Profile("PP_Niveau01", 0.75f, 10f, 14f, 0.2f, 6f);          // matin dans la forêt, verts tendres
+            volume.sharedProfile = Profile("PP_Niveau01", 0.75f, 16f, 4f, 0.22f, 6f);          // matin dans la forêt, verts tendres
+            GraphicsBuilder.Atmosphere(volume.sharedProfile, GraphicsBuilder.Forest);            // ombres bleu-vert, lumières dorées
             var colors = new GameObject("PostTraitement_Couleurs", typeof(Volume)).GetComponent<Volume>();
             colors.transform.SetParent(level);
             colors.isGlobal = true;
@@ -186,7 +212,7 @@ namespace Chameleo.EditorTools
             colors.weight = 0f;
             colors.sharedProfile = Profile("PP_Niveau01_Finale", 1.1f, 14f, 38f, 0.1f);
             var root = Empty("Lumieres_Lanternes", level, Vector3.zero).transform;
-            foreach (var l in Niveau03LumiereBuilder.ReadLights($"{ArtDir}/{Prefix}_lumieres.json"))
+            foreach (var l in Niveau03LumiereBuilder.ReadLights($"{ArtDir}/{ValidatedPrefix}_lumieres.json"))
                 if (l.type == "POINT" && l.nom.Contains("Lanterne"))
                     Niveau03Builder.PointLight(l.nom, root, W(l.x, l.y, l.z), l.Color, 1.4f, 7f);
         }
@@ -458,6 +484,7 @@ namespace Chameleo.EditorTools
         {
             var z = Zone1<RainbowFinale>("Coeur", 5, "Le cœur de la forêt",
                 "Réunissez-vous autour du cœur de la forêt : chacun sur le socle de sa couleur.", W(118f, 0f), interGo, "SPAWN_Z5_");
+            z.staging = RainbowFinale.Staging.Forest;                     // mise en scène propre à la map (refonte)
             var heart = I("INT_Z5_Coeur");
             z.source = heart;
             z.sourceRenderers = heart.GetComponentsInChildren<Renderer>();

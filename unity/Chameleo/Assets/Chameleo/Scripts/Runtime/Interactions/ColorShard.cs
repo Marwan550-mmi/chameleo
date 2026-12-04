@@ -179,6 +179,9 @@ namespace Chameleo
 
         static Mesh octahedron;
 
+        /// <summary>Gemme facettée des éclats (reprise par la finale, où les éclats trouvés rejoignent la source).</summary>
+        public static Mesh GemMesh => Octahedron();
+
         static Mesh Octahedron()
         {
             if (octahedron) return octahedron;

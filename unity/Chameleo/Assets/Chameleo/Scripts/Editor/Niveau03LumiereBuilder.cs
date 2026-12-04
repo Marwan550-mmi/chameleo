@@ -26,7 +26,8 @@ namespace Chameleo.EditorTools
         public const string ScenePath = ChameleoSetup.ScenesDir + "/" + SceneName + ".unity";
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau03_Lumiere";
         const string GenDir = ArtDir + "/Genere";
-        const string Prefix = "niveau_03_reprise";
+        const string Prefix = "niveau_03_refonte";                 // décor et éléments interactifs de la refonte 3D (texturés)
+        const string ValidatedPrefix = "niveau_03_reprise";        // collisions et lumières validées de la reprise, inchangées
         const float AnchorAbove = 4.6f;
         static Dictionary<string, Transform> inter, cols;
         static readonly Color Orange = new Color(1f, 0.55f, 0.15f), Bleu = new Color(0.25f, 0.55f, 1f), Vert = new Color(0.3f, 0.85f, 0.35f),
@@ -63,7 +64,7 @@ namespace Chameleo.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject(SceneName).transform;
             var env = PlaceAt($"{ArtDir}/{Prefix}_environment.fbx");
-            var col = PlaceAt($"{ArtDir}/{Prefix}_collisions.fbx");
+            var col = PlaceAt($"{ArtDir}/{ValidatedPrefix}_collisions.fbx");
             var interGo = PlaceAt($"{ArtDir}/{Prefix}_interactive.fbx");
             SetupCollisions(col, false);
             CollectMaterials(env, interGo);
@@ -71,6 +72,8 @@ namespace Chameleo.EditorTools
             anim.SetParent(level);
             TuneMaterials(anim);
             TuneCave();
+            GraphicsBuilder.Surfaces(mats.Values, cave: true);        // refonte : roche de grotte stratifiée, cristaux facettés
+            GraphicsBuilder.Water(env.transform, 4f, 0.45f);
             inter = interGo.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             cols = col.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             foreach (var t in inter.Values)
@@ -88,6 +91,7 @@ namespace Chameleo.EditorTools
             Debug.Log($"NIVEAU03L_AXES cristal violet {(check ? check.position.ToString() : "?")} (attendu ≈ (1.5, 0, 11.6))");
 
             SetupLighting3L();
+            GraphicsBuilder.ReflectionProbe(level, new Vector3(0f, 2f, 100f), new Vector3(70f, 50f, 240f), GenDir + "/Reflets_Niveau03L.exr", 0.5f, env, interGo);
             var rig = SetupCamera(env.transform);
             rig.offset = new Vector3(0f, 16f, -12f);
             AddAmbience(rig, AmbientParticles.Preset.CrystalDust);
@@ -142,13 +146,16 @@ namespace Chameleo.EditorTools
                     // brume de l'abîme : un voile bleuté dans le noir, pas un aplat clair (rendu Blender : brume très légère)
                     // valeur absolue (validée le 3 décembre) : l'ancienne version multipliait la couleur courante et assombrissait la
                     // brume un peu plus à chaque reconstruction de la scène
-                    m.SetColor("_BaseColor", new Color(0.093f, 0.104f, 0.512f, 0.1f));
+                    // refonte (4 décembre) : plus légère encore, l'abîme reste noir et profond, les aiguilles s'en détachent
+                    m.SetColor("_BaseColor", new Color(0.093f, 0.104f, 0.512f, 0.045f));
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", new Color(0.18f, 0.2f, 0.45f) * 0.35f);
+                    m.SetColor("_EmissionColor", new Color(0.18f, 0.2f, 0.45f) * 0.12f);
                 }
                 else if (n == "M_Eau_Abysse") m.SetColor("_BaseColor", new Color(0.02f, 0.06f, 0.14f, 0.85f));
                 else if (n == "M_Flaque") { m.SetFloat("_Smoothness", 0.96f); m.SetFloat("_Metallic", 0.2f); }
                 else if (n.StartsWith("M_Sol_Grotte") || n == "M_Roche" || n == "M_Stalagmite" || n == "M_Caillou") m.SetFloat("_Smoothness", 0.14f);
+                if (n == "M_Roche") m.SetColor("_BaseColor", new Color(0.2313725f, 0.2117647f, 0.3137254f));   // couleurs d'origine, valeurs absolues
+                if (n == "M_Mousse") m.SetColor("_BaseColor", new Color(0.172549f, 0.2431372f, 0.290196f));
                 else if (n == "M_Lumiere_Guide" || n == "M_Lumineux_Veine" || n == "M_Lumineux_Champignon")
                 {
                     m.EnableKeyword("_EMISSION");
@@ -157,11 +164,11 @@ namespace Chameleo.EditorTools
                 else if (n == "M_Pont_Cristal" || n == "M_Predateur" || n == "M_Rayon_Lumiere")
                 {
                     var c = m.GetColor("_BaseColor");
-                    c.a = n == "M_Pont_Cristal" ? 0.7f : n == "M_Predateur" ? 0.6f : 0.12f;
+                    c.a = n == "M_Pont_Cristal" ? 0.7f : n == "M_Predateur" ? 0.6f : 0.05f;     // rais : un voile, plus des pans blancs
                     m.SetColor("_BaseColor", c);
                     MaterialLibrary.MakeTransparent(m, false);
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", c * (n == "M_Predateur" ? 0.2f : 0.9f));
+                    m.SetColor("_EmissionColor", c * (n == "M_Predateur" ? 0.2f : n == "M_Rayon_Lumiere" ? 0.35f : 0.9f));
                 }
                 else if (n.StartsWith("M_Cristal_Sur"))
                 {
@@ -183,13 +190,9 @@ namespace Chameleo.EditorTools
             RenderSettings.ambientSkyColor = new Color(0.25f, 0.27f, 0.46f);
             RenderSettings.ambientEquatorColor = new Color(0.17f, 0.18f, 0.32f);
             RenderSettings.ambientGroundColor = new Color(0.06f, 0.06f, 0.1f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.05f, 0.05f, 0.12f);
-            RenderSettings.fogStartDistance = 38f;
-            RenderSettings.fogEndDistance = 160f;
+            GraphicsBuilder.Fog(new Color(0.05f, 0.05f, 0.12f), 0.009f);    // l'abîme s'enfonce dans le noir bleuté
             var root = Empty("Lumieres_Grotte", level, Vector3.zero).transform;
-            foreach (var l in ReadLights($"{ArtDir}/{Prefix}_lumieres.json"))
+            foreach (var l in ReadLights($"{ArtDir}/{ValidatedPrefix}_lumieres.json"))
             {
                 if (l.type == "SUN") continue;
                 Vector3 p = W(l.x, l.y, l.z);
@@ -202,7 +205,8 @@ namespace Chameleo.EditorTools
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
-            volume.sharedProfile = Profile("PP_Niveau03_Lumiere", 1.25f, 12f, 18f, 0.28f, -6f, 0.2f);   // nuit de cristal, lueurs franches
+            volume.sharedProfile = Profile("PP_Niveau03_Lumiere", 1.25f, 14f, 6f, 0.28f, -3f, 0.15f);   // nuit de cristal, lueurs franches
+            GraphicsBuilder.Atmosphere(volume.sharedProfile, GraphicsBuilder.Cave);               // ombres indigo, lueurs lavande
             var colors = new GameObject("PostTraitement_Couleurs", typeof(Volume)).GetComponent<Volume>();
             colors.transform.SetParent(level);
             colors.isGlobal = true;
@@ -495,6 +499,7 @@ namespace Chameleo.EditorTools
             var z = Zone3<RainbowFinale>("FusionDeLumiere", 7, "Fusion de lumière",
                 "Réunissez les quatre caméléons autour du cœur de lumière : chacun sur le socle de sa couleur.",
                 W(0f, 191f, 4f), SpawnFromFbx(interGo, "SPAWN_Z5_", "Palier7"));
+            z.staging = RainbowFinale.Staging.Cave;                     // mise en scène propre à la map (refonte)
             var heart = I("INT_Z5_Coeur");
             z.source = heart;
             z.sourceRenderers = heart.GetComponentsInChildren<Renderer>();

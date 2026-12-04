@@ -236,6 +236,7 @@ namespace Chameleo
             Power.Init(this, def.power);
             Visual = GetOrAdd<CharacterVisual>();
             Visual.Init(this);
+            GetOrAdd<Personality>().Init(this);                 // regards, réactions et fêtes (visuel seul, jamais le déplacement)
             Bot = GetOrAdd<BotBrain>();
             Bot.Init(this);
         }

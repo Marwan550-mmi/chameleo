@@ -251,3 +251,30 @@ Réglages centralisés : `Runtime/Core/GameplayTuning.cs`.
 | Catapulte (map 4) | Arrivée recalée sur le sol navigable ; poussière, son, secousse et vibration à l'atterrissage ; les caméléons lancés attendent Caléo à l'arrivée au lieu d'avancer dans les rafales (9 chutes sur 10 de ce palier venaient de là). | `Catapult`, `Palier2Cimes` |
 | Ambiances sonores | Une par map, synthétisée : forêt (vent, gazouillis), chutes (eau), grotte (bourdonnement grave, gouttes en écho), canopée (vent en rafales, froissement). | `ProceduralAudio.AmbienceFor`, `LevelDirector.ambience` |
 | Audit | Chutes par palier et lieux des premières chutes dans le rapport des bots. | `AuditGameplayTests` |
+
+## Refonte artistique 3D des quatre maps (décembre 2026)
+
+**Blender** (copies de travail, originaux intacts) : `blender/levels/niveau_0X_refonte.blend`, scripts `blender/scripts/refonte/` :
+- `textures.py` : textures raccordables calculées (roche, roche de grotte, herbe, terre, écorce, bois, feuillage, mousse, nuage,
+  cristal, eau), couleur + normales, écrites dans `Assets/Chameleo/Art/Refonte/Textures` et lues aussi par les matériaux Blender ;
+- `rflib.py` : formes (rochers moussus, grands arbres à contreforts, fougères, racines et lianes qui épousent les parois,
+  stalactites, cristaux, îles flottantes, nuages), UV boîte en mètres, export vers un dossier de refonte ;
+- `n1_refonte.py` … `n4_refonte.py` : forêt (racines et lianes sur les falaises, rochers de rivière, lit de rivière, grands arbres,
+  fougères), chutes (parois habillées, pied des cascades, rochers de vallée), grotte (aiguilles de l'abîme, cristaux de paroi,
+  racines), canopée (îles flottantes, nuages en volume, lianes) ; `vues_refonte.py` : vues de contrôle avant / après.
+- Exports : `blender/exports/niveau_0X_refonte/`. Unity utilise le décor et les interactifs refondus, **les collisions validées
+  d'origine** (et les lumières de la reprise pour les maps 1 et 3).
+
+**Unity** (`GraphicsBuilder.cs`) : textures par familles de matériaux (même table que `rflib.py`), eau (caustiques, rides de détail
+qui défilent, lueur grise parasite de l'import retirée : c'était elle qui blanchissait les rivières des maps 1 et 2), sonde de
+réflexion pré-calculée par map (`Genere/Reflets_*.exr`), brouillard de profondeur exponentiel, étalonnage par map (virage partiel,
+lift / gamma / gain), SSAO renforcé (`PC_Renderer` : intensité 0,85, rayon 0,5, échantillonnage haut). Les décors fusionnés `REF_*`
+ne deviennent jamais des obstacles de navigation.
+
+**Personnages** : `Personality.cs`, couche procédurale du visuel seul (regards vers les amis, dangers et éclats ; tempérament de
+chacun ; réactions aux chutes, sauvetages, bouclier, éclats ; fête collective à chaque palier). Rien ne bouge le corps ni ne gêne
+le déplacement (tests `PersonnaliteTests`).
+
+**Finales** : `RainbowFinale.staging` (forêt, chutes, grotte, canopée) et les éclats trouvés qui tournoient autour de la source.
+
+Captures avant / après (mêmes angles) : `~/Documents/Chameleo_Jeu/Captures_refonte/`.

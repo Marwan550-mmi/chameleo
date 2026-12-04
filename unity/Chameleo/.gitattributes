@@ -4,3 +4,4 @@
 *.glb -filter -diff -merge -text
 *.png -filter -diff -merge -text
 *.jpg -filter -diff -merge -text
+*.exr -filter -diff -merge -text

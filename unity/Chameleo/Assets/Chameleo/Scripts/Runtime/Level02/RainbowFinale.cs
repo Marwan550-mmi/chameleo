@@ -5,9 +5,16 @@ using UnityEngine.Rendering;
 
 namespace Chameleo.Level02
 {
-    /// <summary>Palier final — La Source des couleurs : le groupe réuni, victoire, arc-en-ciel, puis transition vers la map 3.</summary>
+    /// <summary>
+    /// Palier final — le groupe réuni, victoire, arc-en-ciel, puis transition vers la map suivante. Refonte de décembre 2026 : une
+    /// mise en scène propre à chaque map (feuilles dorées de la forêt, embruns et bulles des chutes, ondes de lumière de la grotte,
+    /// feuilles d'automne et étincelles d'or de la canopée), et les éclats de couleur trouvés rejoignent la source en tournoyant.
+    /// </summary>
     public class RainbowFinale : PuzzleZone
     {
+        public enum Staging { Forest, Falls, Cave, Canopy }
+        [Tooltip("Mise en scène propre à la map")] public Staging staging = Staging.Falls;
+
         public Transform source;
         public Transform[] socles = new Transform[4];
         public float gatherRadius = 8f;
@@ -66,6 +73,8 @@ namespace Chameleo.Level02
             if (coloredMaterial) foreach (var r in sourceRenderers) if (r) r.sharedMaterial = coloredMaterial;
             AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
             FxFactory.Burst(FxKind.Confetti, source.position + Vector3.up, Color.white, 2f);
+            GroupCamera.Shake(0.12f, 0.35f);
+            var gems = ShardGems();
             if (rainbow) rainbow.gameObject.SetActive(true);
             Vector3 rainbowEnd = rainbow ? rainbow.position : Vector3.zero;
             Vector3 rainbowStart = rainbowEnd - Vector3.up * rainbowRise;
@@ -84,11 +93,80 @@ namespace Chameleo.Level02
                 if (colorVolume) colorVolume.weight = k;
                 if (Random.value < Time.deltaTime * 3f)
                     FxFactory.Burst(FxKind.Sparkle, source.position + Random.insideUnitSphere * 5f + Vector3.up * 3f, Color.HSVToRGB(Random.value, 0.6f, 1f), 1.5f);
+                Stage(t);
+                OrbitGems(gems, t, k);
                 yield return null;
             }
+            foreach (var g in gems)
+                if (g) { FxFactory.Burst(FxKind.Sparkle, g.position, Color.white, 1.4f); Destroy(g.gameObject); }
             RainbowProgress = 1f;
             Complete();
             if (LevelDirector.Current) LevelDirector.Current.FinishLevel();
+        }
+
+        float nextStage;
+        static readonly Color[] Family = { new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.35f), new Color(0.7f, 0.42f, 1f) };
+
+        /// <summary>Effets propres à la map pendant la montée de l'arc-en-ciel (environ trois par seconde).</summary>
+        void Stage(float t)
+        {
+            if (t < nextStage) return;
+            nextStage = t + 0.32f;
+            Vector3 around = source.position + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(1.5f, gatherRadius);
+            switch (staging)
+            {
+                case Staging.Forest:
+                    FxFactory.Burst(FxKind.Leaves, around + Vector3.up * Random.Range(1f, 4f), Color.Lerp(new Color(0.55f, 0.85f, 0.3f), new Color(1f, 0.8f, 0.3f), Random.value), 1.3f);
+                    break;
+                case Staging.Falls:
+                    FxFactory.Burst(Random.value < 0.5f ? FxKind.Mist : FxKind.Bubbles, around + Vector3.up * 0.5f, new Color(0.75f, 0.95f, 1f), 1.4f);
+                    break;
+                case Staging.Cave:
+                    if (Random.value < 0.4f) FxFactory.Pulse(source.position + Vector3.up * 0.05f, gatherRadius * Random.Range(0.6f, 1.1f), Family[Random.Range(0, 4)]);
+                    else FxFactory.Burst(FxKind.Sparkle, around + Vector3.up * Random.Range(0.5f, 3f), Family[Random.Range(0, 4)], 1.2f);
+                    break;
+                default:
+                    FxFactory.Burst(Random.value < 0.6f ? FxKind.Leaves : FxKind.Sparkle, around + Vector3.up * Random.Range(1.5f, 5f),
+                                    Color.Lerp(new Color(1f, 0.55f, 0.2f), new Color(1f, 0.85f, 0.35f), Random.value), 1.3f);
+                    break;
+            }
+        }
+
+        /// <summary>Les éclats de couleur trouvés dans cette map, petites gemmes qui viennent tournoyer autour de la source.</summary>
+        List<Transform> ShardGems()
+        {
+            var gems = new List<Transform>();
+            int found = ColorShard.FoundHere;
+            for (int i = 0; i < found; i++)
+            {
+                var go = new GameObject("Eclat_Finale_" + (i + 1), typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(transform, false);
+                go.transform.position = source.position + Vector3.up * 1.2f;
+                go.transform.localScale = Vector3.one * 0.38f;
+                go.GetComponent<MeshFilter>().sharedMesh = ColorShard.GemMesh;
+                var m = new Material(MaterialLibrary.Lit(Color.white, 0.85f)) { name = "M_Eclat_Finale" };
+                m.EnableKeyword("_EMISSION");
+                go.GetComponent<MeshRenderer>().sharedMaterial = m;
+                gems.Add(go.transform);
+            }
+            return gems;
+        }
+
+        void OrbitGems(List<Transform> gems, float t, float k)
+        {
+            for (int i = 0; i < gems.Count; i++)
+            {
+                var g = gems[i];
+                if (!g) continue;
+                float a = t * 1.6f + i * Mathf.PI * 2f / Mathf.Max(1, gems.Count);
+                float r = Mathf.Lerp(0.5f, 3.2f, Mathf.Sqrt(k));
+                g.position = source.position + new Vector3(Mathf.Cos(a) * r, 1.2f + k * 4.5f + Mathf.Sin(t * 3f + i) * 0.25f, Mathf.Sin(a) * r);
+                g.rotation = Quaternion.Euler(0f, t * 140f, 0f);
+                Color c = Color.HSVToRGB(Mathf.Repeat(t * 0.2f + i * 0.33f, 1f), 0.75f, 1f);
+                var m = g.GetComponent<MeshRenderer>().sharedMaterial;
+                m.SetColor("_BaseColor", c);
+                m.SetColor("_EmissionColor", c * 1.6f);
+            }
         }
 
         public override BotOrder GetOrder(ChameleonCharacter bot)

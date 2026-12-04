@@ -17,6 +17,7 @@ namespace Chameleo.EditorTools
     /// </summary>
     public static class Niveau04Builder
     {
+        const string RefontePrefix = "niveau_04_refonte";      // exports de la refonte 3D (blender/exports/niveau_04_refonte)
         public const string ScenePath = ChameleoSetup.ScenesDir + "/Niveau04_Canopee.unity";
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau04";
         const string GenDir = ArtDir + "/Genere";
@@ -31,11 +32,12 @@ namespace Chameleo.EditorTools
             genDir = GenDir;
             ChameleoSetup.EnsureFolder(GenDir);
             PrepareImportersAt(ArtDir, "niveau_04");
+            PrepareImportersAt(ArtDir, RefontePrefix);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject("Niveau04_Canopee").transform;
-            var env = PlaceAt($"{ArtDir}/niveau_04_environment.fbx");
-            var col = PlaceAt($"{ArtDir}/niveau_04_collisions.fbx");
-            var interGo = PlaceAt($"{ArtDir}/niveau_04_interactive.fbx");
+            var env = PlaceAt($"{ArtDir}/{RefontePrefix}_environment.fbx");     // décor de la refonte 3D (îles, nuages, lianes, textures)
+            var col = PlaceAt($"{ArtDir}/niveau_04_collisions.fbx");             // collisions validées, inchangées
+            var interGo = PlaceAt($"{ArtDir}/{RefontePrefix}_interactive.fbx");
             SetupCollisions(col, false);
             CollectMaterials(env, interGo);
             var anim = new GameObject("Animations_Eau").transform;
@@ -48,9 +50,15 @@ namespace Chameleo.EditorTools
                     t.gameObject.SetActive(false);
             FinishEnvironment(env);
             TuneCanopy(env);
+            CanopyPalette();
+            GraphicsBuilder.Surfaces(mats.Values);                    // refonte : écorce, feuillage, bois et nuages texturés
             // arbres géants : estompés précisément par la caméra de groupe (Niveau02Builder.MarkBigOccluders, appelé par SetupCamera)
             Physics.SyncTransforms();
             TournageBuilder.Lighting("niveau_04", true);
+            GraphicsBuilder.Fog(new Color(0.96f, 0.76f, 0.6f), 0.0035f);     // refonte : profondeur dorée, moins délavée au loin
+            var post = Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None).FirstOrDefault(v => v.name == "PostTraitement");
+            if (post) GraphicsBuilder.Atmosphere(post.sharedProfile, GraphicsBuilder.Canopy);
+            GraphicsBuilder.ReflectionProbe(level, new Vector3(5f, 40f, 100f), new Vector3(120f, 80f, 280f), GenDir + "/Reflets_Niveau04.exr", 0.5f, env, interGo);
             var rig = SetupCamera(env.transform);
             rig.offset = new Vector3(0f, 11f, -10f);                  // sous les houppiers de la canopée
             AddAmbience(rig, AmbientParticles.Preset.Leaves);
@@ -84,6 +92,18 @@ namespace Chameleo.EditorTools
         /// Finition de décembre 2026 : nuages où l'on marche d'un blanc légèrement froid (ils se détachaient mal du ciel couchant, tout
         /// était pêche). Rayons et vent : voir Niveau02Builder.SoftenVeils (toutes les maps).
         /// </summary>
+        /// <summary>Refonte (décembre 2026) : les deux nappes de brume au-dessus de la mer de nuages, allégées et sans lueur, laissent
+        /// voir les nuages, les îles flottantes et la profondeur (le fond paraissait un aplat beige). Valeurs absolues.</summary>
+        static void CanopyPalette()
+        {
+            if (mats.TryGetValue("M_Brume_Vallee", out var m) && m && m.HasProperty("_BaseColor"))
+            {
+                m.SetColor("_BaseColor", new Color(1f, 0.93f, 0.86f, 0.08f));
+                m.SetColor("_EmissionColor", Color.black);
+                EditorUtility.SetDirty(m);
+            }
+        }
+
         static void TuneCanopy(GameObject env)
         {
             var seen = new HashSet<Material>();
@@ -94,7 +114,7 @@ namespace Chameleo.EditorTools
                     if (m.name == "M_Nuage")
                     {
                         m.SetColor("_BaseColor", new Color(0.95f, 0.95f, 1f));
-                        m.SetColor("_EmissionColor", new Color(0.62f, 0.68f, 0.92f) * 0.1f);
+                        m.SetColor("_EmissionColor", new Color(0.62f, 0.68f, 0.92f) * 0.32f);   // refonte : ombres lavande du ciel du soir
                     }
                     else continue;
                     EditorUtility.SetDirty(m);
@@ -360,6 +380,7 @@ namespace Chameleo.EditorTools
         static PuzzleZone Final(GameObject interGo)
         {
             var z = Zone<RainbowFinale>("SoucheMonumentale", 5, "Les couleurs de la canopée", "Réunissez les quatre caméléons sur la souche monumentale, chacun près du socle de sa couleur.");
+            z.staging = RainbowFinale.Staging.Canopy;                     // mise en scène propre à la map (refonte)
             z.transform.position = new Vector3(0f, 48f, 190f);
             z.checkpoint = SpawnFromFbx(interGo, "SPAWN_Z5_", "Final");
             var src = I("INT_Z5_Source");
