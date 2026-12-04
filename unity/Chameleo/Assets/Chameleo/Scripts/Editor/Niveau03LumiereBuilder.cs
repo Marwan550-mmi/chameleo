@@ -113,6 +113,7 @@ namespace Chameleo.EditorTools
             director.levelTitle = "Map 3 — Les grottes de cristal";
             director.nextScene = "Niveau04_Canopee";
             director.zones = zones.ToArray();
+            director.coopSpread = 8f;                          // rayon coopératif : galeries étroites de la grotte
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
             director.characterGlow = 1.5f;                          // grotte sombre : chaque caméléon porte une petite lueur
             director.ambience = Ambience.Cave;

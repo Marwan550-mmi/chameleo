@@ -14,6 +14,7 @@ namespace Chameleo
         public static Transform ViewReference;
 
         public CharacterController Controller { get; private set; }
+        ChameleonCharacter owner;
         public Vector3 Velocity;
         public float SpeedMultiplier = 1f;
         public bool IsGrounded { get; private set; }
@@ -38,6 +39,7 @@ namespace Chameleo
 
         public void Init(ChameleonCharacter character)
         {
+            owner = character;
             stats = character.Stats;
             Controller = GetComponent<CharacterController>();
             LastSafePosition = transform.position;
@@ -71,7 +73,7 @@ namespace Chameleo
         public void Tick(Vector2 move, bool jumpPressed, float dt)
         {
             CarryWithPlatform();
-            Vector3 wish = InputToWorld(move) * stats.walkSpeed * SpeedMultiplier;
+            Vector3 wish = CoopGroup.Limit(owner, InputToWorld(move) * stats.walkSpeed * SpeedMultiplier);   // laisse coopérative
             Vector3 current = HorizontalVelocity;
             Vector3 hv;
             if (IsGrounded) hv = Vector3.MoveTowards(current, wish, (wish.sqrMagnitude < current.sqrMagnitude ? stats.groundDeceleration : stats.groundAcceleration) * dt);

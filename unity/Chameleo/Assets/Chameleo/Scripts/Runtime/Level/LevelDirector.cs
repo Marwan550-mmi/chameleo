@@ -57,6 +57,7 @@ namespace Chameleo
         [Tooltip("Ambiance sonore de la map (forêt, chutes, grotte, canopée)")] public Ambience ambience = Ambience.Water;
         [Tooltip("Maps sombres (grottes) : petite lumière douce portée par chaque caméléon pour qu'il reste lisible ; 0 = aucune")]
         public float characterGlow;
+        [Tooltip("Rayon coopératif (m) : au-delà, s'éloigner du groupe est freiné (CoopGroup) ; propre à chaque map")] public float coopSpread = 9f;
         public float victoryDuration = 7f;
 
         /// <summary>Suite de la campagne (MapCatalog) ; à défaut, la scène réglée dans la map (map hors campagne, tests).</summary>

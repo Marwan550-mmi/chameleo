@@ -73,6 +73,8 @@ namespace Chameleo
         /// <summary>Attendre sur un appui précaire fait partie de l'énigme (nénuphar circulaire, rochers aux poissons) :
         /// personne n'y est « isolé », et on ne propose pas de l'en tirer.</summary>
         public virtual bool WaitingOnUnsafeGroundExpected => false;
+        [Tooltip("Rayon coopératif supplémentaire (m) pendant ce palier : une énigme qui demande de s'écarter")] public float coopSpreadBonus;
+        public virtual float CoopSpreadBonus => coopSpreadBonus;
 
         protected BotOrder DefaultOrder(ChameleonCharacter bot)
         {

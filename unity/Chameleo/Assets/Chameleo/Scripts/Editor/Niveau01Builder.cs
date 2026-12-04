@@ -93,6 +93,7 @@ namespace Chameleo.EditorTools
             director.levelTitle = "Map 1 — La grande forêt";
             director.nextScene = "Niveau02_ChutesEmeraude";
             director.zones = zones.ToArray();
+            director.coopSpread = 9.5f;                          // rayon coopératif : plateaux étroits mais ouverts
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
             director.ambience = Ambience.Forest;
             new GameObject("HUD").AddComponent<HUD>();

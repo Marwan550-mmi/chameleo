@@ -10,9 +10,11 @@ namespace Chameleo
         /// <summary>Recul maximal : au-delà, un joueur isolé n'impose plus de dézoom (avant : ×2,2).</summary>
         /// <summary>Anticipation de la caméra : avance du cadrage = vitesse du groupe × ce temps (s), plafonnée à CameraLeadMax (m).</summary>
         public const float CameraLookAhead = 0.35f, CameraLeadMax = 2f;
-        public const float CameraMaxZoom = 1.6f;
+        public const float CameraMaxZoom = 1.9f;                    // coopération (décembre 2026) : tout le groupe tient dans le cadre
         /// <summary>Distance (m, au sol) au centre du groupe au-delà de laquelle un caméléon est « éloigné » : la caméra ne le suit plus.</summary>
         public const float CameraLeash = 10f;
+        /// <summary>Marge (m) au-delà du rayon coopératif avant qu'un caméléon ne sorte du cadrage (cas extrêmes : catapulte, chute).</summary>
+        public const float CameraLeashMargin = 4f;
         /// <summary>Vitesse maximale du recul (×/s) : jamais de dézoom brutal ; le rapprochement est plus lent encore.</summary>
         public const float CameraZoomOutRate = 0.45f, CameraZoomInRate = 0.25f;
         /// <summary>Hauteur maximale prise en compte au-dessus du sol du groupe (catapulte, tyrolienne, saut) : la caméra ne s'envole pas.</summary>
@@ -32,6 +34,15 @@ namespace Chameleo
         /// <summary>Temps immobile sur un appui précaire avant d'être « isolé » (secours possible, message d'aide).</summary>
         public const float StrandedDelay = 2.5f;
         public const float PushDistance = 2.4f, PushHeight = 1.3f, PushDuration = 0.45f, PushAllyCooldown = 2f;
+        // ---------------------------------------------------------------- coopération : bousculade et laisse (CoopGroup)
+        /// <summary>Vitesse (m/s) à laquelle un caméléon poussé avance ; séparation de deux caméléons arrêtés l'un dans l'autre.</summary>
+        public const float CoopBodyPushSpeed = 1.8f, CoopSeparateSpeed = 1.2f;
+        /// <summary>Marge (m) de sol sûr exigée devant un caméléon poussé : jamais de chute sur un simple contact.</summary>
+        public const float CoopEdgeMargin = 0.35f;
+        /// <summary>La laisse commence à freiner à cette part du rayon coopératif (et bloque l'éloignement au rayon).</summary>
+        public const float CoopSoftShare = 0.65f;
+        /// <summary>Retour progressif : au-delà du rayon + marge (m), immobile depuis ce délai (s), marche à cette allure (0..1).</summary>
+        public const float CoopReturnMargin = 3f, CoopReturnDelay = 4f, CoopReturnPace = 0.75f;
 
         // ---------------------------------------------------------------- téléphones : vibrations (ms) et cadence des messages
         public static readonly int[] VibrateLight = { 15 }, VibrateMedium = { 40 }, VibrateStrong = { 70, 50, 90 };

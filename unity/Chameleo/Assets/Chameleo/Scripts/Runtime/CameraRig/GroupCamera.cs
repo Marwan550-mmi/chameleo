@@ -112,22 +112,12 @@ namespace Chameleo
             var active = new List<ChameleonCharacter>();
             foreach (var ch in ChameleonCharacter.All) if (ch && !ch.IsRespawning) active.Add(ch);
             if (active.Count == 0) return false;
-            // centre robuste : le caméléon le plus « central » (somme pondérée des distances aux autres ; un joueur humain compte triple),
-            // puis ceux qui sont dans la laisse autour de lui, puis on recentre sur ce noyau. Une moyenne serait tirée par l'isolé.
-            ChameleonCharacter pivot = active[0];
-            float best = float.MaxValue;
-            foreach (var a in active)
-            {
-                float cost = 0f;
-                foreach (var b in active) if (b != a) cost += Flat(a.Feet - b.Feet) * (b.IsHuman ? 3f : 1f);
-                if (cost < best) { best = cost; pivot = a; }
-            }
-            var core = active.FindAll(ch => Flat(ch.Feet - pivot.Feet) <= GameplayTuning.CameraLeash);
-            Vector3 mid = Vector3.zero;
-            foreach (var ch in core) mid += ch.Feet;
-            mid /= core.Count;
-            var refined = active.FindAll(ch => Flat(ch.Feet - mid) <= GameplayTuning.CameraLeash);
-            if (refined.Count >= core.Count) core = refined;
+            // centre robuste partagé avec la laisse coopérative (CoopGroup) : moyenne pondérée sans les vrais isolés ; on cadre tous
+            // ceux qui sont dans le rayon coopératif (plus une marge). Hors de ce rayon : catapulte, chute, retardataire (flèche).
+            float leash = CoopGroup.Spread + GameplayTuning.CameraLeashMargin;
+            Vector3 mid = CoopGroup.RobustCenter(active, leash, out _);
+            var core = active.FindAll(ch => Flat(ch.Feet - mid) <= leash);
+            if (core.Count == 0) core = new List<ChameleonCharacter>(active);
             if (active.Exists(ch => ch.IsHuman) && !core.Exists(ch => ch.IsHuman))          // jamais tous les joueurs humains hors du cadre
                 core = active.FindAll(ch => ch.IsHuman);
             foreach (var ch in active)

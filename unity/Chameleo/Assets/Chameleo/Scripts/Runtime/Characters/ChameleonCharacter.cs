@@ -228,6 +228,7 @@ namespace Chameleo
             cc.minMoveDistance = 0f;
             Motor = GetOrAdd<CharacterMotor>();
             Motor.Init(this);
+            CoopGroup.Ensure();                                  // bousculade, laisse et retour au groupe
             Tongue = GetOrAdd<TongueAbility>();
             Tongue.Init(this);
             Camouflage = GetOrAdd<CamouflageAbility>();
@@ -283,6 +284,7 @@ namespace Chameleo
             if (!IsHuman) Bot.Think(dt);
             var frame = InputLocked ? default : (IsHuman ? HumanInput.Read() : BotInput.Read());
             CurrentInput = frame;
+            if (CoopGroup.ReturnAssist(this, frame.move, out var back)) frame.move = back;   // joueur immobile très loin : il rejoint le groupe
             Camouflage.Tick(frame.camouflageHeld && State == CharacterState.Normal, dt);
             Power.Tick(dt);
             if (frame.powerPressed && State == CharacterState.Normal) Power.TryActivate();

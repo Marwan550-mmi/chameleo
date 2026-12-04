@@ -11,6 +11,8 @@ namespace Chameleo
     {
         ChameleonCharacter owner;
         Personality personality;
+        Vector3 bumpDir;
+        float bumpAt = -10f, bumpPower;
         Transform visualRoot, model, rootBone;
         Vector3 rootBoneRest;
         Animation anim;
@@ -228,6 +230,16 @@ namespace Chameleo
             oneShotUntil = Time.time + Mathf.Min(anim[clip].length, maxDuration);
         }
 
+        /// <summary>Contact d'un autre caméléon : le corps vacille dans le sens de la poussée (visuel seul).</summary>
+        public void Bump(Vector3 direction, float strength)
+        {
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 1e-8f) return;
+            bumpDir = direction.normalized;
+            bumpPower = Mathf.Max(Mathf.Clamp01(strength), Time.time - bumpAt < 0.4f ? bumpPower * 0.8f : 0f);
+            bumpAt = Time.time;
+        }
+
         public void PlayVictory(float duration)
         {
             victoryUntil = Time.time + duration;
@@ -252,7 +264,9 @@ namespace Chameleo
             float pYaw = personality ? personality.Yaw : 0f, pRoll = personality ? personality.Roll : 0f, pHop = personality ? personality.Hop : 0f;
             visualRoot.localPosition = new Vector3(0f, bob + pHop, 0f);                  // personnalité : sautille, se pose
             float lean = Mathf.Clamp(speed / 4f, 0f, 1f) * (HasClips ? 4f : 9f);
-            visualRoot.localRotation = Quaternion.Euler(lean, pYaw, pRoll);               // se tourne vers un ami, penche la tête
+            float bk = Mathf.Clamp01(1f - (Time.time - bumpAt) / 0.4f) * bumpPower;           // bousculade : déséquilibre bref
+            Vector3 local = transform.InverseTransformDirection(bumpDir);
+            visualRoot.localRotation = Quaternion.Euler(lean + local.z * 13f * bk, pYaw, pRoll - local.x * 13f * bk);   // se tourne vers un ami, penche la tête
             bool hurtBlink = Time.time < hurtUntil && Mathf.Repeat(Time.time * 12f, 1f) < 0.5f;
             foreach (var r in renderers) if (r) r.enabled = !hurtBlink && !owner.IsRespawning;
         }

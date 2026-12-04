@@ -69,6 +69,7 @@ namespace Chameleo.EditorTools
             };
             var director = new GameObject("LevelDirector").AddComponent<LevelDirector>();
             director.zones = zones.ToArray();
+            director.coopSpread = 10.5f;                          // rayon coopératif : grands espaces, énigmes larges
             director.startSpawn = SpawnFromFbx(inter, "SPAWN_0", "Depart");
             new GameObject("HUD").AddComponent<HUD>();
             TrailSignsBuilder.Place(director.zones);

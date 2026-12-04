@@ -73,6 +73,7 @@ namespace Chameleo.EditorTools
             director.levelTitle = "Map 4 — La canopée";
             director.nextScene = "Accueil";
             director.zones = zones.ToArray();
+            director.coopSpread = 9f;                          // rayon coopératif : plateformes de la canopée
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
             director.ambience = Ambience.Canopy;
             new GameObject("HUD").AddComponent<HUD>();
