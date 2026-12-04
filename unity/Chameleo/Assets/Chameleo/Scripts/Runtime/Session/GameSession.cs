@@ -23,7 +23,11 @@ namespace Chameleo
     public class GameSession : MonoBehaviour
     {
         public static GameSession Instance { get; private set; }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        public static bool NetworkEnabled = false;          // navigateur : pas de serveur possible, jeu au clavier et à la manette
+#else
         public static bool NetworkEnabled = true;
+#endif
         public static int Port = 8765;
 
         public readonly PlayerSlot[] Slots = new PlayerSlot[4];

@@ -395,6 +395,27 @@ namespace Chameleo.EditorTools
             Debug.Log($"CHAMELEO_BUILD {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");
         }
 
+        /// <summary>
+        /// Version navigateur (WebGL) : les mêmes scènes, jouées au clavier et à la manette (un navigateur ne peut pas héberger le
+        /// serveur des téléphones). Compression Gzip avec repli de décompression : se lance depuis n'importe quel serveur local.
+        /// </summary>
+        [MenuItem("Chaméléo/7. Construire le jeu (WebGL)")]
+        public static void BuildWebGL()
+        {
+            ConfigureBuildSettings();
+            string dir = System.Environment.GetEnvironmentVariable("CHAMELEO_BUILD_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = "Builds/WebGL";
+            Directory.CreateDirectory(dir);
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.memorySize = 512;
+            PlayerSettings.WebGL.dataCaching = true;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = CampaignScenes, locationPathName = dir, target = BuildTarget.WebGL });
+            Debug.Log($"CHAMELEO_BUILD_WEBGL {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);   // le projet reste en Mac
+        }
+
         public static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;

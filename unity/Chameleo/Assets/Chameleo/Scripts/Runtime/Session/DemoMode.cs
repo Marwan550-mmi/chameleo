@@ -28,6 +28,9 @@ namespace Chameleo
         static void Boot()
         {
             var args = System.Environment.GetCommandLineArgs();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            args = WebArgs(Application.absoluteURL);              // navigateur : ?demo, &palier=N, &map=N
+#endif
             bool demo = System.Array.IndexOf(args, "-chameleo-demo") >= 0;
             if (!demo && Arg(args, "-chameleo-captures") == null && Arg(args, "-chameleo-quitter") == null && Arg(args, "-chameleo-visite") == null) return;
             var go = new GameObject("ModeDemo");
@@ -43,6 +46,49 @@ namespace Chameleo
             float.TryParse(Arg(args, "-chameleo-quitter") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.quitAfter);
             if (demo) LevelDirector.DefaultHumanWhenAlone = false;
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        /// <summary>Paramètres de l'adresse de la page (?demo&amp;palier=N&amp;map=N), traduits en arguments de la version Mac.</summary>
+        static string[] WebArgs(string url)
+        {
+            var list = new System.Collections.Generic.List<string>();
+            int q = url.IndexOf('?');
+            if (q < 0) return list.ToArray();
+            string query = url.Substring(q + 1).Split('#')[0];
+            foreach (var part in query.Split('&'))
+            {
+                var kv = part.Split('=');
+                string key = System.Uri.UnescapeDataString(kv[0]).ToLowerInvariant();
+                string value = kv.Length > 1 ? System.Uri.UnescapeDataString(kv[1]) : "";
+                if (key == "demo") list.Add("-chameleo-demo");
+                else if ((key == "palier" || key == "map") && value.Length > 0) { list.Add("-chameleo-" + key); list.Add(value); }
+            }
+            return list.ToArray();
+        }
+
+        // compteur d'images par seconde (version navigateur, mode démo) : moyenne lissée et minimum des 5 dernières secondes
+        float fpsSmooth, fpsMin = 999f, fpsWindow;
+        GUIStyle fpsStyle;
+
+        void FpsTick()
+        {
+            if (!autostart) return;
+            float dt = Time.unscaledDeltaTime;
+            if (dt <= 0f) return;
+            float fps = 1f / dt;
+            fpsSmooth = fpsSmooth <= 0f ? fps : Mathf.Lerp(fpsSmooth, fps, 0.05f);
+            fpsWindow += dt;
+            if (fpsWindow > 5f) { fpsWindow = 0f; fpsMin = fps; }
+            fpsMin = Mathf.Min(fpsMin, fps);
+        }
+
+        void OnGUI()
+        {
+            if (!autostart) return;
+            if (fpsStyle == null) fpsStyle = new GUIStyle(GUI.skin.box) { fontSize = Mathf.Max(18, Screen.height / 36), alignment = TextAnchor.MiddleLeft };
+            GUI.Box(new Rect(12f, 12f, Screen.height / 3.2f, Screen.height / 22f), $" {fpsSmooth:0} i/s  (min 5 s : {fpsMin:0})", fpsStyle);
+        }
+#endif
 
         static string Arg(string[] args, string key)
         {
@@ -150,6 +196,9 @@ namespace Chameleo
 
         void Update()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            FpsTick();
+#endif
             if (!LevelDirector.Current) return;            // mesure pendant le jeu seulement
             frames.Add(Time.unscaledDeltaTime);
             if (frames.Count % 60 == 0)

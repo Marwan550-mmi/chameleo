@@ -1,0 +1,33 @@
+# Chaméléo — version navigateur (Unity WebGL, compression Gzip avec « Decompression Fallback »).
+# Les fichiers *.unityweb sont compressés en gzip : Apache annonce l'encodage, le navigateur décompresse lui-même
+# (plus rapide) ; sans ces règles, le chargeur Unity décompresse en JavaScript (plus lent, mais le jeu marche).
+
+<IfModule mod_mime.c>
+  RemoveType .unityweb .gz
+  AddEncoding gzip .unityweb
+  AddType application/wasm .wasm
+</IfModule>
+
+<FilesMatch "\.wasm\.unityweb$">
+  ForceType application/wasm
+</FilesMatch>
+<FilesMatch "\.js\.unityweb$">
+  ForceType application/javascript
+</FilesMatch>
+<FilesMatch "\.data\.unityweb$">
+  ForceType application/octet-stream
+</FilesMatch>
+
+# pas de recompression par mod_deflate des fichiers déjà compressés
+<IfModule mod_setenvif.c>
+  SetEnvIfNoCase Request_URI "\.unityweb$" no-gzip dont-vary
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.unityweb$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "\.(html|loader\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
