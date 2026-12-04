@@ -4,6 +4,7 @@ services:
     name: chameleo-relais
     runtime: node
     plan: free
+    region: frankfurt
     rootDir: relay
     buildCommand: "echo aucune dépendance"
     startCommand: node server.mjs
@@ -11,3 +12,5 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: ALLOWED_ORIGINS
+        value: https://mmi24d16.mmi-troyes.fr
