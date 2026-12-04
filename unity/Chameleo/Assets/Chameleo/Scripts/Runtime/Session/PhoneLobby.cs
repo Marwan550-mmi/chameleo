@@ -25,13 +25,16 @@ namespace Chameleo
             public bool ready;
         }
 
-        PhoneControllerServer server;
+        IPhoneTransport server;                 // Mac : serveur local ; navigateur (WebGL) : relais public
         readonly Dictionary<string, Player> byToken = new Dictionary<string, Player>();
         readonly Dictionary<int, Player> byConnection = new Dictionary<int, Player>();
         float nextState;
 
         public bool IsRunning => server != null && server.IsRunning;
         public int Port => server != null ? server.Port : 0;
+        /// <summary>Adresse du QR code (vide tant que le serveur ou le relais n'est pas prêt) et code court de la partie (WebGL).</summary>
+        public string JoinUrl => server != null ? server.JoinUrl : "";
+        public string RoomCode => server != null ? server.RoomCode : "";
         public int ConnectedCount => byConnection.Count;
         public string LastError { get; private set; }
         public event Action<string> Log;
@@ -49,12 +52,18 @@ namespace Chameleo
 
         public void StartServer(int port)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            server = RelayTransport.Start(out var relayError);      // navigateur : pas de serveur possible, relais public
+            if (server != null) return;
+            LastError = relayError;
+            Debug.LogWarning($"[Chaméléo] Relais des téléphones indisponible : {relayError}");
+#else
             var html = Resources.Load<TextAsset>("Chameleo/controller");
-            server = new PhoneControllerServer(html ? html.text : null);
-            if (server.Start(port, out var error)) return;
+            var local = new PhoneControllerServer(html ? html.text : null);
+            if (local.Start(port, out var error)) { server = local; return; }
             LastError = error;
             Debug.LogWarning($"[Chaméléo] Serveur des téléphones indisponible sur le port {port} : {error}");
-            server = null;
+#endif
         }
 
         void OnDestroy() => server?.Dispose();

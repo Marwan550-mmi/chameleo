@@ -1,0 +1,13 @@
+# Render (render.com) : créer un « Blueprint » depuis le dépôt GitHub ; ce fichier décrit le service du relais.
+services:
+  - type: web
+    name: chameleo-relais
+    runtime: node
+    plan: free
+    rootDir: relay
+    buildCommand: "echo aucune dépendance"
+    startCommand: node server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

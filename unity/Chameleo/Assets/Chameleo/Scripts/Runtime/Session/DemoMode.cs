@@ -30,6 +30,12 @@ namespace Chameleo
             var args = System.Environment.GetCommandLineArgs();
 #if UNITY_WEBGL && !UNITY_EDITOR
             args = WebArgs(Application.absoluteURL);              // navigateur : ?demo, &palier=N, &map=N
+            if (Application.absoluteURL.Contains("journal"))      // ?journal : positions des caméléons dans la console (diagnostic)
+            {
+                var j = new GameObject("Journal_Positions");
+                DontDestroyOnLoad(j);
+                j.AddComponent<PositionJournal>();
+            }
 #endif
             bool demo = System.Array.IndexOf(args, "-chameleo-demo") >= 0;
             if (!demo && Arg(args, "-chameleo-captures") == null && Arg(args, "-chameleo-quitter") == null && Arg(args, "-chameleo-visite") == null) return;
@@ -229,4 +235,20 @@ namespace Chameleo
             Application.Quit();
         }
     }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    /// <summary>Diagnostic de la version navigateur (?journal) : toutes les 2 s, position et pilote (téléphone ou bot) de chaque caméléon.</summary>
+    public class PositionJournal : MonoBehaviour
+    {
+        float next;
+
+        void Update()
+        {
+            if (Time.unscaledTime < next || ChameleonCharacter.All.Count == 0) return;
+            next = Time.unscaledTime + 2f;
+            var parts = ChameleonCharacter.All.Where(c => c).Select(c => $"{c.Id} {(c.IsHuman ? "tel" : "bot")} ({c.Feet.x:0.0};{c.Feet.z:0.0}) {c.State}");
+            Debug.Log("CHAMELEO_POS " + SceneManager.GetActiveScene().name + " | " + string.Join(" | ", parts));
+        }
+    }
+#endif
 }

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <!-- Chaméléo pour la télévision : plein écran, résolution plafonnée (pas de rendu 4K), relais des téléphones dans config.js -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d1a17; overflow: hidden; }
+    #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #0d1a17; outline: none; }
+    #chargement { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(60vw, 560px);
+                  text-align: center; color: #e8f3ee; font: 600 2.4vh system-ui, -apple-system, sans-serif; }
+    #barre { height: 1.2vh; background: rgba(255, 255, 255, .15); border-radius: 1vh; overflow: hidden; margin-top: 1.6vh; }
+    #barre div { height: 100%; width: 0; background: #7fd1a8; transition: width .2s; }
+    #unity-warning { position: fixed; left: 50%; top: 2vh; transform: translateX(-50%); color: #fff; font: 2vh system-ui, sans-serif; }
+  </style>
+  <script src="config.js"></script>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="chargement">Chargement de Chaméléo…<div id="barre"><div></div></div></div>
+  <div id="unity-warning"></div>
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    var bar = document.querySelector("#barre div");
+    var loading = document.querySelector("#chargement");
+    function banner(msg, type) {
+      var w = document.querySelector("#unity-warning");
+      var d = document.createElement("div");
+      d.textContent = msg;
+      w.appendChild(d);
+      if (type !== "error") setTimeout(function () { w.removeChild(d); }, 5000);
+    }
+    var buildUrl = "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      showBanner: banner,
+      devicePixelRatio: 1
+    };
+    var script = document.createElement("script");
+    script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) { bar.style.width = (100 * p) + "%"; })
+        .then(function () { loading.style.display = "none"; canvas.focus(); })
+        .catch(function (m) { loading.textContent = "Erreur de chargement : " + m; });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

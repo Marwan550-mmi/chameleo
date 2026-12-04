@@ -75,6 +75,7 @@ namespace Chameleo
             Shade(false);
 
             string scene = SceneManager.GetActiveScene().name;
+            FeedbackQrPanel.Create(root, new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -UITheme.SafeMargin), 190f);   // avis des joueurs
             var ribbonBody = UIFactory.Surface(root, "Bandeau", new Vector2(0.5f, 1f), new Vector2(0f, -UITheme.SafeMargin), new Vector2(430f, 66f), UITheme.Sun, 33f);
             var ribbon = ribbonBody.transform.parent;
             UIFactory.Icon(ribbonBody.transform, "Trophee", UIIcon.Trophy, 34f, UITheme.Ink, new Vector2(0f, 0.5f), new Vector2(26f, 0f));

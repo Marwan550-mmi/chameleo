@@ -411,9 +411,28 @@ namespace Chameleo.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.memorySize = 512;
             PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.template = "PROJECT:Chameleo";        // plein écran, résolution plafonnée, config.js (relais)
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = CampaignScenes, locationPathName = dir, target = BuildTarget.WebGL });
+            if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) PublishPhonePage(dir);
             Debug.Log($"CHAMELEO_BUILD_WEBGL {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);   // le projet reste en Mac
+        }
+
+        /// <summary>
+        /// Page manette publiée avec le jeu (manette/index.html, celle du QR code) et config.js : l'adresse du relais des téléphones,
+        /// modifiable sur le serveur sans recompiler (variable d'environnement CHAMELEO_RELAY_URL au moment du build).
+        /// </summary>
+        static void PublishPhonePage(string dir)
+        {
+            string html = File.ReadAllText(Path.Combine(Root, "Resources/Chameleo/controller.html"));
+            int head = html.IndexOf("<head>", System.StringComparison.Ordinal);
+            if (head >= 0) html = html.Insert(head + 6, "\n<script src=\"../config.js\"></script>");
+            Directory.CreateDirectory(Path.Combine(dir, "manette"));
+            File.WriteAllText(Path.Combine(dir, "manette", "index.html"), html);
+            string relay = System.Environment.GetEnvironmentVariable("CHAMELEO_RELAY_URL") ?? "";
+            File.WriteAllText(Path.Combine(dir, "config.js"),
+                "// Adresse du relais des téléphones (wss://…), modifiable sans recompiler le jeu. Voir relay/README.md.\n" +
+                $"window.CHAMELEO_RELAY = \"{relay}\";\n");
         }
 
         public static void EnsureFolder(string path)

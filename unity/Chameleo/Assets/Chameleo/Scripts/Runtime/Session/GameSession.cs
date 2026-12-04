@@ -23,17 +23,13 @@ namespace Chameleo
     public class GameSession : MonoBehaviour
     {
         public static GameSession Instance { get; private set; }
-#if UNITY_WEBGL && !UNITY_EDITOR
-        public static bool NetworkEnabled = false;          // navigateur : pas de serveur possible, jeu au clavier et à la manette
-#else
-        public static bool NetworkEnabled = true;
-#endif
+        public static bool NetworkEnabled = true;           // navigateur (WebGL) : les téléphones passent par le relais public
         public static int Port = 8765;
 
         public readonly PlayerSlot[] Slots = new PlayerSlot[4];
         public PhoneLobby Phones { get; private set; }
         public int HumanCount { get { int n = 0; foreach (var s in Slots) if (s.IsHuman) n++; return n; } }
-        public string JoinUrl => Phones && Phones.IsRunning ? $"http://{PhoneControllerServer.LocalAddress()}:{Phones.Port}" : "(serveur des téléphones arrêté)";
+        public string JoinUrl => Phones && Phones.IsRunning && !string.IsNullOrEmpty(Phones.JoinUrl) ? Phones.JoinUrl : "(serveur des téléphones arrêté)";
 
         public static GameSession Ensure()
         {

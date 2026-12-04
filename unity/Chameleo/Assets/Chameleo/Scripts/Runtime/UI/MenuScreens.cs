@@ -83,8 +83,9 @@ namespace Chameleo
             settings.Hovered += () => SetFocus(1, false);
             quit.Hovered += () => SetFocus(2, false);
 
-            JoinQrPanel.Create(Root, new Vector2(1f, 0f), new Vector2(-UITheme.SafeMargin, UITheme.SafeMargin), 118f, "Joue avec ton téléphone");
+            JoinQrPanel.Create(Root, new Vector2(1f, 0f), new Vector2(-UITheme.SafeMargin, UITheme.SafeMargin), 150f, "Joue avec ton téléphone");
             Hint(Root, "Flèches : choisir · Entrée : valider", new Vector2(0f, 0f), new Vector2(UITheme.SafeMargin, UITheme.SafeMargin), TextAlignmentOptions.BottomLeft);
+            FeedbackQrPanel.Create(Root, new Vector2(0f, 0f), new Vector2(UITheme.SafeMargin, UITheme.SafeMargin + 46f), 170f);   // avis des joueurs (≠ manettes)
         }
 
         public override void Enter(bool forward)
@@ -255,7 +256,7 @@ namespace Chameleo
             var chipHot = UIHotspot.On(chip.transform.parent);
             chipHot.Clicked += () => { MapCatalog.Step(1); AudioManager.PlayUI(Sfx.UiMove); };
 
-            JoinQrPanel.Create(Root, new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -UITheme.SafeMargin), 150f, "Rejoins la partie");
+            JoinQrPanel.Create(Root, new Vector2(1f, 1f), new Vector2(-UITheme.SafeMargin, -UITheme.SafeMargin), 190f, "Rejoins la partie");
 
             var roster = CharacterRoster.Load();
             for (int i = 0; i < 4; i++)

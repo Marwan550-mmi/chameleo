@@ -58,7 +58,10 @@ namespace Chameleo
             image.texture = url != null ? QrCode.ToTexture(url) : null;
             image.enabled = image.texture != null;
             title.text = url != null ? heading : "Manettes indisponibles";
-            caption.text = url != null ? $"Même Wi-Fi que la télé\n<color=#1D2E2B><b>{url.Replace("http://", "")}</b></color>" : "Jouez au clavier";
+            string room = session && session.Phones ? session.Phones.RoomCode : "";
+            caption.text = url == null ? "Jouez au clavier"
+                : !string.IsNullOrEmpty(room) ? $"Scannez avec votre téléphone\nPartie <color=#1D2E2B><b>{room}</b></color>"    // relais (navigateur)
+                : $"Même Wi-Fi que la télé\n<color=#1D2E2B><b>{url.Replace("http://", "")}</b></color>";
         }
     }
 }

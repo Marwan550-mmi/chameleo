@@ -121,7 +121,7 @@ namespace Chameleo
         public static Vector3 Limit(ChameleonCharacter c, Vector3 wish)
         {
             if (!instance || !c || instance.members < 2 || wish.sqrMagnitude < 1e-4f) return wish;
-            if (c.State != CharacterState.Normal || !c.Motor.IsGrounded || c.IsRespawning || HelpingSomeone(c, wish)) return wish;
+            if (c.State != CharacterState.Normal || !c.Motor.IsGrounded || c.IsRespawning || HelpingSomeone(c, wish) || Behind(c)) return wish;
             Vector3 away = c.Feet - instance.center;
             away.y = 0f;
             float d = away.magnitude, hard = Spread, soft = hard * GameplayTuning.CoopSoftShare;
@@ -131,6 +131,20 @@ namespace Chameleo
             if (outward <= 0f) return wish;
             float keep = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(soft, hard, d));
             return wish - away * outward * (1f - keep);
+        }
+
+        /// <summary>
+        /// En retard sur le groupe (plus loin de la sortie du palier que lui) : jamais retenu. La laisse empêche de partir devant ;
+        /// celui qui est derrière doit pouvoir faire ses détours (revenir à un point d'élan, contourner) — la caméra le suit et le
+        /// retour progressif l'aide. Sans palier en cours (tests, menus), on ne sait pas où est « devant » : pas d'exemption.
+        /// </summary>
+        static bool Behind(ChameleonCharacter c)
+        {
+            var d = LevelDirector.Current;
+            var zone = d ? d.CurrentZone : null;
+            if (!zone || !zone.exitPoint) return false;
+            Vector3 exit = zone.exitPoint.position;
+            return Flat(c.Feet - exit) > Flat(instance.center - exit) + 0.5f;
         }
 
         /// <summary>Aller vers un ami dans l'eau, assommé ou isolé n'est jamais freiné : on vient toujours aider.</summary>

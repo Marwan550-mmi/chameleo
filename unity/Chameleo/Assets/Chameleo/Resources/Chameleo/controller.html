@@ -352,14 +352,30 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   $('nameChip').onclick = () => { show('hello'); setTimeout(() => $('name').focus(), 50); };
 
   // ---- connexion
+  // Version navigateur de la télé : le QR code ouvre cette page avec ?salon=CODE&acces=CLE, et le relais public est donné par
+  // config.js (window.CHAMELEO_RELAY). Version Mac : la page est servie par le jeu lui-même, qui écoute sur /ws.
+  const PARAMS = new URLSearchParams(location.search);
+  const SALON = PARAMS.get('salon'), ACCES = PARAMS.get('acces') || '';
+  const RELAIS = PARAMS.get('relais') || window.CHAMELEO_RELAY || '';
+  function socketUrl() {
+    if (SALON && RELAIS) return RELAIS.replace(/\/$/, '') + '/?role=phone&room=' + encodeURIComponent(SALON) + '&acces=' + encodeURIComponent(ACCES);
+    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+  }
   function connect() {
     $('connect').classList.remove('lost');
     $('connectMsg').textContent = 'Connexion au jeu…';
-    $('connectSub').textContent = 'Le téléphone doit être sur le même Wi-Fi que la télévision.';
-    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    $('connectSub').textContent = SALON ? 'Partie ' + SALON : 'Le téléphone doit être sur le même Wi-Fi que la télévision.';
+    ws = new WebSocket(socketUrl());
     ws.onopen = () => { retry = 500; hello(); };
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
-    ws.onclose = () => {
+    ws.onclose = e => {
+      if (e.code === 4004 || e.code === 4001) {                // partie introuvable ou terminée : il faut rescanner
+        show('connect');
+        $('connect').classList.add('lost');
+        $('connectMsg').textContent = 'Partie introuvable';
+        $('connectSub').textContent = 'Scanne de nouveau le QR code affiché sur la télévision.';
+        return;
+      }
       show('connect');
       $('connect').classList.add('lost');
       $('connectMsg').textContent = 'Connexion perdue';
@@ -370,6 +386,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   }
 
   function onMessage(m) {
+    if (m.t === 'relay' && m.state === 'host-back') { hello(); return; }   // la télé a rechargé sa page : on se représente
     if (m.t === 'lobby') {
       token = m.token; store.set('chameleo.token', token);
       const was = assigned;

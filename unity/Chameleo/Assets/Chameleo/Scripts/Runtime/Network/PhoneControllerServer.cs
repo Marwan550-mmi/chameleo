@@ -25,7 +25,7 @@ namespace Chameleo
     /// téléphones (http://IP:port/) et reçoit leurs commandes (ws://IP:port/ws). Les sockets tournent sur des fils
     /// d'arrière-plan ; les messages sont lus dans le fil principal via <see cref="TryDequeue"/>.
     /// </summary>
-    public sealed class PhoneControllerServer : IDisposable
+    public sealed class PhoneControllerServer : IPhoneTransport
     {
         const string WebSocketGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
         const int MaxHeader = 16 * 1024;
@@ -50,6 +50,9 @@ namespace Chameleo
         public int Port { get; private set; }
         public bool IsRunning => running;
         public int ConnectionCount { get { lock (connections) return connections.Count; } }
+        /// <summary>Adresse de la manette sur le Wi-Fi local (même réseau que la télévision).</summary>
+        public string JoinUrl => IsRunning ? $"http://{LocalAddress()}:{Port}" : "";
+        public string RoomCode => "";
 
         public PhoneControllerServer(string controllerHtml) { html = controllerHtml ?? "<h1>Chaméléo</h1>"; }
 
