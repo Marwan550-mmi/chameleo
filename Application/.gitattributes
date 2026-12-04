@@ -1,0 +1,2 @@
+# Application Mac du jeu : stockée directement dans Git (quota Git LFS du dépôt dépassé ; aucun fichier ne dépasse 100 Mo).
+* -filter -diff -merge -text
