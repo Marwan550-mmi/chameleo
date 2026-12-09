@@ -365,7 +365,7 @@ namespace Chameleo.EditorTools
         public static void ConfigureBuildSettings()
         {
             // L'ancienne map 3 (décor GLB) reste chargeable dans l'éditeur (ses tests), mais n'est plus dans la campagne ni dans l'application.
-            EditorBuildSettings.scenes = CampaignScenes.Select(p => new EditorBuildSettingsScene(p, true))
+            EditorBuildSettings.scenes = BuildScenes.Select(p => new EditorBuildSettingsScene(p, true))
                 .Append(new EditorBuildSettingsScene(Map3Scene, true)).ToArray();
         }
 
@@ -374,6 +374,10 @@ namespace Chameleo.EditorTools
         {
             AccueilScene, Niveau01Builder.ScenePath, Niveau02Builder.ScenePath, Niveau03LumiereBuilder.ScenePath, Niveau04Builder.ScenePath,
         };
+
+        /// <summary>Scènes de l'application : la campagne, puis la salle témoin (hors campagne, ouverte par ?map=salle).</summary>
+        public static string[] BuildScenes => System.IO.File.Exists(SalleTemoinBuilder.ScenePath)
+            ? CampaignScenes.Append(SalleTemoinBuilder.ScenePath).ToArray() : CampaignScenes;
 
         /// <summary>Application Mac jouable (dossier donné par CHAMELEO_BUILD_DIR, sinon Builds/Mac).</summary>
         [MenuItem("Chaméléo/6. Construire le jeu (Mac)")]
@@ -386,7 +390,7 @@ namespace Chameleo.EditorTools
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             var options = new BuildPlayerOptions
             {
-                scenes = CampaignScenes,
+                scenes = BuildScenes,
                 locationPathName = Path.Combine(dir, "Chameleo.app"),
                 target = BuildTarget.StandaloneOSX,
                 options = BuildOptions.CleanBuildCache   // cache de build reconstruit (chemins absolus d'un ancien emplacement du projet)
@@ -412,7 +416,7 @@ namespace Chameleo.EditorTools
             PlayerSettings.WebGL.memorySize = 512;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.template = "PROJECT:Chameleo";        // plein écran, résolution plafonnée, config.js (relais)
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = CampaignScenes, locationPathName = dir, target = BuildTarget.WebGL });
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = BuildScenes, locationPathName = dir, target = BuildTarget.WebGL });
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) PublishPhonePage(dir);
             Debug.Log($"CHAMELEO_BUILD_WEBGL {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);   // le projet reste en Mac

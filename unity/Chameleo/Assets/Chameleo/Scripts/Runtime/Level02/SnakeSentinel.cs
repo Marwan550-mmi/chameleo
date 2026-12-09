@@ -3,14 +3,22 @@ using UnityEngine;
 
 namespace Chameleo.Level02
 {
-    /// <summary>Serpent gardien : cône de vision, détection des caméléons non camouflés, attaque puis retour.</summary>
-    public class SnakeSentinel : MonoBehaviour, IDanger
+    /// <summary>
+    /// Serpent gardien : cône de vision, détection des caméléons non camouflés, attaque puis retour.
+    /// En option (salle témoin et suite) : il patrouille entre des points, et il entend les bruits (souche creuse frappée par Caléo) :
+    /// il va voir d'où ils viennent, ce qui ouvre une fenêtre pour traverser dans son dos.
+    /// </summary>
+    public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener
     {
-        enum Mode { Watching, Alerted, Striking, Returning, Stunned }
+        enum Mode { Watching, Alerted, Striking, Returning, Stunned, Investigating }
 
         public float viewDistance = 7f, viewAngle = 70f, sweepAngle = 70f, sweepPeriod = 4f;
         public float detectTime = 0.35f, chaseSpeed = 5f, chaseDuration = 2.4f, leash = 7f;
         [Tooltip("Invisible tant que Caléa ne l'a pas anticipé (ou tant qu'il n'attaque pas)")] public bool hidden;
+        [Tooltip("Points de patrouille (vide : il guette depuis sa place)")] public Transform[] patrol = new Transform[0];
+        public float patrolSpeed = 1.5f, patrolPause = 1.6f;
+        [Tooltip("Entend les bruits (souche creuse frappée par Caléo) et va voir d'où ils viennent")] public bool hearsNoise;
+        public float investigateTime = 5.5f;
         public Transform head;
         public MeshRenderer cone;
         public Renderer[] body = new Renderer[0];
@@ -21,11 +29,15 @@ namespace Chameleo.Level02
 
         Mode mode = Mode.Watching;
         float modeTime, baseYaw, anticipatedUntil;
-        Vector3 home;
+        Vector3 home, noisePoint;
+        int patrolIndex, patrolStep = 1;
+        float pauseTime, arriveYaw;
         ChameleonCharacter target;
         readonly Dictionary<ChameleonCharacter, float> seen = new Dictionary<ChameleonCharacter, float>();
         public int Detections { get; private set; }
         public int Hits { get; private set; }
+        public int Distractions { get; private set; }
+        public bool IsInvestigating => mode == Mode.Investigating;
         public bool IsAlert => mode == Mode.Alerted || mode == Mode.Striking;
         public bool IsVisible => !hidden || Time.time < anticipatedUntil || IsAlert;
 
@@ -33,8 +45,8 @@ namespace Chameleo.Level02
         public bool IsDangerActive => isActiveAndEnabled;
         public string DangerLabel => hidden ? "Serpent caché" : "Serpent";
 
-        void OnEnable() => Registry<IDanger>.Add(this);
-        void OnDisable() => Registry<IDanger>.Remove(this);
+        void OnEnable() { Registry<IDanger>.Add(this); Registry<INoiseListener>.Add(this); }
+        void OnDisable() { Registry<IDanger>.Remove(this); Registry<INoiseListener>.Remove(this); }
 
         void Start()
         {
@@ -48,6 +60,11 @@ namespace Chameleo.Level02
             modeTime += dt;
             switch (mode)
             {
+                case Mode.Watching when patrol.Length > 0:
+                    Patrol(dt);
+                    Watch(dt);
+                    break;
+                case Mode.Investigating: Investigate(dt); break;
                 case Mode.Watching:
                     float yaw = baseYaw + Mathf.Sin(Time.time * Mathf.PI * 2f / sweepPeriod) * sweepAngle * 0.5f;
                     transform.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -81,9 +98,68 @@ namespace Chameleo.Level02
             }
         }
 
+        void Patrol(float dt)
+        {
+            var point = patrol[patrolIndex];
+            Vector3 goal = point ? point.position : transform.position;
+            home = goal;
+            if (Flat(goal - transform.position) > 0.25f)
+            {
+                FaceFlat(goal);
+                MoveTowards(goal, patrolSpeed, dt);
+                pauseTime = 0f;
+                return;
+            }
+            if (pauseTime == 0f) arriveYaw = transform.eulerAngles.y;
+            pauseTime += dt;
+            float yaw = arriveYaw + Mathf.Sin(pauseTime * Mathf.PI * 2f / sweepPeriod) * sweepAngle * 0.5f;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            if (pauseTime < patrolPause) return;
+            if (patrolIndex + patrolStep < 0 || patrolIndex + patrolStep >= patrol.Length) patrolStep = -patrolStep;
+            patrolIndex = Mathf.Clamp(patrolIndex + patrolStep, 0, patrol.Length - 1);
+            pauseTime = 0f;
+        }
+
+        /// <summary>Un bruit : il va voir, fouille du regard autour, puis reprend sa ronde. Il voit toujours ce qui est devant lui.</summary>
+        public void Hear(Vector3 position, float radius, ChameleonCharacter by)
+        {
+            if (!hearsNoise || !isActiveAndEnabled || IsAlert || Flat(position - transform.position) > radius) return;
+            noisePoint = position;
+            Distractions++;
+            SetMode(Mode.Investigating);
+            WorldBubble.Show(transform, "?", BubbleKind.Alert, new Color(1f, 0.85f, 0.4f), 1.6f, 1.3f);
+        }
+
+        void Investigate(float dt)
+        {
+            Vector3 to = noisePoint - transform.position;
+            if (Flat(to) > 1.8f && modeTime < investigateTime * 0.6f)
+            {
+                FaceFlat(noisePoint);
+                MoveTowards(noisePoint, chaseSpeed * 0.55f, dt);
+            }
+            else
+            {
+                float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + Mathf.Sin(modeTime * 2.4f) * 35f;
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, yaw, 0f), 0.1f);
+            }
+            Watch(dt);
+            if (mode == Mode.Investigating && modeTime > investigateTime) SetMode(Mode.Returning);
+        }
+
+        /// <summary>Ce point est-il dans son champ de vision actuel, avec une marge (les bots guettent ainsi le bon moment) ?</summary>
+        public bool Watches(Vector3 point, float extraAngle = 25f, float extraDistance = 1.5f)
+        {
+            if (IsAlert) return true;
+            Vector3 to = point - transform.position;
+            to.y = 0f;
+            if (to.magnitude > viewDistance + extraDistance) return false;
+            return to.magnitude < 1.2f || Vector3.Angle(transform.forward, to) <= viewAngle * 0.5f + extraAngle;
+        }
+
         public bool CanSee(ChameleonCharacter c)
         {
-            if (c.IsRespawning || c.IsCamouflaged || c.State == CharacterState.InWater) return false;
+            if (c.IsRespawning || c.IsCamouflaged || c.State == CharacterState.InWater || TallGrass.Hides(c)) return false;
             Vector3 eye = head ? head.position : transform.position + Vector3.up * 0.5f;
             Vector3 to = c.Center - eye;
             if (to.magnitude > viewDistance) return false;
@@ -148,8 +224,10 @@ namespace Chameleo.Level02
             foreach (var r in body) if (r) r.enabled = visible;
             if (cone)
             {
-                cone.enabled = (visible && mode == Mode.Watching) || IsAlert;
-                cone.material.SetColor("_BaseColor", IsAlert ? new Color(1f, 0.3f, 0.25f, 0.9f) : new Color(1f, 0.95f, 0.5f, 0.7f));
+                cone.enabled = (visible && (mode == Mode.Watching || mode == Mode.Investigating)) || IsAlert;
+                // fouille après un bruit : cône orangé, il cherche (lisible : c'est le moment de passer dans son dos)
+                cone.material.SetColor("_BaseColor", IsAlert ? new Color(1f, 0.3f, 0.25f, 0.9f)
+                    : mode == Mode.Investigating ? new Color(1f, 0.7f, 0.3f, 0.75f) : new Color(1f, 0.95f, 0.5f, 0.7f));
             }
             for (int i = 0; i < segments.Length; i++)
             {

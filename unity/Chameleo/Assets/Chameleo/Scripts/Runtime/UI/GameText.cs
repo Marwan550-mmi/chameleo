@@ -85,6 +85,7 @@ namespace Chameleo
             ["Niveau03_GrottesCristal"] = new World("Les grottes de cristal", "Cristaux, gouffres et une ombre qui rôde.", UIIcon.Diamond),
             ["Niveau03_GrottesLumiere"] = new World("Les grottes de cristal", "Dans le noir, les cristaux montrent le chemin.", UIIcon.Diamond),
             ["Niveau04_Canopee"] = new World("La canopée", "De cime en cime, au-dessus des nuages.", UIIcon.Tree),
+            ["Salle_Temoin"] = new World("La clairière du gardien", "Un pont fragile, un serpent, une porte scellée.", UIIcon.Tree),
         };
 
         static readonly Dictionary<string, string> victoryLines = new Dictionary<string, string>
@@ -94,6 +95,7 @@ namespace Chameleo
             ["Niveau03_GrottesCristal"] = "Le cœur de cristal brille à nouveau !",
             ["Niveau03_GrottesLumiere"] = "Tous les cristaux de la grotte se rallument !",
             ["Niveau04_Canopee"] = "La canopée s'illumine de toutes ses couleurs !",
+            ["Salle_Temoin"] = "Le cœur de la clairière brille à nouveau !",
         };
 
         public static World WorldOf(string scene) => worlds.TryGetValue(scene, out var w) ? w : new World(scene, "", UIIcon.MapTrifold);

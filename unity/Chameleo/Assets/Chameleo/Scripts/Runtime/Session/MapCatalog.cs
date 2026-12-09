@@ -24,6 +24,15 @@ namespace Chameleo
 
         public const string Home = "Accueil";
 
+        /// <summary>
+        /// Salle témoin : une séquence de jeu complète hors campagne (piège, ennemi, énigme, deux pouvoirs combinés), le modèle
+        /// d'exigence des maps. Ouverte par « -chameleo-map salle » ou « ?map=salle » (version navigateur).
+        /// </summary>
+        public static readonly Entry Salle = new Entry("Salle_Temoin", "Salle témoin — la clairière du gardien", new Color(0.95f, 0.8f, 0.35f));
+        public const string SalleKey = "salle";
+        public static bool SalleSelected { get; private set; }
+        public static void SelectSalle() => SalleSelected = true;
+
         public static int IndexOf(string scene)
         {
             for (int i = 0; i < Maps.Length; i++) if (Maps[i].scene == scene) return i;
@@ -39,9 +48,13 @@ namespace Chameleo
         }
 
         public static int Selected { get; private set; }
-        public static Entry Current => Maps[Selected];
+        public static Entry Current => SalleSelected ? Salle : Maps[Selected];
 
-        public static void Select(int index) => Selected = ((index % Maps.Length) + Maps.Length) % Maps.Length;
+        public static void Select(int index)
+        {
+            SalleSelected = false;
+            Selected = ((index % Maps.Length) + Maps.Length) % Maps.Length;
+        }
         public static void Step(int delta) => Select(Selected + delta);
     }
 }

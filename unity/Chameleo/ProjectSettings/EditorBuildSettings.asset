@@ -21,6 +21,9 @@ EditorBuildSettings:
     path: Assets/Chameleo/Scenes/Niveau04_Canopee.unity
     guid: 8a08cf97d4cd0420ab991973e5793227
   - enabled: 1
+    path: Assets/Chameleo/Scenes/Salle_Temoin.unity
+    guid: 67a941de8a2894cd7bece46be4b395f2
+  - enabled: 1
     path: Assets/Chameleo/Scenes/Niveau03_GrottesCristal.unity
     guid: 2931a0e722a7a4c5fbec6952ebb0ba45
   m_configObjects:

@@ -38,6 +38,8 @@ namespace Chameleo
             }
 #endif
             bool demo = System.Array.IndexOf(args, "-chameleo-demo") >= 0;
+            bool salle = string.Equals(Arg(args, "-chameleo-map"), MapCatalog.SalleKey, System.StringComparison.OrdinalIgnoreCase);
+            if (salle) MapCatalog.SelectSalle();                  // aussi en partie normale : « Jouer » ouvre alors la salle témoin
             if (!demo && Arg(args, "-chameleo-captures") == null && Arg(args, "-chameleo-quitter") == null && Arg(args, "-chameleo-visite") == null) return;
             var go = new GameObject("ModeDemo");
             DontDestroyOnLoad(go);
@@ -47,7 +49,8 @@ namespace Chameleo
             d.tour = Arg(args, "-chameleo-visite");
             d.human = Arg(args, "-chameleo-humain");
             float.TryParse(Arg(args, "-chameleo-pause-a") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.pauseAt);
-            if (int.TryParse(Arg(args, "-chameleo-map"), out int map) && map >= 1 && map - 1 < MapCatalog.Maps.Length) { MapCatalog.Select(map - 1); d.level = MapCatalog.Current.scene; }
+            if (salle) d.level = MapCatalog.Salle.scene;
+            else if (int.TryParse(Arg(args, "-chameleo-map"), out int map) && map >= 1 && map - 1 < MapCatalog.Maps.Length) { MapCatalog.Select(map - 1); d.level = MapCatalog.Current.scene; }
             int.TryParse(Arg(args, "-chameleo-palier") ?? "1", out d.palier);
             float.TryParse(Arg(args, "-chameleo-quitter") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.quitAfter);
             if (demo) LevelDirector.DefaultHumanWhenAlone = false;
@@ -74,6 +77,7 @@ namespace Chameleo
 
         // compteur d'images par seconde (version navigateur, mode démo) : moyenne lissée et minimum des 5 dernières secondes
         float fpsSmooth, fpsMin = 999f, fpsWindow;
+        int fpsFrames;
         GUIStyle fpsStyle;
 
         void FpsTick()
@@ -84,8 +88,16 @@ namespace Chameleo
             float fps = 1f / dt;
             fpsSmooth = fpsSmooth <= 0f ? fps : Mathf.Lerp(fpsSmooth, fps, 0.05f);
             fpsWindow += dt;
-            if (fpsWindow > 5f) { fpsWindow = 0f; fpsMin = fps; }
+            fpsFrames++;
             fpsMin = Mathf.Min(fpsMin, fps);
+            if (fpsWindow < 5f) return;
+            // mesure relevable dans la console du navigateur : vraie moyenne sur la fenêtre (images / durée), pas la valeur lissée
+            var d = LevelDirector.Current;
+            Debug.Log($"CHAMELEO_FPS {SceneManager.GetActiveScene().name} palier {(d ? d.CurrentIndex + 1 : 0)} : moyenne {fpsFrames / fpsWindow:0.0} i/s, " +
+                      $"min {fpsMin:0.0} i/s, {Screen.width}x{Screen.height}, qualité {QualitySettings.names[QualitySettings.GetQualityLevel()]}");
+            fpsWindow = 0f;
+            fpsFrames = 0;
+            fpsMin = 999f;
         }
 
         void OnGUI()

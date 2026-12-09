@@ -11,7 +11,8 @@ namespace Chameleo
     {
         Jump, Land, TongueOut, TongueHit, Splash, Hurt, ShieldUp, ShieldBlock, Force, LogRoll, Reveal, Anticipate,
         Alert, Hiss, Plate, Ring, Zip, FishJump, Success, Camouflage, Click, PalierComplete, Fall,
-        UiMove, UiSelect, UiConfirm, UiBack, UiJoin, UiLeave, UiObjective, UiToast
+        UiMove, UiSelect, UiConfirm, UiBack, UiJoin, UiLeave, UiObjective, UiToast,
+        Crack, Crumble, Drum, Wrong, Rumble
     }
 
     /// <summary>Sons et musiques synthétisés à l'exécution (aucun fichier audio externe, aucune licence à gérer).</summary>
@@ -150,6 +151,11 @@ namespace Chameleo
                 case Sfx.UiLeave: return Arpeggio(id, new[] { 659f, 523f, 392f }, 0.08f, 0.4f, 0.2f);
                 case Sfx.UiObjective: return Clip(id, 0.9f, (t, d) => (Tone(t, 880, 0) + Tone(t, 1320, 0) * 0.35f + Tone(t, 1760, 0) * 0.12f) * Env(t, d, 0.004f, 0.8f) * 0.17f);
                 case Sfx.UiToast: return Clip(id, 0.16f, (t, d) => Tone(t, 1046, 0) * Env(t, d, 0.003f, 0.13f) * 0.13f);
+                case Sfx.Crack: return Clip(id, 0.55f, (t, d) => Noise(0.85f) * (Mathf.Sin(t * 95f) > 0.55f ? 1f : 0.2f) * Env(t, d, 0.002f, 0.5f) * 0.5f);
+                case Sfx.Crumble: return Clip(id, 0.9f, (t, d) => (Noise(0.18f) * 0.7f + Tone(t, Lerp(95, 45, t / d), 0) * 0.45f) * Env(t, d, 0.01f, 0.8f) * 0.6f);
+                case Sfx.Drum: return Clip(id, 0.8f, (t, d) => (Tone(t, Lerp(150, 85, t / d), 0) + Tone(t, 72, 0) * 0.6f + Noise(0.05f) * 0.2f) * Env(t, d, 0.002f, 0.7f) * 0.75f);
+                case Sfx.Wrong: return Clip(id, 0.5f, (t, d) => Tone(t, t < d / 2 ? 233 : 175, 1) * Env(t, d, 0.006f, 0.42f) * 0.3f);
+                case Sfx.Rumble: return Clip(id, 1.9f, (t, d) => (Noise(0.07f) * 0.6f + Tone(t, 55 + 5 * Mathf.Sin(t * 6f), 0) * 0.5f) * Env(t, d, 0.15f, 1.6f) * 0.6f);
                 default: return Clip(id, 0.6f, (t, d) => Tone(t, Lerp(500, 120, t / d), 0) * Env(t, d, 0.01f, 0.5f) * 0.35f);
             }
         }
