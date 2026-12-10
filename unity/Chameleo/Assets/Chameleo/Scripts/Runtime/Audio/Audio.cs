@@ -12,7 +12,7 @@ namespace Chameleo
         Jump, Land, TongueOut, TongueHit, Splash, Hurt, ShieldUp, ShieldBlock, Force, LogRoll, Reveal, Anticipate,
         Alert, Hiss, Plate, Ring, Zip, FishJump, Success, Camouflage, Click, PalierComplete, Fall,
         UiMove, UiSelect, UiConfirm, UiBack, UiJoin, UiLeave, UiObjective, UiToast,
-        Crack, Crumble, Drum, Wrong, Rumble
+        Crack, Crumble, Drum, Wrong, Rumble, Charge, Launch, Thud, Teaser
     }
 
     /// <summary>Sons et musiques synthétisés à l'exécution (aucun fichier audio externe, aucune licence à gérer).</summary>
@@ -156,6 +156,11 @@ namespace Chameleo
                 case Sfx.Drum: return Clip(id, 0.8f, (t, d) => (Tone(t, Lerp(150, 85, t / d), 0) + Tone(t, 72, 0) * 0.6f + Noise(0.05f) * 0.2f) * Env(t, d, 0.002f, 0.7f) * 0.75f);
                 case Sfx.Wrong: return Clip(id, 0.5f, (t, d) => Tone(t, t < d / 2 ? 233 : 175, 1) * Env(t, d, 0.006f, 0.42f) * 0.3f);
                 case Sfx.Rumble: return Clip(id, 1.9f, (t, d) => (Noise(0.07f) * 0.6f + Tone(t, 55 + 5 * Mathf.Sin(t * 6f), 0) * 0.5f) * Env(t, d, 0.15f, 1.6f) * 0.6f);
+                // gardien : montée de charge (le tir arrive), départ du projectile, impact au sol ; Teaser : présentation d'une épreuve
+                case Sfx.Charge: return Clip(id, 0.9f, (t, d) => (Tone(t, Lerp(140, 520, t / d), 1) * 0.35f + Noise(0.3f) * 0.12f * t / d) * Env(t, d, 0.2f, 0.85f) * 0.45f);
+                case Sfx.Launch: return Clip(id, 0.35f, (t, d) => (Noise(0.5f) * 0.5f + Tone(t, Lerp(380, 160, t / d), 0) * 0.5f) * Env(t, d, 0.003f, 0.3f) * 0.5f);
+                case Sfx.Thud: return Clip(id, 0.45f, (t, d) => (Tone(t, Lerp(120, 50, t / d), 0) * 0.7f + Noise(0.12f) * 0.4f) * Env(t, d, 0.002f, 0.4f) * 0.65f);
+                case Sfx.Teaser: return Clip(id, 1.1f, (t, d) => (Tone(t, 523, 0) * (t < 0.18f ? 1f : 0f) + Tone(t, 659, 0) * (t >= 0.18f && t < 0.36f ? 1f : 0f) + Tone(t, 784, 0) * (t >= 0.36f ? 1f : 0f)) * Env(t, d, 0.01f, 1f) * 0.28f);
                 default: return Clip(id, 0.6f, (t, d) => Tone(t, Lerp(500, 120, t / d), 0) * Env(t, d, 0.01f, 0.5f) * 0.35f);
             }
         }
