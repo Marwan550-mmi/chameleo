@@ -55,6 +55,9 @@ namespace Chameleo
 
         /// <summary>Part de l'écran (0 à 1) couverte par les portraits de l'équipe, vide s'ils sont cachés : la limite de cadrage garde les caméléons au-dessus.</summary>
         public static Rect TeamArea { get; private set; }
+
+        /// <summary>Part de l'écran (0 à 1) couverte par le titre du palier pendant son annonce, vide sinon : les bulles passent dessous.</summary>
+        public static Rect AnnounceArea { get; private set; }
         readonly List<Chip> chips = new List<Chip>();
 
         // zone 4 — notifications
@@ -512,6 +515,7 @@ namespace Chameleo
             if (!root) return;
             BuildChips();
             TrackTeamArea();
+            TrackAnnounceArea();
             if (dots.Count == 0) BuildDots();
             if (!finished)
             {
@@ -529,6 +533,23 @@ namespace Chameleo
             teamBox.GetWorldCorners(teamCorners);                                       // canevas en superposition : coins en pixels d'écran
             TeamArea = Rect.MinMaxRect(teamCorners[0].x / Screen.width, teamCorners[0].y / Screen.height,
                                        teamCorners[2].x / Screen.width, teamCorners[2].y / Screen.height);
+        }
+
+        void TrackAnnounceArea()
+        {
+            if (!announceBox || !announceBox.gameObject.activeInHierarchy || !announceGroup || announceGroup.alpha < 0.05f
+                || Screen.width <= 0 || Screen.height <= 0) { AnnounceArea = Rect.zero; return; }
+            Rect kicker = TextArea(announceKicker), title = TextArea(announceTitle);
+            AnnounceArea = Rect.MinMaxRect(Mathf.Min(kicker.xMin, title.xMin), Mathf.Min(kicker.yMin, title.yMin),
+                                           Mathf.Max(kicker.xMax, title.xMax), Mathf.Max(kicker.yMax, title.yMax));
+        }
+
+        /// <summary>Emprise à l'écran (0 à 1) du texte réellement écrit (pas de toute la boîte, bien plus large que le titre).</summary>
+        static Rect TextArea(TMP_Text t)
+        {
+            var bounds = t.textBounds;
+            Vector3 lo = t.rectTransform.TransformPoint(bounds.min), hi = t.rectTransform.TransformPoint(bounds.max);   // pixels d'écran
+            return Rect.MinMaxRect(lo.x / Screen.width, lo.y / Screen.height, hi.x / Screen.width, hi.y / Screen.height);
         }
 
         void UpdateChips()

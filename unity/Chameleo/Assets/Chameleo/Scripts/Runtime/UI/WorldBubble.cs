@@ -15,7 +15,7 @@ namespace Chameleo
     /// </summary>
     public class WorldBubble : MonoBehaviour
     {
-        const float MaxTextWidth = 430f, Pad = 18f;
+        const float MaxTextWidth = 430f, Pad = 18f, AnnounceGap = 14f, PushSpeed = 14f;
         static readonly Dictionary<Transform, WorldBubble> active = new Dictionary<Transform, WorldBubble>();
         static RectTransform layer;
         public static int ShownCount { get; private set; }
@@ -27,7 +27,8 @@ namespace Chameleo
         CanvasGroup group;
         Image body, ring, tail, tailRing, badge;
         TMP_Text text, icon, badgeIcon;
-        bool closing;
+        bool closing, placed;
+        float push;                       // descente (lissée) qui fait passer la bulle sous le titre du palier annoncé
 
         public string Message { get; private set; } = "";
         public bool IsAlert { get; private set; }
@@ -184,11 +185,32 @@ namespace Chameleo
             bool behind = sp.z < 0f;
             if (behind) { group.alpha = 0f; return; }
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, sp, null, out var local)) return;
+            float target = UnderAnnounce(local);
+            push = placed ? Mathf.Lerp(push, target, 1f - Mathf.Exp(-PushSpeed * Time.unscaledDeltaTime)) : target;
+            placed = true;
+            local.y -= push;
             var half = layer.rect.size * 0.5f;
             float m = UITheme.SafeMargin;
             local.x = Mathf.Clamp(local.x, -half.x + m + rt.sizeDelta.x * 0.5f, half.x - m - rt.sizeDelta.x * 0.5f);
             local.y = Mathf.Clamp(local.y, -half.y + m + 140f, half.y - m - rt.sizeDelta.y - 110f);
             rt.anchoredPosition = local;
+        }
+
+        /// <summary>
+        /// Descente qui garde la bulle sous le titre du palier pendant son annonce (texte sur texte : ni l'un ni l'autre ne se lit) ;
+        /// 0 si elle ne le croise pas. La bulle reste au-dessus de son caméléon dès que le titre s'en va.
+        /// </summary>
+        float UnderAnnounce(Vector2 local)
+        {
+            var area = HUD.AnnounceArea;
+            if (area.width <= 0f || area.height <= 0f) return 0f;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, new Vector2(area.xMin * Screen.width, area.yMin * Screen.height), null, out var lo)
+                || !RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, new Vector2(area.xMax * Screen.width, area.yMax * Screen.height), null, out var hi))
+                return 0f;
+            float halfWidth = rt.sizeDelta.x * 0.5f, top = local.y + rt.sizeDelta.y;            // pivot en bas au centre
+            bool across = local.x + halfWidth > lo.x - AnnounceGap && local.x - halfWidth < hi.x + AnnounceGap;
+            bool beside = top > lo.y - AnnounceGap && local.y < hi.y + AnnounceGap;
+            return across && beside ? top - (lo.y - AnnounceGap) : 0f;
         }
 
         void OnDestroy()

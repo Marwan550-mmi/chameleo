@@ -16,6 +16,7 @@ namespace Chameleo.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            TestKit.RestoreScreen();
             Time.timeScale = 1f;
             TestKit.Teardown();
             if (GameSession.Instance) Object.Destroy(GameSession.Instance.gameObject);
@@ -120,6 +121,82 @@ namespace Chameleo.Tests
                 Assert.IsFalse(Overlaps(heart, box), $"la notification ne recouvre pas la jauge ({Corners(box)} / {Corners(heart)})");
                 Assert.IsFalse(Overlaps(label.rectTransform, box), $"la notification ne recouvre pas « ATTACHEMENT » ({Corners(box)} / {Corners(label.rectTransform)})");
             }
+        }
+
+        /// <summary>
+        /// Une réplique dite pendant l'annonce du palier (« Attention ! 3 dangers » au début de la porte de ronces) ne s'écrit pas sur
+        /// le titre : la bulle passe sous le titre le temps de l'annonce, puis revient au-dessus de son caméléon.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Map1_bulle_ne_recouvre_pas_le_titre_du_palier()
+        {
+            yield return TestKit.TvScreen();
+            SceneManager.LoadScene("Niveau01_GrandeForet");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            yield return TestKit.Wait(6f);
+            LevelDirector.Current.autoTransition = false;
+            LevelDirector.Current.JumpToZone(1, true);                                  // annonce « Palier 2 sur 7 — La porte de ronces »
+            yield return TestKit.WaitUntil(() => HUD.AnnounceArea.width > 0f, 5f);
+            yield return TestKit.Wait(0.4f);                                            // titre entré
+            var area = HUD.AnnounceArea;
+            Assert.Greater(area.width, 0f, "le titre du palier est annoncé");
+            // une réplique ancrée exactement sous le centre du titre : sans correction, elle s'écrirait dessus
+            var cam = Camera.main;
+            var anchor = new GameObject("Ancre_Test").transform;
+            anchor.position = cam.ScreenPointToRay(new Vector2(area.center.x * Screen.width, area.center.y * Screen.height)).GetPoint(12f) - Vector3.up * 1.9f;
+            var bubble = WorldBubble.Show(anchor, "Attention ! 3 dangers", BubbleKind.Hint, Color.white, 3f);
+            yield return TestKit.Wait(0.5f);
+            var box = (RectTransform)bubble.transform;
+            var c = new Vector3[4];
+            box.GetWorldCorners(c);
+            var bubbleArea = Rect.MinMaxRect(c[0].x / Screen.width, c[0].y / Screen.height, c[2].x / Screen.width, c[2].y / Screen.height);
+            Debug.Log($"HUD_BULLE titre x {area.xMin:0.00}→{area.xMax:0.00} y {area.yMin:0.00}→{area.yMax:0.00} ; bulle x {bubbleArea.xMin:0.00}→{bubbleArea.xMax:0.00} y {bubbleArea.yMin:0.00}→{bubbleArea.yMax:0.00}");
+            Assert.IsFalse(bubbleArea.Overlaps(HUD.AnnounceArea), "la bulle ne recouvre pas le titre du palier");
+            Assert.Greater(bubbleArea.yMin, 0.2f, "la bulle reste au-dessus des portraits");
+            yield return TestKit.WaitUntil(() => HUD.AnnounceArea.width <= 0f, 5f);
+            yield return TestKit.Wait(0.5f);
+            box.GetWorldCorners(c);
+            float natural = cam.WorldToScreenPoint(anchor.position + Vector3.up * 1.9f).y / Screen.height;   // la caméra a pu bouger
+            Debug.Log($"HUD_BULLE après l'annonce : bulle y {c[0].y / Screen.height:0.00}→{c[2].y / Screen.height:0.00}, ancre {natural:0.00}");
+            Assert.AreEqual(natural, c[0].y / Screen.height, 0.02f, "après l'annonce, la bulle revient au-dessus de son ancre");
+            Object.Destroy(anchor.gameObject);
+        }
+
+        /// <summary>
+        /// La carte d'épreuve (bas de l'écran, début de palier) ne cache pas l'équipe : avec un caméléon derrière elle, elle devient
+        /// translucide ; sans personne derrière, elle reste pleinement lisible.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Map1_carte_d_epreuve_ne_cache_pas_l_equipe()
+        {
+            yield return TestKit.TvScreen();
+            SceneManager.LoadScene("Niveau01_GrandeForet");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            yield return TestKit.Wait(4f);
+            var card = Object.FindFirstObjectByType<HUD>().Teaser;
+            var teaser = Object.FindObjectsByType<TrialTeaser>(FindObjectsSortMode.None).FirstOrDefault();
+            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la map 1");
+            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;            // l'équipe ne bouge plus pendant la mesure
+            teaser.Play();
+            yield return TestKit.Wait(1f);
+            var box = card.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Teaser_Epreuve");
+            var corners = new Vector3[4];
+            box.GetWorldCorners(corners);
+            var cam = Camera.main;
+            bool hidden = ChameleonCharacter.All.Any(c => Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y).Contains((Vector2)cam.WorldToScreenPoint(c.Center)));
+            Debug.Log($"HUD_CARTE derrière la carte au départ : {hidden}, opacité {card.Opacity:0.00}");
+            if (!hidden) Assert.Greater(card.Opacity, 0.95f, "personne derrière : la carte reste pleinement lisible");
+            // un caméléon passe derrière le centre de la carte
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            Vector2 centre = (corners[0] + corners[2]) * 0.5f;
+            var ray = cam.ScreenPointToRay(centre);
+            Assert.IsTrue(Physics.Raycast(ray, out var ground, 200f, Layers.SolidMask, QueryTriggerInteraction.Ignore), "sol derrière la carte");
+            caleo.Teleport(ground.point + Vector3.up * 0.05f, caleo.transform.rotation);
+            yield return TestKit.Wait(0.6f);
+            Debug.Log($"HUD_CARTE Caléo derrière la carte : opacité {card.Opacity:0.00}");
+            Assert.Less(card.Opacity, 0.5f, "la carte s'efface devant un caméléon qu'elle cache");
         }
 
         static string Corners(RectTransform r)
