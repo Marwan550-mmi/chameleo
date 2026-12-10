@@ -23,6 +23,8 @@ namespace Chameleo
         public int BannerCount { get; private set; }
         public bool VictoryShown => victory && victory.Shown;
         public string ObjectiveShown { get; private set; } = "";
+        /// <summary>Carte des teasers d'épreuve (télé uniquement).</summary>
+        public TrialTeaserCard Teaser { get; private set; }
 
         RectTransform root;
         VictoryScreen victory;
@@ -102,6 +104,8 @@ namespace Chameleo
             guide = CaleaGuidePanel.Create(root);
             gameObject.AddComponent<CaleaTutor>();
             gameObject.AddComponent<CoopFeedback>();
+            Teaser = gameObject.AddComponent<TrialTeaserCard>();
+            Teaser.Build(root);
             arrows = UIFactory.Node(root, "Eloignes", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
 
             ObjectiveTracker.Changed += OnObjectiveChanged;
