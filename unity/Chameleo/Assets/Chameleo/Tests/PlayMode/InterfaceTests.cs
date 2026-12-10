@@ -105,6 +105,28 @@ namespace Chameleo.Tests
             Assert.Greater(group.alpha, 0.99f, "la jauge reste affichée sans événement d'attachement");
             var heart = label.transform.parent as RectTransform;
             Assert.IsFalse(Overlaps(heart, label.rectTransform), "le libellé ne chevauche pas la jauge");
+            NotificationCenter.Post(NoticeKind.Success, "Test : une notification sous la jauge");
+            yield return TestKit.Wait(0.3f);
+            NotificationCenter.Post(NoticeKind.Info, "Test : une deuxième notification, plus longue, qui tient sur deux lignes pour vérifier l'empilement");
+            NotificationCenter.Post(NoticeKind.Success, "Test : une troisième notification");
+            yield return TestKit.Wait(1.2f);
+            var toasts = hud.GetComponentsInChildren<RectTransform>(true).Where(r => r.name == "Notification" && r.gameObject.activeInHierarchy).ToList();
+            Assert.IsNotEmpty(toasts, "la notification est affichée");
+            for (int i = 0; i < toasts.Count; i++)
+                for (int j = i + 1; j < toasts.Count; j++)
+                    Assert.IsFalse(Overlaps(toasts[i], toasts[j]), $"deux notifications ne se chevauchent pas ({Corners(toasts[i])} / {Corners(toasts[j])})");
+            foreach (var box in toasts)                                      // « Notification » : la carte elle-même (fond et ombre en enfants)
+            {
+                Assert.IsFalse(Overlaps(heart, box), $"la notification ne recouvre pas la jauge ({Corners(box)} / {Corners(heart)})");
+                Assert.IsFalse(Overlaps(label.rectTransform, box), $"la notification ne recouvre pas « ATTACHEMENT » ({Corners(box)} / {Corners(label.rectTransform)})");
+            }
+        }
+
+        static string Corners(RectTransform r)
+        {
+            var c = new Vector3[4];
+            r.GetWorldCorners(c);
+            return $"{r.name} x {c[0].x:0}→{c[2].x:0} y {c[0].y:0}→{c[2].y:0}";
         }
 
         static bool Overlaps(RectTransform a, RectTransform b)

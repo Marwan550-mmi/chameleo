@@ -427,16 +427,21 @@ namespace Chameleo
             box.sizeDelta = new Vector2(520f, h);
             var t = new Toast { box = box, group = UIFactory.Group(box), dieAt = Time.unscaledTime + ToastLife + (h > 80f ? 1f : 0f), height = h };
             toasts.Add(t);
-            Layout();
-            UIMotion.Enter(t.group, new Vector2(70f, 0f), UITheme.Base);
+            Layout(t);
         }
 
-        void Layout()
+        /// <summary>
+        /// Range les notifications sous la jauge d'attachement (toujours affichée). Celle qui arrive entre directement à sa place :
+        /// son entrée ne doit pas partir du coin haut, sinon elle s'arrête sur la jauge et la cache.
+        /// </summary>
+        void Layout(Toast entering = null)
         {
-            float y = -AffectionBlock;                                       // sous la jauge d'attachement (toujours affichée)
+            float y = -AffectionBlock;
             foreach (var t in toasts)
             {
-                UIMotion.Move(t.box, new Vector2(0f, y), UITheme.Base, Ease.OutCubic);
+                var slot = new Vector2(0f, y);
+                if (t == entering) UIMotion.Enter(t.group, new Vector2(70f, 0f), slot, UITheme.Base);
+                else UIMotion.Move(t.box, slot, UITheme.Base, Ease.OutCubic);
                 y -= t.height + 12f;
             }
         }

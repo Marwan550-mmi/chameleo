@@ -203,10 +203,79 @@ namespace Chameleo.EditorTools
                 return null;
             }
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            float peak = ProbePeak(AssetDatabase.LoadAssetAtPath<Texture>(path));
+            if (peak > ProbePeakLimit)                                     // pixels saturés : ils teinteraient toute la map, on recalcule
+            {
+                Debug.LogWarning($"REFONTE_REFLETS saturés (pic {peak:0}) : nouveau calcul de {path}");
+                Lightmapping.BakeReflectionProbe(p, path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                peak = ProbePeak(AssetDatabase.LoadAssetAtPath<Texture>(path));
+                if (peak > ProbePeakLimit) Debug.LogError($"REFONTE_REFLETS toujours saturés (pic {peak:0}) : {path} teintera la map");
+            }
             p.mode = ReflectionProbeMode.Custom;
             p.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
-            Debug.Log($"REFONTE_REFLETS {path} {(p.customBakedTexture ? "ok" : "absente")}");
+            Debug.Log($"REFONTE_REFLETS {path} {(p.customBakedTexture ? "ok" : "absente")}, pic {peak:0.0}");
             return p;
+        }
+
+        /// <summary>Au-delà, un pixel de la carte de reflets est aberrant (le plus vif légitime, un œil lumineux, vaut moins de 10).</summary>
+        const float ProbePeakLimit = 1000f;
+
+        /// <summary>
+        /// Plus forte valeur (ou infini si un pixel est invalide) de la carte de reflets, vue comme un ciel dans les six directions
+        /// par une caméra temporaire (la carte est compressée en BC6H : illisible directement) ; -1 si le contrôle est impossible.
+        /// </summary>
+        internal static float ProbePeak(Texture texture)
+        {
+            var shader = Shader.Find("Skybox/Cubemap");
+            if (!(texture is Cubemap cube) || !shader) return -1f;
+            const int Size = 128;
+            var sky = new Material(shader);
+            sky.SetTexture("_Tex", cube);
+            sky.SetFloat("_Exposure", 1f);
+            var savedSky = RenderSettings.skybox;
+            RenderSettings.skybox = sky;
+            var go = new GameObject("Controle_Reflets") { hideFlags = HideFlags.HideAndDontSave };
+            var cam = go.AddComponent<Camera>();
+            cam.enabled = false;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.cullingMask = 0;
+            cam.fieldOfView = 90f;
+            cam.allowHDR = true;
+            var rt = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGBHalf);
+            cam.targetTexture = rt;
+            var tex = new Texture2D(Size, Size, TextureFormat.RGBAHalf, false, true);
+            var active = RenderTexture.active;
+            float peak = 0f;
+            try
+            {
+                var directions = new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+                foreach (var d in directions)
+                {
+                    cam.transform.rotation = Quaternion.LookRotation(d, Mathf.Abs(d.y) > 0.5f ? Vector3.forward : Vector3.up);
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+                    foreach (var c in tex.GetPixels())
+                    {
+                        float v = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                        if (float.IsNaN(v) || float.IsInfinity(v)) return float.PositiveInfinity;
+                        peak = Mathf.Max(peak, v);
+                    }
+                }
+            }
+            finally
+            {
+                RenderTexture.active = active;
+                RenderSettings.skybox = savedSky;
+                cam.targetTexture = null;
+                rt.Release();
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(sky);
+            }
+            return peak;
         }
 
         /// <summary>Brouillard de profondeur : presque nul autour des caméléons, il enveloppe le lointain (perspective aérienne).</summary>

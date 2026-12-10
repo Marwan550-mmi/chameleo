@@ -57,7 +57,7 @@ namespace Chameleo.EditorTools
             TuneForest();
             ForestPalette();
             GraphicsBuilder.Surfaces(mats.Values);                    // refonte : roche, herbe, écorce, mousse texturées
-            GraphicsBuilder.Water(env.transform, 4.5f);
+            // L'eau de la map 1 reste celle de référence (TuneMaterials, versionnée sur GitHub) : pas de rides de détail ici.
             inter = interGo.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             cols = col.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             foreach (var t in inter.Values)
@@ -74,7 +74,6 @@ namespace Chameleo.EditorTools
             Debug.Log($"NIVEAU01_AXES pierre bleue {(check ? check.position.ToString() : "?")} (attendu ≈ (-1.8, 0, 0.8))");
 
             SetupLighting1();
-            GraphicsBuilder.ReflectionProbe(level, W(58f, 0f, 2f), new Vector3(70f, 40f, 170f), GenDir + "/Reflets_Niveau01.exr", 0.6f, reflectionRoots);
             var rig = SetupCamera(env.transform);
             rig.offset = new Vector3(0f, 14f, -11.5f);
             AddAmbience(rig, AmbientParticles.Preset.Pollen);
@@ -104,6 +103,10 @@ namespace Chameleo.EditorTools
             Niveau04Builder.EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             EditorSceneManager.SaveScene(scene, ScenePath);
             SaveNavMesh("NavMesh_Niveau01");
+            AssetDatabase.SaveAssets();
+            // Reflets calculés en dernier, sur la scène et les matériaux enregistrés : un calcul fait en cours de construction a donné
+            // une carte saturée (rouge à 65 504 sur des milliers de pixels) qui teintait toute la map en orangé.
+            GraphicsBuilder.ReflectionProbe(level, W(58f, 0f, 2f), new Vector3(70f, 40f, 170f), GenDir + "/Reflets_Niveau01.exr", 0.6f, reflectionRoots);
             Captures(rig, zones, "n1", W(40f, -70f, 75f), W(60f, 0f, 0f));
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("NIVEAU01_BUILD_DONE");
@@ -115,8 +118,8 @@ namespace Chameleo.EditorTools
         // ------------------------------------------------------------------ matériaux et lumière
 
         /// <summary>
-        /// Palette de la refonte (décembre 2026) : verts plus profonds et naturels (les textures ajoutent déjà la nuance), eau
-        /// sarcelle profonde qui laisse voir les reflets. Couleurs absolues : la reconstruction ne les décale jamais.
+        /// Palette de la refonte (décembre 2026) : verts plus profonds et naturels (les textures ajoutent déjà la nuance), lit de
+        /// rivière sombre sous l'eau de référence. Couleurs absolues : la reconstruction ne les décale jamais.
         /// </summary>
         static void ForestPalette()
         {
@@ -125,7 +128,6 @@ namespace Chameleo.EditorTools
                 ["M_Herbe"] = new Color(0.42f, 0.67f, 0.28f), ["M_Herbe_Claire"] = new Color(0.54f, 0.75f, 0.33f),
                 ["M_Herbe_Sombre"] = new Color(0.31f, 0.56f, 0.24f), ["M_Mousse"] = new Color(0.43f, 0.66f, 0.27f),
                 ["M_Feuillage_C"] = new Color(0.48f, 0.71f, 0.25f), ["M_Fougere"] = new Color(0.27f, 0.6f, 0.27f),
-                ["M_Eau_Riviere"] = new Color(0.1f, 0.4f, 0.47f, 0.86f),
                 ["M_Lit_Riviere"] = new Color(0.05f, 0.15f, 0.17f),           // fond sombre : l'eau claire paraît profonde
             };
             foreach (var kv in palette)
