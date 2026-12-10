@@ -388,12 +388,14 @@ namespace Chameleo.EditorTools
             if (string.IsNullOrEmpty(dir)) dir = "Builds/Mac";
             Directory.CreateDirectory(dir);
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.enableFrameTimingStats = true;    // temps CPU / GPU par image (journal de performance)
             var options = new BuildPlayerOptions
             {
                 scenes = BuildScenes,
                 locationPathName = Path.Combine(dir, "Chameleo.app"),
                 target = BuildTarget.StandaloneOSX,
-                options = BuildOptions.CleanBuildCache   // cache de build reconstruit (chemins absolus d'un ancien emplacement du projet)
+                // cache de build reconstruit seulement sur demande (CHAMELEO_BUILD_PROPRE=1), sinon build incrémental, bien plus rapide
+                options = System.Environment.GetEnvironmentVariable("CHAMELEO_BUILD_PROPRE") == "1" ? BuildOptions.CleanBuildCache : BuildOptions.None
             };
             var report = BuildPipeline.BuildPlayer(options);
             Debug.Log($"CHAMELEO_BUILD {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");

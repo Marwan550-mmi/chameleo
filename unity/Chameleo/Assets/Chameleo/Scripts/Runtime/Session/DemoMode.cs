@@ -23,6 +23,7 @@ namespace Chameleo
         bool autostart;
         string tour;
         float pauseAt;
+        bool quitAtEnd;              // -chameleo-perf : ferme le jeu peu après la victoire (mesures de performance enchaînées)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -40,11 +41,16 @@ namespace Chameleo
             bool demo = System.Array.IndexOf(args, "-chameleo-demo") >= 0;
             bool salle = string.Equals(Arg(args, "-chameleo-map"), MapCatalog.SalleKey, System.StringComparison.OrdinalIgnoreCase);
             if (salle) MapCatalog.SelectSalle();                  // aussi en partie normale : « Jouer » ouvre alors la salle témoin
+            bool perf = System.Array.IndexOf(args, "-chameleo-perf") >= 0;
+#if !UNITY_WEBGL
+            if (demo || perf) PerfJournal.Install(demo || System.Array.IndexOf(args, "-chameleo-fps") >= 0);   // journal de performance (Player.log)
+#endif
             if (!demo && Arg(args, "-chameleo-captures") == null && Arg(args, "-chameleo-quitter") == null && Arg(args, "-chameleo-visite") == null) return;
             var go = new GameObject("ModeDemo");
             DontDestroyOnLoad(go);
             var d = go.AddComponent<DemoMode>();
             d.autostart = demo;
+            d.quitAtEnd = perf;
             d.captures = Arg(args, "-chameleo-captures");
             d.tour = Arg(args, "-chameleo-visite");
             d.human = Arg(args, "-chameleo-humain");
@@ -137,6 +143,7 @@ namespace Chameleo
                 foreach (var kv in OcclusionFader.HiddenSeconds.OrderByDescending(kv => kv.Value).Take(8))
                     Debug.Log($"CHAMELEO_OCCULT {SceneManager.GetActiveScene().name} {kv.Key} {kv.Value:0.0} s");
             };
+            if (quitAtEnd) GameEvents.LevelCompleted += () => StartCoroutine(QuitSoon(6f));
             CaleaGuide.Spoken += l => Debug.Log($"CHAMELEO_CALEA [{l.kind}] {l.speaker} : {l.text}");
             PhoneFeedback.Sent += (who, m) => Debug.Log($"CHAMELEO_TEL {who} vibration {m.v} [{m.k}] {m.m}");
             if (ScreenFader.Instance) StartCoroutine(ScreenFader.Instance.Fade(0f, 0.3f));
@@ -238,6 +245,13 @@ namespace Chameleo
             Debug.Log($"CHAMELEO_PERF {SceneManager.GetActiveScene().name} : {1f / avg:0.0} images/s en moyenne, temps d'image moyen {avg * 1000f:0.0} ms, " +
                       $"95e centile {p95 * 1000f:0.0} ms, canevas max {maxCanvases}, animations d'interface max {maxTweens}, " +
                       $"mémoire {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024)} Mo");
+        }
+
+        IEnumerator QuitSoon(float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            Debug.Log("CHAMELEO_DEMO_QUITTE après la victoire");
+            Application.Quit();
         }
 
         IEnumerator QuitLater()
