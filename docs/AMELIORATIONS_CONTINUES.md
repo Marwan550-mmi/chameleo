@@ -8,12 +8,13 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 
 | Mission | Problème | Vérification prévue |
 |---|---|---|
-| Regroupement autour d'un coéquipier retenu au bord de l'image | voir priorité 1 | tests 16:9/21:9 + Chrome `?journal` |
+| Cinématique de victoire : fusion des quatre caméléons et naissance du caméléon arc-en-ciel (map 1) | demande du 10/12 au soir | tests PlayMode (rassemblement, fusion, jauge, fin), build WebGL dans Chrome |
 
 ## Prochaines priorités
 
-1. **Regroupement quand un coéquipier est retenu au bord de l'image** (coopération, tous paliers). Piste : un bot qui attend
-   se rapproche (sur le navmesh, sans franchir de vide) d'un coéquipier retenu au bord. Risque : chutes près des trous.
+1. **Gué invisible (palier 5)** : un bot (Caléon) hésite entre « attend son tour » et « pierre sûre » à chaque décision et
+   peut poser le pied dans le vide (vu une fois en 16:9). Piste : garder la pierre réservée tant qu'elle reste praticable.
+   Test prêt : `M1_Palier5_gue_les_bots_ne_zigzaguent_pas` (4 essais, mesure des changements d'avis en moins de 0,5 s).
 2. **Plusieurs parties à la suite** dans le navigateur : mémoire, retour au menu, rejouer la map 1.
 3. **Console WebGL** : trois shaders cachés d'URP signalés « not supported » au démarrage (CoreCopy, StencilDitherMaskSeed,
    HDRDebugView) — vérifier s'ils peuvent être retirés du build sans effet visuel.
@@ -27,7 +28,9 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 - `Ancienne_map3_objectifs_uniques_et_reussites` échoue (Caléo retenu au bord au palier « Le pont de cristal ») ; échec déjà
   présent avant le 10/12 à 13 h, dans l'ancienne scène de la map 3 (fichiers interdits au commit).
 - Manettes : aucune adresse `wss://` réelle n'existe ; `config.js` reste vide tant que le relais n'est pas déployé.
-- Aucun test sur un vrai téléphone n'a été fait.
+- Aucun test sur un vrai téléphone n'a été fait. La chaîne complète a été vérifiée dans Chrome avec un relais local
+  (`relay/README.md`, « Tester avec de vrais téléphones ») ; limite vue : pendant une coupure silencieuse, la page manette garde
+  l'écran de jeu tant que le navigateur n'a pas fermé la connexion (la télé, elle, rend la main à un bot).
 - `M_Coeur_Lumiere_Colore`, `M_Salle_Coeur_Colore`, `M_Source_Coloree_Unity` (autres maps) : Unity leur a retiré le mot-clé
   `_EMISSION` dans la copie de travail pendant les tests ; non commités (la version GitHub garde la lueur).
 - Tests d'autres maps instables, échecs présents sans les changements de la map 1 (vérifié par exécution de référence) :
@@ -51,6 +54,10 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 | 10/12 | Bots : plus de « saut de dégagement » au premier pas après une attente (minuteur de blocage remis à zéro à l'arrivée ; pas pendant la retenue au bord de l'image, qui privait les bots du pas de côté qui les dégage) — Caléo se jetait dans le ravin du palier 6 (1 partie complète sur 3 environ) | nouveau test `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` : échoue sans la correction (saut, 1 chute), passe avec (pont baissé en 3 s, 0 chute) ; cause trouvée grâce au nouveau journal des chutes (trajectoire + raison du dernier saut, `BotBrain.LastJump`) |
 | 10/12 | Repères lumineux de la map 1 : 8 matériaux brillaient dans l'éditeur mais pas dans la build (anneaux dorés de la langue, glyphes de la porte et de la roue, rune du gué, veines de lumière, bourgeons de ronce, yeux du gardien, cœur coloré) — couleur d'émission sans mot-clé `_EMISSION`, retiré par URP à cause du drapeau « émission noire » | reconstruction : `NIVEAU01_EMISSION` × 8 ; test `M1_Reperes_lumineux_ont_leur_emission` : 0 matériau éteint ; pas de comparaison visuelle avant/après faite dans Chrome |
 | 10/12 | Finale : musique de victoire calculée par tranches pendant la partie (≈ 530 000 échantillons calculés d'un bloc au moment de la victoire figeaient l'image : 12 i/s dans Chrome) ; journal `CHAMELEO_ACCROC` des images de plus de 50 ms en mode démo | test `M1_Musique_de_victoire_prete_bien_avant_la_finale` ; `M1_Finale_coeur_de_la_foret` ; Chrome : minimum 47,6 i/s dans la finale, aucun à-coup en jeu |
+| 10/12 | Bots : un bot qui attend (sans rien tenir) se rapproche d'un coéquipier retenu au bord de l'image, par un chemin sûr du navmesh (sol ferme tous les 0,5 m, aucun danger à 3 m) ; attente souple réservée aux attentes libres de la map 1 (pont-levis, gué, leviers) | test `M1_Attente_les_bots_rejoignent_une_joueuse_retenue_au_bord` : sans la correction Caléane reste retenue 11,4 s sur 14 ; avec : 2,3 s, les bots avancent de 3,5 m, 0 chute, l'équipe traverse ; parties complètes 16:9 / 21:9 / 4:3 : 0 sortie d'image, 0 chute |
+| 10/12 | Interface : la bulle d'un personnage ne recouvre plus le titre du palier (poussée sous le titre, puis retour) ; la carte d'épreuve devient transparente quand elle cache un caméléon | tests `Map1_bulle_ne_recouvre_pas_le_titre_du_palier`, `Map1_carte_d_epreuve_ne_cache_pas_l_equipe` |
+| 10/12 | Manettes : chaîne télé → relais → manette vérifiée dans Chrome (relais local, deux onglets ; **pas un vrai téléphone**) : salon, choix du caméléon, départ, joystick, saut, vibrations (`navigator.vibrate` appelé), coupure réseau de 8 s puis reconnexion automatique au même caméléon ; procédure de test sur vrais téléphones ajoutée à `relay/README.md` | relais : 3/3 tests ; Chrome : 208 messages d'entrée reçus par la télé, 46 « haut », 1 saut ; la télé voit la fermeture puis la reconnexion |
+| 10/12 | Suite PlayMode complète après ces changements (build `v=202612102103`) | 146/147 ; seul échec : `M3_Palier1` (ancienne map 3, connu) ; `Map2_objectifs` et `Palier4_bots_se_camouflent` passent cette fois (instables) |
 | 10/12 | Suite PlayMode complète (hors diagnostics, audits, ancienne map 3) après ces changements | 140/144 ; les 4 échecs existent sans ces changements (exécutions de référence) : `Ancienne_map3`, `Map2_objectifs` (instable), `Palier4_bots_se_camouflent` map 2 (1/3 avec, 0/3 sans), `M3_Palier1` ancienne map 3 |
 
 ## Performances observées (Chrome, build local)

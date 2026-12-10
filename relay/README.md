@@ -64,3 +64,28 @@ ailleurs. Vérifie les conditions au moment de l'inscription, elles changent sou
    commande `node server.mjs`, port fourni par `PORT`).
 3. **Fly.io** (fly.io) : très adapté aux WebSocket et sans mise en veille, mais l'offre gratuite a été réduite ces dernières
    années : une carte bancaire est demandée.
+
+## Tester avec de vrais téléphones (dès que le relais est en ligne)
+
+Aucun test sur un vrai téléphone n'a encore été fait : il faut d'abord une adresse `wss://` réelle (voir ci-dessus). Ensuite :
+
+1. Vérifier le relais : `https://<relais>/` doit répondre `Relais Chaméléo : ok (0 salons)`.
+2. Ouvrir la télé **sans toucher à `config.js`** : `https://<site>/chameleo/?relais=wss://<relais>`. Le QR code et le code de la
+   partie s'affichent à l'étape « Choisis ton caméléon ». Un site en `https://` exige un relais en `wss://` (`ws://` est bloqué).
+3. Scanner le QR code avec un iPhone (Safari) et un Android (Chrome), puis vérifier :
+   - prénom, choix du caméléon, « Je suis prêt ! », départ de la partie : le téléphone passe seul en manette ;
+   - joystick dans les huit directions, saut, langue, pouvoir (l'anneau de recharge se remplit), camouflage maintenu ;
+   - retours : vibrations sur Android ; sur iPhone (pas d'API de vibration), un liseré de couleur pulse au bord de l'écran ;
+   - pendant la partie, aucun texte de jeu sur le téléphone (objectif, indice, alerte) : seulement les libellés des boutons ;
+   - couper le Wi-Fi du téléphone 10 s puis le rallumer : un bot joue à sa place, puis le téléphone reprend le même caméléon ;
+   - verrouiller l'écran du téléphone 10 s, puis le déverrouiller : même reprise ;
+   - recharger la page de la télé : les téléphones se représentent seuls (salon gardé 60 s).
+4. Si tout est bon, écrire l'adresse dans `config.js` sur le serveur (`window.CHAMELEO_RELAY = "wss://<relais>";`).
+
+Essai sans hébergeur, sur cet ordinateur seulement (ce n'est pas un test de téléphone) : `PORT=8097 node relay/server.mjs`, puis
+la télé sur `http://localhost:8094/?relais=ws://localhost:8097` et la manette dans un autre onglet avec l'adresse
+`http://localhost:8094/manette/?salon=CODE&acces=CLE&relais=ws://localhost:8097` (code et clé : message `room` reçu par la télé).
+
+Limite connue : pendant une coupure silencieuse (Wi-Fi perdu sans fermeture propre), la page manette garde l'écran de jeu tant
+que le navigateur n'a pas fermé la connexion ; côté télé, le relais ferme bien la connexion et un bot prend la main. Au retour
+du réseau, la manette se reconnecte seule et reprend son caméléon (vérifié dans Chrome, coupure simulée de 8 s).
