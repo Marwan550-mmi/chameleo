@@ -417,9 +417,22 @@ namespace Chameleo.EditorTools
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.template = "PROJECT:Chameleo";        // plein écran, résolution plafonnée, config.js (relais)
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = BuildScenes, locationPathName = dir, target = BuildTarget.WebGL });
-            if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) PublishPhonePage(dir);
+            if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) { PublishPhonePage(dir); StampBuildUrls(dir); }
             Debug.Log($"CHAMELEO_BUILD_WEBGL {report.summary.result} {report.summary.totalSize / (1024 * 1024)} Mo {report.summary.outputPath}");
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);   // le projet reste en Mac
+        }
+
+        /// <summary>
+        /// Numéro de build ajouté aux adresses des fichiers du jeu (?v=…) : sans lui, un navigateur peut garder l'ancien moteur
+        /// (.wasm) en cache près d'une heure et le mélanger aux nouvelles données. Le cache du jeu reste actif entre deux builds.
+        /// </summary>
+        static void StampBuildUrls(string dir)
+        {
+            string path = Path.Combine(dir, "index.html");
+            if (!File.Exists(path)) return;
+            string stamp = System.DateTime.UtcNow.ToString("yyyyMMddHHmm");
+            string html = File.ReadAllText(path).Replace(".unityweb\"", $".unityweb?v={stamp}\"").Replace(".loader.js\"", $".loader.js?v={stamp}\"");
+            File.WriteAllText(path, html);
         }
 
         /// <summary>

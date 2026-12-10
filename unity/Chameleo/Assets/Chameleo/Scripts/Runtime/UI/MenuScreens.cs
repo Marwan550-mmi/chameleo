@@ -76,7 +76,8 @@ namespace Chameleo
             ((RectTransform)settings.transform).anchoredPosition = new Vector2(-8f, 62f);
             ((RectTransform)quit.transform).pivot = new Vector2(0f, 0f);
             ((RectTransform)quit.transform).anchoredPosition = new Vector2(8f, 62f);
-            play.Clicked += () => menu.Go(TitleScreen.Page.Worlds);
+            // ?map=salle : la salle témoin n'est pas un monde de la campagne, « Jouer » mène directement au choix du caméléon
+            play.Clicked += () => menu.Go(MapCatalog.SalleSelected ? TitleScreen.Page.Team : TitleScreen.Page.Worlds);
             settings.Clicked += menu.OpenSettings;
             quit.Clicked += menu.Quit;
             play.Hovered += () => SetFocus(0, false);
