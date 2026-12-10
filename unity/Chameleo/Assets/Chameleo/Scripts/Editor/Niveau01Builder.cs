@@ -103,6 +103,7 @@ namespace Chameleo.EditorTools
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             Niveau04Builder.SnapPointsToNavMesh();
             Niveau04Builder.EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
+            KeepGlowing();
             EditorSceneManager.SaveScene(scene, ScenePath);
             SaveNavMesh("NavMesh_Niveau01");
             AssetDatabase.SaveAssets();
@@ -112,6 +113,35 @@ namespace Chameleo.EditorTools
             Captures(rig, zones, "n1", W(40f, -70f, 75f), W(60f, 0f, 0f));
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("NIVEAU01_BUILD_DONE");
+        }
+
+        /// <summary>Matériaux jamais modifiés par la reconstruction de la map 1 (liste des fichiers exclus des commits).</summary>
+        static readonly string[] UntouchedMaterials =
+            { "M_Eau", "M_Cascade", "M_Ecume", "M_Water", "M_Puddle", "M_Pont_Cristal", "M_Predateur", "M_Cone_Serpent", "M_Arc_En_Ciel" };
+
+        /// <summary>
+        /// Éléments lumineux de la map 1 (anneaux dorés de la langue, glyphes de la porte et de la roue, rune du gué, veines de lumière,
+        /// bourgeons de ronce, yeux du gardien, cœur coloré) : toute couleur d'émission va avec le mot-clé _EMISSION et l'éclairage
+        /// « émissif temps réel ». Un matériau neuf porte le drapeau « émission noire » : à la revalidation des matériaux, URP en
+        /// déduisait l'absence d'émission et retirait le mot-clé — ces repères ne brillaient plus dans la build.
+        /// </summary>
+        static void KeepGlowing()
+        {
+            var done = new HashSet<Material>();
+            var used = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).SelectMany(r => r.sharedMaterials)
+                .Concat(Object.FindObjectsByType<RainbowFinale>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(f => f.coloredMaterial));
+            foreach (var m in used)
+                {
+                    if (!m || !done.Add(m) || !m.HasProperty("_EmissionColor") || !AssetDatabase.Contains(m)) continue;
+                    if (UntouchedMaterials.Any(p => m.name.StartsWith(p))) continue;
+                    if (m.GetColor("_EmissionColor").maxColorComponent <= 0f) continue;
+                    bool glowing = m.IsKeywordEnabled("_EMISSION") && (m.globalIlluminationFlags & MaterialGlobalIlluminationFlags.EmissiveIsBlack) == 0;
+                    if (glowing) continue;
+                    m.EnableKeyword("_EMISSION");
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    EditorUtility.SetDirty(m);
+                    Debug.Log($"NIVEAU01_EMISSION {m.name} : lueur rétablie");
+                }
         }
 
         static Transform I(string name) => inter.TryGetValue(name, out var t) ? t : null;
