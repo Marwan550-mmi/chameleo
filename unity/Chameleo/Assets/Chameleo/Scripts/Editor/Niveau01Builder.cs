@@ -18,7 +18,7 @@ namespace Chameleo.EditorTools
     /// un geste, expliqué par Caléa. Dans Blender la progression va vers +X ; ici le niveau est tourné pour aller vers +Z comme les
     /// autres maps (même caméra, mêmes composants) : Blender (x, y, z) → Unity (−y, z, x).
     /// </summary>
-    public static class Niveau01Builder
+    public static partial class Niveau01Builder
     {
         public const string SceneName = "Niveau01_GrandeForet";
         public const string ScenePath = ChameleoSetup.ScenesDir + "/" + SceneName + ".unity";
@@ -67,6 +67,7 @@ namespace Chameleo.EditorTools
             foreach (var t in cols.Values)
                 if (t.name.StartsWith("COL_PLACEHOLDER_") || t.name.StartsWith("COL_TRIGGER_") || noCollision.Contains(t.name))
                     t.gameObject.SetActive(false);
+            CollapseFootbridge(env);                                  // le gué invisible remplace la passerelle du ruisseau
             FinishEnvironment(env);
             Physics.SyncTransforms();
             reflectionRoots = new[] { env, interGo };
@@ -83,7 +84,8 @@ namespace Chameleo.EditorTools
             Niveau03Builder.coneMesh = SaveMesh(Niveau03Builder.ConeMesh(0.5f, 1f, 7), "Cone_M1");
             Niveau03Builder.ringMesh = SaveMesh(Torus(0.32f, 0.07f), "Anneau_Accroche_M1");
 
-            var zones = new List<PuzzleZone> { Palier1(interGo), Palier2(interGo), Palier3(interGo), Palier4(interGo), Palier5(interGo), Final(interGo) };
+            // deux épreuves coopératives posées sur les passages obligés du parcours : le couloir après le ruisseau, le ruisseau avant les leviers
+            var zones = new List<PuzzleZone> { Palier1(interGo), PorteRonces(), Palier2(interGo), Palier3(interGo), Gue(), Palier4(interGo), Palier5(interGo), Final(interGo) };
             foreach (var v in new[] { "TRIGGER_Z1_Ruisseau", "TRIGGER_Z2_Vide", "TRIGGER_Z3_Ruisseau", "TRIGGER_Z4_Ravin", "TRIGGER_Z5_Gorge" })
                 if (inter.TryGetValue(v, out var tv)) Niveau04Builder.VoidAt(v, tv);
             var floorVoid = Empty("Vide_Sous_La_Foret", gameplay, new Vector3(0f, -4.6f, 58f)).AddComponent<VoidVolume>();
@@ -359,7 +361,7 @@ namespace Chameleo.EditorTools
 
         static PuzzleZone Palier2(GameObject interGo)
         {
-            var z = Zone1<Palier2Branche>("Branche", 2, "La branche",
+            var z = Zone1<Palier2Branche>("Branche", 3, "La branche",
                 "Un trou coupe le sentier : balancez-vous à la langue sous la branche, puis tirez le levier du pont-levis.",
                 W(32f, 0f), interGo, "SPAWN_Z2_");
             var landing = Empty("Reception_Branche", z.transform, WG(35.8f, 0f)).transform;
@@ -388,7 +390,7 @@ namespace Chameleo.EditorTools
 
         static PuzzleZone Palier3(GameObject interGo)
         {
-            var z = Zone1<ShelterCrossing>("Esprit", 3, "L'esprit de la forêt",
+            var z = Zone1<ShelterCrossing>("Esprit", 4, "L'esprit de la forêt",
                 "Un esprit invisible plonge sur ce qui bouge : camouflez-vous dans les buissons de couleur quand son ombre apparaît.",
                 W(51f, 0f), interGo, "SPAWN_Z3_");
             var shelters = new List<Transform>();
@@ -404,9 +406,10 @@ namespace Chameleo.EditorTools
                 Niveau03Builder.PointLight("Lueur_" + color, s, s.position + Vector3.up * 1.4f, tint, 0.9f, 4.5f);
             }
             z.predator = BuildSpirit(z.transform, shelters.ToArray());
+            z.predator.activeDuring = z;                                   // l'esprit ne chasse que dans sa clairière : pas au bord du gué
             Transform S(string color) => shelters.First(s => s.name == "Abri_" + color);
-            z.route = new[] { S("Bleu"), S("Vert"), Empty("Sortie_Clairiere", z.transform, WG(60.3f, 0f)).transform };
-            Exit(z, 59.6f, WG(66.8f, 0f));
+            z.route = new[] { S("Bleu"), S("Vert"), Empty("Sortie_Clairiere", z.transform, WG(59.4f, 0f)).transform };
+            Exit(z, 58.8f, WG(59.4f, 0f));                          // rassemblement à 1,8 m du bord de la gorge : la passerelle est tombée
             return z;
         }
 
@@ -445,7 +448,7 @@ namespace Chameleo.EditorTools
 
         static PuzzleZone Palier4(GameObject interGo)
         {
-            var z = Zone1<Palier4Leviers>("Leviers", 4, "Les trois leviers",
+            var z = Zone1<Palier4Leviers>("Leviers", 6, "Les trois leviers",
                 "Caléo se hisse à la langue de l'autre côté du ravin ; Caléane révèle le bon levier ; Caléo le tire et le pont-levis s'abaisse.",
                 W(80f, 0f), interGo, "SPAWN_Z4_");
             var hints = Hints(z);
@@ -490,7 +493,7 @@ namespace Chameleo.EditorTools
         /// </summary>
         static PuzzleZone Palier5(GameObject interGo)
         {
-            var z = Zone1<Palier5Gardien>("GardienPont", 5, "Le gardien du pont",
+            var z = Zone1<Palier5Gardien>("GardienPont", 7, "Le gardien du pont",
                 "Un gardien de pierre tire sur le pont : protégez-vous, trouvez la rune du barrage et brisez-la.", W(105.5f, 0f), interGo, "SPAWN_Z5_");
             var menhir = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Z5_Menhir_07");
             var mb = menhir ? Bounds(menhir) : new Bounds(W(113f, -4.9f, 1.3f), new Vector3(1.2f, 2.6f, 1.2f));
@@ -532,7 +535,7 @@ namespace Chameleo.EditorTools
             z.caleoStand = Empty("Place_Caleo", z.transform, WG(109.0f, 0f)).transform;
             Exit(z, 111.9f, WG(114.2f, 0.8f));
 
-            var teaser = Empty("Teaser_5", z.transform, z.guardian.transform.position).AddComponent<TrialTeaser>();
+            var teaser = Empty("Teaser_7", z.transform, z.guardian.transform.position).AddComponent<TrialTeaser>();
             teaser.zone = z;
             teaser.style = TrialTeaser.Style.Attaque;
             teaser.featured = CharacterId.Caleon;
@@ -577,10 +580,10 @@ namespace Chameleo.EditorTools
 
         static PuzzleZone Final(GameObject interGo)
         {
-            var z = Zone1<RainbowFinale>("Coeur", 6, "Le cœur de la forêt",
+            var z = Zone1<RainbowFinale>("Coeur", 8, "Le cœur de la forêt",
                 "Réunissez-vous autour du cœur de la forêt : chacun sur le socle de sa couleur.", W(118f, 0f), interGo, "SPAWN_Z5_");
             Object.DestroyImmediate(z.checkpoint.gameObject);                // reprise dans la clairière, après le pont du gardien
-            z.checkpoint = Spawns("Palier6", gameplay, WG(113.2f, -2.4f), WG(113.2f, -0.8f), WG(113.2f, 0.8f), WG(113.2f, 2.4f));
+            z.checkpoint = Spawns("Palier8", gameplay, WG(113.2f, -2.4f), WG(113.2f, -0.8f), WG(113.2f, 0.8f), WG(113.2f, 2.4f));
             z.staging = RainbowFinale.Staging.Forest;                     // mise en scène propre à la map (refonte)
             var heart = I("INT_Z5_Coeur");
             z.source = heart;

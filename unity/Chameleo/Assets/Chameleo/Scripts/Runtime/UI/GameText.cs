@@ -25,8 +25,10 @@ namespace Chameleo
             ["Niveau01_GrandeForet"] = new[]
             {
                 new Step("Les pierres de couleur", "Caléa sent les pierres piégées, Caléane révèle celles qui tiennent !", "Le ruisseau est franchi !"),
+                new Step("La porte de ronces", "Trouvez le mécanisme caché qui ouvre la porte de ronces !", "La porte de ronces s'est ouverte !"),
                 new Step("La branche", "Balancez-vous à la branche, puis tirez le levier !", "Le pont-levis est baissé !"),
                 new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),
+                new Step("Le gué invisible", "La passerelle est tombée : Caléane fait surgir le gué, Caléa repère les pierres fragiles !", "Le gué est franchi !"),
                 new Step("Les trois leviers", "Caléane révèle les couleurs : Caléo tire le levier de la couleur du pont !", "Le ravin est franchi !"),
                 new Step("Le gardien du pont", "Sous le dôme de Caléon, trouvez la rune et brisez-la !", "Le gardien s'est endormi !"),
                 new Step("Le cœur de la forêt", "Chacun sur le socle de sa couleur !", ""),
@@ -150,6 +152,12 @@ namespace Chameleo
         public const string StepBridgeDown = "Le pont-levis est baissé : traversez tous ensemble !";
         public const string StepRuneFound = "La rune brille : Caléo, brise-la avec ta Force !";
         public const string StepGuardianAsleep = "Le gardien dort : traversez le pont !";
+        public const string StepWheelFound = "Une roue cachée commande la porte : Caléo la tourne, Caléon le protège !";
+        public const string StepThornsDefend = "Les ronces se défendent : gardez Caléo sous le dôme !";
+        public const string StepGateOpen = "La porte de ronces est ouverte : passez !";
+        public const string StepFordShown = "Le gué est apparu : attention aux pierres fragiles !";
+        public const string StepFordScouted = "Pierres fragiles repérées : traversez sur les autres, un par un !";
+        public const string WheelDropped = "Caléo a été touché : la roue est revenue en arrière… protège-le avec ton dôme !";
         public static string WaitingFor(string name) => $"{name}, par ici : on t'attend !";
         public static string OnlyFor(string name) => $"seul {name} peut activer cette plaque.";
         public static string TutoMove(ChameleonCharacter c) => $"bouge avec {CaleaGuide.ControlName(c, CaleaGuide.Control.Move)}.";

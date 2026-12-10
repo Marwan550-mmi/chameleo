@@ -20,6 +20,7 @@ namespace Chameleo
         public float interval = 3.4f, chargeTime = 1.1f, shotSpeed = 9f, arcHeight = 1.6f, spread = 1.5f;
         [Tooltip("Délai entre l'entrée d'un caméléon dans la zone et le début de la première charge (s)")] public float wakeDelay = 1.7f;
         public bool sendToCheckpoint = true;
+        [Tooltip("Nom du danger montré par Caléa")] public string label = "Gardien de pierre";
         [Header("Zone de garde (monde, alignée sur les axes)")]
         public Vector3 watchCenter;
         public Vector3 watchSize = new Vector3(10f, 6f, 14f);
@@ -208,7 +209,7 @@ namespace Chameleo
         /// <summary>Regard menaçant (teaser) : les yeux flamboient quelques secondes sans tirer.</summary>
         public void Glare(float seconds) => glareUntil = Time.time + seconds;
         public bool IsDangerActive => isActiveAndEnabled && !Silenced;
-        public string DangerLabel => "Gardien de pierre";
+        public string DangerLabel => label;
 
         public void Anticipate(float duration, ChameleonCharacter by)
         {

@@ -130,13 +130,136 @@ namespace Chameleo.Tests
 
         // ------------------------------------------------------------------ map 1 — La grande forêt
 
-        [UnityTest] public IEnumerator M1_Scene_six_paliers_et_cameleons_au_sol() { yield return Scene(Map1, 6); }
+        [UnityTest] public IEnumerator M1_Scene_huit_paliers_et_cameleons_au_sol() { yield return Scene(Map1, 8); }
         [UnityTest] public IEnumerator M1_Palier1_pierres_de_couleur_Caleo_stabilise_l_orange() { yield return PlayZone(Map1, 0, 160f); }
-        [UnityTest] public IEnumerator M1_Palier2_branche_levier_et_pont_levis() { yield return PlayZone(Map1, 1, 160f); }
-        [UnityTest] public IEnumerator M1_Palier3_esprit_et_buissons() { yield return PlayZone(Map1, 2, 200f); }
-        [UnityTest] public IEnumerator M1_Palier4_Caleo_traverse_et_tire_le_bon_levier() { yield return PlayZone(Map1, 3, 200f); }
-        [UnityTest, Timeout(600000)] public IEnumerator M1_Palier5_gardien_du_pont_chaque_pouvoir_compte() { yield return GuardianBridge(); }
-        [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 5); }
+        [UnityTest, Timeout(600000)] public IEnumerator M1_Palier2_porte_de_ronces_mecanisme_cache() { yield return BrambleGate(); }
+        [UnityTest] public IEnumerator M1_Palier3_branche_levier_et_pont_levis() { yield return PlayZone(Map1, 2, 160f); }
+        [UnityTest] public IEnumerator M1_Palier4_esprit_et_buissons() { yield return PlayZone(Map1, 3, 200f); }
+        [UnityTest, Timeout(600000)] public IEnumerator M1_Palier5_gue_invisible() { yield return InvisibleFord(); }
+        [UnityTest] public IEnumerator M1_Palier6_Caleo_traverse_et_tire_le_bon_levier() { yield return PlayZone(Map1, 5, 200f); }
+        [UnityTest, Timeout(400000)] public IEnumerator M1_Palier6_chaque_levier_peut_etre_le_bon([Values(0, 1, 2)] int lever) { yield return EachLever(lever); }
+
+        /// <summary>
+        /// Le bon levier est tiré au sort : quel qu'il soit (même le plus éloigné, derrière la ligne de sortie), les bots coopèrent
+        /// et le palier se termine — Caléane révèle les couleurs, Caléo tire le levier du symbole, le pont s'abaisse, tous passent.
+        /// </summary>
+        static IEnumerator EachLever(int index)
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(5, true);
+            var zone = (Chameleo.Level01.Palier4Leviers)dir.zones[5];
+            var levers = zone.Levers;
+            Assert.AreEqual(3, levers.Length, "trois leviers");
+            zone.ChooseGood(levers[index]);
+            Assert.AreSame(levers[index], zone.good, "bon levier imposé");
+            int held = 0;
+            Time.timeScale = 3f;
+            float start = Time.time;
+            while (!zone.IsComplete && Time.time - start < 200f)
+            {
+                var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+                if (caleo && CameraFrameLimit.IsHeld(caleo)) held++;
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            string status = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot.Status} »"));
+            Debug.Log($"M1_LEVIER {levers[index].name} : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu, Caléo retenu au bord {held} images, chutes {dir.Falls} — {status}");
+            Assert.IsTrue(zone.IsComplete, $"bon levier {levers[index].name} : palier non terminé. État : {status}");
+            Assert.IsTrue(zone.ColorsSeen, "Caléane a révélé les couleurs");
+        }
+        [UnityTest, Timeout(600000)] public IEnumerator M1_Palier7_gardien_du_pont_chaque_pouvoir_compte() { yield return GuardianBridge(); }
+        [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 7); }
+
+        /// <summary>Joue un palier de la map 1 avec quatre bots (temps accéléré) et note les pouvoirs utilisés pendant l'épreuve.</summary>
+        static IEnumerator PlayTrial<T>(int index, float timeout, System.Action<T> before, System.Collections.Generic.List<string> used, System.Action tick = null) where T : PuzzleZone
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(index, true);
+            var zone = (T)dir.zones[index];
+            before?.Invoke(zone);
+            System.Action<ChameleonCharacter, PowerType, int> log = (c, p, n) => { if (zone.IsStarted && !zone.IsComplete) used.Add($"{p}@{Time.time:0.0}"); };
+            GameEvents.PowerHit += log;
+            Time.timeScale = 3f;
+            float start = Time.time;
+            try
+            {
+                while (!zone.IsComplete && Time.time - start < timeout)
+                {
+                    tick?.Invoke();
+                    yield return null;
+                }
+            }
+            finally { GameEvents.PowerHit -= log; Time.timeScale = 1f; }
+            Debug.Log($"M1_EPREUVE {zone.title} {(zone.IsComplete ? "réussie" : "ÉCHEC")} en {Time.time - start:0} s de jeu — chutes {dir.Falls} — pouvoirs : {string.Join(", ", used)}");
+            Assert.IsTrue(zone.IsComplete, $"les bots réussissent « {zone.title} » : {string.Join(", ", used)}");
+        }
+
+        /// <summary>
+        /// Porte de ronces : la roue est cachée et intouchable ; Caléane la révèle (veine de lumière depuis la porte), Caléa montre les
+        /// pièges, Caléon couvre Caléo de son dôme, Caléo tourne la roue ; les ronces tirent pendant l'ouverture, la porte s'ouvre.
+        /// </summary>
+        static IEnumerator BrambleGate()
+        {
+            var used = new System.Collections.Generic.List<string>();
+            Chameleo.Level01.PorteDeRonces zone = null;
+            yield return PlayTrial<Chameleo.Level01.PorteDeRonces>(1, 200f, z =>
+            {
+                zone = z;
+                Assert.IsNotNull(z.wheel, "roue cachée posée");
+                Assert.IsFalse(z.wheel.Found, "la roue est cachée au départ");
+                Assert.IsFalse(z.wheel.IsForceAvailable, "la Force de Caléo ne peut rien sur une roue invisible");
+                Assert.IsTrue(z.gateCollider && z.gateCollider.enabled, "la porte de ronces ferme le couloir");
+                Assert.AreEqual(2, z.snares.Length, "deux pièges autour de la roue");
+            }, used);
+            Assert.IsTrue(zone.wheel.Found, "Caléane a trouvé la roue");
+            Assert.GreaterOrEqual(zone.wheel.Pushes, 1, "Caléo a tourné la roue");
+            Assert.IsTrue(zone.IsOpen && !zone.gateCollider.enabled, "la porte s'est ouverte");
+            Assert.IsTrue(zone.thorns.Silenced, "les ronces se rendorment une fois la porte ouverte");
+            Assert.Greater(zone.thorns.Volleys, 0, "les ronces se sont défendues pendant l'ouverture");
+            Assert.IsTrue(zone.TrapsKnown, "les pièges ont été repérés");
+            Assert.GreaterOrEqual(ObjectiveTracker.RefineCount.TryGetValue("Niveau01_GrandeForet/2", out int refined) ? refined : 0, 2, "l'objectif suit les étapes de l'épreuve");
+            Assert.IsTrue(TrialTeaser.History.Any(t => t && t.zone == zone && t.featured == CharacterId.Caleane), "teaser de l'épreuve joué sur la télé");
+            foreach (var p in new[] { "Revelation", "Anticipation", "Bouclier", "Force" })
+                Assert.IsTrue(used.Any(u => u.StartsWith(p)), $"pouvoir {p} utilisé pendant l'épreuve : {string.Join(", ", used)}");
+        }
+
+        /// <summary>
+        /// Gué invisible : les pierres dorment (ni rendu ni collision) ; le prisme de Caléane les fait surgir, la Vigilance de Caléa
+        /// montre les fragiles, l'équipe traverse en marchant vraiment sur les pierres.
+        /// </summary>
+        static IEnumerator InvisibleFord()
+        {
+            var used = new System.Collections.Generic.List<string>();
+            Chameleo.Level01.GueInvisible zone = null;
+            var stoodOn = new System.Collections.Generic.HashSet<string>();
+            yield return PlayTrial<Chameleo.Level01.GueInvisible>(4, 200f, z =>
+            {
+                zone = z;
+                Assert.AreEqual(9, z.stones.Length, "neuf pierres de gué");
+                foreach (var s in z.stones)
+                {
+                    Assert.IsTrue(s.IsHidden, $"{s.name} cachée au départ");
+                    Assert.IsFalse(s.solid.enabled, $"{s.name} : pas de collision tant qu'elle n'est pas révélée");
+                }
+                Assert.IsTrue(z.stones.Any(s => s.fragile) && z.stones.Any(s => !s.fragile), "pierres sûres et pierres fragiles");
+            }, used, () =>
+            {
+                foreach (var s in zone.stones)
+                    foreach (var c in ChameleonCharacter.All)
+                        if (s.IsOn(c)) stoodOn.Add(c.DisplayName);
+            });
+            Assert.GreaterOrEqual(zone.RevealCount, 1, "Caléane a fait surgir le gué");
+            Assert.IsTrue(zone.Scouted, "les pierres fragiles ont été repérées");
+            Assert.AreEqual(4, stoodOn.Count, $"les quatre ont marché sur les pierres (vraies collisions) : {string.Join(", ", stoodOn)}");
+            Assert.GreaterOrEqual(ObjectiveTracker.RefineCount.TryGetValue("Niveau01_GrandeForet/5", out int refined) ? refined : 0, 1, "l'objectif suit les étapes de l'épreuve");
+            Assert.IsTrue(TrialTeaser.History.Any(t => t && t.zone == zone && t.featured == CharacterId.Calea), "teaser de l'épreuve joué sur la télé");
+            foreach (var p in new[] { "Revelation", "Anticipation" })
+                Assert.IsTrue(used.Any(u => u.StartsWith(p)), $"pouvoir {p} utilisé pendant l'épreuve : {string.Join(", ", used)}");
+        }
 
         /// <summary>
         /// Gardien du pont joué par les quatre bots : Caléa le repère, Caléon déploie le dôme, Caléane révèle la rune, Caléo la brise ;
@@ -147,8 +270,8 @@ namespace Chameleo.Tests
             yield return Load(Map1);
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
-            dir.JumpToZone(4, true);
-            var zone = (Chameleo.Level01.Palier5Gardien)dir.zones[4];
+            dir.JumpToZone(6, true);
+            var zone = (Chameleo.Level01.Palier5Gardien)dir.zones[6];
             Assert.IsNotNull(zone.guardian, "gardien posé sur le menhir");
             Assert.IsTrue(zone.barrier && zone.barrier.locked, "barrage verrouillé tant que la rune est cachée");
             var used = new System.Collections.Generic.List<string>();
@@ -168,7 +291,7 @@ namespace Chameleo.Tests
             Assert.IsTrue(zone.IsComplete, "les bots franchissent le pont du gardien : " + order);
             Assert.IsTrue(zone.guardian.Silenced, "la rune brisée endort le gardien");
             Assert.IsTrue(zone.rune.Found, "la rune a été révélée");
-            Assert.GreaterOrEqual(ObjectiveTracker.RefineCount.TryGetValue("Niveau01_GrandeForet/5", out int refined) ? refined : 0, 1, "l'objectif se précise quand la rune est trouvée");
+            Assert.GreaterOrEqual(ObjectiveTracker.RefineCount.TryGetValue("Niveau01_GrandeForet/7", out int refined) ? refined : 0, 1, "l'objectif se précise quand la rune est trouvée");
             Assert.IsTrue(TrialTeaser.History.Any(t => t && t.zone == zone && t.featured == CharacterId.Caleon), "teaser de l'épreuve joué sur la télé");
             foreach (var p in new[] { "Anticipation", "Bouclier", "Revelation", "Force" })
                 Assert.IsTrue(used.Any(u => u.StartsWith(p)), $"pouvoir {p} utilisé pendant l'épreuve : {order}");

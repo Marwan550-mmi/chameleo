@@ -36,8 +36,8 @@ namespace Chameleo
             ["Niveau01_GrandeForet"] = new Dictionary<int, Entry>
             {
                 [1] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Lueur, "Seules la pierre bleue puis l'orange tiennent : la force de Caléo stabilise l'orange."),
-                [3] = new Entry(CharacterId.Calea, TrialTeaser.Style.Attaque, "Un esprit invisible plonge sur ce qui bouge : la vigilance de Caléa annonce chaque piqué."),
-                [4] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Trois leviers identiques : le prisme de Caléane révèle leurs couleurs et celle du pont, Caléo tire le bon."),
+                [4] = new Entry(CharacterId.Calea, TrialTeaser.Style.Attaque, "Un esprit invisible plonge sur ce qui bouge : la vigilance de Caléa annonce chaque piqué."),
+                [6] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Trois leviers identiques : le prisme de Caléane révèle leurs couleurs et celle du pont, Caléo tire le bon."),
             },
             ["Niveau02_ChutesEmeraude"] = new Dictionary<int, Entry>
             {

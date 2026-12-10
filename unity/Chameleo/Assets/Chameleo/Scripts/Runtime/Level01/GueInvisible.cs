@@ -1,0 +1,254 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Chameleo.Level01
+{
+    /// <summary>
+    /// Épreuve « Le gué invisible » (map 1, entre la clairière de l'esprit et les trois leviers) : la passerelle du ruisseau s'est
+    /// effondrée. Un gué de pierres enchantées dort au fond de la gorge. Le prisme de Caléane les fait surgir, rangée après rangée,
+    /// pour quelques secondes ; certaines sont fragiles et s'effondrent sous le poids : la Vigilance de Caléa les montre. L'équipe
+    /// s'entraide : Caléane rallume le gué quand il faiblit (même depuis une pierre), Caléa guide les pas, les autres passent un par un.
+    /// Bots : Caléane révèle, Caléa sonde, puis chacun suit un chemin de pierres non fragiles connues (file indienne) ; Caléane passe
+    /// en dernier et relance le prisme si les pierres vont replonger.
+    /// </summary>
+    public class GueInvisible : PuzzleZone, IRevealable
+    {
+        public const int ExitStep = -3, NoPath = -1;
+        const float ScoutPatience = 10f, MinTimeToStep = 3f, ClaimReach = 2.2f;
+
+        [Tooltip("Pierres rangée par rangée depuis la rive de départ, de gauche à droite")] public FordStone[] stones = new FordStone[0];
+        public int columns = 3;
+        [Tooltip("Bord de la rive de départ")] public Transform startEdge;
+        [Tooltip("Place de Caléane pour révéler le gué")] public Transform revealStand;
+        public float hold = 16f, rowStagger = 0.3f, columnStagger = 0.08f;
+
+        int stepShown;
+        float firstRevealAt = -1f;
+        readonly Dictionary<int, ChameleonCharacter> claims = new Dictionary<int, ChameleonCharacter>();
+
+        public int RevealCount { get; private set; }
+        int Rows => columns > 0 ? stones.Length / columns : 0;
+        Vector3 Forward => exitLine ? exitLine.forward : Vector3.forward;
+        Vector3 Edge => startEdge ? startEdge.position : transform.position;
+
+        /// <summary>Au moins une pierre fragile est connue (montrée par Caléa ou déjà effondrée).</summary>
+        public bool Scouted
+        {
+            get
+            {
+                foreach (var s in stones) if (s && s.fragile && s.Known) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Le gué est là (au moins une pierre surgie et encore solide pour un moment).</summary>
+        public bool FordStanding
+        {
+            get
+            {
+                foreach (var s in stones) if (s && s.TimeLeft > MinTimeToStep) return true;
+                return false;
+            }
+        }
+
+        void OnEnable() => Registry<IRevealable>.Add(this);
+        void OnDisable() => Registry<IRevealable>.Remove(this);
+
+        // ------------------------------------------------------------------ prisme de Caléane
+
+        public Vector3 RevealPosition
+        {
+            get
+            {
+                if (stones.Length == 0) return transform.position + Vector3.up;
+                var a = stones[0] ? stones[0].transform.position : transform.position;
+                var b = stones[stones.Length - 1] ? stones[stones.Length - 1].transform.position : a;
+                return (a + b) * 0.5f + Vector3.up * 0.8f;
+            }
+        }
+
+        /// <summary>Utile tant que des pierres dorment ou vont bientôt replonger, et que tout le monde n'a pas traversé.</summary>
+        public bool IsRevealRelevant
+        {
+            get
+            {
+                if (!isActiveAndEnabled || IsComplete) return false;
+                foreach (var s in stones) if (s && !(s.fragile && s.Known) && (s.IsHidden || s.TimeLeft < MinTimeToStep)) return true;
+                return false;
+            }
+        }
+
+        public int RevealPriority => 3;
+
+        /// <summary>Les pierres surgissent rangée après rangée depuis la rive de Caléane (aucune n'est désignée comme la bonne).</summary>
+        public void Reveal(float duration, ChameleonCharacter by)
+        {
+            RevealCount++;
+            if (firstRevealAt < 0f) firstRevealAt = Time.time;
+            for (int i = 0; i < stones.Length; i++)
+            {
+                if (!stones[i]) continue;
+                int r = columns > 0 ? i / columns : 0, c = columns > 0 ? i % columns : 0;
+                stones[i].Show(0.35f + r * rowStagger + c * columnStagger, hold);
+            }
+            FxFactory.Pulse(RevealPosition - Vector3.up * 0.8f, 3.5f, by ? by.Definition.color : new Color(0.66f, 0.38f, 0.98f));
+        }
+
+        // ------------------------------------------------------------------ déroulé
+
+        protected override void OnForceComplete()
+        {
+            foreach (var s in stones) if (s && !s.fragile) s.ShowNow(hold);
+        }
+
+        protected override void Update()
+        {
+            if (!IsStarted || IsComplete) return;
+            int step = Scouted ? 2 : RevealCount > 0 ? 1 : 0;
+            if (step > stepShown)
+            {
+                stepShown = step;
+                Refine(step == 1 ? GameText.StepFordShown : GameText.StepFordScouted);
+            }
+            if (exitLine && AllPastExit()) Complete();
+        }
+
+        public override bool WantsReveal => !IsComplete && !FordStanding;
+        public override bool WaitingOnUnsafeGroundExpected => true;
+
+        // ------------------------------------------------------------------ bots
+
+        static bool Walkable(FordStone s) => s && s.IsSolid && !s.IsCracking && !(s.fragile && s.Known) && s.TimeLeft > 1.2f;
+
+        int StoneUnder(ChameleonCharacter c)
+        {
+            for (int i = 0; i < stones.Length; i++) if (stones[i] && stones[i].IsOn(c)) return i;
+            return -1;
+        }
+
+        int StoneNear(ChameleonCharacter c)
+        {
+            int best = -1;
+            float bestD = 1.2f;
+            for (int i = 0; i < stones.Length; i++)
+            {
+                if (!stones[i] || !stones[i].IsSolid) continue;
+                float d = Flat(stones[i].transform.position - c.Feet);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
+        bool OnFord(ChameleonCharacter c) => Vector3.Dot(c.Feet - Edge, Forward) > 0.3f;
+
+        /// <summary>Au-delà de la dernière rangée : le gué est franchi.</summary>
+        bool Crossed(ChameleonCharacter c)
+        {
+            var last = stones.Length > 0 ? stones[stones.Length - 1] : null;
+            if (!last) return false;
+            return Vector3.Dot(c.Feet - last.transform.position, Forward) > last.size.y * 0.5f + 0.1f;
+        }
+
+        IEnumerable<int> Neighbours(int i)
+        {
+            int r = i / columns, c = i % columns;
+            if (r + 1 < Rows) yield return i + columns;
+            if (c > 0) yield return i - 1;
+            if (c + 1 < columns) yield return i + 1;
+            if (r > 0) yield return i - columns;
+        }
+
+        /// <summary>Prochaine pierre d'un chemin sûr connu jusqu'à la dernière rangée (largeur d'abord) ; ExitStep si on y est.</summary>
+        public int NextStep(int from)
+        {
+            var prev = new int[stones.Length];
+            for (int i = 0; i < prev.Length; i++) prev[i] = -2;
+            var queue = new Queue<int>();
+            if (from >= 0) { prev[from] = -1; queue.Enqueue(from); }
+            else for (int c = 0; c < columns && c < stones.Length; c++) if (Walkable(stones[c])) { prev[c] = -1; queue.Enqueue(c); }
+            int goal = -1;
+            while (queue.Count > 0)
+            {
+                int i = queue.Dequeue();
+                if (i / columns == Rows - 1) { goal = i; break; }
+                foreach (int j in Neighbours(i)) if (prev[j] == -2 && Walkable(stones[j])) { prev[j] = i; queue.Enqueue(j); }
+            }
+            if (goal < 0) return NoPath;
+            if (goal == from) return ExitStep;
+            int step = goal;
+            while (prev[step] >= 0 && prev[step] != from) step = prev[step];
+            return step;
+        }
+
+        bool OthersAcross(ChameleonCharacter self)
+        {
+            foreach (var c in ChameleonCharacter.All)
+                if (c != self && !c.IsRespawning && !Crossed(c) && !IsPastExit(c) && StoneUnder(c) < 0) return false;
+            return true;
+        }
+
+        public override BotOrder GetOrder(ChameleonCharacter bot)
+        {
+            if (IsPastExit(bot)) return DefaultOrder(bot);
+            Vector3 look = RevealPosition;
+            if (Crossed(bot)) return Leave(bot);
+            int here = StoneUnder(bot);
+            if (here < 0 && OnFord(bot)) here = StoneNear(bot);
+            bool caleane = bot.Id == CharacterId.Caleane;
+            if (caleane && bot.Power.IsReady && IsRevealRelevant && (here >= 0 || !FordStanding))
+                return BotOrder.Power(here >= 0 ? stones[here].transform.position : RevealStand(bot), look, "fait surgir le gué");
+            if (here < 0)
+            {
+                if (!FordStanding) return BotOrder.Stay(Wait(bot), look, "attend le prisme de Caléane");
+                if (!Scouted && Time.time - firstRevealAt < ScoutPatience)
+                {
+                    if (bot.Id == CharacterId.Calea && bot.Power.IsReady) return BotOrder.Power(Edge, look, "sonde les pierres");
+                    return BotOrder.Stay(Wait(bot), look, "attend la Vigilance de Caléa");
+                }
+                if (caleane && !OthersAcross(bot)) return BotOrder.Stay(Wait(bot), look, "passera en dernier");
+            }
+            int next = NextStep(here);
+            if (next == ExitStep) return Leave(bot);
+            if (next == NoPath)
+                return here >= 0 ? BotOrder.MoveTo(stones[here].transform.position, 0.25f, direct: true, note: "attend une pierre sûre")
+                                 : BotOrder.Stay(Wait(bot), look, "attend une pierre sûre");
+            if (!Claim(next, bot))
+                return here >= 0 ? BotOrder.MoveTo(stones[here].transform.position, 0.25f, direct: true, note: "attend son tour")
+                                 : BotOrder.Stay(Wait(bot), look, "attend son tour");
+            return BotOrder.MoveTo(stones[next].transform.position, 0.3f, direct: true, note: "pierre sûre");
+        }
+
+        BotOrder Leave(ChameleonCharacter bot) =>
+            BotOrder.MoveTo(exitPoint ? exitPoint.position + Formation(bot) : Edge, 0.8f, direct: true, note: "quitte le gué");
+
+        Vector3 Wait(ChameleonCharacter bot) => Edge + Formation(bot) * 0.8f - Forward * 1.3f;
+        Vector3 RevealStand(ChameleonCharacter bot) => revealStand ? revealStand.position : Edge - Forward * 0.6f;
+
+        /// <summary>Une pierre à la fois : personne dessus ni réservée par un frère tout proche (file indienne).</summary>
+        bool Claim(int stone, ChameleonCharacter bot)
+        {
+            Vector3 centre = stones[stone].transform.position;
+            foreach (var c in ChameleonCharacter.All)
+                if (c != bot && !c.IsRespawning && (stones[stone].IsOn(c) || Flat(c.Feet - centre) < 1.0f)) return false;
+            if (claims.TryGetValue(stone, out var owner) && owner && owner != bot && !owner.IsRespawning && Flat(owner.Feet - centre) < ClaimReach) return false;
+            foreach (var key in new List<int>(claims.Keys)) if (claims[key] == bot) claims.Remove(key);
+            claims[stone] = bot;
+            return true;
+        }
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+
+        // ------------------------------------------------------------------ indications (télé)
+
+        public override string HintFor(ChameleonCharacter c)
+        {
+            if (IsPastExit(c)) return null;
+            switch (c.Id)
+            {
+                case CharacterId.Caleane: return FordStanding ? null : "Caléane : ton prisme fait surgir le gué invisible.";
+                case CharacterId.Calea: return !FordStanding || Scouted ? null : "Caléa : ta Vigilance montre les pierres fragiles.";
+                default: return FordStanding ? (Scouted ? null : "Certaines pierres sont fragiles : Caléa peut les repérer.") : "Le gué est invisible : Caléane peut le faire apparaître.";
+            }
+        }
+    }
+}
