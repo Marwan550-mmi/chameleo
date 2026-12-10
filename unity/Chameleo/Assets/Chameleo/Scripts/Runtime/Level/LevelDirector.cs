@@ -20,12 +20,17 @@ namespace Chameleo
         public bool direct;
         public TongueAnchor[] anchors;
         public string note;
+        /// <summary>Attente libre (rien à tenir ni à surveiller) : le bot peut se rapprocher d'un coéquipier retenu au bord de l'image.</summary>
+        public bool flexible;
 
         public static BotOrder Idle(string note = null) => new BotOrder { action = BotAction.Idle, note = note };
         public static BotOrder MoveTo(Vector3 p, float tolerance = 0.6f, bool camouflage = false, bool direct = false, string note = null)
             => new BotOrder { action = BotAction.MoveTo, point = p, tolerance = tolerance, camouflage = camouflage, direct = direct, note = note };
         public static BotOrder Stay(Vector3 p, Vector3 look, string note = null)
             => new BotOrder { action = BotAction.Stay, point = p, tolerance = 0.5f, lookAt = look, note = note };
+        /// <summary>Attente souple (voir <see cref="flexible"/>) : à réserver aux attentes où le bot n'a rien à tenir ni à couvrir.</summary>
+        public static BotOrder Wait(Vector3 p, Vector3 look, string note = null)
+            => new BotOrder { action = BotAction.Stay, point = p, tolerance = 0.5f, lookAt = look, note = note, flexible = true };
         public static BotOrder Power(Vector3 stand, Vector3 look, string note = null)
             => new BotOrder { action = BotAction.Power, point = stand, tolerance = 0.35f, lookAt = look, note = note };
         public static BotOrder Tongue(Vector3 stand, ITongueTarget target, string note = null)

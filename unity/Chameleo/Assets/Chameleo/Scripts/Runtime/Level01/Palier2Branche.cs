@@ -53,13 +53,13 @@ namespace Chameleo.Level01
             {
                 var puller = FirstBot(SwingOrder, Across);
                 if (puller == bot) return BotOrder.Tongue(leverStand.position, lever, "tire le levier à la langue");
-                return BotOrder.Stay(waitPoint.position + Formation(bot), lever.transform.position, "attend le pont-levis");
+                return BotOrder.Wait(waitPoint.position + Formation(bot), lever.transform.position, "attend le pont-levis");
             }
             bool someoneAcross = false;
             foreach (var c in ChameleonCharacter.All) if (Across(c)) someoneAcross = true;
             if (!someoneAcross && FirstBot(SwingOrder, c => !Across(c)) == bot && !HumanTrying()) return base.GetOrder(bot);
             // au bord du trou (pas en retrait) : celui qui est passé doit pouvoir atteindre le levier sans que le cadre le retienne
-            return BotOrder.Stay(bridgeStart.position - Vector3.forward * 1.2f + Formation(bot) * 0.7f, bridgeEnd.position, "attend le pont-levis");
+            return BotOrder.Wait(bridgeStart.position - Vector3.forward * 1.2f + Formation(bot) * 0.7f, bridgeEnd.position, "attend le pont-levis");
         }
 
         /// <summary>Un joueur humain est déjà au bord du trou ou se balance : on lui laisse le premier essai.</summary>

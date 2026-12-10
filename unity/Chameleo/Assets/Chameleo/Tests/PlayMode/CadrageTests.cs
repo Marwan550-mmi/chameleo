@@ -193,6 +193,9 @@ namespace Chameleo.Tests
             Assert.AreEqual(0, GroupCamera.Main.Stragglers.Count, $"{scene} : personne n'est lâché par la caméra");
         }
 
+        /// <summary>Retenue au bord de l'image jugée longue (temps de jeu) : signe d'un groupe qui ne se rejoint pas.</summary>
+        const float LongHold = 3f;
+
         /// <summary>Formats d'écran du navigateur : télévision 16:9, écran ultra-large 21:9, ancien écran 4:3.</summary>
         static readonly Dictionary<string, Vector2Int> Formats = new Dictionary<string, Vector2Int>
         {
@@ -217,6 +220,9 @@ namespace Chameleo.Tests
             float worst = 0f;
             var perZone = new Dictionary<int, int>();
             var before = new Dictionary<ChameleonCharacter, List<string>>();       // trajectoire des dernières secondes, pour expliquer une chute
+            var heldSince = new Dictionary<ChameleonCharacter, float>();            // retenue au bord en cours (début, temps de jeu)
+            var longHolds = new List<string>();
+            float heldTotal = 0f;
             System.Action<ChameleonCharacter> fell = c => Debug.Log($"CADRAGE CHUTE palier {(dir.CurrentZone ? dir.CurrentZone.index : -1)} {c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F1} « {c.Bot?.Status} » — avant : {(before.TryGetValue(c, out var b) ? string.Join(" ‖ ", b) : "?")}");
             GameEvents.CharacterFell += fell;
             float t0 = Time.time;
@@ -224,6 +230,17 @@ namespace Chameleo.Tests
             {
                 yield return null;
                 frames++;
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    if (!c) continue;
+                    bool isHeld = !c.IsRespawning && CameraFrameLimit.IsHeld(c);
+                    if (isHeld) { heldTotal += Time.deltaTime; if (!heldSince.ContainsKey(c)) heldSince[c] = Time.time; continue; }
+                    if (!heldSince.TryGetValue(c, out var since)) continue;
+                    heldSince.Remove(c);
+                    if (Time.time - since >= LongHold)
+                        longHolds.Add($"palier {(dir.CurrentZone ? dir.CurrentZone.index : -1)} {c.DisplayName} {Time.time - since:0.0} s (« {c.Bot?.Status} ») — " +
+                                      string.Join(", ", ChameleonCharacter.All.Where(o => o && o != c).Select(o => $"{o.DisplayName} « {o.Bot?.Status} » {Vector3.Distance(o.Feet, c.Feet):0.0} m")));
+                }
                 if (frames % 8 == 0)
                     foreach (var c in ChameleonCharacter.All)
                     {
@@ -256,6 +273,8 @@ namespace Chameleo.Tests
                 Debug.Log($"CADRAGE BOTS map 1 non finie : palier {(dir.CurrentZone ? dir.CurrentZone.index + " « " + dir.CurrentZone.title + " »" : "?")} — " +
                           string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet:F1} « {c.Bot?.Status} »")));
             string zones = string.Join(", ", perZone.Select(kv => $"palier {kv.Key}: {kv.Value}"));
+            Debug.Log($"CADRAGE RETENUES map 1 : {heldTotal:0.0} s de retenue au bord (cumul), {longHolds.Count} retenues de plus de {LongHold:0} s, durée {Time.time - t0:0} s" +
+                      (longHolds.Count > 0 ? " | " + string.Join(" | ", longHolds) : ""));
             Debug.Log($"CADRAGE BOTS map 1 : {frames} images, au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}, écran {Screen.width}x{Screen.height}");
             Assert.IsTrue(dir.LevelFinished, "les bots finissent la map 1");
             Assert.AreEqual(0, outside, "personne n'est hors de l'image");

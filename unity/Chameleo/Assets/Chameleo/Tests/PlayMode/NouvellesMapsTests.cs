@@ -226,6 +226,81 @@ namespace Chameleo.Tests
             Assert.IsTrue(zone.bridge.IsDown, "Caléo tire le levier de la couleur du pont");
         }
 
+        /// <summary>
+        /// Regroupement (joueuse isolée, mécanisme attendu) : au gué invisible (palier 5), l'équipe attend le prisme de Caléane, qui
+        /// est une joueuse partie explorer en arrière. Retenue par le bord de l'image, elle est rejointe par les bots qui attendent :
+        /// ils reculent vers elle sur un sol sûr, sans chute, à quelques mètres au plus de leur point d'attente, et elle gagne de la
+        /// place. Puis Caléane revient faire surgir le gué : les bots reprennent leur place et tout le monde traverse (personne
+        /// n'attend indéfiniment).
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator M1_Attente_les_bots_rejoignent_une_joueuse_retenue_au_bord()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(4, true);
+            var zone = dir.zones[4];
+            var caleane = ChameleonCharacter.Find(CharacterId.Caleane);
+            var pad = new ProgrammableInputSource(ControllerKind.Phone);
+            caleane.SetHumanInput(pad);
+            var waiters = new[] { CharacterId.Caleo, CharacterId.Calea, CharacterId.Caleon }.Select(ChameleonCharacter.Find).ToList();
+            int falls = dir.Falls;
+            Time.timeScale = 3f;
+            System.Func<bool> waiting = () => waiters.All(w => w.Bot.Status.StartsWith("attend le prisme de Caléane") && Flat(w.Feet - w.Bot.CurrentOrder.point) < 1f);
+            yield return TestKit.WaitUntil(waiting, 30f);
+            Assert.IsTrue(waiting(), "l'équipe attend le prisme au bord du gué : " + string.Join(", ", waiters.Select(w => $"{w.DisplayName} « {w.Bot.Status} »")));
+            yield return TestKit.Wait(1f);
+            var bases = waiters.ToDictionary(w => w, w => w.Bot.CurrentOrder.point);
+
+            // elle part explorer en arrière (vers l'esprit de la forêt) en suivant le NavMesh, jusqu'à être retenue par le bord de l'image
+            Vector3 post = caleane.Feet;
+            Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(post - Vector3.forward * 12f, out var spot, 3f, UnityEngine.AI.NavMesh.AllAreas), "sol derrière l'équipe");
+            var trail = new UnityEngine.AI.NavMeshPath();
+            UnityEngine.AI.NavMesh.SamplePosition(post, out var from, 2f, UnityEngine.AI.NavMesh.AllAreas);
+            UnityEngine.AI.NavMesh.CalculatePath(from.position, spot.position, UnityEngine.AI.NavMesh.AllAreas, trail);
+            float held = 0f, farthest = 0f, walk = Time.time;
+            var joined = new System.Collections.Generic.HashSet<ChameleonCharacter>();
+            int corner = 1;
+            while (Time.time - walk < 14f)
+            {
+                while (corner < trail.corners.Length - 1 && Flat(trail.corners[corner] - caleane.Feet) < 0.5f) corner++;
+                Vector3 to = trail.corners[Mathf.Min(corner, trail.corners.Length - 1)] - caleane.Feet;
+                pad.Move = Flat(to) > 0.3f ? CharacterMotor.WorldToInput(new Vector3(to.x, 0f, to.z).normalized) : Vector2.zero;
+                if (CameraFrameLimit.IsHeld(caleane)) held += Time.deltaTime;
+                farthest = Mathf.Max(farthest, Flat(caleane.Feet - post));
+                foreach (var w in waiters) if (w.Bot.RegroupingWith == caleane) joined.Add(w);
+                yield return null;
+            }
+            pad.Move = Vector2.zero;
+            var moved = waiters.ToDictionary(w => w, w => Vector3.Dot(w.Feet - bases[w], (caleane.Feet - bases[w]).normalized));
+            Debug.Log($"M1_REGROUPEMENT Caléane : {farthest:0.0} m de son départ (chemin de {Length(trail.corners):0.0} m), retenue {held:0.0} s ; " +
+                      string.Join(" ; ", waiters.Select(w => $"{w.DisplayName} rapproché de {moved[w]:0.0} m, à {Flat(w.Feet - bases[w]):0.0} m de son point " +
+                                                              $"(« {w.Bot.Status} »)")) + $" ; chutes {dir.Falls - falls}");
+            Assert.AreEqual(0, dir.Falls - falls, "aucune chute pendant le regroupement");
+            Assert.IsNotEmpty(joined, "un bot qui attend rejoint la joueuse retenue au bord");
+            Assert.GreaterOrEqual(moved.Values.Max(), 1.5f, "le bot qui attend se rapproche vraiment d'elle");
+            foreach (var w in waiters) Assert.LessOrEqual(Flat(w.Feet - bases[w]), 5.5f, $"{w.DisplayName} reste près de son point d'attente");
+
+            // elle revient faire surgir le gué (redevenue bot) : les bots reprennent leur place et tout le monde traverse
+            caleane.SetHumanInput(null);
+            var team = waiters.Append(caleane).ToList();
+            yield return TestKit.WaitUntil(() => team.All(zone.IsPastExit), 120f);
+            Time.timeScale = 1f;
+            Debug.Log($"M1_REGROUPEMENT traversée : {string.Join(", ", team.Select(c => $"{c.DisplayName} {c.Feet:F1} « {(c.Bot ? c.Bot.Status : "")} »"))} ; chutes {dir.Falls - falls}");
+            Assert.IsTrue(team.All(zone.IsPastExit), "toute l'équipe traverse le gué après le regroupement");
+            Assert.AreEqual(0, dir.Falls - falls, "aucune chute");
+        }
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+
+        static float Length(Vector3[] corners)
+        {
+            float total = 0f;
+            for (int i = 1; i < corners.Length; i++) total += Vector3.Distance(corners[i - 1], corners[i]);
+            return total;
+        }
+
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier7_gardien_du_pont_chaque_pouvoir_compte() { yield return GuardianBridge(); }
         [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 7); }
 

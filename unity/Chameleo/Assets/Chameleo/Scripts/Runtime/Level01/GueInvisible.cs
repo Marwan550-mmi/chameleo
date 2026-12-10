@@ -199,11 +199,11 @@ namespace Chameleo.Level01
                 return BotOrder.Power(here >= 0 ? stones[here].transform.position : RevealStand(bot), look, "fait surgir le gué");
             if (here < 0)
             {
-                if (!FordStanding) return BotOrder.Stay(Wait(bot), look, "attend le prisme de Caléane");
+                if (!FordStanding) return BotOrder.Wait(Wait(bot), look, "attend le prisme de Caléane");
                 if (!Scouted && Time.time - firstRevealAt < ScoutPatience)
                 {
                     if (bot.Id == CharacterId.Calea && bot.Power.IsReady) return BotOrder.Power(Edge, look, "sonde les pierres");
-                    return BotOrder.Stay(Wait(bot), look, "attend la Vigilance de Caléa");
+                    return BotOrder.Wait(Wait(bot), look, "attend la Vigilance de Caléa");
                 }
                 if (caleane && !OthersAcross(bot)) return BotOrder.Stay(Wait(bot), look, "passera en dernier");
             }

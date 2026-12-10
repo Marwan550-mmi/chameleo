@@ -9,7 +9,7 @@ namespace Chameleo
     /// (se placer, tenir une plaque, pousser, sauter, se balancer, se camoufler…). Navigation : NavMesh + évitement
     /// des bords et de l'eau.
     /// </summary>
-    public class BotBrain : MonoBehaviour
+    public partial class BotBrain : MonoBehaviour
     {
         ChameleonCharacter self;
         ProgrammableInputSource input;
@@ -202,7 +202,9 @@ namespace Chameleo
                     if (NavigateTo(o.point, ApproachTolerance(o), o.direct || PreciseApproach(o.point))) arrivedPoint = o.point;
                     break;
                 case BotAction.Stay:
-                    if (NavigateTo(Spread(o.point), o.tolerance, o.direct) && o.lookAt != Vector3.zero) self.FaceTowards(o.lookAt);
+                    Vector3 waitAt = WaitPoint(o);
+                    if (RegroupingWith) Status = $"{Status} — se rapproche de {RegroupingWith.DisplayName}";
+                    if (NavigateTo(Spread(waitAt), o.tolerance, o.direct) && o.lookAt != Vector3.zero) self.FaceTowards(o.lookAt);
                     break;
                 case BotAction.Power:
                     if (NavigateTo(o.point, o.tolerance, Close(o.point)))
@@ -485,10 +487,16 @@ namespace Chameleo
             }
             if (!found) return false;
             if (hit.point.y < self.Feet.y - 1.6f) return false;
-            if (hit.collider.GetComponentInParent<UnsafeGround>()) return false;   // nénuphars, rochers : seulement par un saut décidé
+            return !Treacherous(hit);
+        }
+
+        /// <summary>Appui à éviter en marchant : nénuphars, rochers (seulement par un saut décidé), fond sous l'eau.</summary>
+        static bool Treacherous(RaycastHit hit)
+        {
+            if (hit.collider.GetComponentInParent<UnsafeGround>()) return true;
             foreach (var w in Registry<WaterVolume>.All)
-                if (w && w.Contains(hit.point) && hit.point.y < w.surfaceY) return false;
-            return true;
+                if (w && w.Contains(hit.point) && hit.point.y < w.surfaceY) return true;
+            return false;
         }
 
         /// <summary>

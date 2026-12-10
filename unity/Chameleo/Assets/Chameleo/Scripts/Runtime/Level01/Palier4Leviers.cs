@@ -161,7 +161,7 @@ namespace Chameleo.Level01
             var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
             if (caleo && !caleo.IsRespawning && Across(caleo))
                 return BotOrder.Stay(EdgeWatch(bot), caleo.Feet, "suit Caléo depuis le bord du ravin");
-            return BotOrder.Stay(waitPoint.position + Formation(bot), bridgeEnd.position, "attend que Caléo baisse le pont");
+            return BotOrder.Wait(waitPoint.position + Formation(bot), bridgeEnd.position, "attend que Caléo baisse le pont");
         }
 
         /// <summary>
