@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
   <title>{{{ PRODUCT_NAME }}}</title>
+  <!-- icône intégrée : pas de requête favicon.ico (404) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1a17'/%3E%3Cpath d='M12 44c0-15 10-26 24-26 11 0 18 8 18 17 0 7-5 11-10 11-5 0-8-3-8-7 0-3 2-5 5-5' fill='none' stroke='%237fd1a8' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='41' cy='27' r='4' fill='%23e8f3ee'/%3E%3C/svg%3E">
   <!-- Chaméléo pour la télévision : plein écran, résolution plafonnée (pas de rendu 4K), relais des téléphones dans config.js -->
   <style>
     html, body { margin: 0; height: 100%; background: #0d1a17; overflow: hidden; }
@@ -15,6 +17,21 @@
     #unity-warning { position: fixed; left: 50%; top: 2vh; transform: translateX(-50%); color: #fff; font: 2vh system-ui, sans-serif; }
   </style>
   <script src="config.js"></script>
+  <script>
+    // Au démarrage, le moteur Unity 6 demande le nombre d'échantillons MSAA (GL_SAMPLES) de six formats SNORM (R8, RG8, RGBA8,
+    // R16, RG16, RGBA16 _SNORM). En WebGL 2 ces formats ne sont jamais rendables : le navigateur répond null et signale
+    // « INVALID_ENUM: getInternalformatParameter » (même avec EXT_render_snorm). On donne directement la même réponse
+    // (aucun échantillon) sans émettre l'appel invalide ; tous les autres formats passent tels quels par le navigateur.
+    (function () {
+      if (!window.WebGL2RenderingContext) return;
+      var proto = WebGL2RenderingContext.prototype, query = proto.getInternalformatParameter;
+      var snorm = { 0x8F94: 1, 0x8F95: 1, 0x8F97: 1, 0x8F98: 1, 0x8F99: 1, 0x8F9B: 1 };
+      proto.getInternalformatParameter = function (target, internalformat, pname) {
+        if (snorm[internalformat] && pname === 0x80A9) return new Int32Array(0);
+        return query.call(this, target, internalformat, pname);
+      };
+    })();
+  </script>
 </head>
 <body>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
@@ -42,7 +59,10 @@
       productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
       productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
       showBanner: banner,
-      devicePixelRatio: 1
+      devicePixelRatio: 1,
+      // sauvegardes (éclats de couleur, réglages) : chaque écriture est persistée automatiquement (nouveau mode de Unity 6,
+      // remplace la synchronisation manuelle dépréciée déclenchée par PlayerPrefs.Save)
+      autoSyncPersistentDataPath: true
     };
     var script = document.createElement("script");
     script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
