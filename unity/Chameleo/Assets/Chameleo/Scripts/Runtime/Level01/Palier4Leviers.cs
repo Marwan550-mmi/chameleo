@@ -19,6 +19,21 @@ namespace Chameleo.Level01
         const float GuessAfter = 40f, SignHeight = 2.1f;
         [Tooltip("Recul depuis le début du pont-levis : l'équipe suit Caléo des yeux depuis le bord du ravin (le levier le plus loin reste dans l'image)")]
         public float edgeWatch = 0.75f;
+        [Tooltip("Rayon coopératif ajouté (m) dès que Caléo est seul de l'autre côté : le cadre s'élargit pour qu'il atteigne " +
+                 "le levier le plus lointain pendant que l'équipe le suit des yeux depuis le bord du ravin (sur un écran 16:9 ou 21:9, " +
+                 "les portraits relèvent le bas de l'image et le cadre ordinaire le retenait à un demi-mètre du levier 03)")]
+        public float splitSpreadBonus = 6f;
+
+        /// <summary>Plus de recul tant que l'équipe est séparée par le ravin, jusqu'à la fin du palier.</summary>
+        public override float CoopSpreadBonus
+        {
+            get
+            {
+                if (!IsStarted || IsComplete) return coopSpreadBonus;
+                var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+                return caleo && Across(caleo) ? coopSpreadBonus + splitSpreadBonus : coopSpreadBonus;
+            }
+        }
         static readonly Color[] Palette = { new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.62f, 1f), new Color(0.35f, 0.88f, 0.35f) };   // orange, bleu, vert (le violet reste à Caléane)
 
         PrismClue sign;

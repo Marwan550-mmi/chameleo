@@ -48,6 +48,10 @@ namespace Chameleo
 
         public BotOrder CurrentOrder { get; private set; }
         public string Status { get; private set; } = "";
+        /// <summary>Dernier saut décidé par le bot (raison et instant), pour les journaux : un saut inattendu s'explique.</summary>
+        public string LastJump { get; private set; } = "";
+
+        void NoteJump(string reason) => LastJump = $"{reason} à {Time.time:0.0} s";
         public bool Enabled = true;
 
         public void Init(ChameleonCharacter character)
@@ -245,6 +249,7 @@ namespace Chameleo
         void StartJump(Vector3 landing)
         {
             self.FaceTowards(landing);
+            NoteJump($"saut vers {landing:F1} (ordre « {Status} »)");
             input.Jump = true;
             input.Move = MoveInput(landing, 1f);
             airborneJump = true;
@@ -269,6 +274,7 @@ namespace Chameleo
             }
             else if (along > 0.9f && Vector3.Dot(v, dir) > 0f)
             {
+                NoteJump("lâche la liane");
                 input.Jump = true;
                 airborneJump = true;
                 jumpLanding = o.landing;
@@ -351,10 +357,10 @@ namespace Chameleo
         {
             Vector3 pos = self.Feet;
             float dist = Flat(target - pos);
-            if (dist <= tolerance) { progressAt = Time.time; bestDist = dist; return true; }
+            if (dist <= tolerance) { progressAt = Time.time; bestDist = dist; NotStuck(pos); return true; }
             if (CameraFrameLimit.IsHeld(self))                                   // au bord du cadrage : il attend le groupe, ce n'est pas un blocage
             {
-                progressAt = Time.time;
+                progressAt = Time.time;          // (pas de remise à zéro du dégagement ici : retenu, un pas de côté peut encore le libérer)
                 Status = "attend le groupe (bord de l'image)";
             }
             // progression = se rapprocher du but (un bot qui s'agite sur place ne progresse pas)
@@ -485,6 +491,16 @@ namespace Chameleo
             return true;
         }
 
+        /// <summary>
+        /// Arrivé : immobile mais pas bloqué, le délai avant un dégagement repart de zéro. Sans cela, au premier pas après une attente,
+        /// le bot se croyait bloqué depuis son arrivée et sautait aussitôt — au bord d'un ravin, dedans.
+        /// </summary>
+        void NotStuck(Vector3 pos)
+        {
+            lastPosition = pos;
+            lastProgressTime = Time.time;
+        }
+
         void DetectStuck(Vector3 pos, Vector3 wish)
         {
             if (wish.sqrMagnitude < 0.01f || (pos - lastPosition).sqrMagnitude > 0.04f)
@@ -502,7 +518,7 @@ namespace Chameleo
                     sidestep = Vector3.Cross(Vector3.up, wish.normalized) * (Random.value < 0.5f ? 1f : -1f);
                     sidestepUntil = Time.time + 0.7f;
                 }
-                else input.Jump = true;            // sinon : petit saut pour se dégager d'une marche
+                else { input.Jump = true; NoteJump($"dégagement (bloqué, envie {wish:F1}, ordre « {Status} »)"); }   // sinon : petit saut pour se dégager d'une marche
                 repathAt = 0f;
                 lastProgressTime = Time.time;
             }
