@@ -430,9 +430,13 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ réapparition
 
+        /// <summary>Cause de la dernière remise au point de contrôle (chute, vide, eau, blocage…), pour les journaux de test.</summary>
+        public string LastFallReason { get; private set; } = "";
+
         public void FallAndRespawn(string reason, float delay = 1.1f)
         {
             if (IsRespawning || !isActiveAndEnabled) return;
+            LastFallReason = reason ?? "";
             StartCoroutine(RespawnRoutine(reason, delay));
         }
 

@@ -137,6 +137,9 @@ namespace Chameleo
             float wanted = Mathf.SmoothDamp(zoom, Mathf.Min(RequiredZoom(center) + push, MaxZoomLimit), ref zoomVelocity, smoothTime * 1.6f);
             float dt = Time.deltaTime;
             zoom = Mathf.Clamp(zoom + Mathf.Clamp(wanted - zoom, -GameplayTuning.CameraZoomInRate * dt, GameplayTuning.CameraZoomOutRate * dt), minZoom, MaxZoomLimit);
+            // le recul lissé ne doit jamais laisser quelqu'un sortir de l'image : quand le centre avance plus vite que le recul (un
+            // caméléon part loin devant, mise en place de la finale), le recul monte tout de suite à ce qu'il faut, sans dépasser la limite
+            zoom = Mathf.Max(zoom, RequiredZoom(center));
             Apply();
         }
 
@@ -221,6 +224,17 @@ namespace Chameleo
             {
                 transform.position = c + offset * k;
                 if (AllInside()) break;
+            }
+            if (k > minZoom && k < limit)                                        // affinage : pas de marches de 0,05 dans le recul
+            {
+                float lo = k - 0.05f, hi = k;
+                for (int i = 0; i < 5; i++)
+                {
+                    float mid = (lo + hi) * 0.5f;
+                    transform.position = c + offset * mid;
+                    if (AllInside()) hi = mid; else lo = mid;
+                }
+                k = hi;
             }
             transform.SetPositionAndRotation(savedPos, savedRot);
             return Mathf.Min(k, limit);

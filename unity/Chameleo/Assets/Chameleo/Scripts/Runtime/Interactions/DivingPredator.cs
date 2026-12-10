@@ -17,6 +17,15 @@ namespace Chameleo
         public Transform[] shelters = new Transform[0];
         public float period = 8f, warning = 1.8f, diveTime = 0.7f, phase = 3f, orbitRadius = 7f;
         public string dangerName = "Rapace", warningText = "Le rapace plonge !";
+        [Tooltip("Facultatif : il ne chasse que jusqu'à la fin de ce palier, puis tourne au-dessus de son perchoir sans plonger " +
+                 "(l'équipe qui attend au palier suivant n'est plus visée). Vide : il chasse toujours.")]
+        public PuzzleZone activeDuring;
+
+        /// <summary>Il chasse encore (pas de palier associé, ou palier pas encore réussi).</summary>
+        public bool Hunting => !activeDuring || !activeDuring.IsComplete;
+
+        /// <summary>Hors de son territoire : au-delà de la sortie de son palier (ceux qui l'ont franchie sont à l'abri).</summary>
+        bool OutOfReach(ChameleonCharacter c) => activeDuring && activeDuring.IsPastExit(c);
         Vector3 target, perch;
         int chosenCycle = -1, struckCycle = -1;
         Transform shadow;
@@ -31,7 +40,7 @@ namespace Chameleo
         public Vector3 Target => target;
 
         public Vector3 DangerPosition => IsWarning || IsDiving ? target : areaCenter;
-        public bool IsDangerActive => isActiveAndEnabled;
+        public bool IsDangerActive => isActiveAndEnabled && Hunting;
         public string DangerLabel => dangerName;
 
         void OnEnable() => Registry<IDanger>.Add(this);
@@ -59,7 +68,7 @@ namespace Chameleo
         void Update()
         {
             int cycle = CycleIndex;
-            if (!IsWarning && !IsDiving)
+            if (!Hunting || (!IsWarning && !IsDiving))
             {
                 float a = Time.time * 0.6f;
                 if (body) body.position = perch + new Vector3(Mathf.Cos(a), 0.15f * Mathf.Sin(a * 2f), Mathf.Sin(a)) * orbitRadius;
@@ -88,7 +97,7 @@ namespace Chameleo
             float bestD = float.MaxValue;
             foreach (var c in ChameleonCharacter.All)
             {
-                if (c.IsRespawning || IsHidden(c) || Mathf.Abs(c.Feet.y - areaCenter.y) > 4f) continue;
+                if (c.IsRespawning || IsHidden(c) || OutOfReach(c) || Mathf.Abs(c.Feet.y - areaCenter.y) > 4f) continue;
                 float d = Flat(c.Feet - areaCenter);
                 if (d > areaRadius) continue;
                 if (d < bestD) { bestD = d; best = c; }
@@ -106,7 +115,7 @@ namespace Chameleo
             AudioManager.Play(Sfx.Hiss, target);
             foreach (var c in ChameleonCharacter.All.ToArray())
             {
-                if (c.IsRespawning || IsHidden(c) || Flat(c.Feet - target) > impactRadius || Mathf.Abs(c.Feet.y - target.y) > 2f) continue;
+                if (c.IsRespawning || IsHidden(c) || OutOfReach(c) || Flat(c.Feet - target) > impactRadius || Mathf.Abs(c.Feet.y - target.y) > 2f) continue;
                 Hits++;
                 c.ReceiveHit(new HitInfo { origin = target, source = "rapace", sendToCheckpoint = true });
             }
@@ -119,7 +128,7 @@ namespace Chameleo
         }
 
         public bool Threatens(Vector3 position, float horizon) =>
-            (IsWarning || IsDiving || TimeToDive < horizon) && Flat(position - target) < impactRadius + 0.6f;
+            Hunting && (IsWarning || IsDiving || TimeToDive < horizon) && Flat(position - target) < impactRadius + 0.6f;
 
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
     }

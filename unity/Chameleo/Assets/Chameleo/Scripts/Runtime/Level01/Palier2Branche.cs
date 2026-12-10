@@ -43,13 +43,7 @@ namespace Chameleo.Level01
             return null;
         }
 
-        protected BotOrder WalkAcross(ChameleonCharacter bot)
-        {
-            float z = bot.Feet.z;
-            if (z < bridgeStart.position.z - 0.6f) return BotOrder.MoveTo(bridgeStart.position + Formation(bot) * 0.3f, 0.5f, note: "vers le pont-levis");
-            if (z < bridgeEnd.position.z + 1.2f) return BotOrder.MoveTo(bridgeEnd.position + Vector3.forward * 1.8f, 0.5f, direct: true, note: "traverse le pont-levis");
-            return DefaultOrder(bot);
-        }
+        protected BotOrder WalkAcross(ChameleonCharacter bot) => CrossNarrowBridge(bot, bridgeStart, bridgeEnd);
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {

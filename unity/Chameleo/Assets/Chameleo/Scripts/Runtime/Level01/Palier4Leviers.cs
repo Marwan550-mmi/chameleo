@@ -17,10 +17,13 @@ namespace Chameleo.Level01
         public Transform caleoStand, waitPoint, bridgeStart, bridgeEnd;
 
         const float GuessAfter = 40f, SignHeight = 2.1f;
+        [Tooltip("Recul depuis le début du pont-levis : l'équipe suit Caléo des yeux depuis le bord du ravin (le levier le plus loin reste dans l'image)")]
+        public float edgeWatch = 0.75f;
         static readonly Color[] Palette = { new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.62f, 1f), new Color(0.35f, 0.88f, 0.35f) };   // orange, bleu, vert (le violet reste à Caléane)
 
         PrismClue sign;
         readonly List<PrismClue> clues = new List<PrismClue>();
+        readonly Dictionary<Lever, PrismClue> colorOf = new Dictionary<Lever, PrismClue>();
         readonly HashSet<Lever> tried = new HashSet<Lever>();
         Vector3 standOffset;
         float caleoWaitingSince = -1f;
@@ -46,8 +49,9 @@ namespace Chameleo.Level01
             levers.RemoveAt(pick);
             decoys = levers.ToArray();
             var colors = Palette.OrderBy(_ => Random.value).ToArray();
-            clues.Add(Clue(good, colors[0]));
-            for (int i = 0; i < decoys.Length; i++) clues.Add(Clue(decoys[i], colors[(i + 1) % colors.Length]));
+            colorOf[good] = Clue(good, colors[0]);
+            for (int i = 0; i < decoys.Length; i++) colorOf[decoys[i]] = Clue(decoys[i], colors[(i + 1) % colors.Length]);
+            clues.AddRange(colorOf.Values);
             if (!bridgeStart) return;
             sign = new GameObject("Symbole_Couleur_Pont").AddComponent<PrismClue>();
             sign.transform.SetParent(transform, true);
@@ -76,18 +80,34 @@ namespace Chameleo.Level01
 
         void Start()
         {
-            if (good) good.Toggled += _ => { if (bridge) bridge.Lower(); };
-            foreach (var d in decoys)
+            foreach (var l in colorOf.Keys)
             {
-                if (!d) continue;
-                var lever = d;
-                lever.Toggled += _ =>
-                {
-                    tried.Add(lever);
-                    FxFactory.Burst(FxKind.Dust, lever.transform.position + Vector3.up, new Color(0.8f, 0.7f, 0.55f));
-                    CaleaGuide.Say("levier-faux:" + lever.name, GameText.WrongLever, GuideKind.Tip, ChameleonCharacter.Find(CharacterId.Caleo), 12f);
-                };
+                var lever = l;
+                lever.Toggled += _ => OnLever(lever);
             }
+        }
+
+        void OnLever(Lever lever)
+        {
+            if (lever == good) { if (bridge) bridge.Lower(); return; }
+            tried.Add(lever);
+            FxFactory.Burst(FxKind.Dust, lever.transform.position + Vector3.up, new Color(0.8f, 0.7f, 0.55f));
+            CaleaGuide.Say("levier-faux:" + lever.name, GameText.WrongLever, GuideKind.Tip, ChameleonCharacter.Find(CharacterId.Caleo), 12f);
+        }
+
+        /// <summary>Leviers dans l'ordre de leur nom (01, 02, 03).</summary>
+        public Lever[] Levers => colorOf.Keys.OrderBy(l => l.name).ToArray();
+
+        /// <summary>
+        /// Désigne le bon levier sans changer les couleurs des leviers : le symbole du pont prend la couleur du nouveau bon levier
+        /// (tests : chacun des trois doit pouvoir être tiré par Caléo, y compris le plus éloigné).
+        /// </summary>
+        public void ChooseGood(Lever lever)
+        {
+            if (!lever || !colorOf.ContainsKey(lever) || (bridge && bridge.IsDown)) return;
+            good = lever;
+            decoys = colorOf.Keys.Where(l => l != lever).ToArray();
+            if (sign) sign.color = colorOf[lever].color;
         }
 
         bool bridgeAnnounced;
@@ -109,13 +129,7 @@ namespace Chameleo.Level01
 
         bool Across(ChameleonCharacter c) => c.Feet.z > bridgeEnd.position.z + 0.3f;
 
-        BotOrder WalkAcross(ChameleonCharacter bot)
-        {
-            float z = bot.Feet.z;
-            if (z < bridgeStart.position.z - 0.6f) return BotOrder.MoveTo(bridgeStart.position + Formation(bot) * 0.3f, 0.5f, note: "vers le pont-levis");
-            if (z < bridgeEnd.position.z + 1.2f) return BotOrder.MoveTo(bridgeEnd.position + Vector3.forward * 1.8f, 0.5f, direct: true, note: "traverse le pont-levis");
-            return DefaultOrder(bot);
-        }
+        BotOrder WalkAcross(ChameleonCharacter bot) => CrossNarrowBridge(bot, bridgeStart, bridgeEnd);
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
@@ -129,7 +143,20 @@ namespace Chameleo.Level01
                 if (!target) return BotOrder.Stay(caleoStand.position, sign ? sign.RevealPosition : bridgeEnd.position, "attend les couleurs de Caléane");
                 return BotOrder.Power(target.transform.position + standOffset, target.AttachPoint, ColorsSeen ? "tire le levier de la couleur du pont" : "tente un levier");
             }
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            if (caleo && !caleo.IsRespawning && Across(caleo))
+                return BotOrder.Stay(EdgeWatch(bot), caleo.Feet, "suit Caléo depuis le bord du ravin");
             return BotOrder.Stay(waitPoint.position + Formation(bot), bridgeEnd.position, "attend que Caléo baisse le pont");
+        }
+
+        /// <summary>
+        /// Caléo est de l'autre côté : l'équipe s'avance au bord du ravin, en rang serré, pour que la caméra de groupe le garde dans
+        /// l'image jusqu'au levier le plus éloigné (sinon la limite de cadrage le retient avant le levier et tout le monde s'attend).
+        /// </summary>
+        Vector3 EdgeWatch(ChameleonCharacter bot)
+        {
+            Vector3 f = Formation(bot);
+            return bridgeStart.position - Vector3.forward * edgeWatch + new Vector3(f.x * 0.9f, 0f, Mathf.Min(0f, f.z) * 0.5f);
         }
 
         Lever Guess() => decoys.Prepend(good).Where(l => l).OrderBy(l => l.name).FirstOrDefault(l => !tried.Contains(l)) ?? good;

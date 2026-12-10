@@ -208,6 +208,8 @@ namespace Chameleo.Tests
             int frames = 0, beyond = 0, outside = 0, falling = 0, logged = 0;
             float worst = 0f;
             var perZone = new Dictionary<int, int>();
+            System.Action<ChameleonCharacter> fell = c => Debug.Log($"CADRAGE CHUTE palier {(dir.CurrentZone ? dir.CurrentZone.index : -1)} {c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F1} « {c.Bot?.Status} »");
+            GameEvents.CharacterFell += fell;
             float t0 = Time.time;
             while (Time.time - t0 < 500f && !dir.LevelFinished)
             {
@@ -226,11 +228,16 @@ namespace Chameleo.Tests
                     worst = Mathf.Max(worst, over);
                     int z = dir.CurrentZone ? dir.CurrentZone.index : -1;
                     perZone[z] = perZone.TryGetValue(z, out var n) ? n + 1 : 1;
-                    if (logged++ < 25)
-                        Debug.Log($"CADRAGE BOTS palier {z} {c.DisplayName} écran {v:F2} dépasse {over:F2} état {c.State} sol {c.Motor.IsGrounded} vitesse {c.Motor.Velocity:F1} lâché {rig.Stragglers.Contains(c)} retenu {CameraFrameLimit.Held(c):F2} zoom {rig.Zoom:F2}/{rig.MaxZoomLimit:F2} peek {rig.PeekWeight:F2} « {c.Bot?.Status} »");
+                    bool far = over > CameraFrameLimit.BottomMargin;
+                    if ((n < 6 || (far && outside <= 12)) && logged++ < 80)
+                        Debug.Log($"CADRAGE BOTS palier {z}{(far ? " HORS IMAGE" : "")} {c.DisplayName} pieds {c.Feet:F1} écran {v:F2} dépasse {over:F2} état {c.State} sol {c.Motor.IsGrounded} vitesse {c.Motor.Velocity:F1} lâché {rig.Stragglers.Contains(c)} retenu {CameraFrameLimit.Held(c):F2} zoom {rig.Zoom:F2}/{rig.MaxZoomLimit:F2} peek {rig.PeekWeight:F2} « {c.Bot?.Status} »");
                 }
             }
             Time.timeScale = 1f;
+            GameEvents.CharacterFell -= fell;
+            if (!dir.LevelFinished)
+                Debug.Log($"CADRAGE BOTS map 1 non finie : palier {(dir.CurrentZone ? dir.CurrentZone.index + " « " + dir.CurrentZone.title + " »" : "?")} — " +
+                          string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet:F1} « {c.Bot?.Status} »")));
             string zones = string.Join(", ", perZone.Select(kv => $"palier {kv.Key}: {kv.Value}"));
             Debug.Log($"CADRAGE BOTS map 1 : {frames} images, au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}");
             Assert.IsTrue(dir.LevelFinished, "les bots finissent la map 1");
