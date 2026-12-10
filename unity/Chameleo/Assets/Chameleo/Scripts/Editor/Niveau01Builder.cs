@@ -377,7 +377,7 @@ namespace Chameleo.EditorTools
             var lever = I("INT_Z2_Levier").gameObject.AddComponent<Lever>();
             lever.heavy = false;
             z.lever = lever;
-            z.leverStand = Empty("Place_Levier", z.transform, WG(38.6f, 2.0f)).transform;
+            z.leverStand = Empty("Place_Levier", z.transform, WG(37.2f, 2.0f)).transform;   // levier à 3,3 m (langue : 6 m), au plus près du groupe : le cadre le tient
             z.bridge = MakeDrawbridge(z, "INT_Z2_Pont", 30f, 34f, "Le pont-levis s'abaisse : tout le monde peut passer !");
             z.bridgeStart = Empty("Debut_Pont", z.transform, WG(29.6f, 0f)).transform;
             z.bridgeEnd = Empty("Fin_Pont", z.transform, WG(34.3f, 0f)).transform;

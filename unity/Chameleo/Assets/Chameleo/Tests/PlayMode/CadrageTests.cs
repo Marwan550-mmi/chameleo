@@ -239,7 +239,7 @@ namespace Chameleo.Tests
                 Debug.Log($"CADRAGE BOTS map 1 non finie : palier {(dir.CurrentZone ? dir.CurrentZone.index + " « " + dir.CurrentZone.title + " »" : "?")} — " +
                           string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet:F1} « {c.Bot?.Status} »")));
             string zones = string.Join(", ", perZone.Select(kv => $"palier {kv.Key}: {kv.Value}"));
-            Debug.Log($"CADRAGE BOTS map 1 : {frames} images, au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}");
+            Debug.Log($"CADRAGE BOTS map 1 : {frames} images, au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}, écran {Screen.width}x{Screen.height}");
             Assert.IsTrue(dir.LevelFinished, "les bots finissent la map 1");
             Assert.AreEqual(0, outside, "personne n'est hors de l'image");
             Assert.AreEqual(0, beyond, $"personne ne dépasse le bord retenu ({zones})");

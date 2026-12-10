@@ -263,7 +263,8 @@ namespace Chameleo
     }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
-    /// <summary>Diagnostic de la version navigateur (?journal) : toutes les 2 s, position et pilote (téléphone ou bot) de chaque caméléon.</summary>
+    /// <summary>Diagnostic de la version navigateur (?journal) : toutes les 2 s, palier, position, pilote (téléphone ou bot), ordre
+    /// en cours du bot et retenue par le bord de l'image, pour chaque caméléon.</summary>
     public class PositionJournal : MonoBehaviour
     {
         float next;
@@ -272,8 +273,10 @@ namespace Chameleo
         {
             if (Time.unscaledTime < next || ChameleonCharacter.All.Count == 0) return;
             next = Time.unscaledTime + 2f;
-            var parts = ChameleonCharacter.All.Where(c => c).Select(c => $"{c.Id} {(c.IsHuman ? "tel" : "bot")} ({c.Feet.x:0.0};{c.Feet.z:0.0}) {c.State}");
-            Debug.Log("CHAMELEO_POS " + SceneManager.GetActiveScene().name + " | " + string.Join(" | ", parts));
+            var parts = ChameleonCharacter.All.Where(c => c).Select(c => $"{c.Id} {(c.IsHuman ? "tel" : "bot")} ({c.Feet.x:0.0};{c.Feet.z:0.0}) {c.State}" +
+                                                                        (!c.IsHuman && c.Bot ? $" « {c.Bot.Status} »" : "") + (CameraFrameLimit.IsHeld(c) ? " retenu au bord" : ""));
+            var d = LevelDirector.Current;
+            Debug.Log($"CHAMELEO_POS {SceneManager.GetActiveScene().name} palier {(d ? d.CurrentIndex + 1 : 0)} | " + string.Join(" | ", parts));
         }
     }
 #endif
