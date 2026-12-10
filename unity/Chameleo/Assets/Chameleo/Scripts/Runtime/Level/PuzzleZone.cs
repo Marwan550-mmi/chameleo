@@ -58,6 +58,9 @@ namespace Chameleo
             finally { ObjectiveTracker.Muted = muted; }
         }
 
+        /// <summary>Précise l'objectif du palier quand une étape est franchie (télé uniquement).</summary>
+        protected void Refine(string instruction) => ObjectiveTracker.Refine(gameObject.scene.name, index, instruction);
+
         protected virtual void OnForceComplete() { }
         protected virtual void OnCompleted() { }
 

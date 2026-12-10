@@ -18,6 +18,9 @@ namespace Chameleo
         public int HitsLeft => Mathf.Max(0, strength - HitsTaken);
         public event Action<BreakableCrystal> Cracked;
         public event Action<BreakableCrystal> Broken;
+        /// <summary>Coup repoussé pendant que l'obstacle est verrouillé (aura d'un gardien éveillé…).</summary>
+        public event Action<BreakableCrystal> Repelled;
+        [Tooltip("Verrouillé : la Force de Caléo rebondit (lueur, son), sans fissurer l'obstacle")] public bool locked;
 
         public bool IsForceAvailable => !IsBroken;
         public Vector3 ClosestPoint(Vector3 from) => mainCollider ? mainCollider.ClosestPoint(from) : transform.position;
@@ -27,6 +30,14 @@ namespace Chameleo
         public bool ApplyForce(ChameleonCharacter by, Vector3 direction)
         {
             if (IsBroken || by.Id != CharacterId.Caleo) return false;
+            if (locked)
+            {
+                FxFactory.Burst(FxKind.Sparkle, ClosestPoint(by.Center) + Vector3.up * 0.5f, new Color(1f, 0.45f, 0.2f), 1.2f);
+                AudioManager.Play(Sfx.ShieldBlock, transform.position);
+                StartCoroutine(Shudder());
+                Repelled?.Invoke(this);
+                return true;
+            }
             HitsTaken++;
             if (HitsTaken < strength)
             {

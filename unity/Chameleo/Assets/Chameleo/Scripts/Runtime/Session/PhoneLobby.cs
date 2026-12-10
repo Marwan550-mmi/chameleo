@@ -253,7 +253,8 @@ namespace Chameleo
                 {
                     c = Key(c.Id), st = c.State.ToString(), cd = c.Power ? c.Power.CooldownNormalized : 0f,
                     act = c.Power && c.Power.IsActive, camo = c.IsCamouflaged, rooted = c.State == CharacterState.Rooted,
-                    lockCamo = c.Camouflage && c.Camouflage.Locked
+                    lockCamo = c.Camouflage && c.Camouflage.Locked,
+                    call = c.Power && c.Power.Senses
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));
             }

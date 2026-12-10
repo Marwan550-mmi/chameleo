@@ -90,6 +90,54 @@ namespace Chameleo.Tests
             Assert.AreEqual(GameText.For("Niveau02_ChutesEmeraude", 5, "", "").title, Object.FindFirstObjectByType<HUD>().ObjectiveShown);
         }
 
+        [UnityTest]
+        public IEnumerator Map1_jauge_attachement_toujours_visible_avec_libelle()
+        {
+            SceneManager.LoadScene("Niveau01_GrandeForet");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            yield return TestKit.Wait(6f);                                              // bien après l'ancien délai de masquage (2,6 s)
+            var hud = Object.FindFirstObjectByType<HUD>();
+            var label = hud.GetComponentsInChildren<TMPro.TMP_Text>(true).FirstOrDefault(t => t.name == "Libelle" && t.text == "ATTACHEMENT");
+            Assert.IsNotNull(label, "libellé « ATTACHEMENT » sous la jauge");
+            Assert.IsTrue(label.gameObject.activeInHierarchy, "libellé affiché");
+            var group = label.transform.parent.GetComponentInParent<CanvasGroup>();
+            Assert.Greater(group.alpha, 0.99f, "la jauge reste affichée sans événement d'attachement");
+            var heart = label.transform.parent as RectTransform;
+            Assert.IsFalse(Overlaps(heart, label.rectTransform), "le libellé ne chevauche pas la jauge");
+        }
+
+        static bool Overlaps(RectTransform a, RectTransform b)
+        {
+            var ca = new Vector3[4]; var cb = new Vector3[4];
+            a.GetWorldCorners(ca); b.GetWorldCorners(cb);
+            return ca[0].x < cb[2].x && cb[0].x < ca[2].x && ca[0].y < cb[2].y && cb[0].y < ca[2].y;
+        }
+
+        [Test]
+        public void Objectif_se_precise_sans_doublon()
+        {
+            ObjectiveTracker.Reset();
+            int refined = 0;
+            System.Action onRefine = () => refined++;
+            ObjectiveTracker.Refined += onRefine;
+            try
+            {
+                var step = new GameText.Step("Le gardien du pont", "Sous le dôme de Caléon, trouvez la rune et brisez-la !", "Le gardien s'est endormi !");
+                ObjectiveTracker.Begin("Test", 5, 6, false, step);
+                ObjectiveTracker.Refine("Test", 5, GameText.StepRuneFound);
+                ObjectiveTracker.Refine("Test", 5, GameText.StepRuneFound);             // même consigne : ignorée
+                ObjectiveTracker.Refine("Test", 4, GameText.StepBridgeDown);            // palier non actif : ignoré
+                Assert.AreEqual(1, refined, "une seule mise à jour");
+                Assert.AreEqual(GameText.StepRuneFound, ObjectiveTracker.Text.instruction);
+                Assert.AreEqual("Le gardien du pont", ObjectiveTracker.Text.title, "le titre du palier ne change pas");
+                ObjectiveTracker.Complete("Test", 5);
+                ObjectiveTracker.Refine("Test", 5, GameText.StepGuardianAsleep);        // palier terminé : plus de mise à jour
+                Assert.AreEqual(1, refined);
+            }
+            finally { ObjectiveTracker.Refined -= onRefine; ObjectiveTracker.Reset(); }
+        }
+
         [Test]
         public void Notifications_identiques_ne_se_repetent_pas()
         {

@@ -44,11 +44,15 @@ namespace Chameleo
         TMP_Text shardText;
         CanvasGroup progressGroup, affectionGroup;
         Image affectionFill;
-        float affectionHideAt;
+        const float AffectionLabelGap = 6f, AffectionLabelHeight = 22f, AffectionBlock = 98f;          // libellé « ATTACHEMENT » sous la jauge ; place réservée aux notifications
 
         // zone 3 — équipe
         RectTransform teamBox;
         CanvasGroup teamGroup;
+        readonly Vector3[] teamCorners = new Vector3[4];
+
+        /// <summary>Part de l'écran (0 à 1) couverte par les portraits de l'équipe, vide s'ils sont cachés : la limite de cadrage garde les caméléons au-dessus.</summary>
+        public static Rect TeamArea { get; private set; }
         readonly List<Chip> chips = new List<Chip>();
 
         // zone 4 — notifications
@@ -110,6 +114,7 @@ namespace Chameleo
 
             ObjectiveTracker.Changed += OnObjectiveChanged;
             ObjectiveTracker.Celebrated += OnCelebrated;
+            ObjectiveTracker.Refined += OnObjectiveRefined;
             NotificationCenter.Posted += OnNotice;
             GameEvents.CharacterRescued += OnRescued;
             GameEvents.AffectionChanged += OnAffection;
@@ -121,8 +126,10 @@ namespace Chameleo
 
         void OnDestroy()
         {
+            TeamArea = Rect.zero;
             ObjectiveTracker.Changed -= OnObjectiveChanged;
             ObjectiveTracker.Celebrated -= OnCelebrated;
+            ObjectiveTracker.Refined -= OnObjectiveRefined;
             NotificationCenter.Posted -= OnNotice;
             ColorShard.Collected -= OnShardFound;
             GameEvents.CharacterRescued -= OnRescued;
@@ -163,12 +170,15 @@ namespace Chameleo
 
             var aff = UIFactory.Surface(root, "Affection", new Vector2(1f, 1f), new Vector2(-M, -M), new Vector2(250f, 54f), UITheme.WithAlpha(UITheme.Jungle, 0.85f), 27f, false);
             affectionGroup = UIFactory.Group(aff.transform.parent);
-            affectionGroup.alpha = 0f;
+            affectionGroup.alpha = 1f;                                       // jauge permanente pendant toute la partie
             UIFactory.Icon(aff.transform, "Coeur", UIIcon.Heart, 30f, UITheme.Danger, new Vector2(0f, 0.5f), new Vector2(14f, 0f));
             var track = UIFactory.Panel(aff.transform, "Piste", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 0f), new Vector2(166f, 14f), UITheme.WithAlpha(UITheme.Paper, 0.18f));
             track.sprite = UISprites.Rounded(7f);
-            affectionFill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Danger);
+            affectionFill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(AffectionGauge.Value / AffectionGauge.Max), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Danger);
             affectionFill.sprite = UISprites.Rounded(7f);
+            var label = UIFactory.Text(aff.transform.parent, "Libelle", "ATTACHEMENT", TextRole.Kicker, UITheme.Paper, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0f), new Vector2(0f, -(AffectionLabelGap + AffectionLabelHeight)), new Vector2(250f, AffectionLabelHeight), TextFx.Shadow);   // pivot en bas : le libellé commence sous la jauge
+            label.raycastTarget = false;
         }
 
         void BuildDots()
@@ -306,10 +316,22 @@ namespace Chameleo
             objectivePortrait.gameObject.SetActive(true);                // l'objectif (comment progresser) est donné par Caléane
             objectiveBox.gameObject.SetActive(true);
             objectiveVisible = true;
+            step = ObjectiveTracker.Text;                                  // consigne à jour si une étape a été franchie pendant l'annonce
             SetObjectiveText(string.IsNullOrEmpty(step.instruction) ? step.title : step.instruction);
             UIMotion.Enter(objectiveGroup, new Vector2(-40f, 0f), ObjectiveHome, UITheme.Slow);
             UIMotion.Pop(objectiveBadge.transform, 0.5f, 0.4f, 0.1f);
             sequence = null;
+        }
+
+        /// <summary>Étape franchie : la bulle d'objectif change de consigne avec un petit rebond (pas de nouvelle annonce).
+        /// Pendant l'annonce ou une réussite, la consigne à jour sera reprise par la séquence en cours.</summary>
+        void OnObjectiveRefined()
+        {
+            if (finished || celebrating || sequence != null || !objectiveVisible) return;
+            SetObjectiveText(ObjectiveTracker.Text.instruction);
+            UIMotion.Punch(objectiveBox, 0.05f, 0.3f);
+            UIMotion.Pop(objectiveBadge.transform, 0.25f, 0.35f);
+            AudioManager.PlayUI(Sfx.UiObjective, 0.6f);
         }
 
         void SetObjectiveText(string text)
@@ -411,7 +433,7 @@ namespace Chameleo
 
         void Layout()
         {
-            float y = affectionGroup.alpha > 0.05f ? -70f : 0f;
+            float y = -AffectionBlock;                                       // sous la jauge d'attachement (toujours affichée)
             foreach (var t in toasts)
             {
                 UIMotion.Move(t.box, new Vector2(0f, y), UITheme.Base, Ease.OutCubic);
@@ -435,11 +457,7 @@ namespace Chameleo
             var fill = affectionFill.rectTransform;
             float from = fill.anchorMax.x, to = Mathf.Clamp01(value / AffectionGauge.Max);
             UIMotion.Run(fill, "jauge", UITheme.Slow, Ease.OutCubic, k => fill.anchorMax = new Vector2(Mathf.Lerp(from, to, k), 1f));
-            bool wasHidden = affectionGroup.alpha < 0.05f;
-            UIMotion.Fade(affectionGroup, 1f, UITheme.Base);
             UIMotion.Punch(affectionGroup.transform, 0.06f);
-            affectionHideAt = Time.unscaledTime + 2.6f;
-            if (wasHidden) Layout();
         }
 
         void UpdateQr()
@@ -476,6 +494,7 @@ namespace Chameleo
         {
             if (!root) return;
             BuildChips();
+            TrackTeamArea();
             if (dots.Count == 0) BuildDots();
             if (!finished)
             {
@@ -483,13 +502,16 @@ namespace Chameleo
                 UpdateArrows();
             }
             UpdateQr();
-            if (affectionGroup.alpha > 0.5f && Time.unscaledTime > affectionHideAt)
-            {
-                UIMotion.Fade(affectionGroup, 0f, UITheme.Slow, Ease.OutCubic, 0f, Layout);
-                affectionHideAt = float.MaxValue;
-            }
             for (int i = toasts.Count - 1; i >= 0; i--)
                 if (Time.unscaledTime > toasts[i].dieAt) Dismiss(toasts[i]);
+        }
+
+        void TrackTeamArea()
+        {
+            if (!teamBox || !teamGroup || teamGroup.alpha < 0.3f || chips.Count == 0 || Screen.width <= 0 || Screen.height <= 0) { TeamArea = Rect.zero; return; }
+            teamBox.GetWorldCorners(teamCorners);                                       // canevas en superposition : coins en pixels d'écran
+            TeamArea = Rect.MinMaxRect(teamCorners[0].x / Screen.width, teamCorners[0].y / Screen.height,
+                                       teamCorners[2].x / Screen.width, teamCorners[2].y / Screen.height);
         }
 
         void UpdateChips()

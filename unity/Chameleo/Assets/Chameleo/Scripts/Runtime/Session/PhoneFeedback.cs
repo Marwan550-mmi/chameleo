@@ -21,7 +21,7 @@ namespace Chameleo
     public static class PhoneFeedback
     {
         public enum Strength { None = 0, Light = 1, Medium = 2, Strong = 3 }
-        public const string Ok = "ok", Info = "info", Alert = "alerte", Danger = "danger", Help = "aide";
+        public const string Ok = "ok", Info = "info", Alert = "alerte", Danger = "danger", Help = "aide", Call = "appel";
 
         static readonly Dictionary<CharacterId, float> lastSent = new Dictionary<CharacterId, float>();
         static readonly Dictionary<string, float> lastText = new Dictionary<string, float>();

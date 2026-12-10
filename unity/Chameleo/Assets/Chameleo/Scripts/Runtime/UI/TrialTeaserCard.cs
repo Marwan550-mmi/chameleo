@@ -34,10 +34,17 @@ namespace Chameleo
                                     new Vector2(0f, 1f), new Vector2(PortraitSize + 52f, -20f), new Vector2(Width - PortraitSize - 90f, 34f));
             kicker.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
             kicker.characterSpacing = 6f;
+            kicker.textWrappingMode = TextWrappingModes.NoWrap;              // une seule ligne : le titre rétrécit plutôt que de chevaucher la phrase
+            kicker.enableAutoSizing = true;
+            kicker.fontSizeMax = kicker.fontSize;
+            kicker.fontSizeMin = 13f;
             text = UIFactory.Text(body.transform, "Phrase", "", TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Left,
                                   new Vector2(0f, 1f), new Vector2(PortraitSize + 52f, -56f), new Vector2(Width - PortraitSize - 90f, 64f));
             text.fontSize = 32f;
             text.textWrappingMode = TextWrappingModes.Normal;
+            text.enableAutoSizing = true;                                    // deux lignes au plus, sans déborder de la carte
+            text.fontSizeMax = 32f;
+            text.fontSizeMin = 22f;
             box.gameObject.SetActive(false);
             TrialTeaser.Started += OnStarted;
         }

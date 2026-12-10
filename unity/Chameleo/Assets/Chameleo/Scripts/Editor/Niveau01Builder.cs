@@ -84,7 +84,7 @@ namespace Chameleo.EditorTools
             Niveau03Builder.coneMesh = SaveMesh(Niveau03Builder.ConeMesh(0.5f, 1f, 7), "Cone_M1");
             Niveau03Builder.ringMesh = SaveMesh(Torus(0.32f, 0.07f), "Anneau_Accroche_M1");
 
-            var zones = new List<PuzzleZone> { Palier1(interGo), Palier2(interGo), Palier3(interGo), Palier4(interGo), Final(interGo) };
+            var zones = new List<PuzzleZone> { Palier1(interGo), Palier2(interGo), Palier3(interGo), Palier4(interGo), Palier5(interGo), Final(interGo) };
             foreach (var v in new[] { "TRIGGER_Z1_Ruisseau", "TRIGGER_Z2_Vide", "TRIGGER_Z3_Ruisseau", "TRIGGER_Z4_Ravin", "TRIGGER_Z5_Gorge" })
                 if (inter.TryGetValue(v, out var tv)) Niveau04Builder.VoidAt(v, tv);
             var floorVoid = Empty("Vide_Sous_La_Foret", gameplay, new Vector3(0f, -4.6f, 58f)).AddComponent<VoidVolume>();
@@ -465,7 +465,7 @@ namespace Chameleo.EditorTools
                 var t = I(n);
                 var l = t.gameObject.AddComponent<Lever>();
                 l.heavy = true;
-                if (good) Reveal(z, hints, t, Or, t.GetComponentsInChildren<Renderer>());
+                // plus d'indice doré sur le bon levier : les couleurs du prisme de Caléane (Palier4Leviers) le remplacent
                 return l;
             }
             z.good = MakeLever("INT_Z4_Levier_01", true);
@@ -479,12 +479,106 @@ namespace Chameleo.EditorTools
             return z;
         }
 
+        // ------------------------------------------------------------------ palier 5 : le gardien du pont (pont de planches x 99,6 → 111,4)
+
+        /// <summary>
+        /// Le menhir 07 du cercle (décor Blender, à droite de l'entrée de la clairière) est un gardien de pierre : il tire sur le pont
+        /// de planches. Un barrage de pierres dressées ferme le bout du pont, une rune cachée y est gravée. Caléa repère le gardien,
+        /// Caléon couvre la traversée, Caléane révèle la rune, Caléo la brise ; le gardien s'endort.
+        /// </summary>
+        static PuzzleZone Palier5(GameObject interGo)
+        {
+            var z = Zone1<Palier5Gardien>("GardienPont", 5, "Le gardien du pont",
+                "Un gardien de pierre tire sur le pont : protégez-vous, trouvez la rune du barrage et brisez-la.", W(105.5f, 0f), interGo, "SPAWN_Z5_");
+            var menhir = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Z5_Menhir_07");
+            var mb = menhir ? Bounds(menhir) : new Bounds(W(113f, -4.9f, 1.3f), new Vector3(1.2f, 2.6f, 1.2f));
+            var stone = menhir ? menhir.GetComponentInChildren<Renderer>().sharedMaterial : Mat("M_Menhir", new Color(0.55f, 0.55f, 0.52f));
+            z.guardian = Guardian(z.transform, mb);
+            Debug.Log($"NIVEAU01_GARDIEN menhir {(menhir ? "Z5_Menhir_07" : "absent : position de secours")} à {mb.center} (hauteur {mb.size.y:0.0} m)");
+
+            var foot = WG(110.0f, 0f);
+            var root = Empty("Barrage_Du_Gardien", z.transform, foot);
+            root.layer = gameplayLayer;
+            var shards = new List<Renderer>();
+            float[] heights = { 1.7f, 2.3f, 1.9f, 2.6f, 2.0f, 2.4f, 1.8f };
+            for (int i = 0; i < heights.Length; i++)
+            {
+                float x = -1.5f + i * 0.5f, h = heights[i];
+                var shard = Niveau03Builder.MeshAt("Pierre_" + (i + 1), root.transform, Niveau03Builder.crystalMesh, stone,
+                    foot + new Vector3(x, h * 0.5f - 0.05f, (i % 2) * 0.18f), new Vector3(0.55f, h, 0.5f), Quaternion.Euler((i % 2 == 0 ? -6f : 5f), i * 37f, (x < 0f ? 8f : -8f)), gameplayLayer);
+                shards.Add(shard.GetComponent<Renderer>());
+            }
+            var colGo = new GameObject("Collision", typeof(BoxCollider));
+            colGo.layer = gameplayLayer;
+            colGo.transform.SetParent(root.transform, false);
+            var box = colGo.GetComponent<BoxCollider>();
+            box.center = new Vector3(0f, 1.3f, 0.05f);
+            box.size = new Vector3(3.6f, 2.6f, 0.8f);
+            var barrier = root.AddComponent<BreakableCrystal>();
+            barrier.mainCollider = box;
+            barrier.color = new Color(0.72f, 0.42f, 1f);
+            barrier.strength = 1;
+            barrier.locked = true;
+            z.barrier = barrier;
+            var rune = Empty("Rune_Du_Sommeil", root.transform, foot + new Vector3(0f, 1.25f, -0.55f)).AddComponent<SleepRune>();
+            z.rune = rune;
+
+            z.head = Empty("Tete_Du_Pont", z.transform, WG(98.6f, 0f)).transform;
+            z.domeStand = Empty("Place_Dome", z.transform, WG(100.4f, 0f)).transform;
+            z.revealStand = Empty("Place_Revelation", z.transform, WG(101.9f, 0f)).transform;
+            z.caleonStand = Empty("Place_Caleon", z.transform, WG(108.0f, 0f)).transform;
+            z.caleoStand = Empty("Place_Caleo", z.transform, WG(109.0f, 0f)).transform;
+            Exit(z, 111.9f, WG(114.2f, 0.8f));
+
+            var teaser = Empty("Teaser_5", z.transform, z.guardian.transform.position).AddComponent<TrialTeaser>();
+            teaser.zone = z;
+            teaser.style = TrialTeaser.Style.Attaque;
+            teaser.featured = CharacterId.Caleon;
+            teaser.title = "Le gardien du pont";
+            teaser.line = "Un gardien de pierre tire sur le pont : Caléa voit ses tirs, Caléon protège, Caléane révèle la rune, Caléo la brise.";
+            teaser.focus = z.guardian.transform;
+            teaser.glow = shards.ToArray();
+            return z;
+        }
+
+        /// <summary>Gardien posé sur le menhir : yeux sur la face tournée vers le pont, bouche entre les yeux, zone de garde = le pont.</summary>
+        static StoneGuardian Guardian(Transform parent, Bounds menhir)
+        {
+            var go = Empty("Gardien_De_Pierre", parent, new Vector3(menhir.center.x, menhir.min.y, menhir.center.z));
+            Vector3 toBridge = W(105f, 0f) - go.transform.position;
+            toBridge.y = 0f;
+            toBridge.Normalize();
+            go.transform.rotation = Quaternion.LookRotation(toBridge);
+            float face = Mathf.Min(menhir.extents.x, menhir.extents.z) * 0.9f, eyeY = menhir.max.y - 0.6f;
+            var eyeMat = Niveau03Builder.Glow("M1_Yeux_Gardien", new Color(1f, 0.45f, 0.15f), 0.3f);
+            var eyes = new Renderer[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var e = Prim(PrimitiveType.Sphere, "Oeil_" + (i + 1), go.transform, Vector3.zero, new Vector3(0.2f, 0.13f, 0.1f), eyeMat, 0, false);
+                e.transform.localPosition = new Vector3(i == 0 ? -0.2f : 0.2f, eyeY - menhir.min.y, face);
+                e.transform.localRotation = Quaternion.identity;
+                e.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                eyes[i] = e.GetComponent<Renderer>();
+            }
+            var muzzle = Empty("Bouche", go.transform, go.transform.position).transform;
+            muzzle.localPosition = new Vector3(0f, eyeY - menhir.min.y - 0.35f, face + 0.15f);
+            var g = go.AddComponent<StoneGuardian>();
+            g.muzzle = muzzle;
+            g.eyes = eyes;
+            g.sendToCheckpoint = true;
+            g.watchCenter = W(106.1f, 0f, 0.8f);
+            g.watchSize = new Vector3(6f, 6f, 12.6f);                     // le pont seul (x 99,8 → 112,4) : la tête du pont reste sûre
+            return g;
+        }
+
         // ------------------------------------------------------------------ final : le cœur de la forêt (clairière x 110 → 126)
 
         static PuzzleZone Final(GameObject interGo)
         {
-            var z = Zone1<RainbowFinale>("Coeur", 5, "Le cœur de la forêt",
+            var z = Zone1<RainbowFinale>("Coeur", 6, "Le cœur de la forêt",
                 "Réunissez-vous autour du cœur de la forêt : chacun sur le socle de sa couleur.", W(118f, 0f), interGo, "SPAWN_Z5_");
+            Object.DestroyImmediate(z.checkpoint.gameObject);                // reprise dans la clairière, après le pont du gardien
+            z.checkpoint = Spawns("Palier6", gameplay, WG(113.2f, -2.4f), WG(113.2f, -0.8f), WG(113.2f, 0.8f), WG(113.2f, 2.4f));
             z.staging = RainbowFinale.Staging.Forest;                     // mise en scène propre à la map (refonte)
             var heart = I("INT_Z5_Coeur");
             z.source = heart;

@@ -19,6 +19,16 @@ namespace Chameleo.Level01
             if (lever) lever.Toggled += _ => { if (bridge) bridge.Lower(); };
         }
 
+        bool bridgeAnnounced;
+
+        protected override void Update()
+        {
+            base.Update();
+            if (bridgeAnnounced || !IsStarted || IsComplete || !bridge || !bridge.IsDown) return;
+            bridgeAnnounced = true;
+            Refine(GameText.StepBridgeDown);
+        }
+
         protected override void OnForceComplete() { if (bridge) bridge.ForceDown(); }
 
         bool Across(ChameleonCharacter c) => c.Feet.z > bridgeEnd.position.z + 0.3f;

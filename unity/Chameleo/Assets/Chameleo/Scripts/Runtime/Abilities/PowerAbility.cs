@@ -20,10 +20,18 @@ namespace Chameleo
 
         protected virtual float MissCooldown => 0.75f;
 
+        /// <summary>
+        /// Le pouvoir « appelle » son joueur : quelque chose que lui seul peut percevoir ou révéler est à portée et n'a pas encore été
+        /// montré à l'équipe. La manette s'illumine et vibre une fois, un signe apparaît au-dessus de sa tête à la télé (sans dire quoi).
+        /// </summary>
+        public virtual bool Senses => false;
+        protected virtual bool CanSense => false;
+
         public void Init(ChameleonCharacter owner, PowerSettings settings)
         {
             Owner = owner;
             Settings = settings;
+            if (CanSense && owner && !owner.GetComponent<PowerCallCue>()) owner.gameObject.AddComponent<PowerCallCue>().Init(this);
         }
 
         public bool TryActivate()

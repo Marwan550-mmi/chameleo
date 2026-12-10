@@ -25,6 +25,12 @@ namespace Chameleo
         public static GroupCamera Main { get; private set; }
         public float Zoom => zoom;
         public Vector3 Focus => center;
+        /// <summary>Centre et recul de l'image réellement affichée (regard vers un élément compris) : base de la limite de déplacement.</summary>
+        public Vector3 ShownFocus => hasShown ? shownCenter : center;
+        public float ShownZoom => hasShown ? shownZoom : zoom;
+        Vector3 shownCenter;
+        float shownZoom;
+        bool hasShown;
         public int FadedCount => fader ? fader.FadedCount : 0;
         /// <summary>Caméléons trop loin du groupe, hors du cadrage (indiqués par une flèche au bord de l'écran).</summary>
         public readonly List<ChameleonCharacter> Stragglers = new List<ChameleonCharacter>();
@@ -71,7 +77,8 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ coup d'œil (teaser d'épreuve)
 
-        const float PeekIn = 0.5f, PeekOut = 0.6f, PeekReach = 6f;
+        const float PeekIn = 0.5f, PeekOut = 0.6f, PeekReach = 6f, PeekFitShrink = 0.6f;
+        const int PeekFitSteps = 5;
         Vector3 peekPoint;
         float peekStart = -1f, peekEnd = -1f, peekPull;
 
@@ -145,10 +152,19 @@ namespace Chameleo
             {
                 float pull = peekPull * w;
                 shown = Vector3.Lerp(center, peekPoint, pull);
+                // toute l'équipe reste dans l'image pendant le regard : moins d'élan vers l'élément si le recul maximal ne suffit pas
+                for (int i = 0; i < PeekFitSteps && !FitsAt(shown, MaxZoomLimit); i++)
+                {
+                    pull *= PeekFitShrink;
+                    shown = Vector3.Lerp(center, peekPoint, pull);
+                }
                 float reach = Mathf.Max(pull, 1f - pull) * Flat(peekPoint - center);            // garder l'équipe et l'élément
                 float need = Mathf.Clamp(reach / PeekReach, minZoom, MaxZoomLimit);
-                shownZoom = Mathf.Lerp(zoom, Mathf.Max(zoom, need), w);
+                shownZoom = Mathf.Min(Mathf.Max(Mathf.Lerp(zoom, Mathf.Max(zoom, need), w), RequiredZoom(shown)), MaxZoomLimit);
             }
+            shownCenter = shown;
+            this.shownZoom = shownZoom;
+            hasShown = true;
             transform.position = shown + offset * shownZoom + jolt;
             transform.rotation = Quaternion.LookRotation(-offset.normalized, Vector3.up);
         }
@@ -216,6 +232,16 @@ namespace Chameleo
             float most = 0f;
             foreach (var c in ChameleonCharacter.All) if (c && !c.IsRespawning) most = Mathf.Max(most, CameraFrameLimit.Held(c));
             return Mathf.Clamp01(most / CameraFrameLimit.HeldThreshold);
+        }
+
+        /// <summary>Vrai si tous les caméléons cadrés tiennent dans l'image centrée sur c avec ce recul.</summary>
+        bool FitsAt(Vector3 c, float k)
+        {
+            transform.GetPositionAndRotation(out var savedPos, out var savedRot);
+            transform.SetPositionAndRotation(c + offset * k, Quaternion.LookRotation(-offset.normalized, Vector3.up));
+            bool fits = AllInside();
+            transform.SetPositionAndRotation(savedPos, savedRot);
+            return fits;
         }
 
         bool AllInside()

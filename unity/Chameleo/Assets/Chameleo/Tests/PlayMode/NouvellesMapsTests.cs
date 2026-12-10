@@ -130,12 +130,49 @@ namespace Chameleo.Tests
 
         // ------------------------------------------------------------------ map 1 — La grande forêt
 
-        [UnityTest] public IEnumerator M1_Scene_cinq_paliers_et_cameleons_au_sol() { yield return Scene(Map1, 5); }
+        [UnityTest] public IEnumerator M1_Scene_six_paliers_et_cameleons_au_sol() { yield return Scene(Map1, 6); }
         [UnityTest] public IEnumerator M1_Palier1_pierres_de_couleur_Caleo_stabilise_l_orange() { yield return PlayZone(Map1, 0, 160f); }
         [UnityTest] public IEnumerator M1_Palier2_branche_levier_et_pont_levis() { yield return PlayZone(Map1, 1, 160f); }
         [UnityTest] public IEnumerator M1_Palier3_esprit_et_buissons() { yield return PlayZone(Map1, 2, 200f); }
         [UnityTest] public IEnumerator M1_Palier4_Caleo_traverse_et_tire_le_bon_levier() { yield return PlayZone(Map1, 3, 200f); }
-        [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 4); }
+        [UnityTest, Timeout(600000)] public IEnumerator M1_Palier5_gardien_du_pont_chaque_pouvoir_compte() { yield return GuardianBridge(); }
+        [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 5); }
+
+        /// <summary>
+        /// Gardien du pont joué par les quatre bots : Caléa le repère, Caléon déploie le dôme, Caléane révèle la rune, Caléo la brise ;
+        /// le gardien s'endort et tout le monde passe. Sans la rune révélée, la Force de Caléo ne doit rien briser.
+        /// </summary>
+        static IEnumerator GuardianBridge()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(4, true);
+            var zone = (Chameleo.Level01.Palier5Gardien)dir.zones[4];
+            Assert.IsNotNull(zone.guardian, "gardien posé sur le menhir");
+            Assert.IsTrue(zone.barrier && zone.barrier.locked, "barrage verrouillé tant que la rune est cachée");
+            var used = new System.Collections.Generic.List<string>();
+            System.Action<ChameleonCharacter, PowerType, int> log = (c, p, n) => { if (zone.IsStarted && !zone.IsComplete) used.Add($"{p}@{Time.time:0.0}"); };
+            GameEvents.PowerHit += log;
+            int volleysBlocked = 0;
+            Time.timeScale = 3f;
+            float start = Time.time;
+            try
+            {
+                yield return TestKit.WaitUntil(() => zone.IsComplete, 200f);
+                volleysBlocked = zone.guardian.Volleys;
+            }
+            finally { GameEvents.PowerHit -= log; Time.timeScale = 1f; }
+            string order = string.Join(", ", used);
+            Debug.Log($"M1_GARDIEN {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — salves {volleysBlocked} — chutes {dir.Falls} — pouvoirs : {order}");
+            Assert.IsTrue(zone.IsComplete, "les bots franchissent le pont du gardien : " + order);
+            Assert.IsTrue(zone.guardian.Silenced, "la rune brisée endort le gardien");
+            Assert.IsTrue(zone.rune.Found, "la rune a été révélée");
+            Assert.GreaterOrEqual(ObjectiveTracker.RefineCount.TryGetValue("Niveau01_GrandeForet/5", out int refined) ? refined : 0, 1, "l'objectif se précise quand la rune est trouvée");
+            Assert.IsTrue(TrialTeaser.History.Any(t => t && t.zone == zone && t.featured == CharacterId.Caleon), "teaser de l'épreuve joué sur la télé");
+            foreach (var p in new[] { "Anticipation", "Bouclier", "Revelation", "Force" })
+                Assert.IsTrue(used.Any(u => u.StartsWith(p)), $"pouvoir {p} utilisé pendant l'épreuve : {order}");
+        }
 
         // ------------------------------------------------------------------ map 3 — Les grottes de cristal (reprise Blender)
 

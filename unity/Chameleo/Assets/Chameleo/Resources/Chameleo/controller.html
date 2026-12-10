@@ -177,6 +177,9 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
 .pb.power .ic { color:var(--cdeep); }
 .pb.power.ready::after { content:''; position:absolute; inset:-7px; border-radius:50%; border:3px solid var(--c); opacity:.0; animation: ring 1.2s ease-out 1; }
 @keyframes ring { 0% { opacity:.9; transform:scale(.92); } 100% { opacity:0; transform:scale(1.12); } }
+/* appel du pouvoir (Caléa, Caléane) : le bouton s'illumine et respire, sans aucun texte */
+@keyframes appel { 0%, 100% { box-shadow:0 0 0 0 transparent, 0 0 14px 2px var(--c, #fff); } 50% { box-shadow:0 0 0 7px transparent, 0 0 30px 10px var(--c, #fff); } }
+#bPower.call:not(.cooling) { animation: appel 1.1s ease-in-out infinite; filter: brightness(1.25); }
 .pb .cd { position:absolute; inset:-6px; border-radius:50%; pointer-events:none;
   background: conic-gradient(var(--c) calc(var(--p, 100) * 1%), rgba(255,247,230,.16) 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
@@ -317,7 +320,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   // retour ponctuel : vibration courte et différenciée (1 légère, 2 moyenne, 3 forte) ; sans Vibration API (iPhone),
   // un liseré de couleur pulse au bord de l'écran. Jamais de texte : la télévision est le seul écran du jeu.
   function feedback(v, kind) {
-    const pattern = FX_VIB[v];
+    const pattern = kind === 'appel' ? [35, 90, 35, 260, 35, 90, 35] : FX_VIB[v];   // appel du pouvoir : battement de cœur
     if (!pattern) return;
     if (navigator.vibrate) buzz(pattern); else if (v >= 2) flash(kind);
   }
@@ -419,6 +422,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
       lastCd = m.cd || 0;
       cooling = (m.cd || 0) > 0.001;
       $('bPower').classList.toggle('cooling', cooling);
+      $('bPower').classList.toggle('call', !!m.call && !cooling);
       $('bCamo').classList.toggle('locked', !!m.lockCamo);
       $('bCamo').classList.toggle('on', !!m.camo);
       const st = m.st === 'InWater' ? 'water' : '';

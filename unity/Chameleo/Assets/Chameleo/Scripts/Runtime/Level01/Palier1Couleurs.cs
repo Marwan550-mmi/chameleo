@@ -78,8 +78,9 @@ namespace Chameleo.Level01
                 if (c.Id == CharacterId.Caleo) return "Caléo : pose-toi le premier sur la pierre orange, ton poids la stabilise !";
                 if (StoneIndex(c) == 0) return "La pierre orange vacille : laisse Caléo y aller d'abord.";
             }
-            if (c.Id == CharacterId.Caleane) return "Révéler montre les pierres qui tiennent.";
-            return "Bleu, puis orange : les autres pierres s'enfoncent !";
+            if (c.Id == CharacterId.Caleane) return "Caléane : ton prisme montre les pierres qui tiennent.";
+            if (c.Id == CharacterId.Calea) return "Caléa : ton sixième sens repère les pierres piégées.";
+            return "Caléa sent les pierres piégées, Caléane révèle celles qui tiennent.";
         }
     }
 }

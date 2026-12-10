@@ -24,10 +24,11 @@ namespace Chameleo
         {
             ["Niveau01_GrandeForet"] = new[]
             {
-                new Step("Les pierres de couleur", "Bleu, puis orange : sautez sur les pierres solides !", "Le ruisseau est franchi !"),
+                new Step("Les pierres de couleur", "Caléa sent les pierres piégées, Caléane révèle celles qui tiennent !", "Le ruisseau est franchi !"),
                 new Step("La branche", "Balancez-vous à la branche, puis tirez le levier !", "Le pont-levis est baissé !"),
                 new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),
-                new Step("Les trois leviers", "Caléo, traverse le ravin et tire le bon levier !", "Le ravin est franchi !"),
+                new Step("Les trois leviers", "Caléane révèle les couleurs : Caléo tire le levier de la couleur du pont !", "Le ravin est franchi !"),
+                new Step("Le gardien du pont", "Sous le dôme de Caléon, trouvez la rune et brisez-la !", "Le gardien s'est endormi !"),
                 new Step("Le cœur de la forêt", "Chacun sur le socle de sa couleur !", ""),
             },
             ["Niveau02_ChutesEmeraude"] = new[]
@@ -114,9 +115,9 @@ namespace Chameleo
         static readonly Dictionary<CharacterId, string> powerShort = new Dictionary<CharacterId, string>
         {
             [CharacterId.Caleo] = "Pousse, soulève et brise ce qui bloque.",
-            [CharacterId.Calea] = "Voit les dangers avant tout le monde.",
+            [CharacterId.Calea] = "Sent les dangers cachés et les montre à toute l'équipe.",
             [CharacterId.Caleon] = "Protège toute l'équipe sous un dôme de lumière.",
-            [CharacterId.Caleane] = "Fait briller les indices cachés.",
+            [CharacterId.Caleane] = "Révèle les couleurs et les indices cachés.",
         };
 
         static readonly Dictionary<CharacterId, string> powerIcon = new Dictionary<CharacterId, string>
@@ -144,6 +145,11 @@ namespace Chameleo
         public const string GustWarning = "Attention, rafale ! Attendez l'accalmie.";
         public const string WrongCrystal = "ce cristal reste éteint… ce n'est pas le bon.";
         public const string WrongLever = "ce levier ne fait rien… ce n'est pas le bon.";
+        public const string RuneHidden = "le barrage résiste… la rune cachée doit d'abord être révélée.";
+        // étapes franchies à l'intérieur d'un palier (la bulle d'objectif se met à jour)
+        public const string StepBridgeDown = "Le pont-levis est baissé : traversez tous ensemble !";
+        public const string StepRuneFound = "La rune brille : Caléo, brise-la avec ta Force !";
+        public const string StepGuardianAsleep = "Le gardien dort : traversez le pont !";
         public static string WaitingFor(string name) => $"{name}, par ici : on t'attend !";
         public static string OnlyFor(string name) => $"seul {name} peut activer cette plaque.";
         public static string TutoMove(ChameleonCharacter c) => $"bouge avec {CaleaGuide.ControlName(c, CaleaGuide.Control.Move)}.";

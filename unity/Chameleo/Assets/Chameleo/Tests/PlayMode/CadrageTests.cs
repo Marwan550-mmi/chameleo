@@ -192,6 +192,52 @@ namespace Chameleo.Tests
             Assert.AreEqual(0, GroupCamera.Main.Stragglers.Count, $"{scene} : personne n'est lâché par la caméra");
         }
 
+        /// <summary>Les quatre bots jouent toute la map 1 : à chaque image, personne au-delà du bord retenu par la limite (hors chutes).</summary>
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator Map1_par_quatre_bots_personne_ne_quitte_le_cadre()
+        {
+            TestKit.Setup();
+            SceneManager.LoadScene(MapCatalog.Maps[0].scene);
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4 && GroupCamera.Main, 30f);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var rig = GroupCamera.Main;
+            var cam = rig.View;
+            Time.timeScale = 3f;
+            int frames = 0, beyond = 0, outside = 0, falling = 0, logged = 0;
+            float worst = 0f;
+            var perZone = new Dictionary<int, int>();
+            float t0 = Time.time;
+            while (Time.time - t0 < 500f && !dir.LevelFinished)
+            {
+                yield return null;
+                frames++;
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    if (!c || c.IsRespawning) continue;
+                    var v = cam.WorldToViewportPoint(c.Feet + Vector3.up * CameraFrameLimit.BodyLift);
+                    float over = Mathf.Max(Mathf.Max(CameraFrameLimit.SideMargin - v.x, v.x - (1f - CameraFrameLimit.SideMargin)),
+                                           Mathf.Max(CameraFrameLimit.BottomAt(v.x) - v.y, v.y - (1f - CameraFrameLimit.TopMargin)));
+                    if (over <= 0.02f) continue;
+                    if (!c.Motor.IsGrounded && c.Motor.Velocity.y < -2f) { falling++; continue; }
+                    beyond++;
+                    if (over > CameraFrameLimit.BottomMargin) outside++;
+                    worst = Mathf.Max(worst, over);
+                    int z = dir.CurrentZone ? dir.CurrentZone.index : -1;
+                    perZone[z] = perZone.TryGetValue(z, out var n) ? n + 1 : 1;
+                    if (logged++ < 25)
+                        Debug.Log($"CADRAGE BOTS palier {z} {c.DisplayName} écran {v:F2} dépasse {over:F2} état {c.State} sol {c.Motor.IsGrounded} vitesse {c.Motor.Velocity:F1} lâché {rig.Stragglers.Contains(c)} retenu {CameraFrameLimit.Held(c):F2} zoom {rig.Zoom:F2}/{rig.MaxZoomLimit:F2} peek {rig.PeekWeight:F2} « {c.Bot?.Status} »");
+                }
+            }
+            Time.timeScale = 1f;
+            string zones = string.Join(", ", perZone.Select(kv => $"palier {kv.Key}: {kv.Value}"));
+            Debug.Log($"CADRAGE BOTS map 1 : {frames} images, au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}");
+            Assert.IsTrue(dir.LevelFinished, "les bots finissent la map 1");
+            Assert.AreEqual(0, outside, "personne n'est hors de l'image");
+            Assert.AreEqual(0, beyond, $"personne ne dépasse le bord retenu ({zones})");
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {

@@ -142,5 +142,7 @@ namespace Chameleo
         public string c, st;
         public float cd;
         public bool act, camo, rooted, lockCamo;
+        /// <summary>Le pouvoir appelle le joueur (quelque chose à percevoir ou révéler à portée) : le bouton s'illumine, sans texte.</summary>
+        public bool call;
     }
 }

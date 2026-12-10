@@ -27,6 +27,8 @@ namespace Chameleo
         public const float CameraInset = 0.06f;
         /// <summary>Point du corps suivi à l'écran (m au-dessus des pieds).</summary>
         public const float BodyLift = 0.4f;
+        /// <summary>Marge au-dessus des portraits de l'équipe (part de l'écran) et largeur du raccord sur leurs côtés.</summary>
+        public const float HudClearance = 0.04f, HudFeather = 0.06f;
         /// <summary>Part du déplacement retenue au-delà de laquelle on considère le caméléon « au bord » (retours, bots qui attendent).</summary>
         public const float HeldThreshold = 0.35f;
         const float Probe = 0.05f, HeldMemory = 0.25f, VibrationGap = 2.5f;
@@ -100,7 +102,21 @@ namespace Chameleo
         {
             var v = cam.WorldToViewportPoint(feet + Vector3.up * BodyLift);
             float side = SideMargin + CameraInset;
-            return v.z > 0f && v.x >= side && v.x <= 1f - side && v.y >= BottomMargin + CameraInset && v.y <= 1f - TopMargin - CameraInset;
+            return v.z > 0f && v.x >= side && v.x <= 1f - side && v.y >= BottomAt(v.x) + CameraInset && v.y <= 1f - TopMargin - CameraInset;
+        }
+
+        /// <summary>
+        /// Bord bas de l'image à cette abscisse (part de l'écran) : au-dessus des portraits de l'équipe là où ils couvrent l'image,
+        /// avec un raccord doux sur leurs côtés (on contourne les portraits au lieu d'y disparaître).
+        /// </summary>
+        public static float BottomAt(float x)
+        {
+            var hud = HUD.TeamArea;
+            if (hud.width <= 0f) return BottomMargin;
+            float lift = hud.yMax + HudClearance - BottomMargin;
+            if (lift <= 0f) return BottomMargin;
+            float outside = Mathf.Max(hud.xMin - x, x - hud.xMax);                 // < 0 : au-dessus des portraits
+            return BottomMargin + lift * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, HudFeather, outside)));
         }
 
         /// <summary>Lance les rayons des coins de l'image (marges comprises) sur le plan du sol, pour un recul donné.</summary>
@@ -149,7 +165,7 @@ namespace Chameleo
             if (rig.Stragglers.Contains(c)) return Record(c, wish, TowardGroup(c, wish), wish);    // déjà hors cadre (chute, catapulte) : il ne peut que revenir
             if (!members.Contains(c)) return wish;
 
-            var live = MakeView(rig, rig.Focus, rig.Zoom);
+            var live = MakeView(rig, rig.ShownFocus, rig.ShownZoom);           // l'image affichée (y compris un regard vers un élément)
             Vector3 p = c.Feet;
             Evaluate(rig, live, c, p, f0);
             Evaluate(rig, live, c, p + Vector3.right * Probe, fxp);
@@ -232,7 +248,7 @@ namespace Chameleo
         {
             into.Add(SideMargin - v.x);
             into.Add(v.x - (1f - SideMargin));
-            into.Add(BottomMargin - v.y);
+            into.Add(BottomAt(v.x) - v.y);
             into.Add(v.y - (1f - TopMargin));
         }
 

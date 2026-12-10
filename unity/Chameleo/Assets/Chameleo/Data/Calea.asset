@@ -21,11 +21,11 @@ MonoBehaviour:
   color: {r: 0.22, g: 0.55, b: 1, a: 1}
   power:
     type: 1
-    name: Anticiper le danger
+    name: "Sixi\xE8me sens"
     description: "Une bulle \xAB ! \xBB appara\xEEt au-dessus des dangers proches
       : ennemis invisibles, plateformes fragiles, pi\xE8ges."
     range: 8
-    duration: 5
+    duration: 6
     cooldown: 10
     hits: 0
   profile:

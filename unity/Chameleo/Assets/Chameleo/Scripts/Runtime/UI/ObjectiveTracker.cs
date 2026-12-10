@@ -24,6 +24,8 @@ namespace Chameleo
         public static bool Muted;
         public static event Action Changed;                 // nouvel objectif (le HUD l'anime une fois)
         public static event Action<string> Celebrated;      // palier réellement réussi par le groupe (message de réussite)
+        public static event Action Refined;                 // l'objectif actif se précise (étape franchie dans le palier)
+        public static readonly Dictionary<string, int> RefineCount = new Dictionary<string, int>();
 
         static readonly HashSet<string> shown = new HashSet<string>(), completed = new HashSet<string>();
         public static readonly Dictionary<string, int> ShowCount = new Dictionary<string, int>();
@@ -48,6 +50,19 @@ namespace Chameleo
             Changed?.Invoke();
         }
 
+        /// <summary>
+        /// Étape franchie à l'intérieur du palier actif : la consigne affichée change (même bulle, sans nouvelle annonce).
+        /// Ignoré si le palier n'est pas l'objectif actif, s'il est terminé ou si la consigne est déjà celle-là.
+        /// </summary>
+        public static void Refine(string scene, int index, string instruction)
+        {
+            string id = Id(scene, index);
+            if (Muted || id != ActiveId || Current != State.Active || string.IsNullOrEmpty(instruction) || Text.instruction == instruction) return;
+            Text = new GameText.Step(Text.title, instruction, Text.cheer);
+            RefineCount[id] = RefineCount.TryGetValue(id, out int n) ? n + 1 : 1;
+            Refined?.Invoke();
+        }
+
         /// <summary>Palier terminé : on ne fête que l'objectif actif, et une seule fois.</summary>
         public static void Complete(string scene, int index)
         {
@@ -66,6 +81,7 @@ namespace Chameleo
             completed.Clear();
             ShowCount.Clear();
             CelebrationCount.Clear();
+            RefineCount.Clear();
             ActiveId = null;
             Current = State.None;
         }
