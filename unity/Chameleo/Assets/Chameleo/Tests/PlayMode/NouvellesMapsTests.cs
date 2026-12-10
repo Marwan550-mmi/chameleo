@@ -22,6 +22,7 @@ namespace Chameleo.Tests
         public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
+            TestKit.RestoreScreen();
             if (GameSession.Instance) Object.Destroy(GameSession.Instance.gameObject);
             var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
             SceneManager.SetActiveScene(empty);
@@ -33,8 +34,9 @@ namespace Chameleo.Tests
             if (ScreenFader.Instance) yield return ScreenFader.Instance.Fade(0f, 0.01f);
         }
 
-        static IEnumerator Load(string scene)
+        static IEnumerator Load(string scene, int width = 1280, int height = 720)
         {
+            if (scene == Map1) yield return TestKit.TvScreen(width, height);    // map 1 : format du navigateur (16:9 par défaut)
             SceneManager.LoadScene(scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
@@ -138,14 +140,16 @@ namespace Chameleo.Tests
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier5_gue_invisible() { yield return InvisibleFord(); }
         [UnityTest] public IEnumerator M1_Palier6_Caleo_traverse_et_tire_le_bon_levier() { yield return PlayZone(Map1, 5, 200f); }
         [UnityTest, Timeout(400000)] public IEnumerator M1_Palier6_chaque_levier_peut_etre_le_bon([Values(0, 1, 2)] int lever) { yield return EachLever(lever); }
+        /// <summary>Même épreuve sur un écran ultra-large (21:9) : le bas de l'image est le plus relevé par les portraits.</summary>
+        [UnityTest, Timeout(400000)] public IEnumerator M1_Palier6_chaque_levier_ecran_21_9([Values(0, 1, 2)] int lever) { yield return EachLever(lever, 1680, 720); }
 
         /// <summary>
         /// Le bon levier est tiré au sort : quel qu'il soit (même le plus éloigné, derrière la ligne de sortie), les bots coopèrent
         /// et le palier se termine — Caléane révèle les couleurs, Caléo tire le levier du symbole, le pont s'abaisse, tous passent.
         /// </summary>
-        static IEnumerator EachLever(int index)
+        static IEnumerator EachLever(int index, int width = 1280, int height = 720)
         {
-            yield return Load(Map1);
+            yield return Load(Map1, width, height);
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(5, true);
@@ -155,22 +159,114 @@ namespace Chameleo.Tests
             zone.ChooseGood(levers[index]);
             Assert.AreSame(levers[index], zone.good, "bon levier imposé");
             int held = 0;
+            string before = "";
+            System.Action<ChameleonCharacter> fell = c => Debug.Log($"M1_LEVIER CHUTE {c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F2} — image d'avant : {before}");
+            GameEvents.CharacterFell += fell;
             Time.timeScale = 3f;
             float start = Time.time;
             while (!zone.IsComplete && Time.time - start < 200f)
             {
                 var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
                 if (caleo && CameraFrameLimit.IsHeld(caleo)) held++;
+                if (caleo) before = $"{caleo.State} pieds {caleo.Feet:F2} vitesse {caleo.Motor.Velocity:F1} sol {caleo.Motor.IsGrounded} langue {(caleo.Tongue.Target as Component)?.name ?? "-"} « {caleo.Bot?.Status} » retenu {CameraFrameLimit.Held(caleo):F2}";
                 yield return null;
             }
             Time.timeScale = 1f;
+            GameEvents.CharacterFell -= fell;
             string status = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot.Status} »"));
             Debug.Log($"M1_LEVIER {levers[index].name} : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu, Caléo retenu au bord {held} images, chutes {dir.Falls} — {status}");
             Assert.IsTrue(zone.IsComplete, $"bon levier {levers[index].name} : palier non terminé. État : {status}");
             Assert.IsTrue(zone.ColorsSeen, "Caléane a révélé les couleurs");
         }
+        /// <summary>
+        /// Caléo attend de l'autre côté du ravin (Caléane immobile au bord), puis les couleurs apparaissent et il part vers le levier le
+        /// plus lointain. Il doit repartir en marchant : pendant l'attente, le minuteur de blocage restait figé à sa position et, au
+        /// premier pas, le bot se croyait bloqué depuis longtemps — il faisait un « saut de dégagement » qui le jetait dans le ravin.
+        /// Le test met le minuteur dans cet état (figé depuis 5 s, à sa place) pendant l'attente : un bot arrivé doit le remettre à zéro.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(5, true);
+            var zone = (Chameleo.Level01.Palier4Leviers)dir.zones[5];
+            zone.ChooseGood(zone.Levers[2]);                                   // le levier le plus lointain : Caléo doit marcher
+            var caleane = ChameleonCharacter.Find(CharacterId.Caleane);
+            caleane.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
+            yield return null;
+            caleane.Teleport(zone.bridgeStart.position - Vector3.forward * 1.2f, caleane.transform.rotation);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            int falls = dir.Falls;
+            Time.timeScale = 3f;
+            yield return TestKit.WaitUntil(() => caleo.Bot.Status.StartsWith("attend les couleurs"), 60f);
+            Assert.IsTrue(caleo.Bot.Status.StartsWith("attend les couleurs"), $"Caléo attend de l'autre côté (« {caleo.Bot.Status} »)");
+            yield return TestKit.Wait(1.5f);
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            typeof(BotBrain).GetField("lastPosition", flags).SetValue(caleo.Bot, caleo.Feet);
+            typeof(BotBrain).GetField("lastProgressTime", flags).SetValue(caleo.Bot, Time.time - 5f);
+            yield return null;
+            yield return null;
+            string jumpBefore = caleo.Bot.LastJump;
+            zone.Sign.Reveal(6f, caleane);                                     // les couleurs apparaissent : Caléo part vers le levier
+            var stuckJumps = new System.Collections.Generic.List<string>();
+            float start = Time.time;
+            while (!zone.bridge.IsDown && Time.time - start < 60f)
+            {
+                string jump = caleo.Bot.LastJump;
+                if (jump != jumpBefore && jump.StartsWith("dégagement") && !stuckJumps.Contains(jump)) stuckJumps.Add(jump);
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Debug.Log($"M1_ATTENTE pont baissé {zone.bridge.IsDown} en {Time.time - start:0} s, chutes {dir.Falls - falls}, " +
+                      $"sauts de dégagement {stuckJumps.Count} {string.Join(" | ", stuckJumps)} — Caléo {caleo.Feet:F1} « {caleo.Bot.Status} »");
+            Assert.IsEmpty(stuckJumps, "Caléo repart sans saut de dégagement au bord du ravin");
+            Assert.AreEqual(0, dir.Falls - falls, "aucune chute");
+            Assert.IsTrue(zone.bridge.IsDown, "Caléo tire le levier de la couleur du pont");
+        }
+
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier7_gardien_du_pont_chaque_pouvoir_compte() { yield return GuardianBridge(); }
         [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 7); }
+
+        /// <summary>
+        /// Les repères lumineux de la map 1 (anneaux de la langue, glyphes, runes, veines, yeux du gardien, cœur) brillent : toute
+        /// couleur d'émission va avec le mot-clé _EMISSION et sans le drapeau « émission noire » qui le faisait retirer par URP.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator M1_Reperes_lumineux_ont_leur_emission()
+        {
+            yield return Load(Map1);
+            // matériaux enregistrés : le drapeau « émission noire » suffit à faire retirer le mot-clé par URP ; matériaux créés en jeu :
+            // seul le mot-clé compte (rien ne les revalide)
+            var dull = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .SelectMany(r => r.sharedMaterials)
+                .Concat(LevelDirector.Current.zones.OfType<RainbowFinale>().Select(f => f.coloredMaterial))
+                .Where(m => m && m.HasProperty("_EmissionColor") && m.GetColor("_EmissionColor").maxColorComponent > 0f)
+                .Where(m => !m.IsKeywordEnabled("_EMISSION") || (Saved(m) && (m.globalIlluminationFlags & MaterialGlobalIlluminationFlags.EmissiveIsBlack) != 0))
+                .Select(m => m.name).Distinct().OrderBy(n => n).ToList();
+            Debug.Log($"M1_EMISSION matériaux lumineux éteints : {dull.Count} {string.Join(", ", dull)}");
+            Assert.IsEmpty(dull, "repères lumineux sans émission : " + string.Join(", ", dull));
+        }
+
+#if UNITY_EDITOR
+        static bool Saved(Material m) => UnityEditor.AssetDatabase.Contains(m);
+#else
+        static bool Saved(Material m) => false;
+#endif
+
+        /// <summary>La musique de victoire est calculée par tranches pendant la partie : rien à calculer au moment de la victoire
+        /// (calculée d'un bloc, elle figeait l'image à l'arrivée dans la finale du navigateur).</summary>
+        [UnityTest]
+        public IEnumerator M1_Musique_de_victoire_prete_bien_avant_la_finale()
+        {
+            yield return Load(Map1);
+            yield return TestKit.WaitUntil(() => ProceduralAudio.VictoryMusicReady, 20f);
+            Assert.IsTrue(ProceduralAudio.VictoryMusicReady, "musique de victoire préparée pendant le jeu");
+            var clip = ProceduralAudio.VictoryMusic();
+            Assert.Greater(clip.length, 10f, "musique complète (≈ 12 s)");
+            Assert.AreSame(clip, ProceduralAudio.VictoryMusic(), "même musique réutilisée, pas recalculée");
+        }
 
         /// <summary>Joue un palier de la map 1 avec quatre bots (temps accéléré) et note les pouvoirs utilisés pendant l'épreuve.</summary>
         static IEnumerator PlayTrial<T>(int index, float timeout, System.Action<T> before, System.Collections.Generic.List<string> used, System.Action tick = null) where T : PuzzleZone

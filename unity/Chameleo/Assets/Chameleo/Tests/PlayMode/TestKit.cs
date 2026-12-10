@@ -22,6 +22,43 @@ namespace Chameleo.Tests
             Physics.IgnoreLayerCollision(Layers.Character, Layers.Character, true);
         }
 
+#if UNITY_EDITOR
+        static bool screenChanged;
+        static uint savedWidth, savedHeight;
+#endif
+
+        /// <summary>
+        /// Écran de télévision (16:9 par défaut) au lieu des 640x480 de l'éditeur en mode batch : les portraits de l'équipe relèvent
+        /// le bas de l'image comme dans le navigateur, donc les blocages de cadrage propres au navigateur se voient aussi en test.
+        /// </summary>
+        public static IEnumerator TvScreen(int width = 1280, int height = 720)
+        {
+#if UNITY_EDITOR
+            if (!screenChanged)
+            {
+                // taille réellement rendue (l'éditeur en mode batch annonce une autre résolution que les 640x480 utilisés)
+                savedWidth = (uint)Screen.width;
+                savedHeight = (uint)Screen.height;
+                screenChanged = true;
+            }
+            UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)width, (uint)height, "Chameleo TV");
+#endif
+            yield return null;
+            yield return null;
+            Debug.Log($"ECRAN_TEST {Screen.width}x{Screen.height} (demandé {width}x{height})");
+        }
+
+        /// <summary>Rend à l'éditeur la résolution d'avant TvScreen (les tests des autres maps gardent leur format).</summary>
+        public static void RestoreScreen()
+        {
+#if UNITY_EDITOR
+            if (!screenChanged) return;
+            UnityEditor.PlayModeWindow.SetCustomRenderingResolution(savedWidth, savedHeight, "Chameleo TV");
+            screenChanged = false;
+            Debug.Log($"ECRAN_TEST rendu {savedWidth}x{savedHeight}");
+#endif
+        }
+
         public static void Teardown()
         {
             foreach (var go in Created) if (go) UnityEngine.Object.Destroy(go);

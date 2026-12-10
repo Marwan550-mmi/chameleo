@@ -155,6 +155,7 @@ namespace Chameleo.Tests
         public IEnumerator Dans_chaque_map_personne_ne_sort_de_l_image([ValueSource(nameof(Scenes))] string scene)
         {
             TestKit.Setup();
+            if (scene == MapCatalog.Maps[0].scene) yield return TestKit.TvScreen();
             SceneManager.LoadScene(scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4 && GroupCamera.Main, 30f);
@@ -192,11 +193,18 @@ namespace Chameleo.Tests
             Assert.AreEqual(0, GroupCamera.Main.Stragglers.Count, $"{scene} : personne n'est lâché par la caméra");
         }
 
+        /// <summary>Formats d'écran du navigateur : télévision 16:9, écran ultra-large 21:9, ancien écran 4:3.</summary>
+        static readonly Dictionary<string, Vector2Int> Formats = new Dictionary<string, Vector2Int>
+        {
+            ["16:9"] = new Vector2Int(1280, 720), ["21:9"] = new Vector2Int(1680, 720), ["4:3"] = new Vector2Int(1024, 768),
+        };
+
         /// <summary>Les quatre bots jouent toute la map 1 : à chaque image, personne au-delà du bord retenu par la limite (hors chutes).</summary>
         [UnityTest, Timeout(1200000)]
-        public IEnumerator Map1_par_quatre_bots_personne_ne_quitte_le_cadre()
+        public IEnumerator Map1_par_quatre_bots_personne_ne_quitte_le_cadre([Values("16:9", "21:9", "4:3")] string format)
         {
             TestKit.Setup();
+            yield return TestKit.TvScreen(Formats[format].x, Formats[format].y);
             SceneManager.LoadScene(MapCatalog.Maps[0].scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4 && GroupCamera.Main, 30f);
@@ -208,13 +216,22 @@ namespace Chameleo.Tests
             int frames = 0, beyond = 0, outside = 0, falling = 0, logged = 0;
             float worst = 0f;
             var perZone = new Dictionary<int, int>();
-            System.Action<ChameleonCharacter> fell = c => Debug.Log($"CADRAGE CHUTE palier {(dir.CurrentZone ? dir.CurrentZone.index : -1)} {c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F1} « {c.Bot?.Status} »");
+            var before = new Dictionary<ChameleonCharacter, List<string>>();       // trajectoire des dernières secondes, pour expliquer une chute
+            System.Action<ChameleonCharacter> fell = c => Debug.Log($"CADRAGE CHUTE palier {(dir.CurrentZone ? dir.CurrentZone.index : -1)} {c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F1} « {c.Bot?.Status} » — avant : {(before.TryGetValue(c, out var b) ? string.Join(" ‖ ", b) : "?")}");
             GameEvents.CharacterFell += fell;
             float t0 = Time.time;
             while (Time.time - t0 < 500f && !dir.LevelFinished)
             {
                 yield return null;
                 frames++;
+                if (frames % 8 == 0)
+                    foreach (var c in ChameleonCharacter.All)
+                    {
+                        if (!c || c.IsRespawning) continue;
+                        if (!before.TryGetValue(c, out var trail)) before[c] = trail = new List<string>();
+                        trail.Add($"{c.State} {c.Feet:F1} v{c.Motor.Velocity:F1} {(c.Motor.IsGrounded ? "sol" : "air")} {(c.Tongue.Target as Component)?.name ?? ""} « {c.Bot?.Status} » retenu {CameraFrameLimit.Held(c):F2} vise {(c.Bot != null ? c.Bot.CurrentOrder.point.ToString("F1") : "-")} {(c.Bot != null && c.Bot.LastJump.Length > 0 ? "[" + c.Bot.LastJump + "]" : "")}");
+                        if (trail.Count > 10) trail.RemoveAt(0);
+                    }
                 foreach (var c in ChameleonCharacter.All)
                 {
                     if (!c || c.IsRespawning) continue;
@@ -249,6 +266,7 @@ namespace Chameleo.Tests
         public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
+            TestKit.RestoreScreen();
             if (!LevelDirector.Current) yield break;
             if (GameSession.Instance) Object.Destroy(GameSession.Instance.gameObject);
             var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
