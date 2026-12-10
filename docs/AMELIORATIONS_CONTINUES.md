@@ -8,7 +8,7 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 
 | Mission | Problème | Vérification prévue |
 |---|---|---|
-| Build WebGL du cycle 2 (repères lumineux, finale sans à-coup, palier 6) | à déployer puis vérifier dans Chrome | console, FPS à l'arrivée dans la finale, captures des anneaux et glyphes |
+| Regroupement autour d'un coéquipier retenu au bord de l'image | voir priorité 1 | tests 16:9/21:9 + Chrome `?journal` |
 
 ## Prochaines priorités
 
@@ -28,6 +28,8 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
   présent avant le 10/12 à 13 h, dans l'ancienne scène de la map 3 (fichiers interdits au commit).
 - Manettes : aucune adresse `wss://` réelle n'existe ; `config.js` reste vide tant que le relais n'est pas déployé.
 - Aucun test sur un vrai téléphone n'a été fait.
+- `M_Coeur_Lumiere_Colore`, `M_Salle_Coeur_Colore`, `M_Source_Coloree_Unity` (autres maps) : Unity leur a retiré le mot-clé
+  `_EMISSION` dans la copie de travail pendant les tests ; non commités (la version GitHub garde la lueur).
 - Tests d'autres maps instables, échecs présents sans les changements de la map 1 (vérifié par exécution de référence) :
   `Map2_objectifs_uniques_et_reussites` (bloque au palier 3 ou 7 selon les parties) ; `M3_Palier1_bots_tiennent_le_cristal…`
   (ancienne map 3, hors campagne : 1 réussite sur 3 sans la correction des bots, 0 sur 3 avec — même blocage au « pont de
@@ -47,8 +49,9 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 | 10/12 | Tests PlayMode de la map 1 au format du navigateur : `TestKit.TvScreen` impose 1280×720 (16:9) au chargement de la map 1, la partie complète par bots tourne en 16:9, 21:9 (1680×720) et 4:3 (1024×768), résolution d'origine (640×480) rendue après chaque test | `ECRAN_TEST 1280x720 / 1680x720 / 1024x768` lus dans les journaux (le mode batch applique bien la résolution) ; a révélé 2 échecs au palier 6 en 16:9, invisibles en 640×480. Première version : la résolution rendue n'était pas la bonne et 6 tests d'autres maps échouaient ensuite (repassés seuls) ; corrigé, `ECRAN_TEST rendu 640x480`, tests caméra suivants verts |
 | 10/12 | Palier 6 en 16:9 : le cadre s'élargit (+6 m de rayon coopératif) tant que Caléo est seul de l'autre côté du ravin, jusqu'à la fin du palier | « chaque levier peut être le bon » 3/3 en 16:9 et 3/3 en 21:9 (avant : levier 03 non atteint, Caléo retenu à 0,5 m) |
 | 10/12 | Bots : plus de « saut de dégagement » au premier pas après une attente (minuteur de blocage remis à zéro à l'arrivée ; pas pendant la retenue au bord de l'image, qui privait les bots du pas de côté qui les dégage) — Caléo se jetait dans le ravin du palier 6 (1 partie complète sur 3 environ) | nouveau test `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` : échoue sans la correction (saut, 1 chute), passe avec (pont baissé en 3 s, 0 chute) ; cause trouvée grâce au nouveau journal des chutes (trajectoire + raison du dernier saut, `BotBrain.LastJump`) |
-| 10/12 | Repères lumineux de la map 1 : 8 matériaux brillaient dans l'éditeur mais pas dans la build (anneaux dorés de la langue, glyphes de la porte et de la roue, rune du gué, veines de lumière, bourgeons de ronce, yeux du gardien, cœur coloré) — couleur d'émission sans mot-clé `_EMISSION`, retiré par URP à cause du drapeau « émission noire » | reconstruction : `NIVEAU01_EMISSION` × 8 ; test `M1_Reperes_lumineux_ont_leur_emission` : 0 matériau éteint |
-| 10/12 | Finale : musique de victoire calculée par tranches pendant la partie (≈ 530 000 échantillons calculés d'un bloc au moment de la victoire figeaient l'image : 12 i/s dans Chrome) ; journal `CHAMELEO_ACCROC` des images de plus de 50 ms en mode démo | test `M1_Musique_de_victoire_prete_bien_avant_la_finale` ; `M1_Finale_coeur_de_la_foret` ; mesure Chrome à faire sur la nouvelle build |
+| 10/12 | Repères lumineux de la map 1 : 8 matériaux brillaient dans l'éditeur mais pas dans la build (anneaux dorés de la langue, glyphes de la porte et de la roue, rune du gué, veines de lumière, bourgeons de ronce, yeux du gardien, cœur coloré) — couleur d'émission sans mot-clé `_EMISSION`, retiré par URP à cause du drapeau « émission noire » | reconstruction : `NIVEAU01_EMISSION` × 8 ; test `M1_Reperes_lumineux_ont_leur_emission` : 0 matériau éteint ; pas de comparaison visuelle avant/après faite dans Chrome |
+| 10/12 | Finale : musique de victoire calculée par tranches pendant la partie (≈ 530 000 échantillons calculés d'un bloc au moment de la victoire figeaient l'image : 12 i/s dans Chrome) ; journal `CHAMELEO_ACCROC` des images de plus de 50 ms en mode démo | test `M1_Musique_de_victoire_prete_bien_avant_la_finale` ; `M1_Finale_coeur_de_la_foret` ; Chrome : minimum 47,6 i/s dans la finale, aucun à-coup en jeu |
+| 10/12 | Suite PlayMode complète (hors diagnostics, audits, ancienne map 3) après ces changements | 140/144 ; les 4 échecs existent sans ces changements (exécutions de référence) : `Ancienne_map3`, `Map2_objectifs` (instable), `Palier4_bots_se_camouflent` map 2 (1/3 avec, 0/3 sans), `M3_Palier1` ancienne map 3 |
 
 ## Performances observées (Chrome, build local)
 
@@ -56,3 +59,4 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 |---|---|---|---|
 | 10/12 | 1280×689, qualité Mobile, paliers 1 à 3 | 60 i/s | 41,7 à 55,6 i/s |
 | 10/12 | 1280×689, qualité Mobile, map 1 complète (paliers 1 à 8) | 60 i/s | 40 à 52,6 i/s ; 12 i/s une fois à l'arrivée dans la finale (chargement) |
+| 10/12 (build b313843) | 1280×689, qualité Mobile, paliers 6 à 8 (tests Unity en cours en parallèle) | 60 i/s | 47,6 à 52,6 i/s, finale comprise (avant : 12 i/s) ; aucun `CHAMELEO_ACCROC` en jeu, seulement aux chargements de scène (361 ms map 1) |
