@@ -32,6 +32,7 @@ namespace Chameleo.Level02
         {
             if (rainbow) rainbow.gameObject.SetActive(false);
             if (colorVolume) colorVolume.weight = 0f;
+            StartCoroutine(ProceduralAudio.PrepareVictoryMusic());   // calculée pendant le jeu, prête pour la victoire (pas d'image figée)
         }
 
         protected override void Update()

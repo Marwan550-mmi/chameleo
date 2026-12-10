@@ -82,7 +82,8 @@ namespace Chameleo
         }
 
         // compteur d'images par seconde (version navigateur, mode démo) : moyenne lissée et minimum des 5 dernières secondes
-        float fpsSmooth, fpsMin = 999f, fpsWindow;
+        float fpsSmooth, fpsMin = 999f, fpsWindow, nextSpikeLog;
+        const float SpikeTime = 0.05f;
         int fpsFrames;
         GUIStyle fpsStyle;
 
@@ -96,6 +97,14 @@ namespace Chameleo
             fpsWindow += dt;
             fpsFrames++;
             fpsMin = Mathf.Min(fpsMin, fps);
+            // à-coup (image de plus de 50 ms) : relevé avec le palier, pour retrouver ce qui l'a provoqué
+            if (dt > SpikeTime && Time.unscaledTime > nextSpikeLog)
+            {
+                var z = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+                Debug.Log($"CHAMELEO_ACCROC {dt * 1000f:0} ms, {SceneManager.GetActiveScene().name} palier {(z ? z.index : 0)} « {(z ? z.title : "")} », " +
+                          $"{Time.timeSinceLevelLoad:0.0} s après le chargement");
+                nextSpikeLog = Time.unscaledTime + 0.5f;
+            }
             if (fpsWindow < 5f) return;
             // mesure relevable dans la console du navigateur : vraie moyenne sur la fenêtre (images / durée), pas la valeur lissée
             var d = LevelDirector.Current;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -165,16 +166,49 @@ namespace Chameleo
             }
         }
 
-        /// <summary>Musique de victoire (≈ 12 s) : mélodie, accords et basse en do majeur.</summary>
+        static readonly float[] VictoryMelody = { 523, 659, 784, 1046, 988, 784, 880, 1046, 1175, 1046, 880, 784, 659, 784, 1046, 1318 };
+        static readonly float[][] VictoryChords = { new[] { 261f, 329f, 392f }, new[] { 220f, 261f, 329f }, new[] { 174f, 220f, 261f }, new[] { 196f, 246f, 293f } };
+        const float VictoryBeat = 0.375f;
+        const int VictorySamplesPerFrame = 24000;      // ≈ 3 ms par image dans le navigateur
+        static AudioClip victoryMusic;
+        static float[] victoryData;
+        static int victoryFilled;
+
+        /// <summary>
+        /// Musique de victoire (≈ 12 s) : mélodie, accords et basse en do majeur. Gardée en mémoire ; préparée à l'avance par
+        /// PrepareVictoryMusic (sinon calculée ici d'un bloc : ≈ 530 000 échantillons, une image figée au moment de la victoire).
+        /// </summary>
         public static AudioClip VictoryMusic()
         {
-            float[] melody = { 523, 659, 784, 1046, 988, 784, 880, 1046, 1175, 1046, 880, 784, 659, 784, 1046, 1318 };
-            float[][] chords = { new[] { 261f, 329f, 392f }, new[] { 220f, 261f, 329f }, new[] { 174f, 220f, 261f }, new[] { 196f, 246f, 293f } };
-            float beat = 0.375f;
+            FillVictoryMusic(int.MaxValue);
+            return victoryMusic;
+        }
+
+        /// <summary>La musique de victoire est déjà calculée (aucun calcul au moment de la victoire).</summary>
+        public static bool VictoryMusicReady => victoryMusic;
+
+        /// <summary>Calcule la musique de victoire par petites tranches, une par image, pendant que l'on joue.</summary>
+        public static IEnumerator PrepareVictoryMusic()
+        {
+            while (!victoryMusic)
+            {
+                FillVictoryMusic(VictorySamplesPerFrame);
+                yield return null;
+            }
+        }
+
+        static void FillVictoryMusic(int budget)
+        {
+            if (victoryMusic) return;
+            float beat = VictoryBeat;
+            var melody = VictoryMelody;
+            var chords = VictoryChords;
             float d = melody.Length * beat * 2f;
             int n = (int)(d * Rate);
-            var data = new float[n];
-            for (int i = 0; i < n; i++)
+            if (victoryData == null) { victoryData = new float[n]; victoryFilled = 0; }
+            var data = victoryData;
+            int end = (int)System.Math.Min((long)victoryFilled + budget, n);
+            for (int i = victoryFilled; i < end; i++)
             {
                 float t = i / (float)Rate;
                 int step = (int)(t / beat);
@@ -187,9 +221,13 @@ namespace Chameleo
                 float bass = Tone(t, ch[0] / 2f, 3) * 0.12f * Env(t - (step / 2) * beat * 2f, beat * 2f, 0.01f, beat * 1.8f);
                 data[i] = (m + c + bass) * Mathf.Clamp01((d - t) / 1.5f);
             }
+            victoryFilled = end;
+            if (victoryFilled < n) return;
             var clip = AudioClip.Create("Musique_Victoire", n, 1, Rate, false);
             clip.SetData(data, 0);
-            return clip;
+            clip.hideFlags = HideFlags.DontUnloadUnusedAsset;       // gardée d'une partie à l'autre
+            victoryMusic = clip;
+            victoryData = null;
         }
 
         /// <summary>Ambiance propre à chaque map (boucles de 8 s, douces, sans motif qui se remarque).</summary>
