@@ -115,7 +115,7 @@ namespace Chameleo
         {
             [CharacterId.Caleo] = "Pousse, soulève et brise ce qui bloque.",
             [CharacterId.Calea] = "Voit les dangers avant tout le monde.",
-            [CharacterId.Caleon] = "Protège le groupe d'une bulle de lumière.",
+            [CharacterId.Caleon] = "Protège toute l'équipe sous un dôme de lumière.",
             [CharacterId.Caleane] = "Fait briller les indices cachés.",
         };
 

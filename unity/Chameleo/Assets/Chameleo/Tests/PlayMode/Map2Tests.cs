@@ -155,36 +155,53 @@ namespace Chameleo.Tests
             Assert.IsFalse(calea.Power.IsActive, "durée 5 s");
         }
 
+        /// <summary>Règle de la refonte (décembre 2026) : dôme collectif de 3,2 m, 4 coups au total, 6 s, recharge 14 s.</summary>
         [UnityTest]
-        public IEnumerator Bouclier_de_Caleon_protege_un_proche_a_2_metres_et_absorbe_un_coup()
+        public IEnumerator Bouclier_collectif_de_Caleon_protege_l_equipe_sous_le_dome_et_encaisse_quatre_coups()
         {
             TestKit.FlatGround();
             var caleon = TestKit.Spawn(CharacterId.Caleon, new Vector3(0f, 0.05f, 0f), out var input);
             var close = TestKit.Spawn(CharacterId.Caleo, new Vector3(1.5f, 0.05f, 0f), out _);
-            var away = TestKit.Spawn(CharacterId.Calea, new Vector3(3f, 0.05f, 0f), out _);
+            var edge = TestKit.Spawn(CharacterId.Caleane, new Vector3(-2.6f, 0.05f, 0f), out _);
+            var away = TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.05f, 4.5f), out _);
             yield return TestKit.Wait(0.3f);
             yield return TestKit.Press(b => input.Power = b);
-            Assert.IsTrue(caleon.IsShielded && close.IsShielded, "Caléon et le proche sont protégés");
-            Assert.IsFalse(away.IsShielded, "à 3 m : pas protégé");
+            Assert.IsTrue(caleon.IsShielded && close.IsShielded && edge.IsShielded, "toute l'équipe sous le dôme est protégée");
+            Assert.IsFalse(away.IsShielded, "à 4,5 m : hors du dôme");
+            Assert.AreEqual(3, ((ShieldPower)caleon.Power).ProtectedCount);
+
+            away.Teleport(new Vector3(0f, 0.05f, 2f), Quaternion.identity);       // il rejoint le dôme : il est couvert
+            yield return TestKit.Wait(0.15f);
+            Assert.IsTrue(away.IsShielded, "qui entre sous le dôme est protégé");
+            edge.Teleport(new Vector3(-6f, 0.05f, 0f), Quaternion.identity);      // elle en sort : elle ne l'est plus
+            yield return TestKit.Wait(0.15f);
+            Assert.IsFalse(edge.IsShielded, "qui sort du dôme n'est plus protégé");
+
             var hit = new HitInfo { origin = close.Feet + Vector3.forward, source = "test", knockback = 0f };
-            Assert.IsFalse(close.ReceiveHit(hit), "premier coup absorbé");
-            Assert.IsFalse(caleon.IsShielded, "un seul coup absorbé au total");
-            Assert.IsTrue(close.ReceiveHit(hit), "deuxième coup reçu");
-            Assert.That(caleon.Power.CooldownRemaining, Is.EqualTo(15f).Within(0.1f));
+            for (int i = 0; i < 3; i++) Assert.IsFalse(close.ReceiveHit(hit), $"coup {i + 1} absorbé");
+            Assert.IsTrue(caleon.IsShielded && away.IsShielded, "après 3 coups, le dôme tient encore");
+            Assert.IsFalse(away.ReceiveHit(hit), "quatrième coup absorbé");
+            Assert.IsFalse(caleon.IsShielded || close.IsShielded || away.IsShielded, "le dôme cède au quatrième coup");
+            Assert.IsTrue(close.ReceiveHit(hit), "cinquième coup reçu");
+            Assert.That(caleon.Power.CooldownRemaining, Is.EqualTo(14f).Within(0.6f));
             yield return TestKit.Press(b => input.Power = b);
             Assert.AreEqual(1, caleon.Power.UseCount, "pas de relance pendant la recharge");
         }
 
         [UnityTest]
-        public IEnumerator Bouclier_expire_apres_4_secondes()
+        public IEnumerator Bouclier_expire_apres_6_secondes()
         {
             TestKit.FlatGround();
             var caleon = TestKit.Spawn(CharacterId.Caleon, new Vector3(0f, 0.05f, 0f), out var input);
             yield return TestKit.Wait(0.3f);
             yield return TestKit.Press(b => input.Power = b);
             Assert.IsTrue(caleon.IsShielded);
-            yield return TestKit.Wait(4.2f);
-            Assert.IsFalse(caleon.IsShielded, "durée maximale 4 s");
+            Assert.AreEqual(1, ShieldPool.LiveCount, "un dôme actif");
+            yield return TestKit.Wait(5.5f);
+            Assert.IsTrue(caleon.IsShielded, "toujours là à 5,5 s");
+            yield return TestKit.Wait(0.8f);
+            Assert.IsFalse(caleon.IsShielded, "durée maximale 6 s");
+            Assert.AreEqual(0, ShieldPool.LiveCount, "dôme retiré");
         }
 
         [UnityTest]

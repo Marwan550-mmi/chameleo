@@ -25,17 +25,55 @@ namespace Chameleo
     /// <summary>Bouclier partagé : un coup absorbé au total pour Caléon et le frère ou la sœur protégé.</summary>
     public class ShieldPool
     {
+        /// <summary>Dômes actifs (les projectiles s'y écrasent avant d'atteindre un caméléon).</summary>
+        public static readonly List<ShieldPool> Live = new List<ShieldPool>();
+        /// <summary>Nombre de dômes réellement actifs (les dômes expirés ou orphelins sont retirés de la liste).</summary>
+        public static int LiveCount { get { Live.RemoveAll(p => p == null || !p.Active || !p.guardian); return Live.Count; } }
+
         public ChameleonCharacter guardian;
         public int hits;
+        public int capacity = 1;
         public float until;
+        /// <summary>Rayon du dôme autour du gardien (m) ; 0 = bulle personnelle sans dôme.</summary>
+        public float radius;
         public readonly List<ChameleonCharacter> members = new List<ChameleonCharacter>();
         public bool Active => hits > 0 && Time.time < until;
+        /// <summary>Part des coups encore absorbables (1 = intact) : le dôme se fissure en dessous.</summary>
+        public float Integrity => capacity > 0 ? Mathf.Clamp01((float)Mathf.Max(0, hits) / capacity) : 0f;
+        public Vector3 Center => guardian ? guardian.Feet + Vector3.up * 0.2f : Vector3.zero;
         public event Action Ended;
+        /// <summary>Coup encaissé (point d'impact sur le dôme ou sur un protégé).</summary>
+        public event Action<Vector3> Absorbed;
+
+        public void Open()
+        {
+            if (radius > 0f && !Live.Contains(this)) Live.Add(this);
+        }
+
+        /// <summary>Vrai si le point est sous le dôme (demi-sphère posée au sol autour du gardien, un peu aplatie).</summary>
+        public bool Covers(Vector3 point)
+        {
+            if (!Active || radius <= 0f || !guardian) return false;
+            Vector3 d = point - guardian.Feet;
+            if (d.y < -1f) return false;
+            d.y *= 0.8f;
+            return d.magnitude <= radius;
+        }
+
+        /// <summary>Encaisse un coup : le dôme ondule, se fissure, et cède au dernier coup.</summary>
+        public void Absorb(Vector3 point)
+        {
+            if (!Active) return;
+            hits--;
+            Absorbed?.Invoke(point);
+            if (hits <= 0) End();
+        }
 
         public void End()
         {
             if (hits < 0) return;
             hits = -1;
+            Live.Remove(this);
             foreach (var m in members.ToArray()) if (m) m.ClearShield(this);
             Ended?.Invoke();
         }
@@ -358,6 +396,7 @@ namespace Chameleo
 
         public void ClearShield(ShieldPool pool)
         {
+            pool?.members.Remove(this);
             if (shield != pool) return;
             shield = null;
             Visual.SetShieldVisible(false);
@@ -370,12 +409,11 @@ namespace Chameleo
             if (IsShielded)
             {
                 var pool = shield;
-                pool.hits--;
                 GameEvents.RaiseShieldAbsorbed(this, pool.guardian);
                 AffectionGauge.Add(pool.guardian != this ? 10f : 4f, pool.guardian);
-                FxFactory.Burst(FxKind.ShieldPop, Center, Definition.color);
+                FxFactory.Burst(FxKind.ShieldPop, Center, pool.guardian ? pool.guardian.Definition.color : Definition.color);
                 AudioManager.Play(Sfx.ShieldBlock, Center);
-                if (pool.hits <= 0) pool.End();
+                pool.Absorb(Center);
                 return false;
             }
             Visual.Hurt();

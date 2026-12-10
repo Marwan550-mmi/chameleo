@@ -21,12 +21,12 @@ MonoBehaviour:
   power:
     type: 2
     name: Bouclier
-    description: "Une bulle de lumi\xE8re qui absorbe un coup, pour lui et un fr\xE8re
-      ou une s\u0153ur proche."
-    range: 2
-    duration: 4
-    cooldown: 15
-    hits: 1
+    description: "Un d\xF4me de lumi\xE8re qui prot\xE8ge toute l'\xE9quipe proche : il
+      bloque projectiles et rafales (4 coups, 6 s)."
+    range: 3.2
+    duration: 6
+    cooldown: 14
+    hits: 4
   profile:
     puissance: 2
     protection: 5

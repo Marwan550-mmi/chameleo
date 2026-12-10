@@ -59,8 +59,8 @@ namespace Chameleo
                         "Gentil et affectueux, il veille sur ses frères et sœurs.",
                         "Rattrape les erreurs du groupe. C'est lui qui remplit le plus la jauge d'affection.",
                         PowerType.Bouclier, "Bouclier",
-                        "Une bulle de lumière qui absorbe un coup, pour lui et un frère ou une sœur proche.",
-                        2f, 4f, 15f, 1, new[] { 2, 5, 2, 1, 5 });
+                        "Un dôme de lumière qui protège toute l'équipe proche : il bloque projectiles et rafales (4 coups, 6 s).",
+                        3.2f, 6f, 14f, 4, new[] { 2, 5, 2, 1, 5 });
                     d.powerClip = "LeafShield";
                     break;
                 default:
