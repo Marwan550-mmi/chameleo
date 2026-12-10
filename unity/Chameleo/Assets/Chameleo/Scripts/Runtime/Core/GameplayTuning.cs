@@ -10,7 +10,11 @@ namespace Chameleo
         /// <summary>Recul maximal : au-delà, un joueur isolé n'impose plus de dézoom (avant : ×2,2).</summary>
         /// <summary>Anticipation de la caméra : avance du cadrage = vitesse du groupe × ce temps (s), plafonnée à CameraLeadMax (m).</summary>
         public const float CameraLookAhead = 0.35f, CameraLeadMax = 2f;
-        public const float CameraMaxZoom = 1.9f;                    // coopération (décembre 2026) : tout le groupe tient dans le cadre
+        public const float CameraMaxZoom = 1.7f;                    // limite du cadrage (décembre 2026) : le groupe tient dans l'image sans recul excessif
+        /// <summary>Recul supplémentaire par mètre de rayon coopératif ajouté par une énigme qui demande de s'écarter.</summary>
+        public const float CameraZoomPerSpread = 0.04f;
+        /// <summary>Recul ajouté tant qu'un caméléon pousse contre le bord de l'image (le cadre s'ouvre devant lui, sans à-coup).</summary>
+        public const float CameraEdgePush = 0.25f;
         /// <summary>Distance (m, au sol) au centre du groupe au-delà de laquelle un caméléon est « éloigné » : la caméra ne le suit plus.</summary>
         public const float CameraLeash = 10f;
         /// <summary>Marge (m) au-delà du rayon coopératif avant qu'un caméléon ne sorte du cadrage (cas extrêmes : catapulte, chute).</summary>

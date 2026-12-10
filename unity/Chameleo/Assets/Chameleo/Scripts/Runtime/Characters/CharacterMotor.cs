@@ -73,7 +73,7 @@ namespace Chameleo
         public void Tick(Vector2 move, bool jumpPressed, float dt)
         {
             CarryWithPlatform();
-            Vector3 wish = CoopGroup.Limit(owner, InputToWorld(move) * stats.walkSpeed * SpeedMultiplier);   // laisse coopérative
+            Vector3 wish = CameraFrameLimit.Limit(owner, InputToWorld(move) * stats.walkSpeed * SpeedMultiplier);   // limite du cadrage
             Vector3 current = HorizontalVelocity;
             Vector3 hv;
             if (IsGrounded) hv = Vector3.MoveTowards(current, wish, (wish.sqrMagnitude < current.sqrMagnitude ? stats.groundDeceleration : stats.groundAcceleration) * dt);

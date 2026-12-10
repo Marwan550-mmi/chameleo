@@ -352,6 +352,11 @@ namespace Chameleo
             Vector3 pos = self.Feet;
             float dist = Flat(target - pos);
             if (dist <= tolerance) { progressAt = Time.time; bestDist = dist; return true; }
+            if (CameraFrameLimit.IsHeld(self))                                   // au bord du cadrage : il attend le groupe, ce n'est pas un blocage
+            {
+                progressAt = Time.time;
+                Status = "attend le groupe (bord de l'image)";
+            }
             // progression = se rapprocher du but (un bot qui s'agite sur place ne progresse pas)
             if ((target - progressTarget).sqrMagnitude > 0.25f) { progressTarget = target; bestDist = dist; progressAt = Time.time; }
             else if (dist < bestDist - 0.5f) { bestDist = dist; progressAt = Time.time; }

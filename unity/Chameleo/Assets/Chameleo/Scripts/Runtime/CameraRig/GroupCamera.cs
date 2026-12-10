@@ -34,7 +34,11 @@ namespace Chameleo
 
         /// <summary>Depuis combien de secondes ce caméléon est éloigné du groupe (0 s'il ne l'est pas).</summary>
         public float FarFor(ChameleonCharacter c) => c && farSince.TryGetValue(c, out float t) ? Time.time - t : 0f;
-        public float MaxZoomLimit => Mathf.Min(maxZoom, GameplayTuning.CameraMaxZoom);
+        public float MaxZoomLimit => Mathf.Min(maxZoom, CameraFrameLimit.LimitZoom);
+        /// <summary>Caméra réelle (champ, format) : sert au calcul de la limite de déplacement.</summary>
+        public Camera View => cam ? cam : cam = GetComponent<Camera>();
+        /// <summary>Anticipation actuelle du cadrage (le centre de l'image a cette avance sur le milieu du groupe).</summary>
+        public Vector3 Lead => lead;
 
         /// <summary>Petite secousse (Force de Caléo, impact absorbé) ; ignorée avec les animations réduites.</summary>
         public static void Shake(float amount, float duration)
@@ -65,6 +69,37 @@ namespace Chameleo
         /// <summary>Décors estompés quand ils masquent l'action (voir <see cref="OcclusionFader"/>) ; toute la scène si la racine est nulle.</summary>
         public void CollectFadeables(Transform root) => fader.Collect(root);
 
+        // ------------------------------------------------------------------ coup d'œil (teaser d'épreuve)
+
+        const float PeekIn = 0.5f, PeekOut = 0.6f, PeekReach = 6f;
+        Vector3 peekPoint;
+        float peekStart = -1f, peekEnd = -1f, peekPull;
+
+        /// <summary>
+        /// Montre un point pendant quelques secondes sans perdre l'équipe : le cadrage glisse vers le point (pull = part du chemin)
+        /// et recule assez pour garder les deux. Le suivi de l'équipe continue en dessous ; le cadrage revient seul.
+        /// </summary>
+        public void Peek(Vector3 point, float duration, float pull = 0.7f)
+        {
+            peekPoint = point;
+            peekStart = Time.time;
+            peekEnd = Time.time + Mathf.Max(0.5f, duration);
+            peekPull = Mathf.Clamp01(pull);
+        }
+
+        public bool Peeking => Time.time < peekEnd;
+
+        /// <summary>Poids du coup d'œil (0 = suivi normal) : montée douce, maintien, retour doux.</summary>
+        public float PeekWeight
+        {
+            get
+            {
+                if (Time.time >= peekEnd || peekStart < 0f) return 0f;
+                float k = Mathf.Min(Mathf.Clamp01((Time.time - peekStart) / PeekIn), Mathf.Clamp01((peekEnd - Time.time) / PeekOut));
+                return Mathf.SmoothStep(0f, 1f, k);
+            }
+        }
+
         public void Snap()
         {
             if (!Gather(out var c)) return;
@@ -85,10 +120,14 @@ namespace Chameleo
             Vector3 moving = (c - lastTarget) / step;
             lastTarget = c;
             moving.y = 0f;
-            Vector3 wantLead = Vector3.ClampMagnitude(moving * GameplayTuning.CameraLookAhead, GameplayTuning.CameraLeadMax);
+            // près du recul maximal, plus d'anticipation : le cadre doit garder tout le groupe, pas regarder devant
+            float room = Mathf.InverseLerp(MaxZoomLimit, MaxZoomLimit - 0.3f, zoom);
+            Vector3 wantLead = Vector3.ClampMagnitude(moving * GameplayTuning.CameraLookAhead, GameplayTuning.CameraLeadMax) * room;
             lead = Vector3.SmoothDamp(lead, wantLead, ref leadVelocity, 0.6f);
             center = Vector3.SmoothDamp(center, c + lead, ref centerVelocity, smoothTime);
-            float wanted = Mathf.SmoothDamp(zoom, RequiredZoom(center), ref zoomVelocity, smoothTime * 1.6f);
+            // quelqu'un pousse contre le bord de l'image : la caméra recule franchement (jusqu'à son maximum) au lieu de grignoter
+            float push = GameplayTuning.CameraEdgePush * EdgePressure();
+            float wanted = Mathf.SmoothDamp(zoom, Mathf.Min(RequiredZoom(center) + push, MaxZoomLimit), ref zoomVelocity, smoothTime * 1.6f);
             float dt = Time.deltaTime;
             zoom = Mathf.Clamp(zoom + Mathf.Clamp(wanted - zoom, -GameplayTuning.CameraZoomInRate * dt, GameplayTuning.CameraZoomOutRate * dt), minZoom, MaxZoomLimit);
             Apply();
@@ -99,7 +138,18 @@ namespace Chameleo
             Vector3 jolt = Vector3.zero;
             if (Time.time < shakeUntil) jolt = Random.insideUnitSphere * shakeAmount * ((shakeUntil - Time.time) * 4f);
             else shakeAmount = 0f;
-            transform.position = center + offset * zoom + jolt;
+            Vector3 shown = center;
+            float shownZoom = zoom;
+            float w = PeekWeight;
+            if (w > 0f)
+            {
+                float pull = peekPull * w;
+                shown = Vector3.Lerp(center, peekPoint, pull);
+                float reach = Mathf.Max(pull, 1f - pull) * Flat(peekPoint - center);            // garder l'équipe et l'élément
+                float need = Mathf.Clamp(reach / PeekReach, minZoom, MaxZoomLimit);
+                shownZoom = Mathf.Lerp(zoom, Mathf.Max(zoom, need), w);
+            }
+            transform.position = shown + offset * shownZoom + jolt;
             transform.rotation = Quaternion.LookRotation(-offset.normalized, Vector3.up);
         }
 
@@ -114,7 +164,8 @@ namespace Chameleo
             if (active.Count == 0) return false;
             // centre robuste partagé avec la laisse coopérative (CoopGroup) : moyenne pondérée sans les vrais isolés ; on cadre tous
             // ceux qui sont dans le rayon coopératif (plus une marge). Hors de ce rayon : catapulte, chute, retardataire (flèche).
-            float leash = CoopGroup.Spread + GameplayTuning.CameraLeashMargin;
+            // personne n'est lâché tant qu'il peut tenir dans l'image (la limite du cadrage l'y garde) ; au-delà : chute, catapulte
+            float leash = Mathf.Max(CoopGroup.Spread + GameplayTuning.CameraLeashMargin, CameraFrameLimit.Reach(this) + 2f);
             Vector3 mid = CoopGroup.RobustCenter(active, leash, out _);
             var core = active.FindAll(ch => Flat(ch.Feet - mid) <= leash);
             if (core.Count == 0) core = new List<ChameleonCharacter>(active);
@@ -159,17 +210,20 @@ namespace Chameleo
             return Mathf.Min(k, limit);
         }
 
+        /// <summary>0 à 1 : à quel point quelqu'un est retenu par le bord de l'image (dès qu'il commence à être freiné).</summary>
+        static float EdgePressure()
+        {
+            float most = 0f;
+            foreach (var c in ChameleonCharacter.All) if (c && !c.IsRespawning) most = Mathf.Max(most, CameraFrameLimit.Held(c));
+            return Mathf.Clamp01(most / CameraFrameLimit.HeldThreshold);
+        }
+
         bool AllInside()
         {
             foreach (var p in framed)
-                if (!Inside(p) || !Inside(p + Vector3.up * 1.2f)) return false;
+                if (!CameraFrameLimit.InsideCameraFrame(cam, p)) return false;      // un peu en deçà de la limite de déplacement : on recule avant
             return true;
         }
 
-        bool Inside(Vector3 p)
-        {
-            var v = cam.WorldToViewportPoint(p);
-            return v.z > 0f && v.x >= safeFrame && v.x <= 1f - safeFrame && v.y >= safeFrame && v.y <= 1f - safeFrame;
-        }
     }
 }
