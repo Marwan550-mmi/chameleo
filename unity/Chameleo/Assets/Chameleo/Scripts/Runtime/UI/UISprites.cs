@@ -56,6 +56,92 @@ namespace Chameleo
         /// <summary>Dégradé vertical : transparent en haut, opaque en bas (voiles de lisibilité au bord de l'écran).</summary>
         public static Sprite Gradient => Get("degrade", () => Make(4, 256, (x, y) => { float k = 1f - y / 255f; return k * k; }, 0));
 
+        /// <summary>
+        /// Emblème de l'attachement (jauge de la télé) : quatre queues de caméléon enroulées autour d'un même nœud, une par caméléon
+        /// (orange, bleu, vert, violet) — le lien de la famille, à la place d'un cœur. Couleurs dans la texture (afficher en blanc),
+        /// contour sombre pour rester lisible sur la surface de la jauge comme sur la 3D. Texture à mipmaps : nette à toute taille.
+        /// </summary>
+        public static Sprite Bond => Get("lien", BuildBond);
+
+        static readonly Color[] BondColors =
+        {
+            new Color(1f, 0.52f, 0.12f), new Color(0.22f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.35f), new Color(0.66f, 0.38f, 0.98f),
+        };
+
+        const int BondSize = 128;
+        const float BondKnot = 0.2f, BondOutline = 0.055f, BondScale = 1.06f;
+
+        static Sprite BuildBond()
+        {
+            var arms = new Vector3[4][];
+            for (int k = 0; k < 4; k++) arms[k] = BondArm(k * Mathf.PI * 0.5f + 0.35f);
+            Color deep = UITheme.JungleDeep, paper = UITheme.Paper;
+            float pixel = 2f / BondSize * BondScale;
+            var px = new Color32[BondSize * BondSize];
+            for (int y = 0; y < BondSize; y++)
+                for (int x = 0; x < BondSize; x++)
+                {
+                    var p = new Vector2(((x + 0.5f) / BondSize * 2f - 1f) * BondScale, ((y + 0.5f) / BondSize * 2f - 1f) * BondScale);
+                    float best = 9f;
+                    int arm = -1;
+                    for (int k = 0; k < arms.Length; k++)
+                    {
+                        var a = arms[k];
+                        for (int i = 0; i < a.Length - 1; i++)
+                        {
+                            float d = SegmentDistance(p, a[i], a[i + 1], out float t) - Mathf.Lerp(0.135f, 0.05f, t);
+                            if (d < best) { best = d; arm = k; }
+                        }
+                    }
+                    float knot = p.magnitude - BondKnot;
+                    float edge = Mathf.Min(best, knot);
+                    Color c = deep;
+                    if (arm >= 0) c = Color.Lerp(c, BondColors[arm], Mathf.Clamp01(-best / pixel + 0.5f));
+                    c = Color.Lerp(c, paper, Mathf.Clamp01(-knot / pixel + 0.5f));
+                    c.a = Mathf.Clamp01((BondOutline - edge) / pixel + 0.5f);
+                    px[y * BondSize + x] = c;
+                }
+            var tex = new Texture2D(BondSize, BondSize, TextureFormat.RGBA32, true)
+            {
+                wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, name = "UI_Lien",
+            };
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return Sprite.Create(tex, new Rect(0, 0, BondSize, BondSize), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        }
+
+        /// <summary>Une queue : elle part du nœud, s'élance en tournant, puis s'enroule sur elle-même (z = avancée 0 → 1, pour l'épaisseur).</summary>
+        static Vector3[] BondArm(float phi)
+        {
+            var pts = new List<Vector3>();
+            for (int i = 0; i < 24; i++)
+            {
+                float s = i / 23f, a = phi + s * 1.25f, r = 0.2f + s * 0.5f;
+                pts.Add(new Vector3(r * Mathf.Cos(a), r * Mathf.Sin(a), s * 0.6f));
+            }
+            Vector2 end = pts[pts.Count - 1], before = pts[pts.Count - 2];
+            Vector2 tangent = (end - before).normalized;
+            const float Curl = 0.19f;
+            Vector2 centre = end + new Vector2(-tangent.y, tangent.x) * Curl;           // à gauche du mouvement : la queue s'enroule vers le nœud
+            float a0 = Mathf.Atan2(end.y - centre.y, end.x - centre.x);
+            for (int i = 1; i < 36; i++)
+            {
+                float u = i / 35f, ang = a0 + u * 1.75f * Mathf.PI, rr = Curl * (1f - 0.78f * u);
+                pts.Add(new Vector3(centre.x + rr * Mathf.Cos(ang), centre.y + rr * Mathf.Sin(ang), 0.6f + u * 0.4f));
+            }
+            return pts.ToArray();
+        }
+
+        /// <summary>Distance d'un point à un segment ; t = avancée interpolée (z des extrémités) au point le plus proche.</summary>
+        static float SegmentDistance(Vector2 p, Vector3 a, Vector3 b, out float t)
+        {
+            Vector2 ab = (Vector2)b - (Vector2)a;
+            float len = ab.sqrMagnitude;
+            float k = len > 0f ? Mathf.Clamp01(Vector2.Dot(p - (Vector2)a, ab) / len) : 0f;
+            t = Mathf.Lerp(a.z, b.z, k);
+            return Vector2.Distance(p, (Vector2)a + ab * k);
+        }
+
         // ------------------------------------------------------------------ outils
 
         static Sprite Get(string key, Func<Sprite> build)

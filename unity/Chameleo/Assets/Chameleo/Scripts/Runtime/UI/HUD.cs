@@ -44,6 +44,8 @@ namespace Chameleo
         TMP_Text shardText;
         CanvasGroup progressGroup, affectionGroup;
         Image affectionFill;
+        RectTransform affectionIcon;
+        float affectionTurn;
         const float AffectionLabelGap = 6f, AffectionLabelHeight = 22f, AffectionBlock = 98f;          // libellé « ATTACHEMENT » sous la jauge ; place réservée aux notifications
 
         // zone 3 — équipe
@@ -171,10 +173,14 @@ namespace Chameleo
             var aff = UIFactory.Surface(root, "Affection", new Vector2(1f, 1f), new Vector2(-M, -M), new Vector2(250f, 54f), UITheme.WithAlpha(UITheme.Jungle, 0.85f), 27f, false);
             affectionGroup = UIFactory.Group(aff.transform.parent);
             affectionGroup.alpha = 1f;                                       // jauge permanente pendant toute la partie
-            UIFactory.Icon(aff.transform, "Coeur", UIIcon.Heart, 30f, UITheme.Danger, new Vector2(0f, 0.5f), new Vector2(14f, 0f));
+            // emblème du lien : quatre queues de caméléon enroulées autour d'un même nœud (plus de cœur)
+            var bond = UIFactory.Panel(aff.transform, "Lien", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(32f, 0f), new Vector2(42f, 42f), Color.white, false);
+            bond.sprite = UISprites.Bond;
+            bond.preserveAspect = true;
+            affectionIcon = bond.rectTransform;
             var track = UIFactory.Panel(aff.transform, "Piste", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 0f), new Vector2(166f, 14f), UITheme.WithAlpha(UITheme.Paper, 0.18f));
             track.sprite = UISprites.Rounded(7f);
-            affectionFill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(AffectionGauge.Value / AffectionGauge.Max), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Danger);
+            affectionFill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(AffectionGauge.Value / AffectionGauge.Max), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Sun);
             affectionFill.sprite = UISprites.Rounded(7f);
             var label = UIFactory.Text(aff.transform.parent, "Libelle", "ATTACHEMENT", TextRole.Kicker, UITheme.Paper, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0f), new Vector2(0f, -(AffectionLabelGap + AffectionLabelHeight)), new Vector2(250f, AffectionLabelHeight), TextFx.Shadow);   // pivot en bas : le libellé commence sous la jauge
@@ -463,6 +469,12 @@ namespace Chameleo
             float from = fill.anchorMax.x, to = Mathf.Clamp01(value / AffectionGauge.Max);
             UIMotion.Run(fill, "jauge", UITheme.Slow, Ease.OutCubic, k => fill.anchorMax = new Vector2(Mathf.Lerp(from, to, k), 1f));
             UIMotion.Punch(affectionGroup.transform, 0.06f);
+            if (!affectionIcon) return;
+            // le lien tourne d'un quart de tour quand l'attachement change (chaque queue passe à la place de la suivante)
+            float fromTurn = affectionTurn, toTurn = affectionTurn + (to >= from ? -90f : 90f);
+            affectionTurn = toTurn;
+            var icon = affectionIcon;
+            UIMotion.Run(icon, "lien", UITheme.Slow, Ease.OutCubic, k => icon.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(fromTurn, toTurn, k)));
         }
 
         void UpdateQr()
