@@ -5,12 +5,17 @@ using UnityEngine;
 namespace Chameleo
 {
     /// <summary>
-    /// Caléa — Sixième sens : rayon 8 m, 6 s, recharge 10 s. Elle pressent les dangers cachés (sa manette l'appelle) ; son onde les
-    /// montre à toute l'équipe sur la télé : contours lumineux, trajectoires des tirs, piqués annoncés, pierres piégées.
+    /// Caléa — Vigilance : rayon 10 m, 7 s, recharge 10 s. Elle pressent les dangers cachés (sa manette l'appelle, un signal
+    /// apparaît au-dessus d'elle) ; son onde les montre à toute l'équipe sur la télé, même derrière un obstacle ou hors du cadre :
+    /// ennemis invisibles révélés, cônes de vision et piqués annoncés, pièges et plateformes fragiles cerclés, pastille « ! »
+    /// toujours visible. Un seul message au milieu de l'écran prévient l'équipe de ce qu'elle a vu ; les ennemis repérés mettent
+    /// plus longtemps à remarquer les caméléons prévenus (voir <see cref="WarnedDetectFactor"/>).
     /// </summary>
     public class AnticipationPower : PowerAbility
     {
-        const float DangerMarkRadius = 1.1f, GroundProbe = 6f, KnownFor = 25f;
+        const float DangerMarkRadius = 1.1f, GroundProbe = 6f, KnownFor = 25f, WarnCooldown = 3f;
+        /// <summary>Un ennemi repéré par Caléa met ce facteur de temps en plus à remarquer un caméléon (l'équipe sait où il regarde).</summary>
+        public const float WarnedDetectFactor = 2.5f;
 
         readonly Dictionary<IDanger, float> known = new Dictionary<IDanger, float>();   // dangers déjà montrés à l'équipe (et quand)
 
@@ -38,21 +43,28 @@ namespace Chameleo
 
         protected override bool Execute()
         {
-            int count = 0;
+            var labels = new List<string>();
             foreach (var d in Registry<IDanger>.All)
             {
                 if (d == null || !d.IsDangerActive) continue;
                 if (Vector3.Distance(d.DangerPosition, Owner.Center) > Settings.range) continue;
+                labels.Add(d.DangerLabel);
                 d.Anticipate(Settings.duration, Owner);
                 known[d] = Time.time;
                 PowerMark.Outline(Ground(d.DangerPosition), DangerMarkRadius, Owner.Definition.color, Settings.duration);   // contour lumineux autour du danger
-                count++;
+                // pastille « ! » dessinée par-dessus le décor : visible derrière un rocher, gardée au bord de l'écran hors du cadre
+                if (d is Component c && c && !WorldBubble.HasAlert(c.transform)) WorldBubble.ShowAlert(c.transform, Settings.duration);
             }
-            LastDetectedCount = count;
+            LastDetectedCount = labels.Count;
             FxFactory.Pulse(Owner.Feet, Settings.range, Owner.Definition.color);
             AudioManager.Play(Sfx.Anticipate, Owner.Center);
-            GameEvents.RaisePowerHit(Owner, PowerType.Anticipation, count);
-            Say(count > 0 ? $"Attention ! {count} danger{(count > 1 ? "s" : "")}" : "Rien à signaler");
+            GameEvents.RaisePowerHit(Owner, PowerType.Anticipation, labels.Count);
+            if (labels.Count > 0)
+            {
+                string text = GameText.CaleaSpotted(Owner.Definition.displayName, labels);
+                NotificationCenter.Post(NoticeKind.Alert, text, Owner.Definition.color, "vigilance:" + text, WarnCooldown);   // un seul message, au milieu
+            }
+            else Say("Rien à signaler");
             return true;
         }
     }

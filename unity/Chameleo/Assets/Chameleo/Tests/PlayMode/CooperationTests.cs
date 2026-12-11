@@ -42,6 +42,41 @@ namespace Chameleo.Tests
             Assert.Greater(b.Feet.z, a.Feet.z, "Caléa reste devant");
         }
 
+        /// <summary>
+        /// Vigilance de Caléa : un serpent caché derrière un rocher (hors de sa vue) est pressenti, révélé à toute l'équipe avec une
+        /// pastille « ! », annoncé une seule fois au milieu de l'écran ; repéré, il met bien plus longtemps à remarquer un caméléon.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Vigilance_de_Calea_revele_un_serpent_cache_et_ralentit_son_reperage()
+        {
+            TestKit.FlatGround();
+            var calea = TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.1f, 0f), out var ic);
+            var rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rock.transform.position = new Vector3(0f, 1f, 3f);
+            rock.transform.localScale = new Vector3(4f, 2f, 1f);
+            var snake = new GameObject("Serpent_Cache").AddComponent<Level02.SnakeSentinel>();
+            snake.hidden = true;
+            snake.transform.position = new Vector3(0f, 0f, 6f);                  // dos tourné à Caléa, derrière le rocher
+            yield return TestKit.Wait(0.3f);
+            Assert.IsFalse(snake.IsVisible, "caché avant la Vigilance");
+            Assert.IsTrue(calea.Power.Senses, "Caléa pressent le serpent caché (sa manette l'appelle)");
+
+            int posted = NotificationCenter.PostedCount;
+            yield return TestKit.Press(b => ic.Power = b);
+            yield return null;
+            Assert.IsTrue(snake.IsVisible && snake.IsAnticipated, "révélé à toute l'équipe, même derrière le rocher");
+            Assert.IsTrue(WorldBubble.HasAlert(snake.transform), "pastille « ! » au-dessus du serpent");
+            Assert.AreEqual(posted + 1, NotificationCenter.PostedCount, "un seul message pour l'équipe");
+            StringAssert.Contains("a repéré : serpent caché", NotificationCenter.LastText);
+
+            var caleo = TestKit.Spawn(CharacterId.Caleo, new Vector3(0f, 0.1f, 9f), out _);   // droit devant le serpent
+            float t = 0f;
+            while (snake.Detections == 0 && t < 3f) { t += Time.deltaTime; yield return null; }
+            Debug.Log($"VIGILANCE serpent repéré par Caléa : remarque Caléo en {t:0.00} s (sans Vigilance : {snake.detectTime:0.00} s)");
+            Assert.Greater(t, snake.detectTime * 2f, "prévenue par Caléa, l'équipe a le temps de réagir");
+            Object.Destroy(caleo.gameObject);
+        }
+
         [UnityTest]
         public IEnumerator Quatre_cameleons_se_regroupent_se_bousculent_puis_se_separent()
         {

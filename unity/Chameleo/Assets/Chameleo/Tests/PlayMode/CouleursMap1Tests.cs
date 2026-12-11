@@ -16,6 +16,29 @@ namespace Chameleo.Tests
     {
         const int Width = 640, Height = 360;
 
+        /// <summary>Quatre serpents aux comportements différents gardent les éclats de couleur, sur le sol praticable, hors du chemin.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Map1_quatre_serpents_gardent_les_eclats()
+        {
+            TestKit.Setup();
+            SceneManager.LoadScene(MapCatalog.Maps[0].scene);
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 30f);
+            var snakes = Object.FindObjectsByType<Level02.SnakeSentinel>(FindObjectsSortMode.None);
+            foreach (var s in snakes)
+                Debug.Log($"SERPENTS_MAP1 {s.name} en {s.transform.position} caché={s.hidden} ronde={s.patrol.Length} portée={s.viewDistance} angle={s.viewAngle}");
+            Assert.AreEqual(4, snakes.Length, "quatre serpents dans la map 1");
+            Assert.AreEqual(2, snakes.Count(s => s.hidden), "deux camouflés : Caléa les repère, Caléane les révèle");
+            Assert.AreEqual(1, snakes.Count(s => s.patrol.Length > 0), "un chasseur qui fait sa ronde");
+            Assert.AreEqual(4, snakes.Select(s => s.name).Distinct().Count(), "quatre comportements différents");
+            foreach (var s in snakes)
+            {
+                float near = ColorShard.All.Min(c => Vector3.Distance(c.transform.position, s.transform.position));
+                Assert.Less(near, 4.5f, $"{s.name} garde un éclat");
+                Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(s.transform.position, out _, 0.6f, UnityEngine.AI.NavMesh.AllAreas), $"{s.name} posé sur le sol praticable");
+            }
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator Map1_les_couleurs_restent_naturelles_en_jeu()
         {
@@ -70,6 +93,40 @@ namespace Chameleo.Tests
                 Vector3 side = Vector3.Cross(Vector3.up, away);
                 yield return Shot(cam, fc + away * 7f + side * 4f + Vector3.up * 1.5f, fc, $"cascade_{color}");
             }
+        }
+
+        /// <summary>
+        /// Diagnostic des collisions : décors d'apparence solide (rochers, troncs, colonnes, souches, socles…) posés sur une zone
+        /// praticable (NavMesh à moins d'un mètre) sans collision qui les occupe — un caméléon peut y entrer. Écrit
+        /// Logs/Collisions_map1.txt (nom, parent, centre, taille).
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Diag_Map1_decors_solides_sans_collision()
+        {
+            TestKit.Setup();
+            SceneManager.LoadScene(MapCatalog.Maps[0].scene);
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 30f);
+            string[] solid = { "roch", "rock", "pierre", "stone", "colonne", "column", "tronc", "trunk", "souche", "stump", "arbre", "tree",
+                               "socle", "mur", "wall", "rondin", "log", "boulder", "caillou", "menhir", "pilier", "pillar", "statue", "caisse", "crate" };
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                string n = r.name.ToLowerInvariant();
+                if (!solid.Any(k => n.Contains(k)) || n.Contains("feuill") || n.Contains("leaf") || n.Contains("canopy") || n.Contains("cime")) continue;
+                var b = r.bounds;
+                if (b.size.y < 0.45f || b.size.x > 8f || b.size.z > 8f) continue;
+                var core = new Bounds(b.center, new Vector3(b.size.x * 0.5f, b.size.y * 0.6f, b.size.z * 0.5f));
+                if (!UnityEngine.AI.NavMesh.SamplePosition(new Vector3(b.center.x, b.min.y, b.center.z), out _, 1.0f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                bool blocked = Physics.OverlapBox(core.center, core.extents, Quaternion.identity, Layers.SolidMask, QueryTriggerInteraction.Ignore)
+                    .Any(c => c && !c.GetComponentInParent<ChameleonCharacter>());
+                if (blocked) continue;
+                lines.Add($"{r.name}\t{(r.transform.parent ? r.transform.parent.name : "")}\t{b.center:F1}\t{b.size:F1}");
+            }
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/Collisions_map1.txt"));
+            File.WriteAllLines(path, lines);
+            Debug.Log($"COLLISIONS_MAP1 {lines.Count} décors solides sans collision sur une zone praticable → {path}");
         }
 
         /// <summary>Rendu de la caméra de jeu depuis un autre point de vue, enregistré dans Logs/Ruisseaux.</summary>

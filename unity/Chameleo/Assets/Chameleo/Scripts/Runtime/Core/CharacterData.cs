@@ -50,8 +50,8 @@ namespace Chameleo
                         "Intelligente et réfléchie, elle voit le danger avant tout le monde.",
                         "Guide le groupe et lui évite des chutes et des coups.",
                         PowerType.Anticipation, "Anticiper le danger",
-                        "Une bulle « ! » apparaît au-dessus des dangers proches : ennemis invisibles, plateformes fragiles, pièges.",
-                        8f, 5f, 10f, 0, new[] { 1, 2, 5, 3, 3 });
+                        "Révèle à toute l'équipe les dangers proches, même cachés derrière un obstacle : ennemis invisibles, cônes de vision, pièges, plateformes fragiles. Les ennemis repérés remarquent moins vite l'équipe.",
+                        10f, 7f, 10f, 0, new[] { 1, 2, 5, 3, 3 });
                     d.powerClip = "Magic";
                     break;
                 case CharacterId.Caleon:

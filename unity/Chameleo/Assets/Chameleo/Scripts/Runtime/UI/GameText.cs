@@ -250,6 +250,23 @@ namespace Chameleo
         public const string ComeHere = "Par ici !";
         public static string Fell(string name) => $"{name} est tombé !";
         /// <summary>Jauge d'attachement pleine (map 1) : la fusion des quatre est débloquée.</summary>
+        /// <summary>Ce que Caléa a repéré, pour toute l'équipe : « Caléa a repéré : serpent caché ×2, dalle fragile ! » (3 sortes au plus).</summary>
+        public static string CaleaSpotted(string who, System.Collections.Generic.IReadOnlyList<string> labels)
+        {
+            var counts = new System.Collections.Generic.List<(string label, int n)>();
+            foreach (var raw in labels)
+            {
+                if (string.IsNullOrEmpty(raw)) continue;
+                string l = char.ToLowerInvariant(raw[0]) + raw.Substring(1);
+                int i = counts.FindIndex(c => c.label == l);
+                if (i >= 0) counts[i] = (l, counts[i].n + 1); else counts.Add((l, 1));
+            }
+            if (counts.Count == 0) return $"{who} sent un danger tout près !";
+            var parts = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < counts.Count && i < 3; i++) parts.Add(counts[i].n > 1 ? $"{counts[i].label} ×{counts[i].n}" : counts[i].label);
+            return $"{who} a repéré : {string.Join(", ", parts)}{(counts.Count > 3 ? "…" : "")} !";
+        }
+
         public const string FusionReady = "Jauge pleine : la fusion est prête ! Réunissez-vous tous au cœur de cristal.";
         /// <summary>Finale sans fusion : la jauge n'était pas pleine.</summary>
         public static string FusionMissed(float gauge) =>

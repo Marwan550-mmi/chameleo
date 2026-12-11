@@ -195,7 +195,7 @@ namespace Chameleo
         void Execute(BotOrder o)
         {
             Status = o.note ?? o.action.ToString();
-            input.Camouflage = o.camouflage;
+            input.Camouflage = o.camouflage || InSnakeSight();
             switch (o.action)
             {
                 case BotAction.MoveTo:
@@ -323,6 +323,27 @@ namespace Chameleo
             }
             return true;
         }
+
+        /// <summary>
+        /// Un serpent visible pourrait me voir (cône élargi de son balayage, un peu plus loin) : camouflage réflexe, comme un joueur
+        /// prudent. Un serpent caché ne compte pas tant que Caléa ou Caléane ne l'a pas montré.
+        /// </summary>
+        bool InSnakeSight()
+        {
+            foreach (var d in Registry<IDanger>.All)
+            {
+                if (!(d is Level02.SnakeSentinel s) || !s || !s.isActiveAndEnabled || !s.IsVisible || s.IsStunned) continue;
+                Vector3 to = self.Center - s.transform.position;
+                to.y = 0f;
+                float dist = to.magnitude;
+                if (dist > s.viewDistance + SnakeMargin) continue;
+                float cone = (s.viewAngle + (s.patrol.Length > 0 ? 0f : s.sweepAngle)) * 0.5f + 15f;
+                if (dist < 2f || Vector3.Angle(s.transform.forward, to) <= cone) return true;
+            }
+            return false;
+        }
+
+        const float SnakeMargin = 1.5f;
 
         void PowerReflexes()
         {

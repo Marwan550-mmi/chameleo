@@ -8,8 +8,11 @@ namespace Chameleo.Level02
     /// En option (salle témoin et suite) : il patrouille entre des points, et il entend les bruits (souche creuse frappée par Caléo) :
     /// il va voir d'où ils viennent, ce qui ouvre une fenêtre pour traverser dans son dos.
     /// </summary>
-    public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener
+    /// Rôles de toute la famille (map 1) : Caléa le repère (révélé, plus lent à remarquer l'équipe), Caléane révèle un serpent
+    /// camouflé, Caléo l'assomme d'un coup de force (4 s), le dôme de Caléon repousse son attaque.
+    public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener, IRevealable, IForceInteractable
     {
+        const float ForceStun = 4f, BounceStun = 2f, RevealHint = 2.5f;
         enum Mode { Watching, Alerted, Striking, Returning, Stunned, Investigating }
 
         public float viewDistance = 7f, viewAngle = 70f, sweepAngle = 70f, sweepPeriod = 4f;
@@ -28,7 +31,7 @@ namespace Chameleo.Level02
         bool neckReady;
 
         Mode mode = Mode.Watching;
-        float modeTime, baseYaw, anticipatedUntil;
+        float modeTime, baseYaw, anticipatedUntil, revealedUntil, stunFor = BounceStun;
         Vector3 home, noisePoint;
         int patrolIndex, patrolStep = 1;
         float pauseTime, arriveYaw;
@@ -39,14 +42,43 @@ namespace Chameleo.Level02
         public int Distractions { get; private set; }
         public bool IsInvestigating => mode == Mode.Investigating;
         public bool IsAlert => mode == Mode.Alerted || mode == Mode.Striking;
-        public bool IsVisible => !hidden || Time.time < anticipatedUntil || IsAlert;
+        public bool IsVisible => !hidden || Time.time < anticipatedUntil || Time.time < revealedUntil || IsAlert;
+        public bool IsStunned => mode == Mode.Stunned;
+        public int Stuns { get; private set; }
+        /// <summary>Repéré par Caléa : l'équipe sait où il regarde, il met plus longtemps à remarquer quelqu'un.</summary>
+        public bool IsAnticipated => Time.time < anticipatedUntil;
+        float DetectDelay => IsAnticipated ? detectTime * AnticipationPower.WarnedDetectFactor : detectTime;
 
         public Vector3 DangerPosition => transform.position + Vector3.up * 0.4f;
         public bool IsDangerActive => isActiveAndEnabled;
         public string DangerLabel => hidden ? "Serpent caché" : "Serpent";
 
-        void OnEnable() { Registry<IDanger>.Add(this); Registry<INoiseListener>.Add(this); }
-        void OnDisable() { Registry<IDanger>.Remove(this); Registry<INoiseListener>.Remove(this); }
+        void OnEnable() { Registry<IDanger>.Add(this); Registry<INoiseListener>.Add(this); Registry<IRevealable>.Add(this); Registry<IForceInteractable>.Add(this); }
+        void OnDisable() { Registry<IDanger>.Remove(this); Registry<INoiseListener>.Remove(this); Registry<IRevealable>.Remove(this); Registry<IForceInteractable>.Remove(this); }
+
+        // Caléane : un serpent camouflé apparaît le temps de la révélation
+        public Vector3 RevealPosition => transform.position + Vector3.up * 0.5f;
+        public bool IsRevealRelevant => isActiveAndEnabled && hidden && !IsVisible;
+        public int RevealPriority => 3;
+        public void Reveal(float duration, ChameleonCharacter by)
+        {
+            revealedUntil = Time.time + duration;
+            WorldBubble.Show(transform, "Un serpent caché !", BubbleKind.Failure, UITheme.Danger, Mathf.Min(duration, RevealHint), 1.4f);
+        }
+
+        // Caléo : un coup de force l'assomme (il oublie sa cible et rentre ensuite chez lui)
+        public bool IsForceAvailable => isActiveAndEnabled && mode != Mode.Stunned;
+        public Vector3 ClosestPoint(Vector3 from) => transform.position + Vector3.up * 0.3f;
+        public bool ApplyForce(ChameleonCharacter by, Vector3 direction)
+        {
+            target = null;
+            seen.Clear();
+            stunFor = ForceStun;
+            Stuns++;
+            SetMode(Mode.Stunned);
+            WorldBubble.Show(transform, "Assommé !", BubbleKind.Success, UITheme.Success, 1.6f, 1.4f);
+            return true;
+        }
 
         void Start()
         {
@@ -80,7 +112,7 @@ namespace Chameleo.Level02
                     if (Flat(transform.position - home) < 0.2f) SetMode(Mode.Watching);
                     break;
                 case Mode.Stunned:
-                    if (modeTime > 2f) SetMode(Mode.Returning);
+                    if (modeTime > stunFor) { stunFor = BounceStun; SetMode(Mode.Returning); }
                     break;
             }
             Animate();
@@ -94,7 +126,7 @@ namespace Chameleo.Level02
                 seen.TryGetValue(c, out float t);
                 t += dt;
                 seen[c] = t;
-                if (t >= detectTime) { Detect(c); return; }
+                if (t >= DetectDelay) { Detect(c); return; }
             }
         }
 

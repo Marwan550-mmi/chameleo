@@ -102,6 +102,7 @@ namespace Chameleo.EditorTools
             TrailSignsBuilder.Place(director.zones);
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
+            PlaceSnakes();                                            // quatre serpents gardent les éclats (hors du chemin obligatoire)
             Niveau04Builder.SnapPointsToNavMesh();
             Niveau04Builder.EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             KeepGlowing();

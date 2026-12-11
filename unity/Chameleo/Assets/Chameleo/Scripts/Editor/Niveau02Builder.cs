@@ -832,7 +832,8 @@ namespace Chameleo.EditorTools
             return z;
         }
 
-        internal static SnakeSentinel Snake(Transform parent, Vector3 p, float yaw, bool hidden)
+        /// <param name="setup">Réglages du comportement, appliqués avant de tracer le cône de vision (qui en prend la portée et l'angle).</param>
+        internal static SnakeSentinel Snake(Transform parent, Vector3 p, float yaw, bool hidden, System.Action<SnakeSentinel> setup = null)
         {
             var pos = OnGround(p.x, p.z, 7f);
             var root = Empty(hidden ? "Serpent_Cache" : "Serpent", parent, pos);
@@ -855,6 +856,7 @@ namespace Chameleo.EditorTools
                 sentinel.body = renderers;
                 sentinel.head = Empty("Regard", root.transform, root.transform.TransformPoint(new Vector3(0f, 0.45f, 0.35f))).transform;
                 sentinel.neck = model.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "cou_racine");
+                setup?.Invoke(sentinel);
                 AddVisionCone(sentinel, root, p);
                 return sentinel;
             }
@@ -883,6 +885,7 @@ namespace Chameleo.EditorTools
             s0.head = head.transform;
             s0.body = body.ToArray();
             s0.segments = segs.ToArray();
+            setup?.Invoke(s0);
             AddVisionCone(s0, root, p);
             return s0;
         }
