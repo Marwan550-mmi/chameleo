@@ -56,7 +56,20 @@ namespace Chameleo
 
         Camera cam;
         Vector3 center, centerVelocity, lastTarget, lead, leadVelocity;
-        float zoom = 1f, zoomVelocity;
+        float zoom = 1f, zoomVelocity, typicalStep = -1f;
+
+        /// <summary>
+        /// Pas de temps du recul : celui de l'image, sauf sur une saccade isolée (image bien plus longue que d'habitude) où il est
+        /// plafonné — le recul ne saute pas d'un coup, sans ralentir la caméra quand le jeu tourne simplement moins vite.
+        /// </summary>
+        float ZoomStep()
+        {
+            float raw = Time.deltaTime;
+            if (typicalStep < 0f) typicalStep = raw;
+            float dt = Mathf.Min(raw, typicalStep * HitchFactor);
+            typicalStep = Mathf.Lerp(typicalStep, raw, StepAverage);
+            return dt;
+        }
         OcclusionFader fader;
         bool snapped;
 
@@ -77,7 +90,7 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ coup d'œil (teaser d'épreuve)
 
-        const float PeekIn = 0.5f, PeekOut = 0.6f, PeekReach = 6f, PeekFitShrink = 0.6f, PeekZoomSmooth = 0.35f, PeekZoomMaxSpeed = 1.2f;
+        const float PeekIn = 0.5f, PeekOut = 0.6f, PeekReach = 6f, PeekFitShrink = 0.6f, PeekZoomSmooth = 0.35f, PeekZoomMaxSpeed = 1.2f, HitchFactor = 1.5f, StepAverage = 0.1f;
         float displayZoom = 1f, displayVelocity;
         bool peekSettling;
         const int PeekFitSteps = 5;
@@ -138,12 +151,14 @@ namespace Chameleo
             float push = GameplayTuning.CameraEdgePush * EdgePressure();
             float need = RequiredZoom(center);
             float response = need > zoom ? smoothTime * 0.7f : smoothTime * 1.6f;       // retard à combler : réponse plus vive (toujours lissée)
-            float wanted = Mathf.SmoothDamp(zoom, Mathf.Min(need + push, MaxZoomLimit), ref zoomVelocity, response);
-            float dt = Time.deltaTime;
+            float dt = ZoomStep();
+            float wanted = Mathf.SmoothDamp(zoom, Mathf.Min(need + push, MaxZoomLimit), ref zoomVelocity, response, Mathf.Infinity, dt);
             // comportement du 10 décembre (recul lissé, vitesse limitée). Seule exception : quelqu'un est réellement hors du cadre
             // (le groupe file devant un retardataire) : le recul rattrape plus vite, mais toujours progressivement — jamais d'un coup
             float outRate = need > zoom ? GameplayTuning.CameraZoomCatchUpRate : GameplayTuning.CameraZoomOutRate;
-            zoom = Mathf.Clamp(zoom + Mathf.Clamp(wanted - zoom, -GameplayTuning.CameraZoomInRate * dt, outRate * dt), minZoom, MaxZoomLimit);
+            // limite abaissée (zone plus étroite) : le recul y redescend à sa vitesse normale, sans saut
+            float ceiling = Mathf.Max(MaxZoomLimit, zoom - GameplayTuning.CameraZoomInRate * dt);
+            zoom = Mathf.Clamp(zoom + Mathf.Clamp(wanted - zoom, -GameplayTuning.CameraZoomInRate * dt, outRate * dt), minZoom, ceiling);
             Apply();
         }
 
@@ -173,7 +188,7 @@ namespace Chameleo
             // coup d'œil : le recul affiché glisse vers sa cible (début, fin du regard) au lieu de sauter d'une image à l'autre
             if (peekSettling && snapped)
             {
-                displayZoom = Mathf.SmoothDamp(displayZoom, shownZoom, ref displayVelocity, PeekZoomSmooth, PeekZoomMaxSpeed);
+                displayZoom = Mathf.SmoothDamp(displayZoom, shownZoom, ref displayVelocity, PeekZoomSmooth, PeekZoomMaxSpeed, Mathf.Min(Time.deltaTime, typicalStep * HitchFactor));
                 if (w <= 0f && Mathf.Abs(displayZoom - zoom) < 0.005f) peekSettling = false;
                 shownZoom = displayZoom;
             }

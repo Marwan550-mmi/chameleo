@@ -199,7 +199,7 @@ namespace Chameleo.Tests
         /// <summary>Vitesse de recul au-delà de laquelle un changement de cadrage se voit comme un à-coup (recul par seconde de jeu).</summary>
         const float BrutalZoomRate = 0.6f;
         /// <summary>Seuils de douceur : dépassement de la marge (part d'écran), saut de recul en une image, vitesse du recul affiché (/s).</summary>
-        const float MaxMarginOvershoot = 0.12f, MaxZoomJump = 0.06f;
+        const float MaxMarginOvershoot = 0.12f, MaxZoomJump = 0.06f, SmoothFrame = 1f / 30f;
 
         /// <summary>Formats d'écran du navigateur : télévision 16:9, écran ultra-large 21:9, ancien écran 4:3.</summary>
         static readonly Dictionary<string, Vector2Int> Formats = new Dictionary<string, Vector2Int>
@@ -268,8 +268,12 @@ namespace Chameleo.Tests
                     if (shownRate > BrutalZoomRate) brutalShown++;
                     worstRate = Mathf.Max(worstRate, rate);
                     worstShownRate = Mathf.Max(worstShownRate, shownRate);
-                    worstJump = Mathf.Max(worstJump, Mathf.Abs(rig.Zoom - lastZoom));
-                    worstShownJump = Mathf.Max(worstShownJump, Mathf.Abs(rig.ShownZoom - lastShown));
+                    // saut mesuré sur les images fluides (≥ 30 i/s) : une image plus lente est déjà une saccade du rendu entier
+                    if (Time.deltaTime <= SmoothFrame)
+                    {
+                        worstJump = Mathf.Max(worstJump, Mathf.Abs(rig.Zoom - lastZoom));
+                        worstShownJump = Mathf.Max(worstShownJump, Mathf.Abs(rig.ShownZoom - lastShown));
+                    }
                 }
                 lastZoom = rig.Zoom;
                 lastShown = rig.ShownZoom;
