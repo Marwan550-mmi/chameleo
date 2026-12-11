@@ -417,6 +417,7 @@ namespace Chameleo.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.memorySize = 512;
             PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.nameFilesAsHashes = true;              // noms des fichiers = empreinte du contenu : jamais d'ancien fichier en cache
             PlayerSettings.WebGL.template = "PROJECT:Chameleo";        // plein écran, résolution plafonnée, config.js (relais)
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = BuildScenes, locationPathName = dir, target = BuildTarget.WebGL });
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) { PublishPhonePage(dir); StampBuildUrls(dir); }
