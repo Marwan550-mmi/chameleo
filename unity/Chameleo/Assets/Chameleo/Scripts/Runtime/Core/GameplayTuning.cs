@@ -21,6 +21,8 @@ namespace Chameleo
         public const float CameraLeashMargin = 4f;
         /// <summary>Vitesse maximale du recul (×/s) : jamais de dézoom brutal ; le rapprochement est plus lent encore.</summary>
         public const float CameraZoomOutRate = 0.45f, CameraZoomInRate = 0.25f;
+        /// <summary>Recul maximal par seconde quand quelqu'un est déjà hors du cadre (rattrapage progressif, jamais un saut d'image).</summary>
+        public const float CameraZoomCatchUpRate = 1.6f;
         /// <summary>Hauteur maximale prise en compte au-dessus du sol du groupe (catapulte, tyrolienne, saut) : la caméra ne s'envole pas.</summary>
         public const float CameraMaxLift = 3f;
         /// <summary>Un joueur humain éloigné depuis ce temps reçoit une indication discrète (écran et téléphone).</summary>

@@ -196,6 +196,11 @@ namespace Chameleo.Tests
         /// <summary>Retenue au bord de l'image jugée longue (temps de jeu) : signe d'un groupe qui ne se rejoint pas.</summary>
         const float LongHold = 3f;
 
+        /// <summary>Vitesse de recul au-delà de laquelle un changement de cadrage se voit comme un à-coup (recul par seconde de jeu).</summary>
+        const float BrutalZoomRate = 0.6f;
+        /// <summary>Seuils de douceur : dépassement de la marge (part d'écran), saut de recul en une image, vitesse du recul affiché (/s).</summary>
+        const float MaxMarginOvershoot = 0.12f, MaxZoomJump = 0.06f;
+
         /// <summary>Formats d'écran du navigateur : télévision 16:9, écran ultra-large 21:9, ancien écran 4:3.</summary>
         static readonly Dictionary<string, Vector2Int> Formats = new Dictionary<string, Vector2Int>
         {
@@ -223,6 +228,9 @@ namespace Chameleo.Tests
             var heldSince = new Dictionary<ChameleonCharacter, float>();            // retenue au bord en cours (début, temps de jeu)
             var longHolds = new List<string>();
             float heldTotal = 0f;
+            // douceur du cadrage : recul de base (suivi du groupe) et recul affiché (avec les coups d'œil vers les épreuves)
+            float lastZoom = -1f, lastShown = -1f, worstShownJump = 0f, zoomTime = 0f, zoomSum = 0f, atLimit = 0f, worstRate = 0f, worstJump = 0f, worstShownRate = 0f, highest = 0f;
+            int brutal = 0, brutalShown = 0;
             System.Action<ChameleonCharacter> fell = c => Debug.Log($"CADRAGE CHUTE palier {(dir.CurrentZone ? dir.CurrentZone.index : -1)} {c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F1} « {c.Bot?.Status} » — avant : {(before.TryGetValue(c, out var b) ? string.Join(" ‖ ", b) : "?")}");
             GameEvents.CharacterFell += fell;
             float t0 = Time.time;
@@ -251,7 +259,24 @@ namespace Chameleo.Tests
                     }
                 // cinématique de victoire : la caméra de la fusion cadre la scène et les quatre deviennent lumière (cadrage vérifié
                 // par FusionTests) ; la limite de jeu ne s'applique plus
-                if (FusionCinematic.Current != FusionCinematic.Step.None) { cinematicFrames++; continue; }
+                if (FusionCinematic.Current != FusionCinematic.Step.None) { cinematicFrames++; lastZoom = lastShown = -1f; continue; }
+                float dtz = Mathf.Max(Time.deltaTime, 1e-4f);
+                if (lastZoom >= 0f)
+                {
+                    float rate = Mathf.Abs(rig.Zoom - lastZoom) / dtz, shownRate = Mathf.Abs(rig.ShownZoom - lastShown) / dtz;
+                    if (rate > BrutalZoomRate) brutal++;
+                    if (shownRate > BrutalZoomRate) brutalShown++;
+                    worstRate = Mathf.Max(worstRate, rate);
+                    worstShownRate = Mathf.Max(worstShownRate, shownRate);
+                    worstJump = Mathf.Max(worstJump, Mathf.Abs(rig.Zoom - lastZoom));
+                    worstShownJump = Mathf.Max(worstShownJump, Mathf.Abs(rig.ShownZoom - lastShown));
+                }
+                lastZoom = rig.Zoom;
+                lastShown = rig.ShownZoom;
+                zoomTime += Time.deltaTime;
+                zoomSum += rig.ShownZoom * Time.deltaTime;
+                highest = Mathf.Max(highest, rig.ShownZoom);
+                if (rig.ShownZoom >= rig.MaxZoomLimit - 0.02f) atLimit += Time.deltaTime;
                 foreach (var c in ChameleonCharacter.All)
                 {
                     if (!c || c.IsRespawning) continue;
@@ -278,10 +303,15 @@ namespace Chameleo.Tests
             string zones = string.Join(", ", perZone.Select(kv => $"palier {kv.Key}: {kv.Value}"));
             Debug.Log($"CADRAGE RETENUES map 1 : {heldTotal:0.0} s de retenue au bord (cumul), {longHolds.Count} retenues de plus de {LongHold:0} s, durée {Time.time - t0:0} s" +
                       (longHolds.Count > 0 ? " | " + string.Join(" | ", longHolds) : ""));
+            Debug.Log($"CADRAGE ZOOM map 1 : recul moyen {zoomSum / Mathf.Max(zoomTime, 1e-3f):0.00}, plus haut {highest:0.00}, au maximum {100f * atLimit / Mathf.Max(zoomTime, 1e-3f):0}% du temps, " +
+                      $"à-coups du suivi {brutal} (pire {worstRate:0.00}/s, saut {worstJump:0.000}), à-coups affichés {brutalShown} (pire {worstShownRate:0.00}/s, saut {worstShownJump:0.000}), {zoomTime:0} s de jeu");
             Debug.Log($"CADRAGE BOTS map 1 : {frames} images (dont {cinematicFrames} de cinématique), au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}, écran {Screen.width}x{Screen.height}");
             Assert.IsTrue(dir.LevelFinished, "les bots finissent la map 1");
             Assert.AreEqual(0, outside, "personne n'est hors de l'image");
-            Assert.AreEqual(0, beyond, $"personne ne dépasse le bord retenu ({zones})");
+            // caméra lissée (comportement du 10 décembre) : un léger dépassement de la marge, toujours dans l'image, est admis
+            Assert.Less(worst, MaxMarginOvershoot, $"dépassement de la marge minime ({zones})");
+            Assert.Less(worstJump, MaxZoomJump, "aucun saut de recul d'une image à l'autre");
+            Assert.Less(worstShownJump, MaxZoomJump, "recul affiché sans saut d'une image à l'autre (coups d'œil compris)");
         }
 
         [UnityTearDown]
