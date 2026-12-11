@@ -76,7 +76,7 @@ namespace Chameleo.Tests
             yield return StartFinale(1280, 720, fullGauge: false);
             yield return TestKit.Wait(1f);
             int before = NotificationCenter.PostedCount;
-            AffectionGauge.Add(99f, null);
+            AffectionGauge.Add(AffectionGauge.Max - 1f - AffectionGauge.Value, null);   // exactement 99 % (les bots ont pu déjà la remplir un peu)
             Assert.IsFalse(RainbowFinale.FusionReady, "99 % : pas encore");
             Assert.AreNotEqual(GameText.FusionReady, NotificationCenter.LastText, "rien d'annoncé à 99 %");
             AffectionGauge.Add(5f, null);
