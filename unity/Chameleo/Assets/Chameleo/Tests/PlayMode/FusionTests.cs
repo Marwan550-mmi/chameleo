@@ -27,7 +27,11 @@ namespace Chameleo.Tests
             TestKit.RestoreScreen();
         }
 
-        static IEnumerator StartFinale(int width, int height)
+        /// <summary>
+        /// Map 1 à la finale. Par défaut, l'équipe arrive avec une jauge d'attachement pleine (seule condition de la fusion) :
+        /// remplie par la vraie méthode de la jauge, comme les gestes d'entraide en jeu.
+        /// </summary>
+        static IEnumerator StartFinale(int width, int height, bool fullGauge = true)
         {
             TestKit.Setup();
             yield return TestKit.TvScreen(width, height);
@@ -37,6 +41,51 @@ namespace Chameleo.Tests
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(FinaleIndex, true);
+            if (fullGauge) AffectionGauge.Add(AffectionGauge.Max * 3f, null);
+        }
+
+        /// <summary>Jauge à 60 % : les quatre réunis au cœur, pas de fusion ; finale classique, message clair, map finie, une seule fois.</summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator M1_Sans_jauge_pleine_pas_de_fusion()
+        {
+            yield return StartFinale(1280, 720, fullGauge: false);
+            AffectionGauge.Add(60f, null);
+            Assert.Less(AffectionGauge.Value, AffectionGauge.Max, "jauge incomplète");
+            Assert.IsFalse(RainbowFinale.FusionReady, "fusion indisponible sous 100 %");
+            var dir = LevelDirector.Current;
+            var finale = (RainbowFinale)dir.zones[FinaleIndex];
+            yield return GatherLikeInGame(finale, 4f);
+            yield return TestKit.WaitUntil(() => finale.FinaleStarted, 60f);
+            Assert.IsTrue(finale.FinaleStarted, "les quatre rejoignent le cœur");
+            float start = Time.time;
+            bool fusionSeen = false;
+            while (!dir.LevelFinished && Time.time - start < 40f)
+            {
+                fusionSeen |= FusionCinematic.Current != FusionCinematic.Step.None;
+                yield return null;
+            }
+            Assert.IsFalse(fusionSeen, "aucune fusion sous 100 %");
+            Assert.IsTrue(dir.LevelFinished, "la map se termine (finale classique)");
+            StringAssert.Contains("la fusion demande une jauge pleine", NotificationCenter.LastText ?? "", "le message dit ce qui manquait");
+        }
+
+        /// <summary>Jauge qui atteint 100 % en jeu : « fusion prête » annoncée une seule fois au milieu de l'écran.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Jauge_pleine_annonce_la_fusion_une_fois()
+        {
+            yield return StartFinale(1280, 720, fullGauge: false);
+            yield return TestKit.Wait(1f);
+            int before = NotificationCenter.PostedCount;
+            AffectionGauge.Add(99f, null);
+            Assert.IsFalse(RainbowFinale.FusionReady, "99 % : pas encore");
+            Assert.AreNotEqual(GameText.FusionReady, NotificationCenter.LastText, "rien d'annoncé à 99 %");
+            AffectionGauge.Add(5f, null);
+            Assert.IsTrue(RainbowFinale.FusionReady, "100 % : fusion disponible");
+            Assert.AreEqual(GameText.FusionReady, NotificationCenter.LastText, "annonce au milieu de l'écran");
+            int after = NotificationCenter.PostedCount;
+            AffectionGauge.Add(10f, null);
+            Assert.AreEqual(after, NotificationCenter.PostedCount, "annoncée une seule fois");
+            Assert.Greater(after, before, "un message publié");
         }
 
         // ------------------------------------------------------------------ tests réels (suite complète)

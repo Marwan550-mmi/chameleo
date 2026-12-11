@@ -28,6 +28,8 @@ namespace Chameleo.Level02
 
         public bool FinaleStarted { get; private set; }
         public float RainbowProgress { get; private set; }
+        /// <summary>Vrai quand la jauge d'attachement est pleine (100 %) : seule condition de la fusion des quatre caméléons.</summary>
+        public static bool FusionReady => AffectionGauge.Value >= AffectionGauge.Max - 0.01f;
 
         void Start()
         {
@@ -56,10 +58,11 @@ namespace Chameleo.Level02
             FinaleStarted = true;
             var party = new List<ChameleonCharacter>(ChameleonCharacter.All);
             foreach (var c in party) { c.InputLocked = true; c.ForceState(CharacterState.Scripted, this); }
-            if (fusion) yield return fusion.Play(this, party);
+            // la fusion est la récompense d'une jauge d'attachement réellement pleine ; sinon, finale classique (et la jauge dit ce qui manquait)
+            if (fusion && FusionReady) yield return fusion.Play(this, party);
             else
             {
-                NotificationCenter.Post(NoticeKind.Success, "Toute la famille est réunie !", UITheme.Gold);
+                NotificationCenter.Post(NoticeKind.Success, fusion ? GameText.FusionMissed(AffectionGauge.Value) : "Toute la famille est réunie !", UITheme.Gold);
                 yield return GatherOnSocles(party);
                 foreach (var c in party) { c.Visual.PlayVictory(duration + 6f); FxFactory.Burst(FxKind.Confetti, c.Center, c.Definition.color, 1f); }
                 yield return Celebrate(duration, true);
