@@ -27,6 +27,7 @@ namespace Chameleo
         float progressAt, bestDist;
         Vector3 progressTarget;
         const float GiveUpAfter = 12f;
+        public const string NoPathReason = "bloqué sans chemin";
         Vector3 arrivedPoint = new Vector3(float.NaN, 0f, 0f);
         float arrivedSince = -1f;
         const float SamePoint = 0.05f, PreciseAfter = 1.5f;
@@ -352,14 +353,12 @@ namespace Chameleo
             switch (self.Id)
             {
                 case CharacterId.Calea:
-                    foreach (var d in Registry<IDanger>.All)
-                        if (d != null && d.IsDangerActive && Vector3.Distance(d.DangerPosition, self.Center) < p.Settings.range * 0.9f)
-                        { input.Power = true; Status = "anticipe"; return; }
+                    if (p is AnticipationPower sense && sense.WorthUsing()) { input.Power = true; Status = "anticipe"; return; }
                     break;
                 case CharacterId.Caleon:
                     foreach (var c in ChameleonCharacter.All)
                     {
-                        if (c.IsRespawning || Vector3.Distance(c.Center, self.Center) > p.Settings.range) continue;
+                        if (c.IsRespawning || c.IsShielded || c.IsCamouflaged || Vector3.Distance(c.Center, self.Center) > p.Settings.range) continue;   // déjà à l'abri
                         foreach (var d in Registry<IDanger>.All)
                             if (d != null && d.IsDangerActive && d.Threatens(c.Center, 1.2f)) { input.Power = true; Status = "protège " + c.DisplayName; return; }
                     }
@@ -394,7 +393,7 @@ namespace Chameleo
                 // dernier recours : aucun chemin et aucune progression depuis 12 s → retour au point de contrôle (comme une chute)
                 progressAt = Time.time;
                 Status = "se replace au point de contrôle";
-                self.FallAndRespawn("bloqué sans chemin", 0.2f);
+                self.FallAndRespawn(NoPathReason, 0.2f);
                 return false;
             }
             Vector3 steer = target;

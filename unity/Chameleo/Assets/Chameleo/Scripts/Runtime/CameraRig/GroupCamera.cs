@@ -128,7 +128,7 @@ namespace Chameleo
             center = c;
             lastTarget = c;
             lead = leadVelocity = Vector3.zero;
-            zoom = RequiredZoom(c);
+            zoom = zoomGoal = RequiredZoom(c);
             Apply();
             snapped = true;
         }
@@ -149,17 +149,34 @@ namespace Chameleo
             center = Vector3.SmoothDamp(center, c + lead, ref centerVelocity, smoothTime);
             // quelqu'un pousse contre le bord de l'image : la caméra recule franchement (jusqu'à son maximum) au lieu de grignoter
             float push = GameplayTuning.CameraEdgePush * EdgePressure();
-            float need = RequiredZoom(center);
+            float required = RequiredZoom(center);
+            float need = SteadyZoom(required + push, push > 0.01f);
             float response = need > zoom ? smoothTime * 0.7f : smoothTime * 1.6f;       // retard à combler : réponse plus vive (toujours lissée)
             float dt = ZoomStep();
-            float wanted = Mathf.SmoothDamp(zoom, Mathf.Min(need + push, MaxZoomLimit), ref zoomVelocity, response, Mathf.Infinity, dt);
+            float wanted = Mathf.SmoothDamp(zoom, Mathf.Min(need, MaxZoomLimit), ref zoomVelocity, response, Mathf.Infinity, dt);
             // comportement du 10 décembre (recul lissé, vitesse limitée). Seule exception : quelqu'un est réellement hors du cadre
             // (le groupe file devant un retardataire) : le recul rattrape plus vite, mais toujours progressivement — jamais d'un coup
-            float outRate = need > zoom ? GameplayTuning.CameraZoomCatchUpRate : GameplayTuning.CameraZoomOutRate;
+            float outRate = required > zoom ? GameplayTuning.CameraZoomCatchUpRate : GameplayTuning.CameraZoomOutRate;
             // limite abaissée (zone plus étroite) : le recul y redescend à sa vitesse normale, sans saut
             float ceiling = Mathf.Max(MaxZoomLimit, zoom - GameplayTuning.CameraZoomInRate * dt);
             zoom = Mathf.Clamp(zoom + Mathf.Clamp(wanted - zoom, -GameplayTuning.CameraZoomInRate * dt, outRate * dt), minZoom, ceiling);
             Apply();
+        }
+
+        float zoomGoal = 1f, zoomHeldUntil;
+
+        /// <summary>
+        /// Recul visé, stable : il s'ouvre dès que quelqu'un en a besoin, mais ne se resserre que si un cadre nettement plus serré
+        /// suffit depuis un moment. Sans cela, chaque petit écart (un saut, un pas de côté, un appui sur le bord) faisait respirer le zoom.
+        /// </summary>
+        float SteadyZoom(float need, bool pushed)
+        {
+            need = Mathf.Min(need, MaxZoomLimit);
+            float hold = Time.time + (pushed ? GameplayTuning.CameraInDelayAfterPush : GameplayTuning.CameraInDelay);
+            if (need > zoomGoal + GameplayTuning.CameraOutDeadZone) { zoomGoal = need; zoomHeldUntil = hold; }
+            else if (need > zoomGoal - GameplayTuning.CameraInDeadZone) zoomHeldUntil = Mathf.Max(zoomHeldUntil, hold);
+            else if (Time.time >= zoomHeldUntil) zoomGoal = need;
+            return zoomGoal = Mathf.Min(zoomGoal, MaxZoomLimit);
         }
 
         void Apply()
@@ -208,13 +225,19 @@ namespace Chameleo
             Stragglers.Clear();
             var active = new List<ChameleonCharacter>();
             foreach (var ch in ChameleonCharacter.All) if (ch && !ch.IsRespawning) active.Add(ch);
-            if (active.Count == 0) return false;
+            if (active.Count == 0) return false;                             // tout le groupe tombe : l'image attend, immobile
             // centre robuste partagé avec la laisse coopérative (CoopGroup) : moyenne pondérée sans les vrais isolés ; on cadre tous
             // ceux qui sont dans le rayon coopératif (plus une marge). Hors de ce rayon : catapulte, chute, retardataire (flèche).
             // personne n'est lâché tant qu'il peut tenir dans l'image (la limite du cadrage l'y garde) ; au-delà : chute, catapulte
             float leash = Mathf.Max(CoopGroup.Spread + GameplayTuning.CameraLeashMargin, CameraFrameLimit.Reach(this) + 2f);
             Vector3 mid = CoopGroup.RobustCenter(active, leash, out _);
-            var core = active.FindAll(ch => Flat(ch.Feet - mid) <= leash);
+            UpdateReleased(active, mid);
+            // sortie et retour à des distances différentes : un caméléon à la limite ne fait pas sauter le cadrage
+            var core = active.FindAll(ch => !released.Contains(ch)
+                && (farSince.ContainsKey(ch)
+                    ? Flat(ch.Feet - mid) <= leash * GameplayTuning.CameraRejoinShare || FitsWithOthers(ch, active, MaxZoomLimit)
+                    // au-delà du rayon mais encore tenu par le bord de l'image : il y reste (l'abandonner recadrait sans raison)
+                    : Flat(ch.Feet - mid) <= leash || FitsWithOthers(ch, active, MaxZoomLimit, EdgeTolerance)));
             if (core.Count == 0) core = new List<ChameleonCharacter>(active);
             if (active.Exists(ch => ch.IsHuman) && !core.Exists(ch => ch.IsHuman))          // jamais tous les joueurs humains hors du cadre
                 core = active.FindAll(ch => ch.IsHuman);
@@ -236,11 +259,96 @@ namespace Chameleo
                 lo = Vector3.Min(lo, p);
                 hi = Vector3.Max(hi, p);
             }
+            // quelqu'un vient de tomber : sa place reste dans l'image le temps qu'il réapparaisse (ni zoom avant, ni zoom arrière)
+            foreach (var ch in ChameleonCharacter.All)
+            {
+                if (!ch || !ch.IsRespawning || Flat(ch.FallSpot - mid) > leash) continue;
+                framed.Add(ch.FallSpot);
+                lo = Vector3.Min(lo, ch.FallSpot);
+                hi = Vector3.Max(hi, ch.FallSpot);
+            }
             c = (lo + hi) * 0.5f;
             return true;
         }
 
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+
+        // ------------------------------------------------------------------ retardataires qui ne retiennent personne
+
+        readonly HashSet<ChameleonCharacter> released = new HashSet<ChameleonCharacter>();
+        float blockedSince = -1f;
+
+        /// <summary>Laissé libre de rejoindre le groupe : hors du cadrage, il ne bloque personne et n'est pas bloqué.</summary>
+        public bool IsReleased(ChameleonCharacter c) => released.Contains(c);
+
+        /// <summary>
+        /// Un caméléon qui vient de réapparaître loin derrière, ou qui reste immobile pendant qu'un joueur pousse le bord de l'image,
+        /// ne doit pas retenir les autres : il sort du cadrage (une flèche l'indique) jusqu'à ce qu'il les rejoigne.
+        /// Il reste toujours au moins un joueur humain dans l'image.
+        /// </summary>
+        void UpdateReleased(List<ChameleonCharacter> active, Vector3 mid)
+        {
+            released.RemoveWhere(c => !c || c.IsRespawning || !active.Contains(c));
+            ChameleonCharacter pusher = null;
+            foreach (var c in active) if (c.IsHuman && !released.Contains(c) && CameraFrameLimit.IsHeld(c)) pusher = c;
+            if (!pusher) blockedSince = -1f;
+            else if (blockedSince < 0f) blockedSince = Time.time;
+            bool blocked = pusher && Time.time - blockedSince >= GameplayTuning.CameraReleaseDelay;
+            foreach (var c in active)
+            {
+                if (released.Contains(c))
+                {
+                    // il revient dans le cadrage quand il y tient largement (sinon il en ressortirait aussitôt)
+                    if (FitsWithOthers(c, active, MaxZoomLimit * GameplayTuning.CameraRejoinShare)) { released.Remove(c); c.IsCatchingUp = false; }
+                    continue;
+                }
+                // immobile derrière un joueur retenu : il tient encore tout juste dans l'image, et c'est justement ce qui bloque
+                bool idle = blocked && c != pusher && c.Motor.HorizontalVelocity.sqrMagnitude < 0.1f && CoopGroup.Behind(c);
+                if (c.IsCatchingUp && FitsWithOthers(c, active, MaxZoomLimit)) c.IsCatchingUp = false;
+                if (!c.IsCatchingUp && !idle && !StuckBehind(c)) continue;
+                if (c.IsHuman && !active.Exists(o => o != c && o.IsHuman && !released.Contains(o))) continue;
+                released.Add(c);
+            }
+        }
+
+        readonly Dictionary<ChameleonCharacter, float> botHeld = new Dictionary<ChameleonCharacter, float>();
+
+        /// <summary>
+        /// Bot en retard que le bord de l'image empêche de faire son détour (revenir prendre son élan, contourner) : il attendait le
+        /// groupe, qui l'attendait. Un joueur humain, lui, reste toujours dans l'image.
+        /// </summary>
+        bool StuckBehind(ChameleonCharacter c)
+        {
+            if (c.IsHuman) return false;
+            botHeld.TryGetValue(c, out float t);
+            t = CameraFrameLimit.IsHeld(c) && CoopGroup.Behind(c) ? t + Time.deltaTime : Mathf.Max(0f, t - Time.deltaTime * 0.5f);
+            bool stuck = t >= GameplayTuning.CameraReleaseDelay;
+            botHeld[c] = stuck ? 0f : t;
+            return stuck;
+        }
+
+        /// <summary>Le groupe (sans les caméléons libérés) et lui tiennent-ils ensemble dans l'image avec ce recul ?</summary>
+        bool FitsWithOthers(ChameleonCharacter c, List<ChameleonCharacter> active, float atZoom, float inset = CameraFrameLimit.CameraInset)
+        {
+            Vector3 lo = c.Feet, hi = c.Feet;
+            fitting.Clear();
+            foreach (var o in active)
+            {
+                if (o != c && (released.Contains(o) || farSince.ContainsKey(o))) continue;
+                fitting.Add(o.Feet);
+                lo = Vector3.Min(lo, o.Feet);
+                hi = Vector3.Max(hi, o.Feet);
+            }
+            if (fitting.Count < 2) return true;
+            transform.GetPositionAndRotation(out var pos, out var rot);
+            transform.SetPositionAndRotation((lo + hi) * 0.5f + offset * atZoom, Quaternion.LookRotation(-offset.normalized, Vector3.up));
+            bool fits = fitting.TrueForAll(p => CameraFrameLimit.InsideCameraFrame(cam, p, inset));
+            transform.SetPositionAndRotation(pos, rot);
+            return fits;
+        }
+
+        const float EdgeTolerance = -0.03f;                              // un joueur retenu est exactement sur la limite
+        readonly List<Vector3> fitting = new List<Vector3>();
 
         float RequiredZoom(Vector3 c)
         {

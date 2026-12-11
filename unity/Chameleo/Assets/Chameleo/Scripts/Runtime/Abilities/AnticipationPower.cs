@@ -13,7 +13,7 @@ namespace Chameleo
     /// </summary>
     public class AnticipationPower : PowerAbility
     {
-        const float DangerMarkRadius = 1.1f, GroundProbe = 6f, KnownFor = 25f, WarnCooldown = 3f;
+        const float DangerMarkRadius = 1.1f, GroundProbe = 6f, KnownFor = 25f, WarnCooldown = 12f, UsefulRange = 7f;
         /// <summary>Un ennemi repéré par Caléa met ce facteur de temps en plus à remarquer un caméléon (l'équipe sait où il regarde).</summary>
         public const float WarnedDetectFactor = 2.5f;
 
@@ -31,6 +31,26 @@ namespace Chameleo
                     if (d != null && d.IsDangerActive && !Known(d) && Vector3.Distance(d.DangerPosition, Owner.Center) <= Settings.range) return true;
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Pour un bot : la recharge se dépense seulement pour un danger nouveau dont un coéquipier s'approche vraiment
+        /// (pas pour un danger aperçu de loin, déjà montré, ou loin de tout le monde).
+        /// </summary>
+        public bool WorthUsing()
+        {
+            if (!IsReady || !Owner || Settings == null) return false;
+            foreach (var d in Registry<IDanger>.All)
+            {
+                if (d == null || !d.IsDangerActive || Known(d) || Vector3.Distance(d.DangerPosition, Owner.Center) > Settings.range * 0.9f) continue;
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    if (!c || c.IsRespawning || c.IsCamouflaged) continue;
+                    Vector3 to = d.DangerPosition - c.Center;
+                    if (to.magnitude < UsefulRange && Vector3.Dot(to, c.Motor.HorizontalVelocity) > 0.5f) return true;
+                }
+            }
+            return false;
         }
 
         bool Known(IDanger d) => known.TryGetValue(d, out float at) && Time.time - at < KnownFor;

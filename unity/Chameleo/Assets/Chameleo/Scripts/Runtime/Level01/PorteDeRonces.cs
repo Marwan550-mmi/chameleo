@@ -127,7 +127,7 @@ namespace Chameleo.Level01
                 stepShown = step;
                 Refine(step == 1 ? GameText.StepWheelFound : step == 2 ? GameText.StepThornsDefend : GameText.StepGateOpen);
             }
-            if (IsOpen && exitLine && AllPastExit()) Complete();
+            if (IsOpen) FinishWhenAllOut();
         }
 
         public override bool WantsReveal => !Found;

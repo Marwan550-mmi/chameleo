@@ -47,7 +47,7 @@ namespace Chameleo.Level04
             Physics.SyncTransforms();
             moving = false;
             IsLowered = true;
-            NotificationCenter.Post(NoticeKind.Success, "Caléo abaisse la branche : la voie est ouverte !", new Color(1f, 0.6f, 0.2f));
+            FxFactory.Opened(branch.position, new Color(1f, 0.6f, 0.2f));
         }
 
         public void ForceLower() { branch.rotation = loweredRotation; OpenWalkway(); IsLowered = true; Physics.SyncTransforms(); }

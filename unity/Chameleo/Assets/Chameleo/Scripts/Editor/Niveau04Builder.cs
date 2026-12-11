@@ -351,7 +351,6 @@ namespace Chameleo.EditorTools
             bridge.bridge = root.transform;
             bridge.deck = deck ? new[] { deck.GetComponent<Collider>() } : new Collider[0];
             bridge.slack = new Vector3(0f, -2.8f, 0f);
-            bridge.message = "Caléo tend le pont de corde : traversez entre deux rafales !";
             z.bridge = bridge;
             z.caleoStand = Empty("Place_Caleo", z.transform, G(-1.3f, 119.2f, 38f)).transform;
             z.bridgeStart = Line("Entree_Pont", z.transform, G(0.6f, 119.4f, 38f), Vector3.forward);
@@ -422,6 +421,7 @@ namespace Chameleo.EditorTools
             rainbow.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             z.rainbow = rainbow.transform;
             z.colorVolume = null;
+            if (src) z.fusion = ArcEnCielBuilder.Build(z.transform, src.position);   // fin de la campagne : la jauge atteint 100 %, fusion, puis l'ombre de Venon
             return z;
         }
     }

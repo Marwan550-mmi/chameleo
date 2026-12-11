@@ -8,7 +8,9 @@ namespace Chameleo
     /// <summary>
     /// Présentation courte d'une épreuve, sur la télé uniquement : quand l'équipe arrive, la caméra montre l'élément clé (sans
     /// perdre l'équipe), l'élément s'illumine de la couleur du pouvoir attendu, un motif sonore court retentit et une carte
-    /// (portrait + pouvoir + une phrase) dit quel pouvoir sert ici et pourquoi. Pas de pause, pas de tutoriel : ≈ 3 s, une seule fois.
+    /// présentée par Caléane montre qui est utile, le bouton de son pouvoir (selon sa manette) et une phrase très courte.
+    /// Elle attend que l'équipe soit posée et au calme, retient les commandes le temps du regard (personne ne tombe pendant que la
+    /// caméra est ailleurs) puis rend la main. ≈ 3 s, une seule fois par partie.
     /// Les téléphones ne reçoivent rien (ils restent des manettes).
     /// </summary>
     public class TrialTeaser : MonoBehaviour
@@ -42,6 +44,11 @@ namespace Chameleo
 
         public static event Action<TrialTeaser> Started;
         public static readonly List<TrialTeaser> History = new List<TrialTeaser>();
+        static readonly HashSet<string> seen = new HashSet<string>();
+        /// <summary>Nouvelle partie : les épreuves seront présentées de nouveau.</summary>
+        public static void ForgetSeen() => seen.Clear();
+        string Key => gameObject.scene.name + ":" + (zone ? zone.index.ToString() : name);
+
         public bool Played { get; private set; }
         public bool Playing { get; private set; }
         public Color PowerColor { get; private set; } = Color.white;
@@ -55,11 +62,62 @@ namespace Chameleo
             if (Played) return;
             if (zone)
             {
-                if (zone.IsStarted && !zone.IsComplete && zone.Elapsed >= afterStart) Play();
+                if (zone.IsStarted && !zone.IsComplete && zone.Elapsed >= afterStart) WhenCalm();
                 return;
             }
             foreach (var c in ChameleonCharacter.All)
-                if (c && !c.IsRespawning && Inside(c.Feet)) { Play(); return; }
+                if (c && !c.IsRespawning && Inside(c.Feet)) { WhenCalm(); return; }
+        }
+
+        const float CalmWait = 6f;
+        float waitingSince = -1f;
+
+        /// <summary>
+        /// Jamais au milieu d'une action : on attend que chacun soit posé sur un sol sûr. Si l'équipe ne s'arrête pas, elle a déjà
+        /// compris et avance : l'épreuve est présentée sans retenir personne.
+        /// </summary>
+        void WhenCalm()
+        {
+            if (seen.Contains(Key)) { Played = true; return; }
+            if (FusionCinematic.Playing) return;
+            if (waitingSince < 0f) waitingSince = Time.time;
+            bool calm = true;
+            foreach (var c in ChameleonCharacter.All)
+                if (c && (c.IsRespawning || c.State != CharacterState.Normal || !c.Motor.IsGrounded || c.InputLocked || (c.Motor.LastSafePosition - c.Feet).sqrMagnitude > 2f)) calm = false;
+            if (!calm && Time.time - waitingSince < CalmWait) return;
+            hold = calm;
+            Play();
+        }
+
+        bool hold;
+        readonly List<ChameleonCharacter> held = new List<ChameleonCharacter>();
+
+        void Hold()
+        {
+            foreach (var c in ChameleonCharacter.All)
+                if (c && !c.InputLocked) { c.InputLocked = true; held.Add(c); heldNow.Add(c); }
+        }
+
+        static readonly HashSet<ChameleonCharacter> heldNow = new HashSet<ChameleonCharacter>();
+        /// <summary>Commandes retenues par une présentation en cours : aucun danger ne le frappe pendant ce temps.</summary>
+        public static bool Holds(ChameleonCharacter c) => heldNow.Contains(c);
+
+        void LetGo()
+        {
+            foreach (var c in held) { heldNow.Remove(c); if (c) c.InputLocked = false; }
+            held.Clear();
+        }
+
+        void OnDisable() => LetGo();
+
+        /// <summary>Caléane, la Rêveuse, présente l'épreuve : un geste et un éclat violet, si elle n'est pas occupée.</summary>
+        static void Presenter()
+        {
+            var c = ChameleonCharacter.Find(CharacterId.Caleane);
+            if (!c || c.IsRespawning || c.State != CharacterState.Normal) return;
+            c.Visual.PlayOneShot("Magic", 1.2f);
+            FxFactory.Pulse(c.Feet, 1.6f, c.Definition.color);
+            FxFactory.Burst(FxKind.Sparkle, c.Center + Vector3.up * 0.6f, c.Definition.color, 1f);
         }
 
         bool Inside(Vector3 p)
@@ -72,6 +130,7 @@ namespace Chameleo
         {
             if (Played) return;
             Played = true;
+            seen.Add(Key);
             var roster = CharacterRoster.Load();
             Definition = roster ? roster.Get(featured) : null;
             PowerColor = Definition ? Definition.color : Color.white;
@@ -83,6 +142,8 @@ namespace Chameleo
         IEnumerator Run()
         {
             Playing = true;
+            if (hold) Hold();
+            Presenter();
             Started?.Invoke(this);
             if (GroupCamera.Main) GroupCamera.Main.Peek(FocusPoint, duration, cameraPull);
             AudioManager.Play(Sfx.Teaser, FocusPoint);
@@ -92,6 +153,7 @@ namespace Chameleo
             while (t < duration)
             {
                 t += Time.deltaTime;
+                if (held.Count > 0 && t > duration * 0.8f) LetGo();            // la caméra est déjà sur le retour
                 float pulse = 0.5f + 0.5f * Mathf.Sin(t * 7f);
                 float envelope = Mathf.Clamp01(t / 0.35f) * Mathf.Clamp01((duration - t) / 0.6f);
                 foreach (var r in glow) if (r) MaterialLibrary.SetEmission(r, PowerColor * (0.4f + 1.6f * pulse) * envelope);
@@ -99,6 +161,7 @@ namespace Chameleo
                 yield return null;
             }
             foreach (var r in glow) if (r) MaterialLibrary.SetEmission(r, Color.black);
+            LetGo();
             Playing = false;
         }
 

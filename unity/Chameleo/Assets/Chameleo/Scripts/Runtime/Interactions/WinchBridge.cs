@@ -12,7 +12,6 @@ namespace Chameleo
         public Collider[] deck = new Collider[0];
         public Vector3 slack = new Vector3(0f, -2.8f, 0f);
         public float riseTime = 1.4f;
-        public string message = "Caléo tend le pont : traversez !";
         public bool IsTight { get; private set; }
         bool moving;
         Vector3 rest;
@@ -51,7 +50,7 @@ namespace Chameleo
             foreach (var c in deck) if (c) c.enabled = true;
             moving = false;
             IsTight = true;
-            NotificationCenter.Post(NoticeKind.Success, message, new Color(1f, 0.6f, 0.2f));
+            FxFactory.Opened(bridge.position, new Color(1f, 0.6f, 0.2f));
         }
 
         public void ForceTight() { StopAllCoroutines(); bridge.position = rest; foreach (var c in deck) if (c) c.enabled = true; IsTight = true; moving = false; }

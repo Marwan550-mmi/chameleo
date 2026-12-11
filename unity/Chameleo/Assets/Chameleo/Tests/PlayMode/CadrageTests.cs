@@ -29,7 +29,8 @@ namespace Chameleo.Tests
         {
             foreach (var c in ChameleonCharacter.All)
             {
-                if (!c || c.IsRespawning) continue;
+                // immobile derrière un joueur qui avance : laissé libre exprès (flèche au bord), il ne retient plus personne
+                if (!c || c.IsRespawning || GroupCamera.Main.IsReleased(c)) continue;
                 var v = cam.WorldToViewportPoint(c.Feet + Vector3.up * 0.3f);
                 float over = Mathf.Max(Mathf.Max(-v.x, v.x - 1f), Mathf.Max(-v.y, v.y - 1f));
                 if (v.z <= 0f) over = 1f;
@@ -72,11 +73,13 @@ namespace Chameleo.Tests
                     TestKit.Spawn(CharacterId.Caleane, new Vector3(0f, 0.1f, -2.5f), out _),
                 };
                 yield return TestKit.Wait(0.6f);
+                var home = others.Select(o => o.Feet).ToList();
                 var w = new Watch();
                 int cues = FrameEdgeCue.Appearances;
                 foreach (var dir in Directions)
                 {
                     runner.Teleport(new Vector3(0f, 0.1f, 0f), Quaternion.identity);
+                    for (int i = 0; i < others.Count; i++) others[i].Teleport(home[i], Quaternion.identity);      // bousculés pendant l'essai précédent
                     yield return TestKit.Wait(1.5f);
                     // il marche jusqu'au bord de l'image (vers la caméra, le cadre est plus profond : plus long à atteindre)
                     input.Move = dir;
@@ -103,6 +106,7 @@ namespace Chameleo.Tests
                     input.Move = (dir + side).normalized;
                     yield return TestKit.Wait(0.6f);
                     float sliding = Vector3.Dot(runner.Motor.HorizontalVelocity, CharacterMotor.InputToWorld(side));
+                    Debug.Log($"CADRAGE terrain nu {dir} : longe à {sliding:F1} m/s, pieds {runner.Feet:F1}, lâchés [{string.Join(",", rig.Stragglers.Select(x => x.DisplayName))}], retenu {CameraFrameLimit.Held(runner):F2} vers {CameraFrameLimit.Outward(runner):F2}, équipe {string.Join(" ", others.Select(o => o.Feet.ToString("F1")))}, vitesse {runner.Motor.HorizontalVelocity:F1}");
                     Assert.Greater(sliding, 1f, $"{dir} : le joystick n'est pas bloqué entièrement (il longe le bord à {sliding:F1} m/s)");
                     input.Move = -dir;
                     yield return TestKit.Wait(0.6f);
@@ -190,7 +194,7 @@ namespace Chameleo.Tests
             Debug.Log($"CADRAGE {scene} : débordement max {w.worst:F3} ({w.who}), images hors cadre {w.framesOut} (en chute {w.airborneOut}), zoom {GroupCamera.Main.Zoom:F2}/{GroupCamera.Main.MaxZoomLimit:F2}, chutes {dir.Falls - falls}, bords atteints {held}/4, voiles {FrameEdgeCue.Appearances}");
             Assert.AreEqual(0, w.framesOut, $"{scene} : personne ne sort de l'image (pire : {w.worst:F3} — {w.who})");
             Assert.LessOrEqual(GroupCamera.Main.Zoom, GroupCamera.Main.MaxZoomLimit + 0.01f);
-            Assert.AreEqual(0, GroupCamera.Main.Stragglers.Count, $"{scene} : personne n'est lâché par la caméra");
+            Assert.IsTrue(GroupCamera.Main.Stragglers.TrueForAll(GroupCamera.Main.IsReleased), $"{scene} : personne n'est lâché par la caméra, sauf un retardataire immobile");
         }
 
         /// <summary>Retenue au bord de l'image jugée longue (temps de jeu) : signe d'un groupe qui ne se rejoint pas.</summary>

@@ -11,27 +11,32 @@ using UnityEngine.TestTools;
 namespace Chameleo.Tests
 {
     /// <summary>
-    /// Cinématique de victoire de la map 1 : fusion des quatre caméléons et naissance du caméléon arc-en-ciel.
-    /// Les tests jouent la vraie finale avec les bots (palier 8), au format de la télévision.
+    /// Cinématique de la fin du niveau 4 : jauge à 100 %, fusion des quatre caméléons et naissance du caméléon arc-en-ciel, annonce de Venon.
+    /// Les tests jouent la vraie finale avec les bots (dernier palier), au format de la télévision.
     /// </summary>
     public class FusionTests
     {
-        const string Scene = "Niveau01_GrandeForet";
-        const int FinaleIndex = 7;
+        const string Scene = "Niveau04_Canopee";
+        static int FinaleIndex => LevelDirector.Current.zones.Length - 1;
 
-        [TearDown]
-        public void Restore()
+        [UnityTearDown]
+        public IEnumerator Restore()
         {
             Time.captureFramerate = 0;
             Time.timeScale = 1f;
             TestKit.RestoreScreen();
+            if (GameSession.Instance) Object.Destroy(GameSession.Instance.gameObject);
+            var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);      // pas de caméléons restants pour les tests suivants
+            SceneManager.SetActiveScene(empty);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var left = SceneManager.GetSceneAt(i);
+                if (left != empty && left.isLoaded) yield return SceneManager.UnloadSceneAsync(left);
+            }
         }
 
-        /// <summary>
-        /// Map 1 à la finale. Par défaut, l'équipe arrive avec une jauge d'attachement pleine (seule condition de la fusion) :
-        /// remplie par la vraie méthode de la jauge, comme les gestes d'entraide en jeu.
-        /// </summary>
-        static IEnumerator StartFinale(int width, int height, bool fullGauge = true)
+        /// <summary>Niveau 4 à la finale, la jauge aussi haute que l'entraide le permet (jamais 100 %).</summary>
+        static IEnumerator StartFinale(int width, int height, float gauge = 1000f)
         {
             TestKit.Setup();
             yield return TestKit.TvScreen(width, height);
@@ -41,73 +46,97 @@ namespace Chameleo.Tests
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(FinaleIndex, true);
-            if (fullGauge) AffectionGauge.Add(AffectionGauge.Max * 3f, null);
+            AffectionGauge.Add(gauge, null);
         }
 
-        /// <summary>Jauge à 60 % : les quatre réunis au cœur, pas de fusion ; finale classique, message clair, map finie, une seule fois.</summary>
-        [UnityTest, Timeout(240000)]
-        public IEnumerator M1_Sans_jauge_pleine_pas_de_fusion()
+        // ------------------------------------------------------------------ jauge : 100 % seulement à la toute fin du niveau 4
+
+        /// <summary>La jauge continue d'une map à l'autre, plafonnée par map ; recommencer une map rend sa valeur d'arrivée.</summary>
+        [Test]
+        public void Jauge_de_campagne_plafonnee_et_jamais_pleine_avant_la_reunion()
         {
-            yield return StartFinale(1280, 720, fullGauge: false);
-            AffectionGauge.Add(60f, null);
-            Assert.Less(AffectionGauge.Value, AffectionGauge.Max, "jauge incomplète");
-            Assert.IsFalse(RainbowFinale.FusionReady, "fusion indisponible sous 100 %");
-            var dir = LevelDirector.Current;
-            var finale = (RainbowFinale)dir.zones[FinaleIndex];
-            yield return GatherLikeInGame(finale, 4f);
-            yield return TestKit.WaitUntil(() => finale.FinaleStarted, 60f);
-            Assert.IsTrue(finale.FinaleStarted, "les quatre rejoignent le cœur");
-            float start = Time.time;
-            bool fusionSeen = false;
-            while (!dir.LevelFinished && Time.time - start < 40f)
+            AffectionGauge.Reset();
+            float last = 0f;
+            for (int map = 0; map < 4; map++)
             {
-                fusionSeen |= FusionCinematic.Current != FusionCinematic.Step.None;
+                Assert.AreEqual(map == 0, AffectionGauge.BeginLevel(map, 4), "nouvelle partie seulement à la première map");
+                Assert.AreEqual(last, AffectionGauge.Value, 0.001f, "la jauge continue");
+                AffectionGauge.Add(5000f, null);
+                Assert.AreEqual(24f * (map + 1), AffectionGauge.Value, 0.001f, $"plafond de la map {map + 1}");
+                Assert.IsFalse(AffectionGauge.IsFull, "jamais pleine par l'entraide seule");
+                Assert.IsFalse(AffectionGauge.BeginLevel(map, 4), "map recommencée : pas une nouvelle partie");
+                Assert.AreEqual(last, AffectionGauge.Value, 0.001f, "valeur d'arrivée rendue");
+                AffectionGauge.Add(5000f, null);
+                last = AffectionGauge.Value;
+            }
+            AffectionGauge.CompleteByReunion();
+            Assert.AreEqual(100f, AffectionGauge.Value, "les quatre réunis : 100 %");
+            Assert.IsTrue(AffectionGauge.BeginLevel(0, 4), "retour à la map 1 : nouvelle partie");
+            Assert.AreEqual(0f, AffectionGauge.Value);
+            AffectionGauge.Reset();
+        }
+
+        /// <summary>Maps 1 à 3 : aucune cinématique de fusion dans la scène ; la map 1 finit par sa fin classique.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Aucune_fusion_avant_le_niveau_4()
+        {
+            TestKit.Setup();
+            for (int i = 2; i >= 0; i--)
+            {
+                SceneManager.LoadScene(MapCatalog.Maps[i].scene);
+                yield return null;
+                yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 30f);
+                Assert.IsEmpty(Object.FindObjectsByType<FusionCinematic>(FindObjectsInactive.Include, FindObjectsSortMode.None), MapCatalog.Maps[i].scene);
+            }
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(FinaleIndex, true);
+            AffectionGauge.Add(5000f, null);
+            bool fusion = false;
+            for (float t = 0f; t < 60f && !dir.LevelFinished; t += Time.deltaTime) { fusion |= FusionCinematic.Current != FusionCinematic.Step.None; yield return null; }
+            Assert.IsTrue(dir.LevelFinished, "la map 1 se termine");
+            Assert.IsFalse(fusion, "sans fusion");
+            Assert.LessOrEqual(AffectionGauge.Value, 24f, "jauge au plafond de la map 1");
+        }
+
+        /// <summary>Niveau 4, jauge proche de 100 % : rien tant que les quatre ne sont pas réunis à la fin.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Jauge_proche_de_100_ne_declenche_rien_avant_la_reunion()
+        {
+            yield return StartFinale(1280, 720);
+            var finale = (RainbowFinale)LevelDirector.Current.zones[FinaleIndex];
+            finale.gatherRadius = 0.01f;
+            for (float t = 0f; t < 6f; t += Time.deltaTime)
+            {
+                Assert.AreEqual(AffectionGauge.BeforeReunion, AffectionGauge.Value, 0.001f, "96 % au plus");
+                Assert.AreEqual(FusionCinematic.Step.None, FusionCinematic.Current, "pas de fusion anticipée");
                 yield return null;
             }
-            Assert.IsFalse(fusionSeen, "aucune fusion sous 100 %");
-            Assert.IsTrue(dir.LevelFinished, "la map se termine (finale classique)");
-            StringAssert.Contains("la fusion demande une jauge pleine", NotificationCenter.LastText ?? "", "le message dit ce qui manquait");
-        }
-
-        /// <summary>Jauge qui atteint 100 % en jeu : « fusion prête » annoncée une seule fois au milieu de l'écran.</summary>
-        [UnityTest, Timeout(120000)]
-        public IEnumerator M1_Jauge_pleine_annonce_la_fusion_une_fois()
-        {
-            yield return StartFinale(1280, 720, fullGauge: false);
-            yield return TestKit.Wait(1f);
-            int before = NotificationCenter.PostedCount;
-            AffectionGauge.Add(AffectionGauge.Max - 1f - AffectionGauge.Value, null);   // exactement 99 % (les bots ont pu déjà la remplir un peu)
-            Assert.IsFalse(RainbowFinale.FusionReady, "99 % : pas encore");
-            Assert.AreNotEqual(GameText.FusionReady, NotificationCenter.LastText, "rien d'annoncé à 99 %");
-            AffectionGauge.Add(5f, null);
-            Assert.IsTrue(RainbowFinale.FusionReady, "100 % : fusion disponible");
-            Assert.AreEqual(GameText.FusionReady, NotificationCenter.LastText, "annonce au milieu de l'écran");
-            int after = NotificationCenter.PostedCount;
-            AffectionGauge.Add(10f, null);
-            Assert.AreEqual(after, NotificationCenter.PostedCount, "annoncée une seule fois");
-            Assert.Greater(after, before, "un message publié");
         }
 
         // ------------------------------------------------------------------ tests réels (suite complète)
 
         /// <summary>
-        /// Partie réelle avec les bots : la cinématique enchaîne ses cinq phases dans l'ordre, la jauge ATTACHEMENT garde sa valeur de
-        /// jeu, reste affichée du début à la fin et finit pleine à l'écran, les quatre disparaissent ensemble (fusion simultanée), le caméléon arc-en-ciel apparaît
+        /// Partie réelle avec les bots : la cinématique enchaîne ses six phases dans l'ordre, la jauge ATTACHEMENT atteint 100 % une
+        /// seule fois, pendant la réussite, reste affichée du début à la fin et finit pleine à l'écran, les quatre disparaissent ensemble (fusion simultanée), le caméléon arc-en-ciel apparaît
         /// entièrement, la map se termine, et la carte suivante démarre sans état résiduel (guide, cinématique, temps).
         /// </summary>
         [UnityTest, Timeout(300000)]
-        public IEnumerator M1_Fusion_complete_jauge_intacte_et_fin_propre()
+        public IEnumerator Fusion_complete_a_100_puis_venon_et_fin_propre()
         {
             yield return StartFinale(1280, 720);
             var dir = LevelDirector.Current;
             var finale = (RainbowFinale)dir.zones[FinaleIndex];
-            Assert.IsNotNull(finale.fusion, "la finale de la map 1 a sa cinématique");
+            Assert.IsNotNull(finale.fusion, "la finale du niveau 4 a sa cinématique");
             bool guideBefore = CaleaGuide.Enabled;
             yield return GatherLikeInGame(finale, 4f);
             yield return TestKit.WaitUntil(() => finale.FinaleStarted, 60f);
             Assert.IsTrue(finale.FinaleStarted, "les bots rejoignent la source");
             yield return TestKit.WaitUntil(() => FusionCinematic.Current != FusionCinematic.Step.None, 5f);
-            float gauge = AffectionGauge.Value;
+            Assert.IsFalse(AffectionGauge.IsFull, "pas encore 100 % au premier instant");
+            int fills = 0;
+            GameEvents.AffectionChanged += v => { if (v >= AffectionGauge.Max) fills++; };
+            var ambient = RenderSettings.ambientLight;
             var cine = FusionCinematic.Playing;
             Assert.IsNotNull(cine, "la cinématique joue");
             var seen = new List<FusionCinematic.Step>();
@@ -119,7 +148,7 @@ namespace Chameleo.Tests
             {
                 var step = FusionCinematic.Current;
                 if (seen.Count == 0 || seen[seen.Count - 1] != step) seen.Add(step);
-                Assert.AreEqual(gauge, AffectionGauge.Value, 0.001f, $"la jauge ne change pas pendant la cinématique ({step})");
+                if (step > FusionCinematic.Step.Success) Assert.IsTrue(AffectionGauge.IsFull, $"100 % dès la fin de la réussite ({step})");
                 var box = HUD.Current ? HUD.Current.AffectionBox : null;
                 var group = box ? box.GetComponent<CanvasGroup>() : null;
                 if (!box || !box.gameObject.activeInHierarchy || (group && group.alpha < 0.5f)) hiddenBox += Time.deltaTime;
@@ -140,11 +169,13 @@ namespace Chameleo.Tests
             if (seen.Count == 0 || seen[seen.Count - 1] != FusionCinematic.Current) seen.Add(FusionCinematic.Current);
             Debug.Log($"FUSION_TEST phases={string.Join(">", seen)} duree={Time.time - start:0.0}s ecart_echelles={worstSpread:0.000} jauge_cachee={hiddenBox:0.00}s hors_ecran={offscreen}");
             CollectionAssert.AreEqual(new[] { FusionCinematic.Step.Success, FusionCinematic.Step.Call, FusionCinematic.Step.Fusion,
-                                              FusionCinematic.Step.Birth, FusionCinematic.Step.Reward, FusionCinematic.Step.Done }, seen, "les cinq phases, dans l'ordre");
+                                              FusionCinematic.Step.Birth, FusionCinematic.Step.Reward, FusionCinematic.Step.Boss, FusionCinematic.Step.Done }, seen, "les six phases, dans l'ordre");
             Assert.Less(worstSpread, 0.02f, "les quatre fusionnent en même temps (aucun ne disparaît avant les autres)");
             Assert.AreEqual(0f, hiddenBox, 0.001f, "la jauge ATTACHEMENT reste affichée pendant toute la séquence");
             Assert.AreEqual(0, offscreen, "les quatre restent à l'écran pendant la réussite et le rassemblement");
             Assert.IsTrue(dir.LevelFinished, "la map se termine");
+            Assert.AreEqual(1, fills, "100 % atteint une seule fois");
+            Assert.AreEqual(ambient, RenderSettings.ambientLight, "la lumière revient après l'ombre de Venon");
             var creature = cine.creature;
             Assert.IsTrue(creature && creature.Visible, "le caméléon arc-en-ciel est visible à la fin");
             Assert.AreEqual(1f, creature.Skin.GetFloat("_Reveal"), 0.001f, "sa peau est entièrement révélée");
@@ -154,9 +185,9 @@ namespace Chameleo.Tests
             Assert.AreEqual(1f, cine.Gauge.Shown, 0.001f, "jauge pleine à l'écran");
 
             string next = dir.NextScene;
-            Assert.IsFalse(string.IsNullOrEmpty(next), "une suite existe après la map 1");
+            Assert.IsFalse(string.IsNullOrEmpty(next), "une suite existe après la dernière map");
             SceneManager.LoadScene(next);
-            yield return TestKit.WaitUntil(() => SceneManager.GetActiveScene().name == next && LevelDirector.Current, 30f);
+            yield return TestKit.WaitUntil(() => SceneManager.GetActiveScene().name == next, 30f);
             yield return null;
             Assert.IsNull(FusionCinematic.Playing, "aucune cinématique ne reste active");
             Assert.AreEqual(FusionCinematic.Step.None, FusionCinematic.Current, "phase remise à zéro");
@@ -168,7 +199,7 @@ namespace Chameleo.Tests
         /// place au pied du cristal par son propre côté, sans traverser le socle, et la naissance a bien lieu.
         /// </summary>
         [UnityTest, Timeout(300000)]
-        public IEnumerator M1_Fusion_equipe_dispersee_chacun_rejoint_sa_place()
+        public IEnumerator Fusion_equipe_dispersee_chacun_rejoint_sa_place()
         {
             yield return StartFinale(1280, 720);
             var dir = LevelDirector.Current;
@@ -262,6 +293,7 @@ namespace Chameleo.Tests
                 (FusionCinematic.Step.Fusion, 0.8f), (FusionCinematic.Step.Fusion, 1.8f), (FusionCinematic.Step.Fusion, 2.6f), (FusionCinematic.Step.Fusion, 3.5f), (FusionCinematic.Step.Fusion, 3.95f),
                 (FusionCinematic.Step.Birth, 0.1f), (FusionCinematic.Step.Birth, 0.4f), (FusionCinematic.Step.Birth, 0.7f), (FusionCinematic.Step.Birth, 1.4f), (FusionCinematic.Step.Birth, 2.2f), (FusionCinematic.Step.Birth, 3.2f),
                 (FusionCinematic.Step.Reward, 0.6f), (FusionCinematic.Step.Reward, 1.4f), (FusionCinematic.Step.Reward, 2.4f), (FusionCinematic.Step.Reward, 4.0f),
+                (FusionCinematic.Step.Boss, 1.2f), (FusionCinematic.Step.Boss, 2.4f), (FusionCinematic.Step.Boss, 3.8f), (FusionCinematic.Step.Boss, 5.0f), (FusionCinematic.Step.Boss, 6.3f),
             };
             int index = 0;
             foreach (var shot in shots)

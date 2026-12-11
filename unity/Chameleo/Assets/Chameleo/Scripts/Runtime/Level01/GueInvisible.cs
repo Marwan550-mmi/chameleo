@@ -110,7 +110,7 @@ namespace Chameleo.Level01
                 stepShown = step;
                 Refine(step == 1 ? GameText.StepFordShown : GameText.StepFordScouted);
             }
-            if (exitLine && AllPastExit()) Complete();
+            FinishWhenAllOut();
         }
 
         public override bool WantsReveal => !IsComplete && !FordStanding;

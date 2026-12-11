@@ -81,7 +81,8 @@ namespace Chameleo
             Current = this;
             ObjectiveTracker.Reset();                 // nouvelle map : objectifs et anti-doublons repartent de zéro
             NotificationCenter.Reset();
-            AffectionGauge.Reset();                   // la jauge se gagne dans cette partie : rien n'est repris d'une partie précédente
+            // la jauge suit la campagne ; une nouvelle partie repart de zéro (rien n'est repris d'une partie précédente)
+            if (AffectionGauge.BeginLevel(MapCatalog.IndexOf(gameObject.scene.name), MapCatalog.Maps.Length)) TrialTeaser.ForgetSeen();
             Physics.IgnoreLayerCollision(Layers.Character, Layers.Character, true);   // les caméléons ne se bloquent pas entre eux
             if (Layers.Occluder >= 0) for (int l = 0; l < 32; l++) Physics.IgnoreLayerCollision(Layers.Occluder, l, true);
             ChameleonCharacter.CheckpointProvider = CheckpointFor;
@@ -171,7 +172,14 @@ namespace Chameleo
         public Pose? CheckpointFor(ChameleonCharacter c)
         {
             var zone = CurrentZone;
-            if (zone && zone.checkpoint) return zone.checkpoint.GetPose((int)c.Id);
+            if (zone && zone.checkpoint)
+            {
+                var pose = zone.checkpoint.GetPose((int)c.Id);
+                // reprise au dernier endroit sûr du palier, sauf règle collective ou bot bloqué sans chemin (il doit vraiment repartir)
+                if (zone.KeepsProgressOnFall && c.LastFallReason != BotBrain.NoPathReason && c.Trail.TryFind(pose.position, zone, out var spot))
+                    pose.position = spot;
+                return pose;
+            }
             if (startSpawn) return startSpawn.GetPose((int)c.Id);
             return null;
         }
@@ -183,6 +191,7 @@ namespace Chameleo
             for (int i = 0; i < zoneIndex; i++) zones[i].ForceComplete();
             CurrentIndex = zoneIndex;
             zones[CurrentIndex].Begin();
+            foreach (var c in ChameleonCharacter.All) c.Trail.Clear();
             if (!teleport) return;
             foreach (var c in ChameleonCharacter.All)
             {

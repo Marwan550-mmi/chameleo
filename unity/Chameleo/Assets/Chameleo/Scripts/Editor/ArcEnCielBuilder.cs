@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -28,6 +29,8 @@ namespace Chameleo.EditorTools
             var cinematic = go.AddComponent<FusionCinematic>();
             cinematic.glowMaterial = Material("M_Fusion_Lueur", "Chameleo/Arc-en-ciel/Lueur");
             cinematic.haloMaterial = Material("M_Fusion_Halo", "Chameleo/Arc-en-ciel/Halo");
+            cinematic.veils = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)
+                .Where(r => r.name.Contains("Rayon_Lumiere") && Vector2.Distance(new Vector2(r.bounds.center.x, r.bounds.center.z), new Vector2(position.x, position.z)) < 8f).ToArray();
             if (!model)
             {
                 Debug.LogWarning("ARC_EN_CIEL modèle absent : " + Fbx);
@@ -49,10 +52,33 @@ namespace Chameleo.EditorTools
             var creature = root.AddComponent<RainbowChameleon>();
             creature.skinMaterial = skin;
             creature.model = instance.transform;
-            creature.height = 2f;                                  // un peu plus grand que chacun des quatre (1,3 à 2 m)
+            creature.height = 2.6f;                                // les quatre réunis : nettement plus grand que chacun (1,3 à 2 m)
             cinematic.creature = creature;
             Debug.Log($"ARC_EN_CIEL cinématique prête : clips={(anim ? anim.GetClipCount() : 0)}");
             return cinematic;
+        }
+
+        /// <summary>
+        /// Met la cinématique dans la finale de la dernière map et la retire de toutes les autres, sans reconstruire les scènes
+        /// (menu et ligne de commande : -executeMethod Chameleo.EditorTools.ArcEnCielBuilder.InstallInLastLevel).
+        /// </summary>
+        [MenuItem("Chaméléo/Fusion dans la dernière map")]
+        public static void InstallInLastLevel()
+        {
+            for (int i = 0; i < MapCatalog.Maps.Length; i++)
+            {
+                bool last = i == MapCatalog.Maps.Length - 1;
+                var scene = EditorSceneManager.OpenScene($"{ChameleoSetup.Root}/Scenes/{MapCatalog.Maps[i].scene}.unity");
+                var old = Object.FindObjectsByType<FusionCinematic>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                if (!last && old.Length == 0) continue;
+                var finale = Object.FindObjectsByType<Level02.RainbowFinale>(FindObjectsInactive.Include, FindObjectsSortMode.None).First();
+                foreach (var f in old) Object.DestroyImmediate(f.gameObject);
+                finale.fusion = last ? Build(finale.transform, finale.source.position) : null;
+                EditorUtility.SetDirty(finale);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log($"ARC_EN_CIEL {scene.name} : fusion {(last ? "installée" : "retirée")}");
+            }
         }
 
         /// <summary>Diagnostic : échelles et dimensions du modèle importé (journal ARC_EN_CIEL_MESURE).</summary>
@@ -134,6 +160,7 @@ namespace Chameleo.EditorTools
             mat.SetFloat("_Belly", 0.08f);
             mat.SetFloat("_SelfLight", 0.5f);
             mat.SetFloat("_Neon", 1.8f);
+            mat.SetFloat("_Vivid", 1.5f);          // la canopée est baignée d'une lumière dorée qui le rendait pastel
             mat.SetFloat("_Detail", 0.3f);
             mat.SetFloat("_Sparkle", 0.3f);
             mat.SetFloat("_GlowIntensity", 1f);     // silhouette de lumière : les quatre couleurs restent lisibles sous le bloom

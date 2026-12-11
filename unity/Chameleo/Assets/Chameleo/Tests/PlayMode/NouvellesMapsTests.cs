@@ -121,12 +121,6 @@ namespace Chameleo.Tests
             var others = WorldBubble.History.Where(b => b.kind == BubbleKind.Dialogue && b.anchor != "Caléa").ToList();
             foreach (var b in others)
                 Assert.IsFalse(orders.Any(o => b.text.Contains(o)), $"{b.anchor} ne guide pas : « {b.text} »");
-
-            // l'objectif affiché porte le portrait de Caléa
-            var hud = Object.FindFirstObjectByType<HUD>();
-            var portrait = hud.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Portrait_Caleane" && t.parent && t.parent.name == "Pastille");
-            Assert.IsNotNull(portrait, "portrait de Caléane (pistes) sur l'objectif");
-            Assert.IsTrue(portrait.gameObject.activeInHierarchy, "l'objectif est présenté par Caléane");
             Assert.IsNotNull(CaleaGuidePanel.Instance, "zone de Caléa dans le HUD");
         }
 

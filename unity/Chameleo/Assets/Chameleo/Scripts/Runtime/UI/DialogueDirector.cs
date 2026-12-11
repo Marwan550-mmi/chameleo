@@ -11,7 +11,7 @@ namespace Chameleo
     /// </summary>
     public class DialogueDirector : MonoBehaviour
     {
-        public const float GlobalGap = 7f, CharacterGap = 16f, LongPalier = 70f;
+        public const float GlobalGap = 25f, CharacterGap = 50f, LongPalier = 90f;
 
         public static DialogueDirector Instance { get; private set; }
         public static int SpokenCount { get; private set; }
@@ -89,17 +89,17 @@ namespace Chameleo
         {
             palierStart = Time.time;
             encouraged = false;
-            if (Random.value < 0.6f) Later(3.4f, () => Speak(Someone(), DialogueMoment.Discovery, null, false));
+            if (Random.value < 0.25f) Later(5f, () => Speak(Someone(), DialogueMoment.Discovery, null, false));
         }
 
         void OnPalierCompleted(int index, string title)
         {
-            if (Random.value < 0.7f) Later(1.2f, () => Speak(Someone(), DialogueMoment.Success, null, true));
+            if (Random.value < 0.35f) Later(1.2f, () => Speak(Someone(), DialogueMoment.Success, null, true));
         }
 
         void OnFell(ChameleonCharacter c)
         {
-            if (Random.value < 0.5f) Later(0.8f, () => Speak(Someone(c), DialogueMoment.Encourage, null, false));
+            if (Random.value < 0.25f) Later(0.8f, () => Speak(Someone(c), DialogueMoment.Encourage, null, false));
         }
 
         void OnRescued(ChameleonCharacter saved, ChameleonCharacter rescuer)

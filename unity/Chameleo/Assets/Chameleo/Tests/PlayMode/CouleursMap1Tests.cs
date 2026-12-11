@@ -16,26 +16,20 @@ namespace Chameleo.Tests
     {
         const int Width = 640, Height = 360;
 
-        /// <summary>Quatre serpents aux comportements différents gardent les éclats de couleur, sur le sol praticable, hors du chemin.</summary>
+        /// <summary>Pas de serpent dans la map 1 (ils commencent aux Chutes d'émeraude), même après une réapparition ou un rechargement.</summary>
         [UnityTest, Timeout(120000)]
-        public IEnumerator Map1_quatre_serpents_gardent_les_eclats()
+        public IEnumerator Map1_aucun_serpent_meme_apres_rechargement()
         {
             TestKit.Setup();
-            SceneManager.LoadScene(MapCatalog.Maps[0].scene);
-            yield return null;
-            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 30f);
-            var snakes = Object.FindObjectsByType<Level02.SnakeSentinel>(FindObjectsSortMode.None);
-            foreach (var s in snakes)
-                Debug.Log($"SERPENTS_MAP1 {s.name} en {s.transform.position} caché={s.hidden} ronde={s.patrol.Length} portée={s.viewDistance} angle={s.viewAngle}");
-            Assert.AreEqual(4, snakes.Length, "quatre serpents dans la map 1");
-            Assert.AreEqual(2, snakes.Count(s => s.hidden), "deux camouflés : Caléa les repère, Caléane les révèle");
-            Assert.AreEqual(1, snakes.Count(s => s.patrol.Length > 0), "un chasseur qui fait sa ronde");
-            Assert.AreEqual(4, snakes.Select(s => s.name).Distinct().Count(), "quatre comportements différents");
-            foreach (var s in snakes)
+            for (int pass = 0; pass < 2; pass++)
             {
-                float near = ColorShard.All.Min(c => Vector3.Distance(c.transform.position, s.transform.position));
-                Assert.Less(near, 4.5f, $"{s.name} garde un éclat");
-                Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(s.transform.position, out _, 0.6f, UnityEngine.AI.NavMesh.AllAreas), $"{s.name} posé sur le sol praticable");
+                SceneManager.LoadScene(MapCatalog.Maps[0].scene);
+                yield return null;
+                yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 30f);
+                ChameleonCharacter.All[0].FallAndRespawn("essai", 0.2f);
+                yield return TestKit.Wait(2f);
+                Assert.IsEmpty(Object.FindObjectsByType<Level02.SnakeSentinel>(FindObjectsInactive.Include, FindObjectsSortMode.None), "aucun serpent dans la map 1");
+                Assert.AreEqual(3, ColorShard.All.Count(), "les éclats restent à trouver");
             }
         }
 

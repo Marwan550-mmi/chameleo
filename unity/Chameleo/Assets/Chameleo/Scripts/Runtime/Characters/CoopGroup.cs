@@ -138,8 +138,9 @@ namespace Chameleo
         /// celui qui est derrière doit pouvoir faire ses détours (revenir à un point d'élan, contourner) — la caméra le suit et le
         /// retour progressif l'aide. Sans palier en cours (tests, menus), on ne sait pas où est « devant » : pas d'exemption.
         /// </summary>
-        static bool Behind(ChameleonCharacter c)
+        public static bool Behind(ChameleonCharacter c)
         {
+            if (!instance) return false;
             var d = LevelDirector.Current;
             var zone = d ? d.CurrentZone : null;
             if (!zone || !zone.exitPoint) return false;

@@ -5,12 +5,11 @@ using UnityEngine.UI;
 namespace Chameleo
 {
     /// <summary>
-    /// La jauge ATTACHEMENT pendant la cinématique de fusion : même place, même libellé, même valeur (jamais modifiée). Elle devient
+    /// La jauge ATTACHEMENT pendant la cinématique de fusion : même place, même libellé. Elle devient
     /// un élément du récit : ses quatre segments s'allument aux couleurs des quatre caméléons (l'appel), son énergie part vers eux en
     /// étincelles, les couleurs se mélangent pendant la fusion, puis l'énergie arc-en-ciel du nouveau-né revient la remplir de lumière
-    /// (état de récompense : dégradé qui défile, reflet, halo, emblème du lien qui tourne). À la fin, la jauge affichée se remplit
-    /// entièrement (front lumineux qui court jusqu'au bout, gerbe d'étincelles quand elle est pleine) ; la valeur de jeu, elle, ne
-    /// change pas (elle se transmet à la carte suivante).
+    /// (état de récompense : dégradé qui défile, reflet, halo, emblème du lien qui tourne). Dès l'appel, elle se remplit jusqu'à 100 %
+    /// (front lumineux qui court jusqu'au bout, gerbe d'étincelles quand elle est pleine), en même temps que la valeur de jeu.
     /// </summary>
     public class FusionGauge : MonoBehaviour
     {
@@ -143,7 +142,13 @@ namespace Chameleo
             rewardAt = Time.time;
             UIMotion.Punch(box, 0.2f, 0.45f);
             if (icon) UIMotion.Punch(icon, 0.35f, 0.5f);
-            StartCoroutine(FillUp());
+            if (fullAt < 0f) StartCoroutine(FillUp());
+        }
+
+        /// <summary>Les quatre réunis : la jauge atteint réellement 100 % (valeur de jeu complétée au même instant).</summary>
+        public void Complete()
+        {
+            if (Ready && fullAt < 0f) StartCoroutine(FillUp());
         }
 
         /// <summary>L'énergie arc-en-ciel remplit la jauge jusqu'au bout : un front de lumière court le long de la piste.</summary>

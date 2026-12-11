@@ -32,7 +32,7 @@ namespace Chameleo
         public static CharacterId SpeakerFor(GuideKind kind) => kind == GuideKind.Warning ? CharacterId.Calea : CharacterId.Caleane;
 
         public const float Gap = 4f, WarningGap = 1.2f, DefaultCooldown = 30f, SameTextWindow = 25f, Stale = 12f;
-        public const int MaxRepeats = 3, QueueSize = 3;
+        public const int MaxRepeats = 2, QueueSize = 3;
 
         static readonly Dictionary<string, float> lastByKey = new Dictionary<string, float>();
         static readonly Dictionary<string, int> countByKey = new Dictionary<string, int>();
@@ -145,6 +145,10 @@ namespace Chameleo
         // ------------------------------------------------------------------ noms des commandes (selon la manette du joueur)
 
         public enum Control { Move, Jump, Tongue, Camouflage, Power }
+
+        /// <summary>Touche du pouvoir à dessiner sur un bouton (« F », « Y ») ; null sur un téléphone (son bouton est une icône) ou pour un bot.</summary>
+        public static string PowerKey(ChameleonCharacter c) =>
+            c && (c.ActiveKind == ControllerKind.Keyboard || c.ActiveKind == ControllerKind.Gamepad) ? ControlName(c, Control.Power) : null;
 
         public static string ControlName(ChameleonCharacter c, Control control)
         {

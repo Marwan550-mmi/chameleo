@@ -274,6 +274,14 @@ namespace Chameleo
             return go;
         }
 
+        /// <summary>Un passage vient de s'ouvrir : onde, étincelles et note claire à l'endroit même (remplace les messages qui le racontaient).</summary>
+        public static void Opened(Vector3 at, Color color)
+        {
+            Pulse(at + Vector3.up * 0.15f, 3.2f, color);
+            Burst(FxKind.Sparkle, at + Vector3.up * 0.6f, color, 1.6f);
+            AudioManager.Play(Sfx.Ring, at, 0.8f);
+        }
+
         /// <summary>Onde au sol qui s'étend jusqu'au rayon du pouvoir.</summary>
         public static void Pulse(Vector3 position, float radius, Color color)
         {

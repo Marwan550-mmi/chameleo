@@ -21,7 +21,7 @@ namespace Chameleo
         const float CenterMessageY = 190f, ToastWidth = 620f;
         /// <summary>Un message est affiché au milieu de l'écran : les répliques des caméléons attendent (pas de superposition).</summary>
         public static bool CenterBusy => Current && Current.toasts.Count > 0;
-        const float InstructionRepeat = 60f, AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 3.8f, QrIntro = 22f, M = UITheme.SafeMargin;
+        const float InstructionRepeat = 60f, AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 2.6f, QrIntro = 22f, M = UITheme.SafeMargin;
 
         public int BannerCount { get; private set; }
         public bool VictoryShown => victory && victory.Shown;
@@ -47,9 +47,6 @@ namespace Chameleo
         TMP_Text shardText;
         CanvasGroup progressGroup, affectionGroup;
         Image affectionFill;
-        TMP_Text affectionLabel;
-        bool fusionReadyShown;
-        int fusionMap = -1;                       // -1 : pas encore cherché ; 1 : cette map a la cinématique de fusion
         RectTransform affectionIcon;
         float affectionTurn;
         const float AffectionLabelGap = 6f, AffectionLabelHeight = 22f, AffectionBlock = 98f;          // libellé « ATTACHEMENT » sous la jauge ; place réservée aux notifications
@@ -204,7 +201,7 @@ namespace Chameleo
             track.sprite = UISprites.Rounded(7f);
             affectionFill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(AffectionGauge.Value / AffectionGauge.Max), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Sun);
             affectionFill.sprite = UISprites.Rounded(7f);
-            var label = affectionLabel = UIFactory.Text(aff.transform.parent, "Libelle", "ATTACHEMENT", TextRole.Kicker, UITheme.Paper, TextAlignmentOptions.Center,
+            var label = UIFactory.Text(aff.transform.parent, "Libelle", "ATTACHEMENT", TextRole.Kicker, UITheme.Paper, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0f), new Vector2(0f, -(AffectionLabelGap + AffectionLabelHeight)), new Vector2(250f, AffectionLabelHeight), TextFx.Shadow);   // pivot en bas : le libellé commence sous la jauge
             label.raycastTarget = false;
         }
@@ -337,7 +334,8 @@ namespace Chameleo
             UIMotion.Exit(announceGroup, new Vector2(0f, 16f), AnnounceHome, UITheme.Base, () => announceBox.gameObject.SetActive(false));
 
             // plus de bulle d'objectif en haut de l'écran : la consigne s'affiche une fois au milieu, après le titre du palier
-            PostInstruction(ObjectiveTracker.Text);                         // consigne à jour si une étape a été franchie pendant l'annonce
+            if (!TrialTeaserCatalog.Presents(LevelDirector.Current ? LevelDirector.Current.CurrentZone : null))   // l'épreuve est déjà présentée en images
+                PostInstruction(ObjectiveTracker.Text);                     // consigne à jour si une étape a été franchie pendant l'annonce
             sequence = null;
         }
 
@@ -378,10 +376,10 @@ namespace Chameleo
 
         IEnumerator Celebrate(string cheer)
         {
-            // la réussite est annoncée au milieu de l'écran (plus de bandeau en haut) ; la consigne terminée s'efface
             celebrating = true;
             announceBox.gameObject.SetActive(false);
-            NotificationCenter.Post(NoticeKind.Success, cheer, UITheme.Success, "reussite:" + cheer, 6f);
+            // réussite fêtée dans le décor (une gerbe à la couleur de chacun) et par le son : pas de texte
+            foreach (var c in ChameleonCharacter.All) if (c && !c.IsRespawning) FxFactory.Burst(FxKind.Confetti, c.Center, c.Definition.color, 0.7f);
             AudioManager.PlayUI(Sfx.PalierComplete, 0.8f);
             yield return new WaitForSecondsRealtime(UIMotion.Reduced ? 1.2f : CelebrateHold);
             HideObjective();
@@ -471,7 +469,6 @@ namespace Chameleo
             float from = fill.anchorMax.x, to = Mathf.Clamp01(value / AffectionGauge.Max);
             UIMotion.Run(fill, "jauge", UITheme.Slow, Ease.OutCubic, k => fill.anchorMax = new Vector2(Mathf.Lerp(from, to, k), 1f));
             UIMotion.Punch(affectionGroup.transform, 0.06f);
-            if (value >= AffectionGauge.Max - 0.01f) ShowFusionReady();
             if (!affectionIcon) return;
             // le lien tourne d'un quart de tour quand l'attachement change (chaque queue passe à la place de la suivante)
             float fromTurn = affectionTurn, toTurn = affectionTurn + (to >= from ? -90f : 90f);
@@ -510,34 +507,9 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ boucle
 
-        /// <summary>
-        /// Jauge réellement pleine (map avec la fusion) : la récompense est débloquée. Le libellé devient « FUSION PRÊTE » et pulse,
-        /// un message au milieu de l'écran dit quoi faire. Une seule fois ; rien n'est simulé, seule la vraie jauge compte.
-        /// </summary>
-        void ShowFusionReady()
-        {
-            if (fusionReadyShown || finished) return;
-            if (fusionMap < 0) fusionMap = FindFirstObjectByType<FusionCinematic>(FindObjectsInactive.Include) ? 1 : 0;
-            if (fusionMap == 0) return;
-            fusionReadyShown = true;
-            if (affectionLabel) { affectionLabel.text = "FUSION PRÊTE"; affectionLabel.color = UITheme.Sun; }
-            UIMotion.Punch(affectionGroup.transform, 0.18f);
-            NotificationCenter.Post(NoticeKind.Success, GameText.FusionReady, UITheme.Sun, "fusion_prete", 9999f);
-            AudioManager.PlayUI(Sfx.UiToast, 0.9f);
-        }
-
-        void PulseFusionReady()
-        {
-            if (!fusionReadyShown || !affectionLabel || finished) return;
-            float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
-            affectionLabel.color = Color.Lerp(UITheme.Sun, UITheme.Paper, k * 0.6f);
-            affectionLabel.transform.localScale = Vector3.one * (1f + 0.06f * k);
-        }
-
         void Update()
         {
             if (!root) return;
-            PulseFusionReady();
             if (heldNotice.HasValue && !AnnounceShowing) { var held = heldNotice.Value; heldNotice = null; OnNotice(held); }
             BuildChips();
             TrackTeamArea();
