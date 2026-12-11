@@ -8,7 +8,8 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 
 | Mission | Problème | Vérification prévue |
 |---|---|---|
-| Map 1 : ruisseaux colorés, sources et petites cascades (Blender, couche de décor séparée) | demande du 10/12 (mission intensive) | vues Blender, captures Unity, Chrome |
+| Map 1 : ruisseaux colorés — reste à regarder le rendu dans Unity et Chrome, puis régler couleurs et vitesse si besoin (fait le 11/12 : quatre ruisseaux bleu, orange, vert, violet sur `niveau_01_vivante.blend`, copie de la refonte ; tracés relevés sur la carte réelle du sol, hors chemin, arbres et mécanismes ; source avec cristaux, cascade en escalier sur les colonnes jusqu'à la rivière ; shader `Chameleo/Ruisseau` ; placés par `Niveau01Builder.Ruisseaux.cs`, sans collision ; test `Map1_ruisseaux_colores_sources_et_cascades`) | demande du 10/12 (mission intensive) | captures Logs/Ruisseaux, Chrome |
+| Cinématique : préchauffage des shaders (lueur, halo, peau) au chargement pour supprimer les à-coups de 80 et 175 ms vus dans Chrome — reste à mesurer dans Chrome après la prochaine build WebGL | mesure Chrome du 11/12 | Chrome, journal CHAMELEO_ACCROC |
 
 ## Prochaines priorités
 

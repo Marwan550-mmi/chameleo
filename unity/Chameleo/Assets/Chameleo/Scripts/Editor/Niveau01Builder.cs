@@ -69,6 +69,7 @@ namespace Chameleo.EditorTools
                     t.gameObject.SetActive(false);
             CollapseFootbridge(env);                                  // le gué invisible remplace la passerelle du ruisseau
             FinishEnvironment(env);
+            PlaceStreams();                                           // ruisseaux colorés, sources et petites cascades (décor seul)
             Physics.SyncTransforms();
             reflectionRoots = new[] { env, interGo };
             var check = I("INT_Z1_Plateforme_Bleu");

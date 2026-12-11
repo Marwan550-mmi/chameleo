@@ -25,6 +25,8 @@ namespace Chameleo
         Transform head;
         Vector3 headAxis, glance, lookPoint;
         Quaternion lookDelta = Quaternion.identity;
+        Vector3 warmFrom;
+        bool warming;
         float lookWeight, nextGlance, flowBase = 0.45f;
         bool prepared;
 
@@ -109,6 +111,7 @@ namespace Chameleo
         public void Appear(Vector3 position, Quaternion facing)
         {
             Prepare();
+            warming = false;
             transform.SetPositionAndRotation(position, facing);
             foreach (var r in skins) r.enabled = true;
             Visible = true;
@@ -120,6 +123,35 @@ namespace Chameleo
                 skin.SetFloat(RevealRadiusId, Mathf.Max(0.3f, Height * 1.05f));
             }
             lookPoint = position + facing * Vector3.forward * 4f + Vector3.up * Height;
+        }
+
+        /// <summary>
+        /// Préchauffage : affiché une fois à cet endroit, entièrement découpé (rien de visible), pour que le navigateur compile son
+        /// shader au chargement plutôt qu'à la naissance.
+        /// </summary>
+        public void Warm(Vector3 at)
+        {
+            Prepare();
+            if (Visible || warming) return;
+            warming = true;
+            warmFrom = transform.position;
+            transform.position = at;
+            if (skin)
+            {
+                skin.SetVector(RevealCenterId, at + Vector3.up * 1000f);        // bord d'apparition très loin : tout est découpé
+                skin.SetFloat(RevealRadiusId, 1f);
+            }
+            SetReveal(0f, 1f);
+            foreach (var r in skins) r.enabled = true;
+        }
+
+        public void EndWarm()
+        {
+            if (!warming) return;
+            warming = false;
+            if (Visible) return;
+            foreach (var r in skins) r.enabled = false;
+            transform.position = warmFrom;
         }
 
         public void SetReveal(float reveal, float glow)

@@ -64,6 +64,47 @@ namespace Chameleo
         {
             if (creature) creature.Prepare();
             StartCoroutine(FusionAudio.Prepare());     // après la musique de victoire, par petites tranches
+            StartCoroutine(WarmShaders());
+        }
+
+        /// <summary>
+        /// Le navigateur compile un shader à son premier affichage : la lueur, le halo et la peau du caméléon arc-en-ciel figeaient
+        /// l'image (80 ms à l'appel, 175 ms à la naissance, Chrome). On les affiche une fois au chargement, devant la caméra mais
+        /// invisibles (lumière nulle, caméléon entièrement découpé), puis on les retire.
+        /// </summary>
+        IEnumerator WarmShaders()
+        {
+            yield return null;
+            var view = Camera.main;
+            if (!view) yield break;
+            Vector3 at = view.transform.position + view.transform.forward * 3f;
+            var temp = new List<GameObject>();
+            foreach (var source in new[] { glowMaterial, haloMaterial })
+            {
+                if (!source) continue;
+                var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Destroy(go.GetComponent<Collider>());
+                go.name = "Prechauffage_" + source.name;
+                go.transform.SetPositionAndRotation(at, view.transform.rotation);
+                go.transform.localScale = Vector3.one * 0.05f;
+                var m = new Material(source);
+                if (m.HasProperty("_Color")) m.SetColor("_Color", Color.black);       // lumière ajoutée nulle
+                if (m.HasProperty("_Intensity")) m.SetFloat("_Intensity", 0f);
+                var r = go.GetComponent<Renderer>();
+                r.sharedMaterial = m;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                temp.Add(go);
+            }
+            if (creature) creature.Warm(at);
+            yield return null;
+            yield return null;
+            foreach (var go in temp)
+            {
+                if (!go) continue;
+                Destroy(go.GetComponent<Renderer>().sharedMaterial);
+                Destroy(go);
+            }
+            if (creature) creature.EndWarm();
         }
 
         void OnDestroy()
