@@ -1,0 +1,784 @@
+using System.Collections;
+using System.Collections.Generic;
+using Chameleo.Level02;
+using UnityEngine;
+
+namespace Chameleo
+{
+    /// <summary>
+    /// Cinématique de victoire : les quatre caméléons se rassemblent, fusionnent et donnent naissance au caméléon arc-en-ciel.
+    /// Réutilisable : il suffit de l'assigner au champ « fusion » d'une <see cref="RainbowFinale"/> (map 1 seulement pour l'instant ;
+    /// sans elle, la finale classique est inchangée). Séquence déterministe à durées fixes, en cinq phases :
+    /// 1. réussite : le jeu s'arrête en douceur, bandes de cinéma, la jauge ATTACHEMENT allume ses quatre couleurs une à une ;
+    /// 2. appel : l'énergie de la jauge part vers chacun, les quatre marchent ensemble (traînées de lumière) jusqu'au pied du cristal ;
+    /// 3. fusion : ils deviennent lumière et s'élèvent le long du cristal central avec quatre rubans qui l'enlacent, puis
+    ///    s'unissent au-dessus de lui ; le cristal s'illumine de toutes les couleurs, la caméra resserre le cadre, impulsion ;
+    /// 4. naissance : un éclat descend du point de fusion, la silhouette du caméléon arc-en-ciel se dessine devant lui, puis la peau se révèle ;
+    /// 5. récompense : animation de victoire, onde de couleurs, l'énergie remplit la jauge, l'arc-en-ciel se lève.
+    /// Aucune valeur de jeu n'est modifiée (jauge comprise) ; tout état statique touché est rétabli à la destruction.
+    /// </summary>
+    public class FusionCinematic : MonoBehaviour
+    {
+        public enum Step { None, Success, Call, Fusion, Birth, Reward, Done }
+
+        [Header("Caméléon né de la fusion")] public RainbowChameleon creature;
+        [Header("Matériaux (leurs shaders sont inclus dans la build par la scène)")] public Material glowMaterial, haloMaterial;
+        [Header("Mise en scène")]
+        [Tooltip("Naissance : devant la source (le cristal), du côté de la caméra de jeu (m)")] public float meetForward = 3f;
+        [Tooltip("Rayon du cercle où les quatre se retrouvent, au pied du cristal (m)")] public float meetRadius = 2.05f;
+        public float successTime = 2.2f, callTime = 3.4f, fusionTime = 4f, birthTime = 3.4f, rewardTime = 4.2f;
+
+        static readonly Color[] DefaultFamily = { new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.35f), new Color(0.7f, 0.42f, 1f) };
+        const float CoreHeight = 1.35f, PedestalClearance = 1.85f;
+
+        public static Step Current { get; private set; }
+        /// <summary>Instant (Time.time) où la phase en cours a commencé.</summary>
+        public static float StepStart { get; private set; }
+        public static FusionCinematic Playing { get; private set; }
+        /// <summary>Point de naissance du caméléon arc-en-ciel (au sol, devant le cristal).</summary>
+        public Vector3 MeetPoint { get; private set; }
+        /// <summary>Pied du cristal central, où les quatre se retrouvent.</summary>
+        public Vector3 FusionPoint { get; private set; }
+        public Vector3 CrystalCenter { get; private set; }
+        /// <summary>Point de fusion, au-dessus du cristal : les quatre s'y élèvent et s'y unissent.</summary>
+        public Vector3 FusionCore { get; private set; }
+        public float Duration => successTime + callTime + fusionTime + birthTime + rewardTime;
+        public FusionGauge Gauge => gauge;
+        public FusionOverlay Overlay => overlay;
+
+        RainbowFinale finale;
+        readonly List<ChameleonCharacter> walkers = new List<ChameleonCharacter>();
+        readonly List<float> slotAngle = new List<float>();          // angle de la place de chacun autour du point de rencontre (radians)
+        readonly Color[] family = new Color[4];
+        FusionFx fx;
+        FusionGauge gauge;
+        FusionOverlay overlay;
+        FusionCamera rig;
+        AudioSource callVoice, birthVoice;
+        Light glowLight;
+        Camera cam;
+        Vector3 heart, forward, right;
+        bool guideTouched, guideWas, celebrated;
+
+        void Start()
+        {
+            if (creature) creature.Prepare();
+            StartCoroutine(FusionAudio.Prepare());     // après la musique de victoire, par petites tranches
+        }
+
+        void OnDestroy()
+        {
+            if (guideTouched) CaleaGuide.Enabled = guideWas;
+            if (Playing == this) { Playing = null; Current = Step.None; }
+        }
+
+        void Enter(Step step)
+        {
+            Current = step;
+            StepStart = Time.time;
+            Debug.Log($"FUSION phase={step} t={Time.time:0.00} jauge={AffectionGauge.Value:0.#}");
+        }
+
+        // ------------------------------------------------------------------ séquence
+
+        public IEnumerator Play(RainbowFinale owner, List<ChameleonCharacter> party)
+        {
+            finale = owner;
+            Playing = this;
+            Setup(party);
+            yield return Success();
+            yield return Call();
+            yield return Fuse();
+            StartCoroutine(CelebrateThen());
+            yield return Birth();
+            yield return Reward();
+            while (!celebrated) yield return null;
+            Enter(Step.Done);
+        }
+
+        IEnumerator CelebrateThen()
+        {
+            yield return finale.Celebrate(birthTime + rewardTime, false);   // la source se colore, l'arc-en-ciel se lève, les éclats tournoient
+            celebrated = true;
+        }
+
+        void Setup(List<ChameleonCharacter> party)
+        {
+            heart = finale.source ? finale.source.position : transform.position;
+            var group = GroupCamera.Main;
+            cam = group ? group.View : Camera.main;
+            forward = group ? Flat(group.offset) : (cam ? Flat(cam.transform.position - heart) : Vector3.zero);
+            if (forward.sqrMagnitude < 1e-4f) forward = Vector3.back;
+            right = Vector3.Cross(Vector3.up, -forward);
+            MeetPoint = Ground(heart + forward * meetForward);
+            FusionPoint = heart;
+            CrystalCenter = heart + Vector3.up * CoreHeight;
+            float top = heart.y + CoreHeight * 2f;
+            if (finale.sourceRenderers != null && finale.sourceRenderers.Length > 0)
+            {
+                var b = new Bounds();
+                bool any = false;
+                foreach (var r in finale.sourceRenderers)
+                {
+                    if (!r) continue;
+                    if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+                }
+                if (any) { CrystalCenter = new Vector3(heart.x, b.center.y, heart.z); top = b.max.y; }
+            }
+            FusionCore = new Vector3(heart.x, top + AboveCrystal, heart.z);
+            coreLift = FusionCore.y - FusionPoint.y;
+
+            var hud = HUD.Current;
+            if (hud) hud.EnterCinematic();
+            WorldBubble.HideAll(true);
+            guideWas = CaleaGuide.Enabled;
+            guideTouched = true;
+            CaleaGuide.Enabled = false;
+
+            for (int i = 0; i < 4; i++) family[i] = DefaultFamily[i];
+            foreach (var c in party)
+            {
+                if (!c) continue;
+                if ((int)c.Id < 4) family[(int)c.Id] = c.Definition.color;
+                if (c.IsRespawning) c.Visual.SetCinematic(0f, false, false);   // retombé à l'instant : il rejoint la lumière sans être vu
+                else walkers.Add(c);
+                c.Motor.Velocity = Vector3.zero;
+            }
+            walkers.Sort((a, b) => a.Id.CompareTo(b.Id));
+            AssignPlaces();
+
+            var fxGo = new GameObject("Fusion_Effets");
+            fxGo.transform.SetParent(transform, false);
+            fx = fxGo.AddComponent<FusionFx>();
+            fx.Init(glowMaterial, haloMaterial);
+            glowLight = fx.PointLight("Lumiere_Fusion", new Color(1f, 0.85f, 0.6f), 9f);
+            glowLight.transform.position = FusionCore + forward * 1.2f;
+            overlay = FusionOverlay.Create(transform);
+            gauge = overlay.gameObject.AddComponent<FusionGauge>();
+            gauge.Init(hud, overlay.SparkLayer, family);
+            callVoice = gameObject.AddComponent<AudioSource>();
+            birthVoice = gameObject.AddComponent<AudioSource>();
+            foreach (var s in new[] { callVoice, birthVoice }) { s.playOnAwake = false; s.spatialBlend = 0f; s.loop = false; }
+
+            if (cam)
+            {
+                rig = cam.GetComponent<FusionCamera>();
+                if (!rig) rig = cam.gameObject.AddComponent<FusionCamera>();
+                cameraPath = CameraPath(group);
+                rig.Play(cam, cameraPath, forward);
+            }
+            Debug.Log($"FUSION debut cristal={CrystalCenter} naissance={MeetPoint} caméléons={walkers.Count} jauge={AffectionGauge.Value:0.#}");
+        }
+
+        static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.zero;
+        }
+
+        Vector3 Ground(Vector3 p)
+        {
+            var mask = Layers.SolidMask;
+            if (Physics.Raycast(p + Vector3.up * 4f, Vector3.down, out var hit, 12f, mask, QueryTriggerInteraction.Ignore)) return hit.point;
+            p.y = heart.y;
+            return p;
+        }
+
+        Vector3 Dir(float angle) => right * Mathf.Cos(angle) + forward * Mathf.Sin(angle);
+
+        Vector3 Place(int i) => Ground(FusionPoint + Dir(slotAngle[i]) * meetRadius);
+
+        /// <summary>Places autour du point de rencontre, attribuées dans l'ordre où chacun se trouve autour de la source (chemins sans croisement).</summary>
+        void AssignPlaces()
+        {
+            int n = walkers.Count;
+            slotAngle.Clear();
+            if (n == 0) return;
+            var slots = new List<float>();
+            for (int k = 0; k < n; k++) slots.Add(Mathf.PI * 0.5f + Mathf.PI * 2f * (k + 0.5f) / n);     // en losange face à la caméra (4)
+            float AroundHeart(Vector3 p) { Vector3 d = p - heart; return Mathf.Atan2(Vector3.Dot(d, forward), Vector3.Dot(d, right)); }
+            var order = new List<int>();
+            for (int i = 0; i < n; i++) order.Add(i);
+            order.Sort((a, b) => AroundHeart(walkers[a].Feet).CompareTo(AroundHeart(walkers[b].Feet)));
+            var slotOrder = new List<int>();
+            for (int k = 0; k < n; k++) slotOrder.Add(k);
+            slotOrder.Sort((a, b) => AroundHeart(FusionPoint + Dir(slots[a]) * meetRadius).CompareTo(AroundHeart(FusionPoint + Dir(slots[b]) * meetRadius)));
+            int best = 0;
+            float bestCost = float.MaxValue;
+            for (int shift = 0; shift < n; shift++)
+            {
+                float cost = 0f;
+                for (int j = 0; j < n; j++)
+                    cost += Vector3.Distance(walkers[order[j]].Feet, FusionPoint + Dir(slots[slotOrder[(j + shift) % n]]) * meetRadius);
+                if (cost < bestCost) { bestCost = cost; best = shift; }
+            }
+            for (int i = 0; i < n; i++) slotAngle.Add(0f);
+            for (int j = 0; j < n; j++) slotAngle[order[j]] = slots[slotOrder[(j + best) % n]];
+        }
+
+        static float SS(float a, float b, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));
+
+        void Face(ChameleonCharacter c, Vector3 dir, float rate)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-5f) return;
+            c.transform.rotation = Quaternion.Slerp(c.transform.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-Time.deltaTime * rate));
+        }
+
+        // ------------------------------------------------------------------ 1. réussite
+
+        IEnumerator Success()
+        {
+            Enter(Step.Success);
+            overlay.ShowBars(true);
+            StartCoroutine(Sound(callVoice, false));
+            overlay.Say("Toute la famille est réunie…", 1.5f);
+            var called = new bool[4];
+            float nextLeaf = 0f;
+            for (float t = 0f; t < successTime; t += Time.deltaTime)
+            {
+                for (int id = 0; id < 4; id++)
+                {
+                    if (called[id] || t < 0.4f + id * 0.4f) continue;
+                    called[id] = true;
+                    gauge.Call(id);                                     // la jauge allume la couleur de chacun, qui répond
+                    var c = walkers.Find(w => (int)w.Id == id);
+                    if (c) { c.Visual.PlayOneShot("Happy", 1.3f); FxFactory.Burst(FxKind.Sparkle, c.Center, family[id], 0.7f); }
+                }
+                foreach (var c in walkers) { c.Motor.Velocity = Vector3.zero; Face(c, FusionPoint - c.Feet, 3f); }
+                glowLight.intensity = Mathf.Lerp(0f, 0.8f, SS(0f, successTime, t));
+                if (t >= nextLeaf)
+                {
+                    nextLeaf = t + 0.35f;                               // la forêt réagit doucement : quelques feuilles dorées
+                    Vector3 p = MeetPoint + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(2f, 7f) + Vector3.up * Random.Range(3f, 5f);
+                    FxFactory.Burst(FxKind.Leaves, p, Color.Lerp(new Color(0.6f, 0.9f, 0.35f), new Color(1f, 0.82f, 0.35f), Random.value), 0.9f);
+                }
+                yield return null;
+            }
+        }
+
+        // ------------------------------------------------------------------ 2. appel
+
+        IEnumerator Call()
+        {
+            Enter(Step.Call);
+            int n = walkers.Count;
+            var trails = new List<TrailRenderer>();
+            var startPolar = new Vector2[n];
+            var endPolar = new Vector2[n];
+            var y = new float[n];
+            var prev = new Vector3[n];
+            var delay = new float[n];
+            var arrived = new bool[n];
+            float walk = callTime - 0.45f;
+            for (int i = 0; i < n; i++)
+            {
+                var c = walkers[i];
+                trails.Add(fx.Trail(c.transform, Vector3.up * 0.5f, family[(int)c.Id % 4], 0.3f, 1.3f));
+                gauge.SendTo(c.transform, family[(int)c.Id % 4], 0.1f + 0.14f * i);
+                startPolar[i] = Polar(c.Feet);
+                endPolar[i] = Polar(Place(i));
+                endPolar[i].x = startPolar[i].x + Mathf.DeltaAngle(startPolar[i].x * Mathf.Rad2Deg, endPolar[i].x * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                y[i] = c.Feet.y;
+                prev[i] = c.Feet;
+                delay[i] = 0.12f * i;
+            }
+            var ring = fx.Halo("Cercle_Rencontre", 1f, 0f, 0f);
+            ring.transform.SetPositionAndRotation(FusionPoint + Vector3.up * 0.05f, Quaternion.Euler(90f, 0f, 0f));
+            ring.transform.localScale = Vector3.one * (meetRadius / 0.32f);
+            for (float t = 0f; t < callTime; t += Time.deltaTime)
+            {
+                float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = walkers[i];
+                    float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - delay[i]) / (walk - delay[i])));
+                    float a = Mathf.Lerp(startPolar[i].x, endPolar[i].x, e);
+                    float r = Mathf.Max(Mathf.Lerp(startPolar[i].y, endPolar[i].y, e), Mathf.Min(PedestalClearance, startPolar[i].y));
+                    Vector3 p = heart + (right * Mathf.Cos(a) + forward * Mathf.Sin(a)) * r;
+                    float ground = Ground(p).y;
+                    if (ground > y[i] + 0.6f) ground = y[i];                         // haut d'un menhir ou d'un rocher : on ne grimpe pas dessus
+                    y[i] = Mathf.Lerp(y[i], ground, 1f - Mathf.Exp(-dt * 10f));      // marches du socle descendues sans à-coup
+                    p.y = y[i];
+                    c.MoveExternal(p, false);
+                    Vector3 v = (p - prev[i]) / dt;
+                    prev[i] = p;
+                    c.Motor.Velocity = new Vector3(v.x, 0f, v.z);                  // choix du clip (marche, course) calé sur la vitesse réelle
+                    Face(c, e < 0.92f && v.sqrMagnitude > 0.04f ? v : FusionPoint - p, e < 0.92f ? 10f : 5f);
+                    if (!arrived[i] && e >= 1f)
+                    {
+                        arrived[i] = true;
+                        FxFactory.Burst(FxKind.Sparkle, c.Feet + Vector3.up * 0.2f, family[(int)c.Id % 4], 0.6f);
+                    }
+                }
+                FusionFx.SetHalo(ring, 0.9f * SS(1.4f, callTime, t), 0.32f, 0.03f);
+                glowLight.intensity = Mathf.Lerp(0.8f, 1.4f, SS(0f, callTime, t));
+                yield return null;
+            }
+            foreach (var c in walkers) c.Motor.Velocity = Vector3.zero;
+            foreach (var tr in trails) if (tr) tr.emitting = false;
+            ringRenderer = ring;
+        }
+
+        Renderer ringRenderer;
+        List<Renderer> crystalShells = new List<Renderer>();
+        float coreLift = CoreHeight;
+        // rubans autour du cristal ; lueur multicolore gardée par le cristal après la fusion
+        const float CrystalCover = 0.75f;
+        const float CrystalWrap = 1.0f, CrystalGlowFill = 0.4f, CrystalGlowRim = 1.4f, AboveCrystal = 0.8f;
+
+        Vector2 Polar(Vector3 p)
+        {
+            Vector3 d = p - heart;
+            return new Vector2(Mathf.Atan2(Vector3.Dot(d, forward), Vector3.Dot(d, right)), new Vector2(Vector3.Dot(d, right), Vector3.Dot(d, forward)).magnitude);
+        }
+
+        // ------------------------------------------------------------------ 3. fusion
+
+        IEnumerator Fuse()
+        {
+            Enter(Step.Fusion);
+            int n = walkers.Count;
+            var overlays = new Material[n];
+            var baseY = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                var c = walkers[i];
+                overlays[i] = fx.Overlay(family[(int)c.Id % 4]);
+                c.Visual.SetCinematicOverlay(overlays[i]);
+                c.Visual.SetCinematic(1f, true, false);
+                c.Visual.PlayOneShot("Magic", 1.6f);
+                baseY[i] = c.Feet.y;
+            }
+            // quatre rubans, un par couleur de la famille : ils partent de chacun (ou du centre pour un absent) et s'entrelacent
+            var ribbons = new Transform[4];
+            var ribbonStart = new Vector3[4];
+            var ribbonAngle = new float[4];
+            for (int id = 0; id < 4; id++)
+            {
+                int w = walkers.FindIndex(c => (int)c.Id == id);
+                ribbonStart[id] = w >= 0 ? walkers[w].Center : FusionCore;
+                ribbonAngle[id] = w >= 0 ? slotAngle[w] : Mathf.PI * 0.5f * id;
+                var head = fx.Glow("Ruban_" + id, PrimitiveType.Sphere, family[id], 0.8f, 1.2f, 2.5f);
+                head.transform.localScale = Vector3.one * 0.16f;
+                head.transform.position = ribbonStart[id];
+                fx.Trail(head.transform, Vector3.zero, family[id], 0.24f, 0.85f);
+                ribbons[id] = head.transform;
+            }
+            // le cristal central s'illumine de toutes les couleurs ; l'énergie se concentre au-dessus de lui
+            crystalShells = fx.Shells(finale.sourceRenderers);
+            var core = fx.Glow("Coeur_Energie", PrimitiveType.Sphere, Color.white, 0.5f, 1.5f, 3f);
+            FusionFx.SetSpectrum(core, 1f);
+            core.transform.position = FusionCore;
+            core.transform.localScale = Vector3.zero;
+            var halo = fx.Halo("Halo_Energie", 1f, 0.6f, 0f);
+            halo.transform.position = core.transform.position;
+            halo.transform.localScale = Vector3.one * 3.4f;
+            var sparks = fx.Sparks("Etincelles_Fusion", family);
+            sparks.transform.position = core.transform.position;
+            var emission = sparks.emission;
+            float T = fusionTime;
+            for (float t = 0f; t < T; t += Time.deltaTime)
+            {
+                float spin = 0.8f * t + 9.2f * t * t * t / (3f * T * T);          // vitesse angulaire de 0,8 à 10 rad/s
+                for (int id = 0; id < 4; id++)
+                {
+                    float a = ribbonAngle[id] + spin;
+                    // les rubans s'enroulent autour du cristal en montant, puis se rejoignent au-dessus de lui
+                    float rr = Mathf.Lerp(Mathf.Lerp(meetRadius, CrystalWrap, SS(0.3f, 2.2f, t)), 0.05f, SS(2.6f, 3.6f, t));
+                    float hh = Mathf.Lerp(0.55f, coreLift, SS(0.2f, 3f, t)) + 0.35f * Mathf.Sin(2f * a + id * Mathf.PI * 0.5f) * (rr / meetRadius);
+                    Vector3 path = FusionPoint + Dir(a) * rr + Vector3.up * hh;
+                    ribbons[id].position = Vector3.Lerp(ribbonStart[id], path, SS(0f, 0.6f, t));
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    var c = walkers[i];
+                    float ca = slotAngle[i] + spin * 0.8f * SS(0.4f, 3.2f, t);
+                    // ils s'élèvent le long du cristal, puis se rapprochent au-dessus de lui (jamais à travers)
+                    float lift = SS(0.4f, 2.4f, t) * (coreLift - 0.5f);
+                    float cr = Mathf.Lerp(meetRadius, 0.15f, SS(1.9f, 3.2f, t));
+                    Vector3 p = FusionPoint + Dir(ca) * cr;
+                    p.y = Mathf.Lerp(baseY[i], FusionPoint.y, SS(0.2f, 1.2f, t)) + lift;
+                    c.MoveExternal(p, false);
+                    c.Motor.Velocity = Vector3.zero;
+                    if (t > 0.4f) Face(c, Dir(ca + Mathf.PI * 0.5f), 6f);                // ils tournent ensemble, dans le sens des rubans
+                    float scale = 1f - SS(1.7f, 3.2f, t);                                  // tous ensemble : fusion simultanée
+                    c.Visual.SetCinematic(scale, scale > 0.01f, false);
+                    // couleur saturée (canaux au carré) : en s'ajoutant au corps, la lueur garde la teinte du caméléon au lieu de
+                    // blanchir vers le jaune (Caléo) ou le cyan (Caléa)
+                    Color glow = family[(int)c.Id % 4];
+                    glow = new Color(glow.r * glow.r, glow.g * glow.g, glow.b * glow.b);
+                    FusionFx.SetGlow(overlays[i], glow, SS(0f, 0.8f, t) * 0.45f + SS(1.2f, 2.8f, t) * 1.6f, SS(0f, 0.8f, t) * 2.4f, 0f);
+                }
+                float grow = SS(0.6f, 2.6f, t) * 0.6f;
+                float squeeze = SS(3f, 3.7f, t);
+                core.transform.localScale = Vector3.one * Mathf.Lerp(grow, 0.36f, squeeze);
+                FusionFx.SetGlow(core, Color.white, 0.6f, 1.5f, Mathf.Lerp(3f, 6f, squeeze));
+                FusionFx.Billboard(halo.transform, cam);
+                FusionFx.SetHaloShape(halo, 1f, 0.6f + squeeze * 1.4f, SS(2.6f, 3.6f, t) * 1.3f, 0.15f + t * 0.25f);
+                FusionFx.SetHalo(halo, SS(0.8f, 2.6f, t) * (1.2f + squeeze * 0.8f), Mathf.Lerp(0.3f, 0.12f, squeeze), Mathf.Lerp(0.05f, 0.03f, squeeze));
+                FusionFx.SetHalo(ringRenderer, 0.9f + SS(0f, 2f, t) * 0.6f, 0.32f, 0.03f);
+                emission.rateOverTime = 140f * SS(0.6f, 1.6f, t) * (1f - SS(3f, 3.4f, t));
+                glowLight.color = FusionFx.Spectrum(t * 0.3f);
+                glowLight.intensity = Mathf.Lerp(1.4f, 3.2f, SS(0f, T, t));
+                glowLight.transform.position = core.transform.position + Vector3.up * 0.4f;
+                gauge.SetBlend(SS(0.6f, 3.4f, t));
+                foreach (var sh in crystalShells)
+                {
+                    FusionFx.SetGlow(sh, Color.white, SS(0.4f, 3.6f, t) * 0.8f, SS(0f, 2f, t) * 1.8f, 0f);
+                    FusionFx.SetCover(sh, SS(0.4f, 3f, t) * CrystalCover);
+                }
+                yield return null;
+            }
+            // impulsion : l'instant de la fusion
+            foreach (var c in walkers)
+            {
+                c.MoveExternal(FusionPoint, false);
+                c.Visual.SetCinematic(0f, false, false);
+                c.Visual.SetCinematicOverlay(null);
+            }
+            foreach (var r in ribbons) if (r) Destroy(r.gameObject, 0.05f);
+            Destroy(core.gameObject);
+            emission.rateOverTime = 0f;
+            sparks.Emit(160);
+            StartCoroutine(Shockwaves(halo));
+            overlay.Flash(0.45f, 0.7f);                                         // éclair bref : le cristal reste lisible
+            if (rig) rig.Shake(0.12f, 0.6f);
+            gauge.Pulse();
+            StartCoroutine(Sound(birthVoice, true));
+            Debug.Log($"FUSION impulsion t={Time.time:0.00}");
+        }
+
+        IEnumerator Shockwaves(Renderer halo)
+        {
+            var sphere = fx.Glow("Onde_Lumiere", PrimitiveType.Sphere, Color.white, 0.15f, 2f, 0f);
+            FusionFx.SetSpectrum(sphere, 1f);
+            sphere.transform.position = FusionCore;
+            var ground = fx.Halo("Onde_Sol", 1f, 0f, 0f);
+            ground.transform.SetPositionAndRotation(FusionPoint + Vector3.up * 0.06f, Quaternion.Euler(90f, 0f, 0f));
+            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+            {
+                float k = t / 1.5f;
+                float s = Mathf.Clamp01(t / 0.9f);
+                sphere.transform.localScale = Vector3.one * Mathf.Lerp(0.3f, 9f, 1f - (1f - s) * (1f - s));
+                FusionFx.SetGlow(sphere, Color.white, 0.15f * (1f - s), 2f * (1f - s), 0f);
+                ground.transform.localScale = Vector3.one * Mathf.Lerp(2f, 26f, 1f - (1f - k) * (1f - k));
+                FusionFx.SetHalo(ground, 1.8f * (1f - k), 0.42f, 0.035f);
+                FusionFx.Billboard(halo.transform, cam);
+                FusionFx.SetHalo(halo, 2.2f * (1f - k), Mathf.Lerp(0.12f, 0.45f, k), 0.05f);
+                FusionFx.SetHalo(ringRenderer, 1.5f * (1f - k), 0.32f, 0.03f);
+                glowLight.intensity = Mathf.Lerp(6f, 1.6f, Mathf.Sqrt(k));
+                foreach (var sh in crystalShells) FusionFx.SetGlow(sh, Color.white, Mathf.Lerp(1.8f, CrystalGlowFill, Mathf.Sqrt(k)), Mathf.Lerp(3f, CrystalGlowRim, k), 0f);
+                yield return null;
+            }
+            Destroy(sphere.gameObject);
+            Destroy(ground.gameObject);
+            Destroy(halo.gameObject);
+            if (ringRenderer) Destroy(ringRenderer.gameObject);
+        }
+
+        // ------------------------------------------------------------------ 4. naissance
+
+        IEnumerator Birth()
+        {
+            Enter(Step.Birth);
+            // trois-quarts face : à mi-chemin entre l'avant de la clairière et la caméra du plan de récompense
+            float turn = cameraPath != null && rewardKey < cameraPath.Length ? cameraPath[rewardKey].azimuth * 0.6f : 0f;
+            Quaternion facing = Quaternion.LookRotation(Quaternion.AngleAxis(turn, Vector3.up) * forward);
+            if (creature)
+            {
+                creature.Appear(MeetPoint, facing);
+                creature.Play("magic_nova", 0f, "idle");
+                Debug.Log($"FUSION naissance {creature.Describe()}");
+            }
+            var column = fx.Glow("Colonne_Lumiere", PrimitiveType.Cylinder, Color.white, 0.35f, 0f, 2.5f);
+            FusionFx.SetSpectrum(column, 0.6f, 1f);
+            FusionFx.SetCull(column, UnityEngine.Rendering.CullMode.Front);      // seulement derrière lui : sa silhouette reste à ses couleurs
+            // l'éclat né du cristal descend jusqu'au point de naissance
+            var spark = fx.Glow("Eclat_Naissance", PrimitiveType.Sphere, Color.white, 0.9f, 1.5f, 3f);
+            FusionFx.SetSpectrum(spark, 1f);
+            Vector3 sparkFrom = FusionCore, sparkTo = MeetPoint + Vector3.up * 1f;
+            column.transform.position = MeetPoint + Vector3.up * 3.5f;
+            var halo = fx.Halo("Halo_Naissance", 1f, 0.4f, 0.8f);
+            halo.transform.position = MeetPoint + Vector3.up * 0.9f - forward * 0.3f;
+            halo.transform.localScale = Vector3.one * 4.2f;
+            float nextSparkle = 0f;
+            bool said = false;
+            for (float t = 0f; t < birthTime; t += Time.deltaTime)
+            {
+                float reveal = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 1.5f), 3f);
+                if (creature)
+                {
+                    creature.SetReveal(reveal, 1f - SS(0.6f, 2.6f, t));
+                    if (!birthLogged && t >= 0.7f) { birthLogged = true; Debug.Log($"FUSION naissance t=0.7 {creature.Describe()}"); }
+                    creature.Look(SS(1.6f, 2.4f, t));
+                }
+                if (spark)
+                {
+                    float k = SS(0f, BirthSparkTime, t);
+                    spark.transform.position = Vector3.Lerp(sparkFrom, sparkTo, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.3f;
+                    spark.transform.localScale = Vector3.one * Mathf.Lerp(0.45f, 0.9f, k) * (1f - SS(BirthSparkTime, BirthSparkTime + 0.5f, t));
+                    if (t > BirthSparkTime + 0.5f) { Destroy(spark.gameObject); spark = null; }
+                }
+                foreach (var sh in crystalShells) FusionFx.SetGlow(sh, Color.white, CrystalGlowFill, CrystalGlowRim, 0f);
+                float w = Mathf.Lerp(1.1f, 0.15f, SS(0f, 1.6f, t));
+                column.transform.localScale = new Vector3(w, 3.5f, w);
+                FusionFx.SetGlow(column, new Color(1f, 1f, 1f, 1f - SS(0.4f, 2f, t)), 0.35f, 0f, 2.5f);
+                FusionFx.Billboard(halo.transform, cam);
+                FusionFx.SetHalo(halo, 1.4f * (1f - SS(0.2f, 2.6f, t)), Mathf.Lerp(0.3f, 0.45f, SS(0f, 2.6f, t)), 0.04f);
+                if (t >= nextSparkle && t < 2.6f)
+                {
+                    nextSparkle = t + 0.12f;
+                    Vector3 p = MeetPoint + Vector3.up * Random.Range(0.2f, 1.5f) + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(0.3f, 0.9f);
+                    FxFactory.Burst(FxKind.Sparkle, p, FusionFx.Spectrum(Random.value), 0.55f);
+                }
+                if (!said && t >= 1.2f)
+                {
+                    said = true;
+                    overlay.Say(RainbowText("Le caméléon arc-en-ciel est né !"), 2.4f);
+                }
+                glowLight.color = FusionFx.Spectrum(0.05f + t * 0.08f);
+                yield return null;
+            }
+            Destroy(column.gameObject);
+            Destroy(halo.gameObject);
+            if (spark) Destroy(spark.gameObject);
+        }
+
+        const float BirthSparkTime = 0.35f;
+
+        static string RainbowText(string text)
+        {
+            var sb = new System.Text.StringBuilder();
+            int letters = 0;
+            foreach (char ch in text) if (!char.IsWhiteSpace(ch)) letters++;
+            int k = 0;
+            foreach (char ch in text)
+            {
+                if (char.IsWhiteSpace(ch)) { sb.Append(ch); continue; }
+                Color c = Color.Lerp(FusionFx.Spectrum(k * (5f / 7f) / Mathf.Max(1, letters - 1)), Color.white, 0.25f);
+                sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(c)).Append('>').Append(ch).Append("</color>");
+                k++;
+            }
+            return sb.ToString();
+        }
+
+        // ------------------------------------------------------------------ 5. récompense
+
+        IEnumerator Reward()
+        {
+            Enter(Step.Reward);
+            if (!AudioManager.Muted) AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);   // la musique de victoire conclut
+            string victory = creature && creature.Has("magic_spin") ? "magic_spin" : "jump";
+            float spinLength = creature ? Mathf.Min(creature.Length(victory), 2.6f) : 0f;
+            if (creature) { creature.Play(victory, 0.25f, "idle"); creature.Look(0f); }
+            var wave = fx.Halo("Onde_Couleurs", 1f, 0f, 0f);
+            wave.transform.SetPositionAndRotation(MeetPoint + Vector3.up * 0.05f, Quaternion.Euler(90f, 0f, 0f));
+            FusionFx.SetHaloShape(wave, 1f, 0f, 0f, 0.3f);
+            wave.sharedMaterial.SetFloat("_Bands", 2f);
+            for (int id = 0; id < 4; id++) FxFactory.Burst(FxKind.Confetti, MeetPoint + Vector3.up * 1.6f, family[id], 1.1f);
+            Vector3 headPoint = MeetPoint + Vector3.up * (creature ? creature.Height * 0.8f : 1.2f);
+            for (int k = 0; k < 6; k++) gauge.ReceiveFrom(headPoint, 0.15f + k * 0.09f, k / 6f);
+            bool rewarded = false, barsOff = false;
+            for (float t = 0f; t < rewardTime; t += Time.deltaTime)
+            {
+                if (creature)
+                {
+                    creature.SetWave(t < 1.9f ? SS(0.3f, 1.7f, t) : 0f);
+                    creature.SetEnergy(Mathf.Lerp(1f, 2.2f, SS(0f, 1f, t)), 0.04f * Mathf.Sin(t * 1.3f));
+                    if (t > spinLength) creature.Look(SS(spinLength, spinLength + 0.6f, t));
+                }
+                float k = Mathf.Clamp01(t / 1.8f);
+                wave.transform.localScale = Vector3.one * Mathf.Lerp(2f, 18f, 1f - (1f - k) * (1f - k));
+                FusionFx.SetHalo(wave, 1.4f * (1f - k), 0.42f, 0.05f);
+                if (!rewarded && t >= 1.7f) { rewarded = true; gauge.Reward(); }
+                if (!barsOff && t >= rewardTime - 0.9f) { barsOff = true; overlay.ShowBars(false); }
+                glowLight.intensity = Mathf.Lerp(1.6f, 0.9f, SS(0f, rewardTime, t));
+                glowLight.color = FusionFx.Spectrum(0.1f + t * 0.08f);
+                yield return null;
+            }
+            Destroy(wave.gameObject);
+        }
+
+        // ------------------------------------------------------------------ son
+
+        /// <summary>Joue un son de la cinématique ; s'il n'est pas encore calculé, termine le calcul puis le joue au bon endroit.</summary>
+        IEnumerator Sound(AudioSource source, bool birthClip)
+        {
+            float intended = Time.time;
+            while (!(birthClip ? FusionAudio.Birth : FusionAudio.Call))
+            {
+                FusionAudio.Step();
+                yield return null;
+            }
+            var clip = birthClip ? FusionAudio.Birth : FusionAudio.Call;
+            float late = Time.time - intended;
+            if (AudioManager.Muted || late >= clip.length - 0.1f) yield break;
+            source.clip = clip;
+            source.volume = AudioManager.MusicVolume;
+            source.Play();
+            if (late > 0.02f) source.time = late;
+        }
+
+        // ------------------------------------------------------------------ caméra
+
+        FusionCamera.Key[] cameraPath;
+        bool birthLogged;
+        int rewardKey = 6;                                          // plan de la récompense (la créature se tourne à moitié vers lui)
+        const float BirthPullBack = 1.3f;
+        const float VictoryDistance = 9f, VictoryLookHeight = 0.5f, CrystalZoomDistance = 8f, CrystalZoomFov = 32f;
+
+        FusionCamera.Key[] CameraPath(GroupCamera group)
+        {
+            Vector3 look0 = group ? group.ShownFocus : cam.transform.position + cam.transform.forward * 20f;
+            var k0 = FusionCamera.FromView(0f, cam.transform.position, look0, cam.fieldOfView, forward);
+            Vector3 center = FusionPoint;
+            foreach (var c in walkers) center += c.Feet;
+            center /= walkers.Count + 1;
+            float spread = Vector3.Distance(Flat2(heart), Flat2(center)) + 1.5f;
+            foreach (var c in walkers) spread = Mathf.Max(spread, Vector3.Distance(Flat2(c.Feet), Flat2(center)) + 1.2f);
+            float t1 = successTime, t2 = t1 + callTime, t3 = t2 + fusionTime, t4 = t3 + birthTime, t5 = t4 + rewardTime;
+            FusionCamera.Key[] Path(float s) => new[]
+            {
+                k0,
+                new FusionCamera.Key(t1, 16f * s, 28f, Fit(spread, 40f), center + Vector3.up * 0.6f, 40f),
+                new FusionCamera.Key(t2, -8f * s, 18f, Mathf.Max(7f, Fit(meetRadius + 1.2f, 38f)), FusionPoint + Vector3.up * 1.1f, 38f),
+                // zoom sur le cristal et la fusion au-dessus de lui (champ resserré), puis orbite lente jusqu'à la récompense
+                new FusionCamera.Key(t3, -14f * s, 6f, CrystalZoomDistance, Vector3.Lerp(CrystalCenter, FusionCore, 0.6f), CrystalZoomFov),
+                // naissance : la caméra recule et cadre le caméléon devant le cristal illuminé
+                new FusionCamera.Key(t3 + BirthPullBack, -18f * s, 10f, 7f, Vector3.Lerp(MeetPoint, FusionPoint, 0.3f) + Vector3.up * 1.2f, 40f),
+                new FusionCamera.Key(t4, -26f * s, 8f, 4.8f, MeetPoint + Vector3.up * 0.8f, 38f),
+                new FusionCamera.Key(t5, -34f * s, 6f, 4.2f, MeetPoint + Vector3.up * 1f, 44f),
+                // écran de victoire : plus loin, caméléon dans la bande libre entre le titre (en haut) et le bilan (en bas)
+                new FusionCamera.Key(t5 + 3.5f, -44f * s, 9f, VictoryDistance, MeetPoint + Vector3.up * VictoryLookHeight, 44f),
+                new FusionCamera.Key(t5 + 20f, -62f * s, 11f, VictoryDistance, MeetPoint + Vector3.up * VictoryLookHeight, 44f),
+            };
+            // côté de l'orbite : celui où le décor cache le moins la scène ; caméra jamais sous le sol
+            var plus = Path(1f);
+            var minus = Path(-1f);
+            var keys = Blocked(plus) <= Blocked(minus) ? plus : minus;
+            for (int i = 1; i < keys.Length; i++) keys[i] = AboveGround(keys[i]);
+            // plans serrés sur le point de rencontre : la caméra tourne autour jusqu'à voir les pattes, le corps et la tête sans
+            // obstacle (socle, rocher), du même côté que le plan précédent pour que l'orbite ne fasse pas d'aller-retour
+            float side = keys == plus ? -1f : 1f;                      // sens de l'orbite : les angles décroissent (côté plus) ou croissent
+            for (int i = 4; i < keys.Length; i++)
+            {
+                keys[i] = Clear(keys[i], side);
+                if (Mathf.Abs(keys[i].azimuth) > 4f) side = Mathf.Sign(keys[i].azimuth);
+            }
+            var line = new System.Text.StringBuilder("FUSION camera");
+            for (int i = 1; i < keys.Length; i++)
+                line.Append($" | t={keys[i].time:0.0} az={keys[i].azimuth:0} el={keys[i].elevation:0} d={keys[i].distance:0.0}{(i >= 4 && Hides(keys[i]) ? " MASQUÉ " + HiddenBy(keys[i]) : "")}");
+            Debug.Log(line.ToString());
+            return keys;
+        }
+
+        const float ClearStep = 6f;
+        const int ClearSteps = 12;
+
+        /// <summary>
+        /// Plan dégagé le plus proche de celui voulu : d'abord tourner autour (pas de 6°, du côté de l'orbite de préférence), puis
+        /// monter un peu la caméra, puis la reculer. Si rien n'est dégagé, le plan voulu est gardé.
+        /// </summary>
+        FusionCamera.Key Clear(FusionCamera.Key k, float side)
+        {
+            if (!Hides(k)) return k;
+            var best = k;
+            float bestCost = float.MaxValue;
+            for (int step = 0; step <= ClearSteps; step++)
+                foreach (float dir in step == 0 ? new[] { 0f } : new[] { side, -side })
+                    for (int rise = 0; rise <= 2; rise++)
+                        for (int back = 0; back <= 1; back++)
+                        {
+                            float cost = step * (dir == side ? 1f : 1.3f) + rise * 1.6f + back * 1.8f;
+                            if (cost >= bestCost) continue;
+                            var c = k;
+                            c.azimuth = k.azimuth + dir * step * ClearStep;
+                            c.elevation = k.elevation + rise * 6f;
+                            c.distance = k.distance * (back == 0 ? 1f : 1.25f);
+                            c = AboveGround(c);
+                            if (Hides(c)) continue;
+                            best = c;
+                            bestCost = cost;
+                        }
+            return best;
+        }
+
+        string HiddenBy(FusionCamera.Key k)
+        {
+            int mask = Layers.SolidMask | (Layers.Occluder >= 0 ? 1 << Layers.Occluder : 0);
+            Vector3 p = FusionCamera.Position(k, forward);
+            foreach (var r in Screens())
+                if (r.bounds.SqrDistance(p) < CameraClearance * CameraClearance) return "proche " + r.name;   // un menhir collé à l'objectif
+            Vector3 across = Vector3.Cross(Vector3.up, Flat2(MeetPoint - p)).normalized * 0.6f;    // largeur du caméléon
+            foreach (float h in new[] { 0.3f, 1f, 1.8f })
+            foreach (float side in new[] { 0f, -1f, 1f })
+            {
+                Vector3 target = MeetPoint + Vector3.up * h + across * side, d = target - p;
+                if (Physics.Linecast(p, target, out var hit, mask, QueryTriggerInteraction.Ignore)) return hit.collider.name;
+                var ray = new Ray(p, d.normalized);
+                foreach (var r in Screens())
+                    if (r.bounds.IntersectRay(ray, out float at) && at < d.magnitude - 0.4f && !r.bounds.Contains(target)) return r.name;
+            }
+            return "";
+        }
+
+        /// <summary>
+        /// Le décor cache-t-il les pattes, le corps ou la tête de ce qui se trouve au point de rencontre ? Collisions, et formes
+        /// visibles des décors proches (une collision est souvent plus petite que ce qu'on voit, comme le socle du cœur).
+        /// </summary>
+        bool Hides(FusionCamera.Key k) => HiddenBy(k).Length > 0;
+
+        List<Renderer> screens;
+
+        /// <summary>Décors proches assez hauts pour masquer un caméléon (socles, rochers, menhirs ; pas l'herbe ni les fleurs).</summary>
+        List<Renderer> Screens()
+        {
+            if (screens != null) return screens;
+            screens = new List<Renderer>();
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || r.gameObject.layer == Layers.Character || r.transform.IsChildOf(transform)) continue;
+                var b = r.bounds;
+                if (b.size.y < MinScreenHeight || b.size.magnitude > MaxScreenSize || b.max.y < MeetPoint.y + 0.25f) continue;
+                if (Flat2(b.center - MeetPoint).magnitude > ScreenRange) continue;
+                screens.Add(r);
+            }
+            return screens;
+        }
+
+        const float MinScreenHeight = 0.75f, MaxScreenSize = 9f, ScreenRange = 10f, CameraClearance = 1f;
+
+        static Vector3 Flat2(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        float Fit(float radius, float fov)
+        {
+            float aspect = cam ? cam.aspect : 16f / 9f;
+            float half = fov * 0.5f * Mathf.Deg2Rad;
+            float hHalf = Mathf.Atan(Mathf.Tan(half) * aspect);
+            return radius / Mathf.Sin(Mathf.Min(half, hHalf)) * 1.05f;
+        }
+
+        int Blocked(FusionCamera.Key[] keys)
+        {
+            int n = 0;
+            int mask = Layers.SolidMask | (Layers.Occluder >= 0 ? 1 << Layers.Occluder : 0);
+            for (int i = 1; i < keys.Length; i++)
+            {
+                Vector3 p = FusionCamera.Position(keys[i], forward);
+                if (Physics.Linecast(keys[i].look, p, mask, QueryTriggerInteraction.Ignore)) n++;
+            }
+            return n;
+        }
+
+        FusionCamera.Key AboveGround(FusionCamera.Key k)
+        {
+            Vector3 p = FusionCamera.Position(k, forward);
+            if (!Physics.Raycast(p + Vector3.up * 2.5f, Vector3.down, out var hit, 10f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) return k;
+            float minY = hit.point.y + 0.7f;
+            if (p.y >= minY) return k;
+            k.elevation = Mathf.Asin(Mathf.Clamp((minY - k.look.y) / k.distance, -1f, 1f)) * Mathf.Rad2Deg;
+            return k;
+        }
+    }
+}

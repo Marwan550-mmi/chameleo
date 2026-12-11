@@ -216,7 +216,7 @@ namespace Chameleo.Tests
             var rig = GroupCamera.Main;
             var cam = rig.View;
             Time.timeScale = 3f;
-            int frames = 0, beyond = 0, outside = 0, falling = 0, logged = 0;
+            int frames = 0, beyond = 0, outside = 0, falling = 0, logged = 0, cinematicFrames = 0;
             float worst = 0f;
             var perZone = new Dictionary<int, int>();
             var before = new Dictionary<ChameleonCharacter, List<string>>();       // trajectoire des dernières secondes, pour expliquer une chute
@@ -249,6 +249,9 @@ namespace Chameleo.Tests
                         trail.Add($"{c.State} {c.Feet:F1} v{c.Motor.Velocity:F1} {(c.Motor.IsGrounded ? "sol" : "air")} {(c.Tongue.Target as Component)?.name ?? ""} « {c.Bot?.Status} » retenu {CameraFrameLimit.Held(c):F2} vise {(c.Bot != null ? c.Bot.CurrentOrder.point.ToString("F1") : "-")} {(c.Bot != null && c.Bot.LastJump.Length > 0 ? "[" + c.Bot.LastJump + "]" : "")}");
                         if (trail.Count > 10) trail.RemoveAt(0);
                     }
+                // cinématique de victoire : la caméra de la fusion cadre la scène et les quatre deviennent lumière (cadrage vérifié
+                // par FusionTests) ; la limite de jeu ne s'applique plus
+                if (FusionCinematic.Current != FusionCinematic.Step.None) { cinematicFrames++; continue; }
                 foreach (var c in ChameleonCharacter.All)
                 {
                     if (!c || c.IsRespawning) continue;
@@ -275,7 +278,7 @@ namespace Chameleo.Tests
             string zones = string.Join(", ", perZone.Select(kv => $"palier {kv.Key}: {kv.Value}"));
             Debug.Log($"CADRAGE RETENUES map 1 : {heldTotal:0.0} s de retenue au bord (cumul), {longHolds.Count} retenues de plus de {LongHold:0} s, durée {Time.time - t0:0} s" +
                       (longHolds.Count > 0 ? " | " + string.Join(" | ", longHolds) : ""));
-            Debug.Log($"CADRAGE BOTS map 1 : {frames} images, au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}, écran {Screen.width}x{Screen.height}");
+            Debug.Log($"CADRAGE BOTS map 1 : {frames} images (dont {cinematicFrames} de cinématique), au-delà du bord {beyond} (hors image {outside}, chutes {falling}), pire {worst:F2}, {zones}, finie {dir.LevelFinished}, écran {Screen.width}x{Screen.height}");
             Assert.IsTrue(dir.LevelFinished, "les bots finissent la map 1");
             Assert.AreEqual(0, outside, "personne n'est hors de l'image");
             Assert.AreEqual(0, beyond, $"personne ne dépasse le bord retenu ({zones})");

@@ -8,7 +8,7 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 
 | Mission | Problème | Vérification prévue |
 |---|---|---|
-| Cinématique de victoire : fusion des quatre caméléons et naissance du caméléon arc-en-ciel (map 1) | demande du 10/12 au soir | tests PlayMode (rassemblement, fusion, jauge, fin), build WebGL dans Chrome |
+| Map 1 : ruisseaux colorés, sources et petites cascades (Blender, couche de décor séparée) | demande du 10/12 (mission intensive) | vues Blender, captures Unity, Chrome |
 
 ## Prochaines priorités
 
@@ -42,6 +42,7 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 
 | Date | Mission | Résultat des tests (réels) |
 |---|---|---|
+| 10-11/12 | Cinématique de victoire de la map 1 : les quatre se rassemblent au pied du cristal central, s'élèvent avec quatre rubans et fusionnent au-dessus du cristal, qui s'illumine de toutes les couleurs (zoom caméra) ; le caméléon arc-en-ciel (copie de `chameleon_animkit.fbx` préparée dans Blender) naît devant le cristal ; la jauge ATTACHEMENT se remplit en entier à l'écran (front lumineux, gerbe d'étincelles) sans changer la valeur de jeu | `M1_Fusion_complete_jauge_intacte_et_fin_propre` (5 phases dans l'ordre, jauge jamais modifiée ni cachée, fusion simultanée, jauge pleine à l'écran, carte suivante sans état résiduel), `M1_Fusion_equipe_dispersee_chacun_rejoint_sa_place` ; captures 16:9, 4:3, 21:9 regardées image par image ; suite complète : 145/152 — 3 échecs de `Map1_par_quatre_bots_personne_ne_quitte_le_cadre` dus à la cinématique (les quatre montent au-dessus du cristal) : les images de cinématique sont exclues de la limite de jeu et le cadrage pendant la réussite et le rassemblement est vérifié dans `FusionTests` (relancés : 3/3, 0 image hors cadre en jeu) ; `M1_Musique_de_victoire_prete_bien_avant_la_finale` a échoué une fois dans la suite complète (musique de 0 s), réussi seul et après la cinématique — à surveiller ; 3 échecs connus hors map 1 (ancienne map 3 ×2, nénuphar map 2 instable) |
 | 10/12 | Palier 6 (trois leviers) débloqué : l'équipe suit Caléo depuis le bord du ravin | 3/3 tests « chaque levier peut être le bon » ; partie complète bots 4/4 répétitions sans sortie d'image |
 | 10/12 | Ponts-levis traversés un par un sur l'axe du tablier | partie complète bots, aucune chute au palier 3 sur 4 répétitions |
 | 10/12 | Esprit de la forêt limité à sa clairière | palier 4 + partie complète, 4/4 |

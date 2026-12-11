@@ -24,6 +24,7 @@ namespace Chameleo.Level02
         public Light[] finaleLights = new Light[0];
         public Volume colorVolume;
         public float rainbowRise = 9f, duration = 8f;
+        [Tooltip("Cinématique de fusion des quatre caméléons (map 1) ; vide : finale classique, inchangée")] public FusionCinematic fusion;
 
         public bool FinaleStarted { get; private set; }
         public float RainbowProgress { get; private set; }
@@ -53,10 +54,25 @@ namespace Chameleo.Level02
         IEnumerator Finale()
         {
             FinaleStarted = true;
-            NotificationCenter.Post(NoticeKind.Success, "Toute la famille est réunie !", UITheme.Gold);
             var party = new List<ChameleonCharacter>(ChameleonCharacter.All);
+            foreach (var c in party) { c.InputLocked = true; c.ForceState(CharacterState.Scripted, this); }
+            if (fusion) yield return fusion.Play(this, party);
+            else
+            {
+                NotificationCenter.Post(NoticeKind.Success, "Toute la famille est réunie !", UITheme.Gold);
+                yield return GatherOnSocles(party);
+                foreach (var c in party) { c.Visual.PlayVictory(duration + 6f); FxFactory.Burst(FxKind.Confetti, c.Center, c.Definition.color, 1f); }
+                yield return Celebrate(duration, true);
+            }
+            RainbowProgress = 1f;
+            Complete();
+            if (LevelDirector.Current) LevelDirector.Current.FinishLevel();
+        }
+
+        IEnumerator GatherOnSocles(List<ChameleonCharacter> party)
+        {
             var starts = new List<Vector3>();
-            foreach (var c in party) { c.InputLocked = true; c.ForceState(CharacterState.Scripted, this); starts.Add(c.Feet); }
+            foreach (var c in party) starts.Add(c.Feet);
             for (float t = 0f; t < 1.6f; t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / 1.6f);
@@ -70,9 +86,16 @@ namespace Chameleo.Level02
                 }
                 yield return null;
             }
-            foreach (var c in party) { c.Visual.PlayVictory(duration + 6f); FxFactory.Burst(FxKind.Confetti, c.Center, c.Definition.color, 1f); }
+        }
+
+        /// <summary>
+        /// La source se colore, l'arc-en-ciel se lève, les éclats trouvés tournoient (finale classique ; fin de la cinématique de fusion,
+        /// qui a sa propre musique d'ouverture).
+        /// </summary>
+        public IEnumerator Celebrate(float length, bool music)
+        {
             if (coloredMaterial) foreach (var r in sourceRenderers) if (r) r.sharedMaterial = coloredMaterial;
-            AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
+            if (music) AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
             FxFactory.Burst(FxKind.Confetti, source.position + Vector3.up, Color.white, 2f);
             GroupCamera.Shake(0.12f, 0.35f);
             var gems = ShardGems();
@@ -81,9 +104,9 @@ namespace Chameleo.Level02
             Vector3 rainbowStart = rainbowEnd - Vector3.up * rainbowRise;
             var lightStart = new float[finaleLights.Length];
             for (int i = 0; i < finaleLights.Length; i++) lightStart[i] = finaleLights[i] ? finaleLights[i].intensity : 0f;
-            for (float t = 0f; t < duration; t += Time.deltaTime)
+            for (float t = 0f; t < length; t += Time.deltaTime)
             {
-                float k = Mathf.SmoothStep(0f, 1f, t / duration);
+                float k = Mathf.SmoothStep(0f, 1f, t / length);
                 RainbowProgress = k;
                 if (rainbow)
                 {
@@ -101,8 +124,6 @@ namespace Chameleo.Level02
             foreach (var g in gems)
                 if (g) { FxFactory.Burst(FxKind.Sparkle, g.position, Color.white, 1.4f); Destroy(g.gameObject); }
             RainbowProgress = 1f;
-            Complete();
-            if (LevelDirector.Current) LevelDirector.Current.FinishLevel();
         }
 
         float nextStage;

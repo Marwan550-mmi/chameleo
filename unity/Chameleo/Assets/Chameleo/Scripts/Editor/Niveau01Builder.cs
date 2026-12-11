@@ -646,6 +646,7 @@ namespace Chameleo.EditorTools
             z.rainbow = rainbow.transform;
             z.rainbowRise = 7f;
             z.colorVolume = Object.FindObjectsByType<Volume>(FindObjectsSortMode.None).FirstOrDefault(v => v.name == "PostTraitement_Couleurs");
+            z.fusion = ArcEnCielBuilder.Build(z.transform, heart.position);   // cinématique de victoire : fusion et caméléon arc-en-ciel
             return z;
         }
     }

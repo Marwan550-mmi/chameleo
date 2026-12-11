@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_ArcEnCiel_Peau
+  m_Shader: {fileID: 4800000, guid: 0f53097c14f4940d79f16f523e7151d5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: e0d83460c2d18455982ad529bc2a658d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 87b8f52cd5aa6414ab0cae8413dbe13e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Belly: 0.08
+    - _BumpScale: 0.8
+    - _Detail: 0.3
+    - _FlowSpeed: 0.25
+    - _FlowStrength: 0.45
+    - _Gloss: 0.55
+    - _Glow: 0
+    - _GlowIntensity: 1
+    - _HueShift: 0
+    - _Iridescence: 0.6
+    - _Neon: 1.8
+    - _Reveal: 1
+    - _RevealRadius: 1
+    - _SelfLight: 0.5
+    - _Sparkle: 0.3
+    - _SparkleScale: 220
+    - _Wave: 0
+    m_Colors:
+    - _RevealCenter: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

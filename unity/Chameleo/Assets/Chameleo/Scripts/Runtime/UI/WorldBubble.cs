@@ -72,6 +72,9 @@ namespace Chameleo
             return b;
         }
 
+        /// <summary>Cinématique de fin : le calque des bulles est caché (le calque appartient à la scène, il disparaît avec elle).</summary>
+        public static void HideAll(bool hidden) => Layer().gameObject.SetActive(!hidden);
+
         static RectTransform Layer()
         {
             if (layer) return layer;

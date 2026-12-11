@@ -94,8 +94,16 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ construction
 
+        /// <summary>HUD de la partie en cours (cinématique de fin : la jauge d'attachement l'accompagne).</summary>
+        public static HUD Current { get; private set; }
+        public RectTransform Root => root;
+        public RectTransform AffectionBox => affectionGroup ? (RectTransform)affectionGroup.transform : null;
+        public Image AffectionFill => affectionFill;
+        public RectTransform AffectionIcon => affectionIcon;
+
         void Start()
         {
+            Current = this;
             var canvas = UIFactory.ScreenCanvas("HUD", 10, transform);
             root = (RectTransform)canvas.transform;
             UIFactory.EnsureEventSystem();
@@ -131,6 +139,7 @@ namespace Chameleo
 
         void OnDestroy()
         {
+            if (Current == this) Current = null;
             TeamArea = Rect.zero;
             ObjectiveTracker.Changed -= OnObjectiveChanged;
             ObjectiveTracker.Celebrated -= OnCelebrated;
@@ -650,13 +659,28 @@ namespace Chameleo
 
         void OnLevelCompleted()
         {
+            HideForEnd();
+            UIMotion.Fade(affectionGroup, 0f, UITheme.Base);
+        }
+
+        /// <summary>
+        /// Cinématique de fin : tout s'efface (objectif, équipe, notifications, guide, flèches), sauf la jauge d'attachement, qui
+        /// accompagne la séquence jusqu'à la fin du niveau.
+        /// </summary>
+        public void EnterCinematic()
+        {
+            HideForEnd();
+            if (arrows) arrows.gameObject.SetActive(false);
+        }
+
+        void HideForEnd()
+        {
             finished = true;
             if (sequence != null) StopCoroutine(sequence);
             if (objectiveVisible) HideObjective();
             announceBox.gameObject.SetActive(false);
             UIMotion.Fade(progressGroup, 0f, UITheme.Base);
             UIMotion.Fade(teamGroup, 0f, UITheme.Base);
-            UIMotion.Fade(affectionGroup, 0f, UITheme.Base);
             for (int i = toasts.Count - 1; i >= 0; i--) Dismiss(toasts[i]);
             if (guide) guide.Hide();
         }

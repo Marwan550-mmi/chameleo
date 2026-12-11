@@ -23,12 +23,18 @@ namespace Chameleo
         float squash, oneShotUntil, hurtUntil, bobPhase, victoryUntil, idleSince, nextIdleLook = 8f, nextDust;
         static readonly Color DustColor = new Color(0.86f, 0.82f, 0.72f);
         string current;
+        // cinématique de fin (fusion) : échelle, corps et anneau masqués, passe de lumière par-dessus le corps
+        float cinematicScale = 1f;
+        bool bodyHidden, ringHidden;
+        Material[][] overlayMats;
 
         public bool HasClips => anim != null && anim.GetClipCount() > 0;
         public bool IsPlaceholder { get; private set; }
         public string CurrentClip => current;
         public float CurrentClipSpeed => HasClips && current != null && anim[current] != null ? anim[current].speed : 0f;
         public Transform Root => visualRoot;
+        public float CinematicScale => cinematicScale;
+        public bool CinematicHidden => bodyHidden;
 
         public void Init(ChameleonCharacter character)
         {
@@ -155,7 +161,7 @@ namespace Chameleo
             UpdateClip();
             UpdateProcedural(dt);
             UpdateCamouflage();
-            if (groundRing) groundRing.SetActive(!owner.IsRespawning);
+            if (groundRing) groundRing.SetActive(!owner.IsRespawning && !ringHidden);
         }
 
         void LateUpdate()
@@ -259,7 +265,7 @@ namespace Chameleo
                 if (owner.State == CharacterState.InWater) bob = Mathf.Sin(Time.time * 3f) * 0.05f;
                 if (Time.time < victoryUntil) bob = Mathf.Abs(Mathf.Sin(Time.time * 7f)) * 0.25f;
             }
-            visualRoot.localScale = new Vector3(1f / Mathf.Sqrt(stretch), stretch, 1f / Mathf.Sqrt(stretch));
+            visualRoot.localScale = new Vector3(1f / Mathf.Sqrt(stretch), stretch, 1f / Mathf.Sqrt(stretch)) * cinematicScale;
             if (!personality) personality = GetComponent<Personality>();
             float pYaw = personality ? personality.Yaw : 0f, pRoll = personality ? personality.Roll : 0f, pHop = personality ? personality.Hop : 0f;
             visualRoot.localPosition = new Vector3(0f, bob + pHop, 0f);                  // personnalité : sautille, se pose
@@ -268,7 +274,8 @@ namespace Chameleo
             Vector3 local = transform.InverseTransformDirection(bumpDir);
             visualRoot.localRotation = Quaternion.Euler(lean + local.z * 13f * bk, pYaw, pRoll - local.x * 13f * bk);   // se tourne vers un ami, penche la tête
             bool hurtBlink = Time.time < hurtUntil && Mathf.Repeat(Time.time * 12f, 1f) < 0.5f;
-            foreach (var r in renderers) if (r) r.enabled = !hurtBlink && !owner.IsRespawning;
+            bool shown = !hurtBlink && !owner.IsRespawning && !bodyHidden && cinematicScale > 0.01f;
+            foreach (var r in renderers) if (r) r.enabled = shown;
         }
 
         void UpdateCamouflage()
@@ -278,7 +285,7 @@ namespace Chameleo
             if (want != camoMaterialsOn)
             {
                 camoMaterialsOn = want;
-                for (int i = 0; i < renderers.Length; i++) if (renderers[i]) renderers[i].sharedMaterials = want ? camoMats[i] : opaqueMats[i];
+                for (int i = 0; i < renderers.Length; i++) if (renderers[i]) renderers[i].sharedMaterials = want ? camoMats[i] : (overlayMats ?? opaqueMats)[i];
             }
             if (!want) return;
             Color env = owner.Camouflage.EnvironmentColor;
@@ -293,6 +300,45 @@ namespace Chameleo
                     c.a = Mathf.Lerp(1f, 0.3f, a);
                     m.SetColor("_BaseColor", c);
                 }
+        }
+
+        // ------------------------------------------------------------------ cinématique de fin
+
+        /// <summary>
+        /// Cinématique (fusion des quatre caméléons) : échelle du corps (1 = normale), corps et anneau au sol visibles ou non.
+        /// L'état normal revient avec <see cref="ClearCinematic"/>.
+        /// </summary>
+        public void SetCinematic(float scale, bool body, bool ring)
+        {
+            cinematicScale = Mathf.Max(0f, scale);
+            bodyHidden = !body;
+            ringHidden = !ring;
+        }
+
+        /// <summary>Passe de lumière dessinée par-dessus le corps (le caméléon devient lumière) ; null la retire.</summary>
+        public void SetCinematicOverlay(Material overlay)
+        {
+            if (renderers == null) return;
+            overlayMats = null;
+            if (overlay)
+            {
+                overlayMats = new Material[renderers.Length][];
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    var mats = new Material[opaqueMats[i].Length + 1];
+                    opaqueMats[i].CopyTo(mats, 0);
+                    mats[mats.Length - 1] = overlay;
+                    overlayMats[i] = mats;
+                }
+            }
+            if (camoMaterialsOn) return;
+            for (int i = 0; i < renderers.Length; i++) if (renderers[i]) renderers[i].sharedMaterials = (overlayMats ?? opaqueMats)[i];
+        }
+
+        public void ClearCinematic()
+        {
+            SetCinematic(1f, true, true);
+            SetCinematicOverlay(null);
         }
 
         public void SetShieldVisible(bool on)
