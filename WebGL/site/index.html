@@ -51,9 +51,9 @@
     var buildUrl = "Build";
     var config = {
       arguments: [],
-      dataUrl: buildUrl + "/WebGL.data.unityweb?v=202612110911",
-      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb?v=202612110911",
-      codeUrl: buildUrl + "/WebGL.wasm.unityweb?v=202612110911",
+      dataUrl: buildUrl + "/WebGL.data.unityweb?v=202612111310",
+      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb?v=202612111310",
+      codeUrl: buildUrl + "/WebGL.wasm.unityweb?v=202612111310",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Chameleo",
       productName: "Chaméléo",
@@ -65,7 +65,7 @@
       autoSyncPersistentDataPath: true
     };
     var script = document.createElement("script");
-    script.src = buildUrl + "/WebGL.loader.js?v=202612110911";
+    script.src = buildUrl + "/WebGL.loader.js?v=202612111310";
     script.onload = function () {
       createUnityInstance(canvas, config, function (p) { bar.style.width = (100 * p) + "%"; })
         .then(function () { loading.style.display = "none"; canvas.focus(); })
