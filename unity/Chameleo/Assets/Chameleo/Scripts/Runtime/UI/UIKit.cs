@@ -238,7 +238,7 @@ namespace Chameleo
 
         static readonly Dictionary<string, Sprite> images = new Dictionary<string, Sprite>();
 
-        public static Sprite PortraitSprite(CharacterId id) => Load("Chameleo/Portraits/" + id.ToString().ToLowerInvariant());
+        public static Sprite PortraitSprite(CharacterId id) => CharacterTint.Portrait(id) ? CharacterTint.Portrait(id) : Load("Chameleo/Portraits/" + id.ToString().ToLowerInvariant());
         public static Sprite WorldSprite(string scene) => Load("Chameleo/Mondes/" + scene);
 
         static Sprite Load(string path)

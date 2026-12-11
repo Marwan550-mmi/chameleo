@@ -28,6 +28,18 @@ namespace Chameleo
             return cached;
         }
 
+        /// <summary>
+        /// Remplace le groupe chargé par une copie en mémoire, modifiable pendant le jeu (couleurs et recharges réglées à distance)
+        /// sans toucher aux fiches du projet.
+        /// </summary>
+        public static CharacterRoster UseRuntimeCopy()
+        {
+            var copy = Instantiate(Load());
+            for (int i = 0; i < copy.characters.Length; i++)
+                if (copy.characters[i]) copy.characters[i] = Instantiate(copy.characters[i]);
+            return cached = copy;
+        }
+
         /// <summary>Groupe en mémoire avec les valeurs officielles (tests, scène ouverte sans données).</summary>
         public static CharacterRoster CreateDefault()
         {

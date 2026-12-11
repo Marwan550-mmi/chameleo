@@ -44,6 +44,7 @@ namespace Chameleo
         {
             int i = IndexOf(scene);
             if (i < 0) return null;
+            if (Imposed >= 0) return Home;                        // niveau imposé à distance : pas de suite de campagne
             return i + 1 < Maps.Length ? Maps[i + 1].scene : Home;
         }
 
@@ -53,7 +54,16 @@ namespace Chameleo
         public static void Select(int index)
         {
             SalleSelected = false;
+            if (Imposed >= 0) index = Imposed;
             Selected = ((index % Maps.Length) + Maps.Length) % Maps.Length;
+        }
+
+        /// <summary>Niveau imposé depuis le tableau de bord (SuiviDistant) : le seul jouable ; -1 = choix libre.</summary>
+        public static int Imposed { get; private set; } = -1;
+        public static void Impose(int index)
+        {
+            Imposed = index >= 0 && index < Maps.Length ? index : -1;
+            if (Imposed >= 0) Select(Imposed);
         }
         public static void Step(int delta) => Select(Selected + delta);
     }
