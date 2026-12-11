@@ -198,6 +198,7 @@ namespace Chameleo
                 var pose = CheckpointFor(c);
                 if (pose.HasValue) c.Teleport(pose.Value.position, pose.Value.rotation);
             }
+            if (GroupCamera.Main) GroupCamera.Main.Snap();                       // toute l'équipe a changé de lieu : cadrage posé, pas de zoom qui traîne
         }
 
         public void FinishLevel()

@@ -174,6 +174,9 @@ namespace Chameleo
         void LateUpdate()
         {
             if (!anchor) { Destroy(gameObject); return; }
+            bool filmed = TrailerCamera.Active;                              // mini-trailer : la bulle attend son retour
+            if (filmed) until += Time.deltaTime;
+            box.localScale = filmed ? Vector3.zero : Vector3.one;
             if (!closing && Time.time > until) Close();
             if (IsAlert && !UIMotion.Reduced && !closing)
                 badge.rectTransform.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * 7f));

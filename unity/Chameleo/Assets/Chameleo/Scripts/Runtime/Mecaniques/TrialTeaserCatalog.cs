@@ -48,7 +48,9 @@ namespace Chameleo
             },
             ["Niveau03_GrottesLumiere"] = new Dictionary<int, Entry>
             {
-                [2] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Fissures, "Ce cristal ferme le couloir."),
+                [1] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Un seul cristal porte le pont."),
+                [2] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Lueur, "Écoutez le cristal : à chacun sa dalle !"),
+                [4] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "Le chemin dort dans le noir. Réveille-le !"),
                 [5] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "Le noir respire. Repérez les niches !"),
                 [6] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Un pont dort au fond de l'abîme."),
             },
@@ -119,6 +121,7 @@ namespace Chameleo
         /// <summary>Lieu de l'épreuve : entre l'entrée et la sortie du palier, plus près de l'obstacle que du point de départ.</summary>
         static Vector3 FocusOf(PuzzleZone zone)
         {
+            if (zone is Level02.Palier4Serpents s && s.path.Length > 0) return s.path[s.path.Length / 2].position;      // un couloir coudé : la ligne droite tombe dans l'eau
             Vector3 start = zone.checkpoint ? zone.checkpoint.transform.position : zone.transform.position;
             Vector3 exit = zone.exitPoint ? zone.exitPoint.position : zone.transform.position;
             return Vector3.Lerp(start, exit, 0.6f);

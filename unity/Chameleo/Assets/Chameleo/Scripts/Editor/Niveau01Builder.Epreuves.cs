@@ -58,7 +58,7 @@ namespace Chameleo.EditorTools
             teaser.style = TrialTeaser.Style.Revelation;
             teaser.featured = CharacterId.Caleane;
             teaser.title = "La porte de ronces";
-            teaser.line = "Un mécanisme caché ouvre la porte de ronces : Caléane le révèle, Caléa voit les pièges, Caléo tourne la roue sous le dôme de Caléon.";
+            teaser.line = "Le mécanisme se cache : le prisme le trouvera.";
             teaser.focus = gate;
             teaser.glow = buds;
             Debug.Log($"NIVEAU01_PORTE porte {gate.position} roue {z.wheel.transform.position} pièges {z.snares.Length}");
@@ -250,7 +250,7 @@ namespace Chameleo.EditorTools
             teaser.style = TrialTeaser.Style.Fissures;
             teaser.featured = CharacterId.Calea;
             teaser.title = "Le gué invisible";
-            teaser.line = "La passerelle est tombée : le prisme de Caléane fait surgir un gué invisible, la vigilance de Caléa montre les pierres qui cèdent.";
+            teaser.line = "Un gué dort sous l'eau… et des pierres cèdent.";
             teaser.focus = focus;
             Debug.Log($"NIVEAU01_GUE {z.stones.Length} pierres, {FordFragile.Count(f => f)} fragiles, de {W(FordRows[0], 0f)} à {W(FordRows[FordRows.Length - 1], 0f)}");
             return z;

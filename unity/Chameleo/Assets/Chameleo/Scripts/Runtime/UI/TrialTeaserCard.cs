@@ -27,8 +27,42 @@ namespace Chameleo
         public string Shown { get; private set; } = "";
         public int Count { get; private set; }
 
+        const float BarHeight = 0.09f, BarSpeed = 3.2f;
+        RectTransform topBar, bottomBar;
+        float bars;
+        TrialTeaser current;
+        /// <summary>Bandes de cinéma (0 : absentes, 1 : en place).</summary>
+        public float Bars => bars;
+
+        static RectTransform Bar(RectTransform root, string name)
+        {
+            var r = UIFactory.Stretch(root, name);
+            var image = r.gameObject.AddComponent<Image>();
+            image.color = new Color(0.05f, 0.03f, 0.08f, 1f);
+            image.raycastTarget = false;
+            r.SetAsFirstSibling();                                        // sous le HUD et la carte
+            return r;
+        }
+
+        /// <summary>Les bandes entrent et sortent avec le trailer, jamais pendant un simple coup d'œil.</summary>
+        void Update()
+        {
+            if (!topBar) return;
+            bool on = current && current.Playing && current.IsTrailer && (!TrailerCamera.Active || !TrailerCamera.Active.Ending);
+            bars = Mathf.MoveTowards(bars, on ? 1f : 0f, BarSpeed * Time.unscaledDeltaTime);
+            float h = BarHeight * Mathf.SmoothStep(0f, 1f, bars);
+            topBar.anchorMin = new Vector2(0f, 1f - h);
+            topBar.anchorMax = Vector2.one;
+            bottomBar.anchorMin = Vector2.zero;
+            bottomBar.anchorMax = new Vector2(1f, h);
+            topBar.gameObject.SetActive(bars > 0f);
+            bottomBar.gameObject.SetActive(bars > 0f);
+        }
+
         public void Build(RectTransform root)
         {
+            topBar = Bar(root, "Bande_Haut");
+            bottomBar = Bar(root, "Bande_Bas");
             veilLayer = UIFactory.Stretch(root, "Teaser_Voile");          // opacité propre au voile, indépendante des entrées/sorties
             veil = UIFactory.Group(veilLayer);
             body = UIFactory.Surface(veilLayer, "Teaser_Epreuve", new Vector2(0.5f, 0f), Home, new Vector2(Width, Height), UITheme.Cream, Height * 0.5f);
@@ -107,6 +141,7 @@ namespace Chameleo
 
         void OnStarted(TrialTeaser teaser)
         {
+            current = teaser;
             if (running != null) StopCoroutine(running);
             running = StartCoroutine(Show(teaser));
         }
@@ -138,9 +173,9 @@ namespace Chameleo
             UIMotion.Enter(group, new Vector2(0f, -30f), Home, UITheme.Slow);
             UIMotion.Pop(ring.transform, 0.6f, 0.45f, 0.12f);
             UIMotion.Pop(useful.transform, 0.6f, 0.45f, 0.35f);
-            float hold = Mathf.Max(1.6f, teaser.duration + 0.6f);
+            float hold = Mathf.Max(1.6f, teaser.IsTrailer ? teaser.Length - 0.4f : teaser.Length + 0.6f);
             float t = 0f;
-            while (t < hold)
+            while (t < hold && !(teaser && teaser.Skipped))
             {
                 t += Time.unscaledDeltaTime;
                 float a = 0.25f + 0.2f * Mathf.Sin(t * 6f);

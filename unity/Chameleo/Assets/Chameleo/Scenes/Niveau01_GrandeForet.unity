@@ -11538,8 +11538,7 @@ MonoBehaviour:
   style: 2
   featured: 3
   title: La porte de ronces
-  line: "Un m\xE9canisme cach\xE9 ouvre la porte de ronces : Cal\xE9ane le r\xE9v\xE8le,
-    Cal\xE9a voit les pi\xE8ges, Cal\xE9o tourne la roue sous le d\xF4me de Cal\xE9on."
+  line: "Le m\xE9canisme se cache : le prisme le trouvera."
   focus: {fileID: 1008923913}
   glow:
   - {fileID: 1474198702}
@@ -11598,8 +11597,7 @@ MonoBehaviour:
   style: 1
   featured: 2
   title: Le gardien du pont
-  line: "Un gardien de pierre tire sur le pont : Cal\xE9a voit ses tirs, Cal\xE9on
-    prot\xE8ge, Cal\xE9ane r\xE9v\xE8le la rune, Cal\xE9o la brise."
+  line: "Il nous tire dessus ! Tous sous le d\xF4me."
   focus: {fileID: 1497187583}
   glow:
   - {fileID: 1166351863}
@@ -13003,8 +13001,7 @@ MonoBehaviour:
   style: 3
   featured: 1
   title: "Le gu\xE9 invisible"
-  line: "La passerelle est tomb\xE9e : le prisme de Cal\xE9ane fait surgir un gu\xE9
-    invisible, la vigilance de Cal\xE9a montre les pierres qui c\xE8dent."
+  line: "Un gu\xE9 dort sous l'eau\u2026 et des pierres c\xE8dent."
   focus: {fileID: 59196132}
   glow: []
   zoneCenter: {x: 0, y: 0, z: 0}

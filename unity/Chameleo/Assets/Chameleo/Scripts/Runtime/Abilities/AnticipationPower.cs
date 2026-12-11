@@ -29,7 +29,7 @@ namespace Chameleo
                 if (!IsReady || !Owner || Settings == null) return false;
                 foreach (var d in Registry<IDanger>.All)
                     if (d != null && d.IsDangerActive && !Known(d) && Vector3.Distance(d.DangerPosition, Owner.Center) <= Settings.range) return true;
-                return false;
+                return DormantPath() != null;
             }
         }
 
@@ -40,6 +40,7 @@ namespace Chameleo
         public bool WorthUsing()
         {
             if (!IsReady || !Owner || Settings == null) return false;
+            if (DormantPath() != null) return true;
             foreach (var d in Registry<IDanger>.All)
             {
                 if (d == null || !d.IsDangerActive || Known(d) || Vector3.Distance(d.DangerPosition, Owner.Center) > Settings.range * 0.9f) continue;
@@ -51,6 +52,13 @@ namespace Chameleo
                 }
             }
             return false;
+        }
+
+        /// <summary>Chemin endormi à portée : la Vigilance est le seul moyen de le voir.</summary>
+        IHiddenPath DormantPath()
+        {
+            foreach (var p in Registry<IHiddenPath>.All) if (p != null && p.IsDormantNear(Owner.Center, Settings.range)) return p;
+            return null;
         }
 
         bool Known(IDanger d) => known.TryGetValue(d, out float at) && Time.time - at < KnownFor;
@@ -75,6 +83,8 @@ namespace Chameleo
                 // pastille « ! » dessinée par-dessus le décor : visible derrière un rocher, gardée au bord de l'écran hors du cadre
                 if (d is Component c && c && !WorldBubble.HasAlert(c.transform)) WorldBubble.ShowAlert(c.transform, Settings.duration);
             }
+            var path = DormantPath();
+            path?.Awaken(Settings.duration, Owner);
             LastDetectedCount = labels.Count;
             FxFactory.Pulse(Owner.Feet, Settings.range, Owner.Definition.color);
             AudioManager.Play(Sfx.Anticipate, Owner.Center);
@@ -84,7 +94,7 @@ namespace Chameleo
                 string text = GameText.CaleaSpotted(Owner.Definition.displayName, labels);
                 NotificationCenter.Post(NoticeKind.Alert, text, Owner.Definition.color, "vigilance:" + text, WarnCooldown);   // un seul message, au milieu
             }
-            else Say("Rien à signaler");
+            else if (path == null) Say("Rien à signaler");
             return true;
         }
     }

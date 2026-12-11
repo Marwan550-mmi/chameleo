@@ -169,6 +169,8 @@ namespace Chameleo
         {
             assisted = move;
             if (!instance || !c || !c.IsHuman || instance.members < 2) return false;
+            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+            if (zone && zone.IsPastExit(c)) return false;                 // déjà arrivé : il attend à la sortie, on ne le ramène pas en arrière
             float now = Time.time;
             if (move.sqrMagnitude > 0.01f || c.State != CharacterState.Normal || !c.Motor.IsGrounded)
             {

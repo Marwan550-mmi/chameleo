@@ -570,7 +570,7 @@ namespace Chameleo.EditorTools
             teaser.style = TrialTeaser.Style.Attaque;
             teaser.featured = CharacterId.Caleon;
             teaser.title = "Le gardien du pont";
-            teaser.line = "Un gardien de pierre tire sur le pont : Caléa voit ses tirs, Caléon protège, Caléane révèle la rune, Caléo la brise.";
+            teaser.line = "Il nous tire dessus ! Tous sous le dôme.";
             teaser.focus = z.guardian.transform;
             teaser.glow = shards.ToArray();
             return z;

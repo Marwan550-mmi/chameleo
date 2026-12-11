@@ -148,8 +148,8 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(6f);
             LevelDirector.Current.autoTransition = false;
             foreach (var member in ChameleonCharacter.All) member.Bot.Enabled = false;            // l'équipe (donc la caméra) ne s'éloigne pas de l'ancre
+            foreach (var intro in Object.FindObjectsByType<TrialTeaser>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.Destroy(intro);      // sans mini-trailer : seule la bulle est mesurée
             LevelDirector.Current.JumpToZone(1, true);                                  // annonce « Palier 2 sur 7 — La porte de ronces »
-            GroupCamera.Main.Snap();                                                    // cadrage posé : seule la bulle est mesurée
             yield return TestKit.WaitUntil(() => HUD.AnnounceArea.width > 0f, 5f);
             yield return TestKit.Wait(0.4f);                                            // titre entré
             var area = HUD.AnnounceArea;
@@ -172,7 +172,8 @@ namespace Chameleo.Tests
             box.GetWorldCorners(c);
             float natural = cam.WorldToScreenPoint(anchor.position + Vector3.up * 1.9f).y / Screen.height;   // la caméra a pu bouger
             Debug.Log($"HUD_BULLE après l'annonce : bulle y {c[0].y / Screen.height:0.00}→{c[2].y / Screen.height:0.00}, ancre {natural:0.00}");
-            Assert.AreEqual(natural, c[0].y / Screen.height, 0.02f, "après l'annonce, la bulle revient au-dessus de son ancre");
+            float safeTop = 1f - (UITheme.SafeMargin + 110f) / 1080f - (c[2].y - c[0].y) / Screen.height;         // elle ne dépasse jamais la marge haute
+            Assert.AreEqual(Mathf.Min(natural, safeTop), c[0].y / Screen.height, 0.02f, "après l'annonce, la bulle revient au-dessus de son ancre");
             Object.Destroy(anchor.gameObject);
         }
 

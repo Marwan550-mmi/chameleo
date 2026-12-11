@@ -334,6 +334,7 @@ namespace Chameleo
             UpdateAutoPilot(human, played);
             if (!IsHuman) Bot.Think(dt);
             var frame = InputLocked ? default : (IsHuman ? played : BotInput.Read());
+            if (InputLocked && human && played.jumpPressed) TrialTeaser.AskSkip();
             CurrentInput = frame;
             if (CoopGroup.ReturnAssist(this, frame.move, out var back)) frame.move = back;   // joueur immobile très loin : il rejoint le groupe
             Camouflage.Tick(frame.camouflageHeld && State == CharacterState.Normal, dt);
