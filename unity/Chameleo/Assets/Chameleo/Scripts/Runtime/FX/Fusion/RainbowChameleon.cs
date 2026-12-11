@@ -3,17 +3,16 @@ using UnityEngine;
 namespace Chameleo
 {
     /// <summary>
-    /// Le caméléon arc-en-ciel né de la fusion (modèle chameleon_animkit préparé dans Blender : dégradé tête → queue dans les couleurs
-    /// des sommets, yeux protégés, écailles en relief). Animations « legacy » du modèle, matériau « Chameleo/Arc-en-ciel/Peau »
-    /// piloté ici (apparition, lumière pure, onde de couleurs) et regard vivant : la tête suit la caméra, avec de petits mouvements.
+    /// Le caméléon arc-en-ciel né de la fusion, Cale-x (modèle Calex.fbx, avec sa propre texture peinte). Animations « legacy » du
+    /// modèle, matériau « Chameleo/Arc-en-ciel/Peau » piloté ici (apparition, lumière pure) et regard vivant : la tête suit la caméra,
+    /// avec de petits mouvements.
     /// Caché jusqu'à la naissance (aucun coût de rendu ni d'animation pendant la partie).
     /// </summary>
     public class RainbowChameleon : MonoBehaviour
     {
         const float MaxLook = 38f;
         static readonly int RevealId = Shader.PropertyToID("_Reveal"), RevealCenterId = Shader.PropertyToID("_RevealCenter"),
-                            RevealRadiusId = Shader.PropertyToID("_RevealRadius"), GlowId = Shader.PropertyToID("_Glow"),
-                            WaveId = Shader.PropertyToID("_Wave"), HueId = Shader.PropertyToID("_HueShift"), FlowId = Shader.PropertyToID("_FlowStrength");
+                            RevealRadiusId = Shader.PropertyToID("_RevealRadius"), GlowId = Shader.PropertyToID("_Glow");
 
         [Tooltip("Hauteur affichée (m)")] public float height = 1.5f;
         [Tooltip("Matériau de peau (Chameleo/Arc-en-ciel/Peau) ; une copie par instance")] public Material skinMaterial;
@@ -27,7 +26,7 @@ namespace Chameleo
         Quaternion lookDelta = Quaternion.identity;
         Vector3 warmFrom;
         bool warming;
-        float lookWeight, nextGlance, flowBase = 0.45f;
+        float lookWeight, nextGlance;
         bool prepared;
 
         public bool Visible { get; private set; }
@@ -74,7 +73,7 @@ namespace Chameleo
             Visible = false;
         }
 
-        static bool Loops(string clip) => clip == "idle" || clip == "walk" || clip == "run" || clip == "crouch" || clip == "camouflage";
+        static bool Loops(string clip) => clip == "idle" || clip == "walk" || clip == "run" || clip == "camouflage";
 
         static Transform FindHead(Transform t)
         {
@@ -116,7 +115,6 @@ namespace Chameleo
             foreach (var r in skins) r.enabled = true;
             Visible = true;
             SetReveal(0f, 1f);
-            SetWave(0f);
             if (skin)
             {
                 skin.SetVector(RevealCenterId, transform.position + Vector3.up * Height * 0.45f);
@@ -159,19 +157,6 @@ namespace Chameleo
             if (!skin) return;
             skin.SetFloat(RevealId, Mathf.Clamp01(reveal));
             skin.SetFloat(GlowId, Mathf.Clamp01(glow));
-        }
-
-        public void SetWave(float wave)
-        {
-            if (skin) skin.SetFloat(WaveId, Mathf.Clamp01(wave));
-        }
-
-        /// <summary>Lumière qui parcourt le corps (renforcée pendant la récompense) et léger glissement des teintes.</summary>
-        public void SetEnergy(float flow, float hueShift)
-        {
-            if (!skin) return;
-            skin.SetFloat(FlowId, flowBase * flow);
-            skin.SetFloat(HueId, hueShift);
         }
 
         /// <summary>État lisible pour le journal des tests (taille, rendu, clip, matériau).</summary>

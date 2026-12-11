@@ -7,15 +7,19 @@ using UnityEngine.Rendering;
 namespace Chameleo.EditorTools
 {
     /// <summary>
-    /// Cinématique de fusion et caméléon arc-en-ciel : réglages d'import du modèle préparé dans Blender (copie de chameleon_animkit,
-    /// script blender/scripts/personnages/preparer_arc_en_ciel.py), matériaux, puis objets posés dans la scène de la finale.
+    /// Cinématique de fusion et caméléon arc-en-ciel (Cale-x) : réglages d'import du modèle Calex.fbx (squelette chameleon_body,
+    /// 12 animations), matériaux, puis objets posés dans la scène de la finale.
     /// Utilisable par n'importe quelle map : <see cref="Build"/> renvoie le composant à assigner à <c>RainbowFinale.fusion</c>.
     /// </summary>
     public static class ArcEnCielBuilder
     {
         public const string Dir = ChameleoSetup.Root + "/Art/Characters/ArcEnCiel";
-        const string Fbx = Dir + "/arc_en_ciel.fbx";
-        static readonly string[] LoopingClips = { "idle", "walk", "run", "crouch", "camouflage" };
+        const string ModelDir = Dir + "/Calex";
+        const string Fbx = ModelDir + "/Calex.fbx";
+        const string Armature = "chameleon_body";                 // prises du squelette : « chameleon_body|idle »…
+        static readonly string[] LoopingClips = { "idle", "walk", "run", "camouflage" };
+        // langue : objets à part, ni rattachés à la tête ni animés avec elle (elle resterait en l'air quand la tête bouge) ; cachée
+        static readonly string[] HiddenParts = { "tongue_tip", "tongue_tube" };
 
         /// <summary>Crée la cinématique (inactive tant que la finale ne l'appelle pas) et le caméléon arc-en-ciel caché.</summary>
         public static FusionCinematic Build(Transform parent, Vector3 position)
@@ -38,6 +42,8 @@ namespace Chameleo.EditorTools
             root.transform.position = position;
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
             instance.name = "Modele";
+            foreach (var t in instance.GetComponentsInChildren<Transform>(true))
+                if (HiddenParts.Contains(t.name)) t.gameObject.SetActive(false);
             foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
             {
                 r.sharedMaterial = skin;
@@ -53,6 +59,33 @@ namespace Chameleo.EditorTools
             cinematic.creature = creature;
             Debug.Log($"ARC_EN_CIEL cinématique prête : clips={(anim ? anim.GetClipCount() : 0)}");
             return cinematic;
+        }
+
+        /// <summary>
+        /// Remplace seulement la cinématique de fusion (et son caméléon) dans la scène de la map 1, au même endroit, sans reconstruire
+        /// le reste de la map. Même résultat que l'appel de <see cref="Build"/> par <c>Niveau01Builder</c>.
+        /// </summary>
+        [MenuItem("Chaméléo/Remplacer le caméléon arc-en-ciel (map 1)")]
+        public static void ReplaceInMap1()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Niveau01Builder.ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var finale = Object.FindObjectsByType<Level02.RainbowFinale>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(f => f.fusion);
+            if (!finale)
+            {
+                Debug.LogError("ARC_EN_CIEL finale avec fusion introuvable dans " + Niveau01Builder.ScenePath);
+                return;
+            }
+            var old = finale.fusion;
+            Vector3 position = old.transform.position;
+            int index = old.transform.GetSiblingIndex();
+            Object.DestroyImmediate(old.gameObject);
+            finale.fusion = Build(finale.transform, position);
+            finale.fusion.transform.SetSiblingIndex(index);
+            EditorUtility.SetDirty(finale);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("ARC_EN_CIEL_REMPLACE " + finale.fusion.creature?.model?.name);
         }
 
         /// <summary>Diagnostic : échelles et dimensions du modèle importé (journal ARC_EN_CIEL_MESURE).</summary>
@@ -78,7 +111,10 @@ namespace Chameleo.EditorTools
             Debug.Log("ARC_EN_CIEL_MESURE fin");
         }
 
-        /// <summary>Import « legacy » (comme les quatre caméléons), sans matériaux importés, clips aux noms courts.</summary>
+        /// <summary>
+        /// Import « legacy » (comme les quatre caméléons), sans matériaux importés, clips aux noms courts. Le FBX contient chaque
+        /// animation trois fois (squelette, bout et tube de la langue) : seules les prises du squelette deviennent des clips.
+        /// </summary>
         static GameObject PrepareModel()
         {
             if (!File.Exists(Fbx)) return null;
@@ -95,7 +131,7 @@ namespace Chameleo.EditorTools
                 mi.importAnimation = true;
                 mi.SaveAndReimport();
             }
-            var takes = mi.importedTakeInfos;
+            var takes = mi.importedTakeInfos?.Where(t => !t.name.Contains("|") || t.name.StartsWith(Armature + "|")).ToArray();
             if (takes != null && takes.Length > 0)
             {
                 var clips = takes.Select(t =>
@@ -125,18 +161,13 @@ namespace Chameleo.EditorTools
         static Material SkinMaterial()
         {
             var mat = Material("M_ArcEnCiel_Peau", "Chameleo/Arc-en-ciel/Peau");
-            var baseTex = Texture(Dir + "/arc_en_ciel_BaseColor.png", false);
-            var normal = Texture(Dir + "/arc_en_ciel_Normal.png", true);
+            // la peau affiche sa propre texture (couleurs peintes du modèle) ; rugosité et métal de la carte metal_rough (glTF)
+            var baseTex = Texture(ModelDir + "/Calex_chameleon_basecolor.png", true);
+            var metalRough = Texture(ModelDir + "/Calex_chameleon_metal_rough.png", false);
             if (baseTex) mat.SetTexture("_BaseMap", baseTex);
-            if (normal) mat.SetTexture("_BumpMap", normal);
-            // néon aux couleurs unies : la couleur vient surtout du caméléon (éclat propre, contour lumineux), la texture d'origine
-            // ne garde que ses volumes ; ventre à peine plus clair
-            mat.SetFloat("_Belly", 0.08f);
-            mat.SetFloat("_SelfLight", 0.5f);
-            mat.SetFloat("_Neon", 1.8f);
-            mat.SetFloat("_Detail", 0.3f);
-            mat.SetFloat("_Sparkle", 0.3f);
-            mat.SetFloat("_GlowIntensity", 1f);     // silhouette de lumière : les quatre couleurs restent lisibles sous le bloom
+            if (metalRough) mat.SetTexture("_MetalRoughMap", metalRough);
+            mat.SetTexture("_BumpMap", null);
+            mat.SetFloat("_GlowIntensity", 1f);     // naissance : silhouette de lumière aux couleurs de la peau
             EditorUtility.SetDirty(mat);
             return mat;
         }
@@ -158,17 +189,20 @@ namespace Chameleo.EditorTools
             return mat;
         }
 
-        static Texture2D Texture(string path, bool normal)
+        /// <summary>Texture de couleur (sRGB) ou de données (linéaire : rugosité, métal), 1024 px, sans alpha.</summary>
+        static Texture2D Texture(string path, bool color)
         {
             if (!File.Exists(path)) return null;
             var ti = (TextureImporter)AssetImporter.GetAtPath(path);
-            var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-            if (ti.textureType != type || ti.maxTextureSize != 1024 || ti.sRGBTexture == normal || (!normal && ti.alphaSource != TextureImporterAlphaSource.FromInput))
+            if (ti == null) return null;
+            if (ti.textureType != TextureImporterType.Default || ti.maxTextureSize != 1024 || ti.sRGBTexture != color
+                || ti.alphaSource != TextureImporterAlphaSource.None)
             {
-                ti.textureType = type;
-                ti.sRGBTexture = !normal;
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = color;
                 ti.maxTextureSize = 1024;
-                if (!normal) { ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = false; }
+                ti.alphaSource = TextureImporterAlphaSource.None;
+                ti.alphaIsTransparency = false;
                 ti.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);

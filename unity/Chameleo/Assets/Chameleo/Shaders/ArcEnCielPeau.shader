@@ -1,34 +1,21 @@
-// Peau du caméléon arc-en-ciel (cinématique de victoire). URP, compatible WebGL 2 (aucune fonction avancée).
-// - dégradé qui suit le corps : couleurs des sommets préparées dans Blender (R : tête → queue, G : cape, B : ventre) ;
-// - la texture d'origine garde ses détails (luminance) et ses yeux (alpha = peau à teinter, 0 sur les yeux) ;
-// - aspect néon : une seule rampe de couleurs continue (orange → vert → bleu → violet), émise par le caméléon, contour
-//   lumineux au-delà de 1 (halo par le bloom) ; écailles en relief, paillettes discrètes, lumière qui parcourt le corps ;
-// - naissance : _Reveal fait apparaître la silhouette depuis le cœur du corps (bord lumineux aux couleurs du dégradé),
-//   _Glow la remplit de lumière pure, qui s'efface ensuite pour révéler la peau ; _Wave : onde de couleurs tête → queue.
+// Peau du caméléon arc-en-ciel Cale-x (cinématique de victoire). URP, compatible WebGL 2 (aucune fonction avancée).
+// - la peau affiche la texture du modèle (Calex_chameleon_basecolor) ; brillance et reflet métallique de la carte metal_rough
+//   (convention glTF : vert = rugosité, bleu = métal) ;
+// - naissance : _Reveal fait apparaître la silhouette depuis le cœur du corps (bord lumineux aux couleurs de la peau),
+//   _Glow la remplit de lumière, qui s'efface ensuite pour révéler la peau.
 Shader "Chameleo/Arc-en-ciel/Peau"
 {
     Properties
     {
-        [MainTexture] _BaseMap ("Texture (alpha : peau à teinter)", 2D) = "white" {}
-        [Normal] _BumpMap ("Écailles (normales)", 2D) = "bump" {}
-        _BumpScale ("Relief des écailles", Range(0, 2)) = 0.8
-        _Detail ("Détails de la texture d'origine", Range(0, 1)) = 0.6
-        _Belly ("Ventre plus clair", Range(0, 1)) = 0.3
-        _Gloss ("Brillance", Range(0, 1)) = 0.55
-        _Iridescence ("Irisation", Range(0, 1)) = 0.6
-        _Sparkle ("Paillettes des écailles", Range(0, 1)) = 0.5
-        _SparkleScale ("Densité des paillettes (cellules par UV)", Float) = 220
-        _FlowSpeed ("Vitesse de la lumière", Float) = 0.25
-        _FlowStrength ("Lumière qui parcourt le corps", Range(0, 2)) = 0.45
-        _HueShift ("Décalage de teinte", Float) = 0
-        _SelfLight ("Éclat propre (néon)", Range(0, 1)) = 0.5
-        _Neon ("Contour néon", Range(0, 4)) = 1.8
+        [MainTexture] _BaseMap ("Texture", 2D) = "white" {}
+        [NoScaleOffset] _MetalRoughMap ("Rugosité (G) et métal (B)", 2D) = "black" {}
+        _Gloss ("Brillance maximale", Range(0, 1)) = 0.7
+        _Metal ("Reflet métallique", Range(0, 1)) = 0.6
         _Reveal ("Apparition (0 → 1)", Range(0, 1)) = 1
         _RevealCenter ("Centre d'apparition (monde)", Vector) = (0, 0, 0, 0)
         _RevealRadius ("Rayon d'apparition (m)", Float) = 1
         _Glow ("Lumière pure (0 → 1)", Range(0, 1)) = 0
         _GlowIntensity ("Intensité de la lumière pure", Float) = 1
-        _Wave ("Onde de couleurs (0 → 1)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -42,13 +29,12 @@ Shader "Chameleo/Arc-en-ciel/Peau"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             float4 _RevealCenter;
-            float _BumpScale, _Detail, _Belly, _Gloss, _Iridescence, _Sparkle, _SparkleScale;
-            float _FlowSpeed, _FlowStrength, _HueShift, _SelfLight, _Neon;
-            float _Reveal, _RevealRadius, _Glow, _GlowIntensity, _Wave;
+            float _Gloss, _Metal;
+            float _Reveal, _RevealRadius, _Glow, _GlowIntensity;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-        TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+        TEXTURE2D(_MetalRoughMap);
 
         // > 0 : visible ; le bord (valeurs proches de 0) brille. Le cœur du corps apparaît d'abord, puis les extrémités.
         // (espace monde : fiable sur un maillage animé ; le caméléon bouge à peine pendant son apparition)
@@ -80,9 +66,7 @@ Shader "Chameleo/Arc-en-ciel/Peau"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
-                float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
-                float4 color : COLOR;
             };
 
             struct Varyings
@@ -91,22 +75,17 @@ Shader "Chameleo/Arc-en-ciel/Peau"
                 float2 uv : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
                 float3 normalWS : TEXCOORD2;
-                float4 tangentWS : TEXCOORD3;
-                float4 body : TEXCOORD4;        // r : tête → queue, g : cape, b : ventre
-                float fog : TEXCOORD5;
+                float fog : TEXCOORD3;
             };
 
             Varyings Vert(Attributes v)
             {
                 Varyings o;
                 VertexPositionInputs p = GetVertexPositionInputs(v.positionOS.xyz);
-                VertexNormalInputs n = GetVertexNormalInputs(v.normalOS, v.tangentOS);
                 o.positionCS = p.positionCS;
                 o.positionWS = p.positionWS;
-                o.normalWS = n.normalWS;
-                o.tangentWS = float4(n.tangentWS, v.tangentOS.w * GetOddNegativeScale());
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
-                o.body = v.color;
                 o.fog = ComputeFogFactor(p.positionCS.z);
                 return o;
             }
@@ -117,7 +96,7 @@ Shader "Chameleo/Arc-en-ciel/Peau"
                 float wrap = saturate(ndl * 0.6 + 0.4);                 // lumière enveloppante : volumes doux, style du jeu
                 float att = light.distanceAttenuation * light.shadowAttenuation;
                 float3 H = normalize(light.direction + V);
-                float spec = pow(saturate(dot(N, H)), lerp(12.0, 90.0, gloss)) * gloss * saturate(ndl * 4.0);
+                float spec = pow(saturate(dot(N, H)), lerp(8.0, 80.0, gloss)) * gloss * saturate(ndl * 4.0);
                 return light.color * att * (albedo * wrap * wrap + specTint * spec);
             }
 
@@ -126,65 +105,34 @@ Shader "Chameleo/Arc-en-ciel/Peau"
                 float edge = RevealEdge(i.positionWS);
                 clip(edge);
 
-                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
-                half3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
-                float3 bitangent = i.tangentWS.w * cross(i.normalWS, i.tangentWS.xyz);
-                float3 N = normalize(TransformTangentToWorld(nTS, float3x3(i.tangentWS.xyz, bitangent, i.normalWS)));
+                half3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                half2 mr = SAMPLE_TEXTURE2D(_MetalRoughMap, sampler_BaseMap, i.uv).gb;     // g : rugosité, b : métal
+                float gloss = (1.0 - mr.x) * _Gloss;
+                float metal = mr.y * _Metal;
+                float3 N = normalize(i.normalWS);
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
-                float ndv = saturate(dot(N, V));
-                float fres = pow(1.0 - ndv, 3.0);
+                float fres = pow(1.0 - saturate(dot(N, V)), 3.0);
 
-                float t = i.body.r, cape = i.body.g, belly = i.body.b;
-                // néon : une seule rampe de couleurs continue sur tout le corps, cape comprise (orange → vert → bleu → violet),
-                // qui glisse légèrement avec l'angle de vue ; la lumière vient surtout du caméléon lui-même
-                float tt = saturate(t + (fres * 0.1 - 0.03) * _Iridescence + _HueShift);
-                half3 neon = ChameleoFamily(tt);
-                float hue = tt * (5.0 / 7.0);
-                float rnd = ChameleoHash31(float3(floor(i.uv * _SparkleScale), 1.0));
-
-                // la texture d'origine ne garde que ses volumes (luminance, faiblement) et ses yeux (alpha 0)
-                half lum = dot(tex.rgb, half3(0.299h, 0.587h, 0.114h));
-                half3 tinted = neon * lerp(1.0h, 0.7h + 0.45h * saturate(lum * 1.3h), (half)_Detail);
-                tinted = lerp(tinted, lerp(tinted, half3(1.0h, 0.97h, 0.92h), 0.4h), saturate(belly) * _Belly);
-                half3 albedo = lerp(tex.rgb, tinted, tex.a);
+                // les parties métalliques (bijou, bordures) reflètent leur propre couleur
+                half3 albedo = tex * (1.0h - (half)metal * 0.4h);
+                half3 specTint = lerp(half3(1, 1, 1), tex, (half)metal);
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                half3 specTint = lerp(half3(1, 1, 1), neon, 0.6h);
-                half3 color = Shade(mainLight, albedo, N, V, _Gloss, specTint) * 0.6h;
+                half3 color = Shade(mainLight, albedo, N, V, gloss, specTint);
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
                 uint count = GetAdditionalLightsCount();
                 for (uint li = 0u; li < count; li++)
-                    color += Shade(GetAdditionalLight(li, i.positionWS), albedo, N, V, _Gloss, specTint) * 0.4;
+                    color += Shade(GetAdditionalLight(li, i.positionWS), albedo, N, V, gloss, specTint) * 0.5;
                 #endif
-                color += albedo * SampleSH(N) * 0.5h;
-                // cœur du néon : la couleur émise par le caméléon, saturée, quel que soit l'éclairage de la scène
-                color += neon * _SelfLight * tex.a;
-                // limite douce qui garde la teinte (l'étalonnage de la forêt dore les hautes lumières) : le corps reste coloré
-                half peak = max(color.r, max(color.g, color.b));
-                color *= peak > 0.75h ? (0.75h + (peak - 0.75h) * 0.25h) / peak : 1.0h;
+                color += albedo * SampleSH(N) * 0.6h;
+                color += specTint * SampleSH(reflect(-V, N)) * metal * 0.35;
+                color += tex * fres * 0.15h;                             // léger contour : la silhouette se détache du décor
 
-                // contour de néon : lumière au-delà de 1 sur les bords (le bloom en fait un halo) ; couleur saturée (canaux au
-                // carré) pour que le halo garde la teinte au lieu de blanchir
-                half3 deep = neon * neon;
-                color += deep * pow(1.0 - ndv, 2.2) * _Neon * tex.a;
-                // paillettes discrètes
-                float3 R = reflect(-V, N);
-                float glint = pow(saturate(dot(R, mainLight.direction)), 24.0) * step(0.9, rnd) * (0.6 + 0.4 * sin(_Time.y * 3.0 + rnd * 40.0));
-                color += lerp(half3(1, 1, 1), neon, 0.5h) * glint * _Sparkle * tex.a;
-                // lumière qui parcourt le corps, de la tête vers la queue
-                float band = frac(t * 1.3 - _Time.y * _FlowSpeed);
-                color += deep * smoothstep(0.12, 0.0, abs(band - 0.5) - 0.02) * _FlowStrength * tex.a;
-                // onde de couleurs (victoire) : un anneau lumineux qui descend de la tête au bout de la queue
-                color += lerp(deep, half3(1, 1, 1), 0.2h) * smoothstep(0.14, 0.0, abs(t - (_Wave * 1.3 - 0.15))) * step(0.001, _Wave) * 1.8;
-                // second plafond, sur le néon : un canal saturé (le rouge de la tête) ne laisse plus monter les autres vers le jaune
-                peak = max(color.r, max(color.g, color.b));
-                color *= peak > 0.8h ? (0.8h + (peak - 0.8h) * 0.2h) / peak : 1.0h;
-
-                // naissance : bord d'apparition aux couleurs du dégradé, lumière pure qui s'efface
+                // naissance : bord d'apparition lumineux, puis lumière pure (aux couleurs de la peau) qui s'efface
+                half3 bright = tex * 1.6h + half3(0.35h, 0.35h, 0.35h);
                 float rim = 1.0 - saturate(edge / 0.12);
-                color += ChameleoSpectrum(hue + _Time.y * 0.5) * rim * 3.0 * step(_Reveal, 0.999);
-                // silhouette de lumière dessinée par les quatre couleurs de la famille (tête orange → queue violette)
-                half3 light = (deep * 1.2h + neon * 0.3h + half3(1, 1, 1) * 0.25h * (half)fres) * _GlowIntensity;
+                color += bright * rim * 2.5 * step(_Reveal, 0.999);
+                half3 light = (bright + half3(1, 1, 1) * 0.3h * (half)fres) * _GlowIntensity;
                 color = lerp(color, light, _Glow);
                 color = MixFog(color, i.fog);
                 return half4(color, 1.0);

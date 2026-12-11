@@ -623,12 +623,7 @@ namespace Chameleo
             bool rewarded = false, barsOff = false;
             for (float t = 0f; t < rewardTime; t += Time.deltaTime)
             {
-                if (creature)
-                {
-                    creature.SetWave(t < 1.9f ? SS(0.3f, 1.7f, t) : 0f);
-                    creature.SetEnergy(Mathf.Lerp(1f, 2.2f, SS(0f, 1f, t)), 0.04f * Mathf.Sin(t * 1.3f));
-                    if (t > spinLength) creature.Look(SS(spinLength, spinLength + 0.6f, t));
-                }
+                if (creature && t > spinLength) creature.Look(SS(spinLength, spinLength + 0.6f, t));
                 float k = Mathf.Clamp01(t / 1.8f);
                 wave.transform.localScale = Vector3.one * Mathf.Lerp(2f, 18f, 1f - (1f - k) * (1f - k));
                 FusionFx.SetHalo(wave, 1.4f * (1f - k), 0.42f, 0.05f);
