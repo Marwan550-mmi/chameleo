@@ -76,7 +76,7 @@ namespace Chameleo.Tests
         static IEnumerator Shot(Camera cam, Vector3 from, Vector3 at, string name)
         {
             const int w = 960, h = 540;
-            yield return new WaitForEndOfFrame();
+            yield return null;                      // rendu à la demande dans une texture : pas d'attente de fin d'image (bloquée en mode batch)
             var t = cam.transform;
             Vector3 pos = t.position;
             Quaternion rot = t.rotation;

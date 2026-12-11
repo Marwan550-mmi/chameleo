@@ -45,16 +45,17 @@ EXPORT_NAME = "niveau_01_ruisseaux"
 RIVER_Z = -6.0
 STEP = 0.3                          # pas du tracé (m)
 
-# tracés (x, y) en coordonnées Blender, de la source vers l'aval ; le dernier segment est prolongé jusqu'au bord du plateau
+# tracés (x, y) en coordonnées Blender, de la source vers l'aval ; le dernier segment est prolongé jusqu'au bord du plateau.
+# Le vert passe à l'est des buissons de camouflage (Z3_Decor_*), le violet au sud de la salle du cœur, à distance des socles.
 STREAMS = [
     {"color": "Bleu", "hex": "#3E8BFF", "flower": "M_Fleur_Bleue", "width": 0.6, "seed": 1,
      "pts": [(-10.6, -6.0), (-9.4, -5.3), (-8.0, -6.0), (-6.6, -6.7), (-5.3, -7.5), (-4.2, -7.7), (-3.2, -7.3), (-2.6, -7.0)]},
     {"color": "Orange", "hex": "#FF8A2A", "flower": "M_Fleur_Orange", "width": 0.6, "seed": 2,
      "pts": [(29.2, -5.4), (28.0, -5.0), (26.6, -5.6), (25.0, -4.9), (23.6, -4.0), (22.4, -4.1)]},
     {"color": "Vert", "hex": "#45D45A", "flower": "M_Fleur_Jaune", "width": 0.65, "seed": 3,
-     "pts": [(46.2, -2.6), (47.4, -3.6), (47.0, -5.0), (48.2, -6.0), (49.1, -7.0), (49.5, -7.8)]},
+     "pts": [(51.0, -2.4), (51.6, -3.4), (51.0, -4.6), (51.8, -5.6), (52.6, -6.6), (53.0, -7.6)]},
     {"color": "Violet", "hex": "#A766FF", "flower": "M_Fleur_Violette", "width": 0.6, "seed": 4,
-     "pts": [(122.8, 3.2), (122.6, 1.8), (123.2, 0.6), (124.2, -0.4), (125.2, -1.1)]},
+     "pts": [(121.3, -2.9), (122.3, -2.3), (123.3, -2.1), (124.3, -1.6), (125.2, -1.4)]},
 ]
 
 
@@ -173,9 +174,17 @@ def ribbon_mesh(ground, fr, base, lift, extra, mat):
     return mb, s
 
 
-def pool_mesh(center, z, radius, mat, seed):
-    """Vasque de la source : disque irrégulier, UV qui rayonnent (le courant part de la source)."""
+def pool_mesh(center, z, radius, mat, seed, fwd):
+    """Vasque de la source : disque irrégulier ; UV dans le sens du ruisseau (u en travers, v vers l'aval), comme si le
+    ruisseau s'élargissait : le courant sort de la vasque, les rives s'adoucissent, pas de couture."""
     rng = random.Random(seed)
+    side = Vector((-fwd.y, fwd.x, 0.0))
+    span = radius * 1.12 * 2.0
+
+    def uv(p):
+        rel = Vector((p[0] - center.x, p[1] - center.y, 0.0))
+        return (0.5 + rel.dot(side) / span, rel.dot(fwd))
+
     mb = L.MeshBuilder()
     c = mb.vert((center.x, center.y, z))
     n = 14
@@ -186,7 +195,7 @@ def pool_mesh(center, z, radius, mat, seed):
         ring.append(mb.vert((center.x + math.cos(a) * r, center.y + math.sin(a) * r, z)))
     for i in range(n):
         j = (i + 1) % n
-        mb.face((c, ring[i], ring[j]), mat, uv=[(0.5, 0.0), (i / n, radius), (j / n, radius)])
+        mb.face((c, ring[i], ring[j]), mat, uv=[uv(center), uv(mb.verts[ring[i]]), uv(mb.verts[ring[j]])])
     return mb
 
 
@@ -266,7 +275,7 @@ def foam_mesh(center, radius, mat, seed):
         ring = [mb.vert((c.x + math.cos(math.tau * i / n) * r * rng.uniform(0.8, 1.1),
                          c.y + math.sin(math.tau * i / n) * r * rng.uniform(0.8, 1.1), c.z)) for i in range(n)]
         for i in range(n):
-            mb.face((ci, ring[i], ring[(i + 1) % n]), mat, uv=[(0.5, 0.0), (i / n, r), ((i + 1) / n, r)])
+            mb.face((ci, ring[i], ring[(i + 1) % n]), mat, uv=[(0.5, 0.0), (0.0, r), (0.0, r)])
     return mb
 
 
@@ -316,7 +325,7 @@ def source(ground, s, start, fwd, merged, rng):
     """Vasque bordée de pierres moussues, grappe de cristaux de la couleur du ruisseau, champignons lumineux."""
     z = ground_z(ground, start.x, start.y) or 0.0
     center = start - fwd * 0.45
-    pool = pool_mesh(center, z + 0.035, 0.7, 0, s["seed"])
+    pool = pool_mesh(center, z + 0.035, 0.7, 0, s["seed"], fwd)
     L.mesh_object(f"RUI_Source_Eau_{s['color']}", pool, [L.M(f"M1_Ruisseau_{s['color']}")], C("WATER"), (center.x, center.y, z),
                   props={"collider": "none", "role": f"source du ruisseau {s['color'].lower()}"})
     key = f"RUI_Source_{s['color']}"
@@ -355,7 +364,7 @@ def build_stream(ground, landing, s, merged):
     water, length = ribbon_mesh(ground, fr, s["width"], 0.045, 0.0, 0)
     L.mesh_object(f"RUI_Eau_{s['color']}", water, [L.M(f"M1_Ruisseau_{s['color']}")], C("WATER"), (dense[0].x, dense[0].y, 0),
                   props={"collider": "none", "role": f"ruisseau {s['color'].lower()} ({length:.0f} m)"})
-    bed, _ = ribbon_mesh(ground, fr, s["width"], 0.02, 0.22, 0)
+    bed, _ = ribbon_mesh(ground, fr, s["width"], 0.028, 0.32, 0)          # lit et rives de terre mouillée, bien visibles
     L.mesh_object(f"RUI_Berge_{s['color']}", bed, [L.M("M1_Berge_Ruisseau")], C("TERRAIN"), (dense[0].x, dense[0].y, 0),
                   props={"collider": "none", "role": "berge humide du ruisseau"})
     z0 = ground_z(ground, edge.x - d.x * 0.15, edge.y - d.y * 0.15) or 0.0

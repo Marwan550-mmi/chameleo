@@ -81,15 +81,17 @@ namespace Chameleo.EditorTools
                     bool fall = n.StartsWith("M1_Cascade_");
                     Color c = StreamColor(n.Substring(n.LastIndexOf('_') + 1));
                     m.shader = shader;
-                    m.SetColor("_Color", c * (fall ? 1.35f : 1.1f));
-                    m.SetColor("_DeepColor", c * 0.22f);
-                    m.SetFloat("_Glow", fall ? 1.2f : 1.05f);
-                    m.SetFloat("_Alpha", fall ? 0.8f : 0.86f);
-                    m.SetFloat("_Speed", fall ? 2.6f : 0.65f);
-                    m.SetFloat("_Streaks", fall ? 4f : 6f);
-                    m.SetFloat("_StreakLength", fall ? 1.4f : 0.7f);
-                    m.SetFloat("_Sparkle", fall ? 0.35f : 0.6f);
-                    m.SetFloat("_Foam", fall ? 0.55f : 0.3f);
+                    // eau profonde et transparente (le lit de terre mouillée se devine dessous) : un ruisseau, pas un chemin peint
+                    m.SetColor("_Color", Saturate(c, 1.25f) * (fall ? 1.15f : 0.8f));
+                    m.SetColor("_DeepColor", Saturate(c, 1.4f) * (fall ? 0.16f : 0.1f));
+                    m.SetFloat("_Glow", fall ? 1.15f : 0.9f);
+                    m.SetFloat("_Alpha", fall ? 0.82f : 0.7f);
+                    m.SetFloat("_Speed", fall ? 2.4f : 0.6f);
+                    m.SetFloat("_Streaks", fall ? 7f : 5f);
+                    m.SetFloat("_StreakLength", fall ? 0.9f : 0.55f);
+                    m.SetFloat("_Sparkle", fall ? 0.4f : 0.8f);
+                    m.SetFloat("_Foam", fall ? 0.45f : 0.08f);
+                    m.SetFloat("_Shore", fall ? 0.15f : 0.75f);
                     water++;
                 }
                 else if (shader && n == "M1_Ecume_Ruisseau")
@@ -104,6 +106,7 @@ namespace Chameleo.EditorTools
                     m.SetFloat("_StreakLength", 0.3f);
                     m.SetFloat("_Sparkle", 0.8f);
                     m.SetFloat("_Foam", 0.6f);
+                    m.SetFloat("_Shore", 0f);
                     water++;
                 }
                 else if (n.StartsWith("M1_Cristal_"))
@@ -124,6 +127,13 @@ namespace Chameleo.EditorTools
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", c * intensity);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        }
+
+        /// <summary>Couleur plus saturée (même teinte, même luminosité maximale) : l'étalonnage de la forêt pâlit les tons d'eau.</summary>
+        static Color Saturate(Color c, float amount)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            return Color.HSVToRGB(h, Mathf.Clamp01(s * amount), v);
         }
 
         static Color StreamColor(string name)
