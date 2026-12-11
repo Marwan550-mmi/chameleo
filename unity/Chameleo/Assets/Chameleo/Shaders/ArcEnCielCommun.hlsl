@@ -35,8 +35,8 @@ half3 ChameleoFamily(float t)
     half3 c = orange;
     // transitions larges : un dégradé continu, sans bandes
     c = lerp(c, green, smoothstep(0.06, 0.26, t));
-    c = lerp(c, blue, smoothstep(0.32, 0.54, t));
-    c = lerp(c, violet, smoothstep(0.58, 0.82, t));
+    c = lerp(c, blue, smoothstep(0.38, 0.60, t));
+    c = lerp(c, violet, smoothstep(0.64, 0.86, t));
     return c;
 }
 

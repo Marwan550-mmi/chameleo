@@ -28,6 +28,14 @@ namespace Chameleo
         void Reveal(float duration, ChameleonCharacter by);
     }
 
+    /// <summary>Chemin endormi, invisible tant que la Vigilance de Caléa ne l'a pas éveillé (sentier obscur).</summary>
+    public interface IHiddenPath
+    {
+        /// <summary>Endormi, et utile à quelqu'un près de ce point.</summary>
+        bool IsDormantNear(Vector3 position, float range);
+        void Awaken(float duration, ChameleonCharacter by);
+    }
+
     /// <summary>Danger signalé par Caléa (ennemi, plateforme fragile, piège).</summary>
     public interface IDanger
     {

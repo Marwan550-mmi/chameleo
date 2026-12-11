@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
 namespace Chameleo
@@ -76,6 +77,8 @@ namespace Chameleo
         /// <summary>Attendre sur un appui précaire fait partie de l'énigme (nénuphar circulaire, rochers aux poissons) :
         /// personne n'y est « isolé », et on ne propose pas de l'en tirer.</summary>
         public virtual bool WaitingOnUnsafeGroundExpected => false;
+        /// <summary>Après une chute, chacun reprend au dernier endroit sûr du palier. Faux pour une règle collective (tout le groupe recommence).</summary>
+        public virtual bool KeepsProgressOnFall => true;
         [Tooltip("Rayon coopératif supplémentaire (m) pendant ce palier : une énigme qui demande de s'écarter")] public float coopSpreadBonus;
         public virtual float CoopSpreadBonus => coopSpreadBonus;
 
@@ -115,7 +118,47 @@ namespace Chameleo
 
         protected virtual void Update()
         {
-            if (IsStarted && !IsComplete && exitLine && AllPastExit()) Complete();
+            if (IsStarted && !IsComplete) FinishWhenAllOut();
+        }
+
+        /// <summary>Palier fini quand tout le monde a franchi la sortie ; les bots en retard sont ramenés auprès des joueurs.</summary>
+        protected void FinishWhenAllOut()
+        {
+            if (!exitLine) return;
+            if (AllPastExit()) Complete();
+            else BringBots();
+        }
+
+        float humansPastSince = -1f;
+
+        /// <summary>
+        /// Tous les joueurs ont franchi la sortie et seuls des bots manquent : au bout de quelques secondes, ils rejoignent le groupe
+        /// d'un bond. Les joueurs n'attendent jamais une machine ; entre joueurs, la règle « on sort tous ensemble » ne change pas.
+        /// </summary>
+        void BringBots()
+        {
+            int humans = 0;
+            bool waiting = exitPoint;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (!c.IsHuman) continue;
+                humans++;
+                if (c.IsRespawning || c.State != CharacterState.Normal || !IsPastExit(c)) waiting = false;
+            }
+            if (!waiting || humans == 0) { humansPastSince = -1f; return; }
+            if (humansPastSince < 0f) humansPastSince = Time.time;
+            if (Time.time - humansPastSince < GameplayTuning.BotCatchUpDelay) return;
+            humansPastSince = Time.time;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (c.IsHuman || c.IsRespawning || IsPastExit(c)) continue;
+                Vector3 spot = exitPoint.position;
+                if (NavMesh.SamplePosition(spot + Formation(c), out var hit, 1.5f, NavMesh.AllAreas) && Vector3.Dot(hit.position - exitLine.position, exitLine.forward) > 0.2f) spot = hit.position;
+                FxFactory.Burst(FxKind.Sparkle, c.Center, c.Definition.color, 1f);
+                c.ForceState(CharacterState.Normal, null);
+                c.Teleport(spot + Vector3.up * 0.05f, exitPoint.rotation);
+                FxFactory.Burst(FxKind.Sparkle, c.Center, c.Definition.color, 1.2f);
+            }
         }
     }
 }

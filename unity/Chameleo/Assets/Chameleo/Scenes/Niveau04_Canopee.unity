@@ -150,6 +150,54 @@ Transform:
   m_Children: []
   m_Father: {fileID: 260549801}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &40023867
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 40023868}
+  - component: {fileID: 40023869}
+  m_Layer: 0
+  m_Name: Cameleon_Arc_En_Ciel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &40023868
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 40023867}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1030543204}
+  m_Father: {fileID: 1463059313}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &40023869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 40023867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c156549384ae40f8880f613d4a7ac32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.RainbowChameleon
+  height: 2.6
+  skinMaterial: {fileID: 2100000, guid: 0f4abcb824d0247dcb61d438e12d9021, type: 2}
+  model: {fileID: 1030543204}
 --- !u!1 &61352577
 GameObject:
   m_ObjectHideFlags: 0
@@ -1217,7 +1265,6 @@ MonoBehaviour:
   - {fileID: 9080636657913526838}
   slack: {x: 0, y: -2.8, z: 0}
   riseTime: 1.4
-  message: "Cal\xE9o tend le pont de corde : traversez entre deux rafales !"
 --- !u!1 &513068471
 GameObject:
   m_ObjectHideFlags: 0
@@ -1509,6 +1556,7 @@ MonoBehaviour:
   orbitRadius: 8
   dangerName: "R\xF4deur des nuages"
   warningText: Le rapace plonge !
+  activeDuring: {fileID: 0}
 --- !u!1 &570688191
 GameObject:
   m_ObjectHideFlags: 0
@@ -2017,6 +2065,7 @@ Transform:
   - {fileID: 772268516}
   - {fileID: 657228988}
   - {fileID: 1231625860}
+  - {fileID: 1463059313}
   m_Father: {fileID: 954051158}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &771083912
@@ -2059,6 +2108,7 @@ MonoBehaviour:
   colorVolume: {fileID: 0}
   rainbowRise: 9
   duration: 8
+  fusion: {fileID: 1463059314}
 --- !u!1 &772268515
 GameObject:
   m_ObjectHideFlags: 0
@@ -3202,6 +3252,80 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.VoidVolume
   size: {x: 30.000002, y: 16, z: 20.000002}
+--- !u!1001 &1030543203
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 40023868}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_Name
+      value: Modele
+      objectReference: {fileID: 0}
+    - target: {fileID: 2223639932434330405, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_PlayAutomatically
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5658149698056070525, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5658149698056070525, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 0f4abcb824d0247dcb61d438e12d9021, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+--- !u!4 &1030543204 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a87730860cbd14f4ba40d4f3719e6ad9, type: 3}
+  m_PrefabInstance: {fileID: 1030543203}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1037930145
 GameObject:
   m_ObjectHideFlags: 0
@@ -4328,6 +4452,66 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.VoidVolume
   size: {x: 28.000002, y: 10, z: 26.000002}
+--- !u!1 &1463059312
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1463059313}
+  - component: {fileID: 1463059314}
+  m_Layer: 0
+  m_Name: Cinematique_Fusion
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1463059313
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1463059312}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.000016610327, y: 0.34999847, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 40023868}
+  m_Father: {fileID: 771083911}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1463059314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1463059312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abfd417a658454240b30f10e5aede9ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.FusionCinematic
+  creature: {fileID: 40023869}
+  glowMaterial: {fileID: 2100000, guid: 45cd775a7c88c427f92bf05ddfa6a21a, type: 2}
+  haloMaterial: {fileID: 2100000, guid: 1039f9e6e919d498b82a9b4725942d21, type: 2}
+  meetForward: 3
+  meetRadius: 2.05
+  successTime: 2.2
+  callTime: 3.4
+  fusionTime: 4
+  birthTime: 3.4
+  rewardTime: 4.2
+  veils:
+  - {fileID: 6243259870055343452}
+  - {fileID: 8871445584529035763}
+  - {fileID: 4958121314871783265}
+  bossTime: 6.5
 --- !u!1 &1481378411
 GameObject:
   m_ObjectHideFlags: 0

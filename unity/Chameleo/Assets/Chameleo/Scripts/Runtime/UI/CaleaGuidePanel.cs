@@ -119,6 +119,9 @@ namespace Chameleo
 
         void Update()
         {
+            bool filmed = TrailerCamera.Active;                              // mini-trailer : la réplique attend la fin, une seule Caléane à l'écran
+            box.localScale = filmed ? Vector3.zero : Vector3.one;
+            if (filmed) { hideAt += Time.unscaledDeltaTime; return; }
             CaleaGuide.Tick();
             if (!visible || Time.unscaledTime < hideAt) return;
             visible = false;

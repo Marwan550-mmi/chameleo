@@ -102,7 +102,6 @@ namespace Chameleo.EditorTools
             TrailSignsBuilder.Place(director.zones);
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
-            PlaceSnakes();                                            // quatre serpents gardent les éclats (hors du chemin obligatoire)
             Niveau04Builder.SnapPointsToNavMesh();
             Niveau04Builder.EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
             KeepGlowing();
@@ -309,7 +308,7 @@ namespace Chameleo.EditorTools
 
         /// <summary>Pont-levis : la pièce Blender pivote autour de sa charnière vers le début du palier ; un tablier invisible porte
         /// les caméléons une fois le pont abaissé. Le sens de rotation est choisi d'après la géométrie réelle.</summary>
-        static Drawbridge MakeDrawbridge(PuzzleZone z, string interName, float fromBx, float toBx, string message)
+        static Drawbridge MakeDrawbridge(PuzzleZone z, string interName, float fromBx, float toBx)
         {
             var leaf = I(interName);
             var up = leaf.rotation;
@@ -337,7 +336,6 @@ namespace Chameleo.EditorTools
             bridge.leaf = leaf;
             bridge.lowerEuler = best;
             bridge.deck = deckGo.GetComponent<BoxCollider>();
-            bridge.message = message;
             return bridge;
         }
 
@@ -410,7 +408,7 @@ namespace Chameleo.EditorTools
             lever.heavy = false;
             z.lever = lever;
             z.leverStand = Empty("Place_Levier", z.transform, WG(37.2f, 2.0f)).transform;   // levier à 3,3 m (langue : 6 m), au plus près du groupe : le cadre le tient
-            z.bridge = MakeDrawbridge(z, "INT_Z2_Pont", 30f, 34f, "Le pont-levis s'abaisse : tout le monde peut passer !");
+            z.bridge = MakeDrawbridge(z, "INT_Z2_Pont", 30f, 34f);
             z.bridgeStart = Empty("Debut_Pont", z.transform, WG(29.6f, 0f)).transform;
             z.bridgeEnd = Empty("Fin_Pont", z.transform, WG(34.3f, 0f)).transform;
             z.waitPoint = Empty("Attente", z.transform, WG(37.6f, -1.6f)).transform;
@@ -508,7 +506,7 @@ namespace Chameleo.EditorTools
             z.good = MakeLever("INT_Z4_Levier_01", true);
             z.decoys = new[] { MakeLever("INT_Z4_Levier_02", false), MakeLever("INT_Z4_Levier_03", false) };
             z.caleoStand = Empty("Place_Caleo", z.transform, WG(82.15f, 2.2f)).transform;
-            z.bridge = MakeDrawbridge(z, "INT_Z4_Pont", 76f, 81f, "Caléo a trouvé le bon levier : le pont-levis s'abaisse !");
+            z.bridge = MakeDrawbridge(z, "INT_Z4_Pont", 76f, 81f);
             z.bridgeStart = Empty("Debut_Pont", z.transform, WG(75.6f, 0f)).transform;
             z.bridgeEnd = Empty("Fin_Pont", z.transform, WG(81.3f, 0f)).transform;
             z.waitPoint = Empty("Attente", z.transform, WG(73.6f, -1.2f)).transform;
@@ -572,7 +570,7 @@ namespace Chameleo.EditorTools
             teaser.style = TrialTeaser.Style.Attaque;
             teaser.featured = CharacterId.Caleon;
             teaser.title = "Le gardien du pont";
-            teaser.line = "Un gardien de pierre tire sur le pont : Caléa voit ses tirs, Caléon protège, Caléane révèle la rune, Caléo la brise.";
+            teaser.line = "Il nous tire dessus ! Tous sous le dôme.";
             teaser.focus = z.guardian.transform;
             teaser.glow = shards.ToArray();
             return z;
@@ -648,7 +646,6 @@ namespace Chameleo.EditorTools
             z.rainbow = rainbow.transform;
             z.rainbowRise = 7f;
             z.colorVolume = Object.FindObjectsByType<Volume>(FindObjectsSortMode.None).FirstOrDefault(v => v.name == "PostTraitement_Couleurs");
-            z.fusion = ArcEnCielBuilder.Build(z.transform, heart.position);   // cinématique de victoire : fusion et caméléon arc-en-ciel
             return z;
         }
     }

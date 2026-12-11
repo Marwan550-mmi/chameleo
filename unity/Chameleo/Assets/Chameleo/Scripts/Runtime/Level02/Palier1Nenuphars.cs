@@ -27,7 +27,6 @@ namespace Chameleo.Level02
             if (hints) hints.AddFailure();
             if (warned) return;
             warned = true;
-            NotificationCenter.Post(NoticeKind.Alert, GameText.InCurrent(c.DisplayName), c.Definition.color, "courant:" + c.Id, 6f);
             CaleaGuide.Say("courant:" + c.Id, GameText.RescueTip(c.DisplayName), GuideKind.Warning, null, 20f);
         }
 

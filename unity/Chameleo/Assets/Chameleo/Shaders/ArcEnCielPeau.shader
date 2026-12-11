@@ -23,6 +23,7 @@ Shader "Chameleo/Arc-en-ciel/Peau"
         _HueShift ("Décalage de teinte", Float) = 0
         _SelfLight ("Éclat propre (néon)", Range(0, 1)) = 0.5
         _Neon ("Contour néon", Range(0, 4)) = 1.8
+        _Vivid ("Couleurs vives (1 : inchangé)", Range(1, 2.5)) = 1
         _Reveal ("Apparition (0 → 1)", Range(0, 1)) = 1
         _RevealCenter ("Centre d'apparition (monde)", Vector) = (0, 0, 0, 0)
         _RevealRadius ("Rayon d'apparition (m)", Float) = 1
@@ -43,7 +44,7 @@ Shader "Chameleo/Arc-en-ciel/Peau"
             float4 _BaseMap_ST;
             float4 _RevealCenter;
             float _BumpScale, _Detail, _Belly, _Gloss, _Iridescence, _Sparkle, _SparkleScale;
-            float _FlowSpeed, _FlowStrength, _HueShift, _SelfLight, _Neon;
+            float _FlowSpeed, _FlowStrength, _HueShift, _SelfLight, _Neon, _Vivid;
             float _Reveal, _RevealRadius, _Glow, _GlowIntensity, _Wave;
         CBUFFER_END
 
@@ -179,6 +180,10 @@ Shader "Chameleo/Arc-en-ciel/Peau"
                 // second plafond, sur le néon : un canal saturé (le rouge de la tête) ne laisse plus monter les autres vers le jaune
                 peak = max(color.r, max(color.g, color.b));
                 color *= peak > 0.8h ? (0.8h + (peak - 0.8h) * 0.2h) / peak : 1.0h;
+
+                // l'éclairage chaud et les reflets pâlissaient le corps : la teinte du dégradé est ravivée (pas les yeux)
+                half grey = dot(color, half3(0.299h, 0.587h, 0.114h));
+                color = max(0.0h, lerp(half3(grey, grey, grey), color, lerp(1.0h, (half)_Vivid, tex.a)));
 
                 // naissance : bord d'apparition aux couleurs du dégradé, lumière pure qui s'efface
                 float rim = 1.0 - saturate(edge / 0.12);

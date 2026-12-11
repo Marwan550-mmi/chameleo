@@ -54,20 +54,58 @@ namespace Chameleo
         }
     }
 
-    /// <summary>Jauge d'affection coopérative (0 à 100). Les gestes d'entraide la remplissent, pondérés par le profil.</summary>
+    /// <summary>
+    /// Jauge d'attachement (0 à 100), gagnée sur toute la campagne par les gestes d'entraide, pondérés par le profil. Chaque map lui
+    /// ouvre un palier de plus ; elle ne peut pas dépasser <see cref="BeforeReunion"/> en jeu. Les derniers points ne viennent que des
+    /// quatre frères réunis à la toute fin du niveau 4 (<see cref="CompleteByReunion"/>) : 100 % = fusion, jamais avant.
+    /// </summary>
     public static class AffectionGauge
     {
-        public const float Max = 100f;
+        public const float Max = 100f, BeforeReunion = 96f;
         public static float Value { get; private set; }
+        /// <summary>Valeur que l'entraide peut atteindre au plus dans la map en cours.</summary>
+        public static float Cap { get; private set; } = BeforeReunion;
+        public static bool IsFull => Value >= Max;
+
+        static int level = -1;
+        static float atStart;
+
+        /// <summary>
+        /// Début d'une map (rang dans la campagne, -1 hors campagne). Map suivante : la jauge continue ; même map recommencée : elle
+        /// revient à sa valeur d'arrivée ; tout autre départ est une nouvelle partie, à zéro. Renvoie vrai pour une nouvelle partie.
+        /// </summary>
+        public static bool BeginLevel(int index, int count)
+        {
+            bool again = index >= 0 && index == level, next = index > 0 && index == level + 1;
+            Value = again ? atStart : next ? Mathf.Min(Value, BeforeReunion) : 0f;
+            level = index;
+            atStart = Value;
+            Cap = index < 0 ? BeforeReunion : BeforeReunion * (index + 1) / Mathf.Max(1, count);
+            return !again && !next;
+        }
 
         public static void Add(float amount, ChameleonCharacter by)
         {
+            if (IsFull) return;
             float weight = by != null && by.Definition != null ? by.Definition.profile.entraide / 3f : 1f;
-            Value = Mathf.Clamp(Value + amount * weight, 0f, Max);
+            Value = Mathf.Clamp(Value + amount * weight, 0f, Cap);
             GameEvents.RaiseAffection(Value);
         }
 
-        public static void Reset() => Value = 0f;
+        /// <summary>Les quatre frères sont réunis à la fin du niveau 4 : le lien est complet (appelé par la cinématique de fusion).</summary>
+        public static void CompleteByReunion()
+        {
+            if (IsFull) return;
+            Value = Max;
+            GameEvents.RaiseAffection(Value);
+        }
+
+        public static void Reset()
+        {
+            Value = atStart = 0f;
+            level = -1;
+            Cap = BeforeReunion;
+        }
     }
 
     /// <summary>Registre statique d'objets de jeu (dangers, indices, cibles de langue…), sans recherche coûteuse dans la scène.</summary>

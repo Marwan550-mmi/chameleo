@@ -564,7 +564,6 @@ namespace Chameleo.EditorTools
             bridge.deck = new[] { deck.GetComponent<Collider>() };
             bridge.slack = new Vector3(0f, -12f, 0f);
             bridge.riseTime = 2.5f;
-            bridge.message = "Caléo tire le levier-cristal : le pont de pierre remonte !";
             z.bridge = bridge;
             z.caleoStand = Empty("Place_Caleo", z.transform, P(11.5f, 192.4f)).transform;
             z.waitPoint = Empty("Attente", z.transform, P(0f, 191.8f)).transform;
