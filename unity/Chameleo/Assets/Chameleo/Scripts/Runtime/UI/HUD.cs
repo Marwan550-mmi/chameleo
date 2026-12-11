@@ -18,6 +18,9 @@ namespace Chameleo
     /// </summary>
     public class HUD : MonoBehaviour
     {
+        const float CenterMessageY = 190f, ToastWidth = 620f;
+        /// <summary>Un message est affiché au milieu de l'écran : les répliques des caméléons attendent (pas de superposition).</summary>
+        public static bool CenterBusy => Current && Current.toasts.Count > 0;
         const float AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 3.8f, QrIntro = 22f, M = UITheme.SafeMargin;
 
         public int BannerCount { get; private set; }
@@ -44,6 +47,9 @@ namespace Chameleo
         TMP_Text shardText;
         CanvasGroup progressGroup, affectionGroup;
         Image affectionFill;
+        TMP_Text affectionLabel;
+        bool fusionReadyShown;
+        int fusionMap = -1;                       // -1 : pas encore cherché ; 1 : cette map a la cinématique de fusion
         RectTransform affectionIcon;
         float affectionTurn;
         const float AffectionLabelGap = 6f, AffectionLabelHeight = 22f, AffectionBlock = 98f;          // libellé « ATTACHEMENT » sous la jauge ; place réservée aux notifications
@@ -111,7 +117,8 @@ namespace Chameleo
             BuildGroup();
             teamBox = UIFactory.Node(root, "Equipe", new Vector2(0.5f, 0f), new Vector2(0f, M - 14f), new Vector2(560f, 150f));
             teamGroup = UIFactory.Group(teamBox);
-            toastLayer = UIFactory.Node(root, "Notifications", new Vector2(1f, 1f), new Vector2(-M, -M), new Vector2(540f, 400f));
+            // messages au milieu de l'écran, au-dessus du groupe (plus rien en haut) : un seul à la fois, sur fond plein
+            toastLayer = UIFactory.Node(root, "Notifications", new Vector2(0.5f, 0.5f), new Vector2(0f, CenterMessageY), new Vector2(ToastWidth, 200f));
             qr = JoinQrPanel.Create(root, new Vector2(1f, 0f), new Vector2(-M, M), 128f, "Rejoindre");
             qr.Group.alpha = 0f;
 
@@ -194,7 +201,7 @@ namespace Chameleo
             track.sprite = UISprites.Rounded(7f);
             affectionFill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(AffectionGauge.Value / AffectionGauge.Max), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Sun);
             affectionFill.sprite = UISprites.Rounded(7f);
-            var label = UIFactory.Text(aff.transform.parent, "Libelle", "ATTACHEMENT", TextRole.Kicker, UITheme.Paper, TextAlignmentOptions.Center,
+            var label = affectionLabel = UIFactory.Text(aff.transform.parent, "Libelle", "ATTACHEMENT", TextRole.Kicker, UITheme.Paper, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0f), new Vector2(0f, -(AffectionLabelGap + AffectionLabelHeight)), new Vector2(250f, AffectionLabelHeight), TextFx.Shadow);   // pivot en bas : le libellé commence sous la jauge
             label.raycastTarget = false;
         }
@@ -374,29 +381,12 @@ namespace Chameleo
 
         IEnumerator Celebrate(string cheer)
         {
+            // la réussite est annoncée au milieu de l'écran (plus de bandeau en haut) ; la consigne terminée s'efface
             celebrating = true;
             announceBox.gameObject.SetActive(false);
-            if (!objectiveVisible)
-            {
-                objectiveBox.gameObject.SetActive(true);
-                objectiveVisible = true;
-                objectiveBox.anchoredPosition = ObjectiveHome;
-                UIMotion.Fade(objectiveGroup, 1f, UITheme.Fast);
-            }
-            UIMotion.Tint(objectiveBody, UITheme.Success, UITheme.Base);
-            UIMotion.Tint(objectiveBadge, UITheme.Paper, UITheme.Base);
-            objectiveIcon.text = UIIcon.CheckFat;
-            objectiveIcon.color = UITheme.Success;
-            objectiveIcon.gameObject.SetActive(true);
-            objectivePortrait.gameObject.SetActive(false);
-            objectiveText.color = UITheme.Paper;
-            SetObjectiveText(cheer);
-            UIMotion.Pop(objectiveBadge.transform, 0.3f, 0.45f);
-            UIMotion.Punch(objectiveBox, 0.06f, 0.3f);
-            UIBurst.Spawn((RectTransform)objectiveBadge.transform, UITheme.Sun, 12);
+            NotificationCenter.Post(NoticeKind.Success, cheer, UITheme.Success, "reussite:" + cheer, 6f);
             AudioManager.PlayUI(Sfx.PalierComplete, 0.8f);
             yield return new WaitForSecondsRealtime(UIMotion.Reduced ? 1.2f : CelebrateHold);
-            objectiveIcon.color = UITheme.Ink;
             HideObjective();
             yield return new WaitForSecondsRealtime(UITheme.Base);
             celebrating = false;
@@ -436,13 +426,13 @@ namespace Chameleo
 
         void Push(string text, string glyph, Color color)
         {
-            while (toasts.Count >= 2) Dismiss(toasts[0]);
-            var body = UIFactory.Surface(toastLayer, "Notification", new Vector2(1f, 1f), Vector2.zero, new Vector2(520f, 76f), UITheme.Cream, UITheme.RadiusM);
+            while (toasts.Count >= 1) Dismiss(toasts[0]);                     // un seul message à la fois : le nouveau remplace l'ancien
+            var body = UIFactory.Surface(toastLayer, "Notification", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ToastWidth, 76f), UITheme.Cream, UITheme.RadiusM);
             var box = (RectTransform)body.transform.parent;
             UIFactory.IconBadge(body.transform, "Pastille", glyph, 50f, color, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(13f, 0f));
             var label = UIFactory.TextFill(body.transform, "Texte", text, TextRole.Label, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(78f, 8f, 22f, 8f));
-            float h = Mathf.Max(76f, label.GetPreferredValues(text, 520f - 100f, 0f).y + 26f);
-            box.sizeDelta = new Vector2(520f, h);
+            float h = Mathf.Max(76f, label.GetPreferredValues(text, ToastWidth - 100f, 0f).y + 26f);
+            box.sizeDelta = new Vector2(ToastWidth, h);
             var t = new Toast { box = box, group = UIFactory.Group(box), dieAt = Time.unscaledTime + ToastLife + (h > 80f ? 1f : 0f), height = h };
             toasts.Add(t);
             Layout(t);
@@ -454,11 +444,11 @@ namespace Chameleo
         /// </summary>
         void Layout(Toast entering = null)
         {
-            float y = -AffectionBlock;
+            float y = 0f;
             foreach (var t in toasts)
             {
                 var slot = new Vector2(0f, y);
-                if (t == entering) UIMotion.Enter(t.group, new Vector2(70f, 0f), slot, UITheme.Base);
+                if (t == entering) UIMotion.Enter(t.group, new Vector2(0f, -24f), slot, UITheme.Base);
                 else UIMotion.Move(t.box, slot, UITheme.Base, Ease.OutCubic);
                 y -= t.height + 12f;
             }
@@ -468,7 +458,7 @@ namespace Chameleo
         {
             toasts.Remove(t);
             var box = t.box;
-            UIMotion.Exit(t.group, new Vector2(60f, 0f), UITheme.Fast, () => { if (box) Destroy(box.gameObject); });
+            UIMotion.Exit(t.group, new Vector2(0f, 16f), UITheme.Fast, () => { if (box) Destroy(box.gameObject); });
             Layout();
         }
 
@@ -481,6 +471,7 @@ namespace Chameleo
             float from = fill.anchorMax.x, to = Mathf.Clamp01(value / AffectionGauge.Max);
             UIMotion.Run(fill, "jauge", UITheme.Slow, Ease.OutCubic, k => fill.anchorMax = new Vector2(Mathf.Lerp(from, to, k), 1f));
             UIMotion.Punch(affectionGroup.transform, 0.06f);
+            if (value >= AffectionGauge.Max - 0.01f) ShowFusionReady();
             if (!affectionIcon) return;
             // le lien tourne d'un quart de tour quand l'attachement change (chaque queue passe à la place de la suivante)
             float fromTurn = affectionTurn, toTurn = affectionTurn + (to >= from ? -90f : 90f);
@@ -519,9 +510,34 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ boucle
 
+        /// <summary>
+        /// Jauge réellement pleine (map avec la fusion) : la récompense est débloquée. Le libellé devient « FUSION PRÊTE » et pulse,
+        /// un message au milieu de l'écran dit quoi faire. Une seule fois ; rien n'est simulé, seule la vraie jauge compte.
+        /// </summary>
+        void ShowFusionReady()
+        {
+            if (fusionReadyShown || finished) return;
+            if (fusionMap < 0) fusionMap = FindFirstObjectByType<FusionCinematic>(FindObjectsInactive.Include) ? 1 : 0;
+            if (fusionMap == 0) return;
+            fusionReadyShown = true;
+            if (affectionLabel) { affectionLabel.text = "FUSION PRÊTE"; affectionLabel.color = UITheme.Sun; }
+            UIMotion.Punch(affectionGroup.transform, 0.18f);
+            NotificationCenter.Post(NoticeKind.Success, GameText.FusionReady, UITheme.Sun, "fusion_prete", 9999f);
+            AudioManager.PlayUI(Sfx.UiToast, 0.9f);
+        }
+
+        void PulseFusionReady()
+        {
+            if (!fusionReadyShown || !affectionLabel || finished) return;
+            float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
+            affectionLabel.color = Color.Lerp(UITheme.Sun, UITheme.Paper, k * 0.6f);
+            affectionLabel.transform.localScale = Vector3.one * (1f + 0.06f * k);
+        }
+
         void Update()
         {
             if (!root) return;
+            PulseFusionReady();
             BuildChips();
             TrackTeamArea();
             TrackAnnounceArea();

@@ -36,7 +36,7 @@ namespace Chameleo
         public abstract void Tick();
 
         protected static TMP_Text Hint(Transform parent, string text, Vector2 anchor, Vector2 position, TextAlignmentOptions align)
-            => UIFactory.Text(parent, "Aide", text, TextRole.Caption, UITheme.PaperSoft, align, anchor, position, new Vector2(760f, 30f), TextFx.Shadow);
+            => UIFactory.Text(parent, "Aide", text, TextRole.Label, UITheme.Paper, align, anchor, position, new Vector2(900f, 36f), TextFx.Shadow);   // aide lisible à 3 m
 
         /// <summary>En-tête commun : étape (petit texte) et titre de la page.</summary>
         protected void Header(string kicker, string title)

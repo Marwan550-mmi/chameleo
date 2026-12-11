@@ -51,6 +51,7 @@ namespace Chameleo
             if (!c || LevelDirector.Current && LevelDirector.Current.LevelFinished) return false;
             float now = Time.time;
             if (now - lastAny < (urgent ? 2.5f : GlobalGap)) return false;
+            if (HUD.CenterBusy) return false;                              // un message est déjà au milieu de l'écran
             if (lastSpoke.TryGetValue(c.Id, out float t) && now - t < (urgent ? 4f : CharacterGap)) return false;
             string line = GameText.Line(c.Id, moment, other);
             if (string.IsNullOrEmpty(line)) return false;
@@ -103,8 +104,7 @@ namespace Chameleo
 
         void OnRescued(ChameleonCharacter saved, ChameleonCharacter rescuer)
         {
-            if (saved && rescuer && rescuer != saved && Random.value < 0.75f)
-                Later(0.6f, () => Speak(saved, DialogueMoment.Thanks, rescuer.DisplayName, true));
+            // le sauvetage est déjà annoncé au milieu de l'écran (HUD) : pas de remerciement en plus pour le même événement
         }
 
         void OnDetected(ChameleonCharacter c)

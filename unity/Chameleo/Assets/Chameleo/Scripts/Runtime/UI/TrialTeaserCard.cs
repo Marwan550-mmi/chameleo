@@ -12,7 +12,7 @@ namespace Chameleo
     /// </summary>
     public class TrialTeaserCard : MonoBehaviour
     {
-        const float Width = 1040f, Height = 136f, PortraitSize = 108f, VeiledAlpha = 0.35f, VeilSpeed = 10f;
+        const float Width = 1040f, Height = 136f, PortraitSize = 108f, VeiledAlpha = 0.35f, LowerSpeed = 7f, VeilSpeed = 10f;
         static readonly Vector2 Home = new Vector2(0f, 232f);
 
         RectTransform box, portraitSlot;
@@ -27,7 +27,7 @@ namespace Chameleo
 
         public void Build(RectTransform root)
         {
-            var veilLayer = UIFactory.Stretch(root, "Teaser_Voile");          // opacité propre au voile, indépendante des entrées/sorties
+            veilLayer = UIFactory.Stretch(root, "Teaser_Voile");          // opacité propre au voile, indépendante des entrées/sorties
             veil = UIFactory.Group(veilLayer);
             body = UIFactory.Surface(veilLayer, "Teaser_Epreuve", new Vector2(0.5f, 0f), Home, new Vector2(Width, Height), UITheme.Cream, Height * 0.5f);
             box = (RectTransform)body.transform.parent;
@@ -55,23 +55,40 @@ namespace Chameleo
 
         void OnDestroy() => TrialTeaser.Started -= OnStarted;
 
-        /// <summary>Opacité de la carte (1 : pleine ; translucide quand elle cache un caméléon), pour les tests.</summary>
+        /// <summary>Opacité de la carte (1 : pleine ; translucide en dernier recours), pour les tests.</summary>
         public float Opacity => veil ? veil.alpha : 1f;
+        /// <summary>La carte est descendue au bas de l'écran pour ne pas cacher un caméléon.</summary>
+        public bool Lowered => lowerK > 0.5f;
+        /// <summary>Plus aucun caméléon caché : carte déplacée (et lisible), ou estompée si même en bas elle en cache un.</summary>
+        public bool ClearsTeam => !box || !box.gameObject.activeInHierarchy || !HidesTeamAt(veilLayer.anchoredPosition.y) || Opacity < 0.5f;
 
+        RectTransform veilLayer;
+        float lowerK;
+
+        /// <summary>
+        /// La carte reste pleinement lisible : si elle cache un caméléon, elle glisse au bas de l'écran (au-dessus des portraits) ;
+        /// elle ne s'estompe que si, même en bas, elle cache encore quelqu'un. La décision se prend à sa place d'origine : pas de va-et-vient.
+        /// </summary>
         void LateUpdate()
         {
             if (!veil) return;
-            float target = box && box.gameObject.activeInHierarchy && HidesTeam() ? VeiledAlpha : 1f;
+            bool active = box && box.gameObject.activeInHierarchy;
+            float low = -(Home.y - UITheme.SafeMargin);
+            bool homeHides = active && HidesTeamAt(0f);
+            lowerK = Mathf.MoveTowards(lowerK, homeHides ? 1f : 0f, LowerSpeed * Time.unscaledDeltaTime);
+            veilLayer.anchoredPosition = new Vector2(0f, Mathf.SmoothStep(0f, 1f, lowerK) * low);
+            float target = homeHides && HidesTeamAt(low) ? VeiledAlpha : 1f;
             veil.alpha = Mathf.Lerp(veil.alpha, target, 1f - Mathf.Exp(-VeilSpeed * Time.unscaledDeltaTime));
         }
 
-        /// <summary>Un caméléon (son corps) est à l'écran derrière la carte.</summary>
-        bool HidesTeam()
+        /// <summary>Un caméléon (son corps) serait à l'écran derrière la carte placée à ce décalage vertical (unités du canevas).</summary>
+        bool HidesTeamAt(float offset)
         {
             var cam = Camera.main;
             if (!cam) return false;
             box.GetWorldCorners(corners);                                     // canevas en superposition : coins en pixels d'écran
-            var area = Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+            float shift = (offset - veilLayer.anchoredPosition.y) * veilLayer.lossyScale.y;
+            var area = Rect.MinMaxRect(corners[0].x, corners[0].y + shift, corners[2].x, corners[2].y + shift);
             foreach (var c in ChameleonCharacter.All)
             {
                 if (!c || c.IsRespawning) continue;

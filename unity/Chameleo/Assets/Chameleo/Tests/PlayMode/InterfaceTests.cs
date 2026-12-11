@@ -196,7 +196,8 @@ namespace Chameleo.Tests
             caleo.Teleport(ground.point + Vector3.up * 0.05f, caleo.transform.rotation);
             yield return TestKit.Wait(0.6f);
             Debug.Log($"HUD_CARTE Caléo derrière la carte : opacité {card.Opacity:0.00}");
-            Assert.Less(card.Opacity, 0.5f, "la carte s'efface devant un caméléon qu'elle cache");
+            Assert.IsTrue(card.ClearsTeam, "la carte ne cache plus le caméléon (descendue, sinon estompée)");
+            if (card.Lowered && card.Opacity > 0.9f) Debug.Log("HUD_CARTE descendue et pleinement lisible");
         }
 
         static string Corners(RectTransform r)

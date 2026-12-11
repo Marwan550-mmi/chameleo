@@ -13,6 +13,7 @@ namespace Chameleo
     public class UIButton : MonoBehaviour, IPointerEnterHandler, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
         public enum Kind { Primary, Secondary, Ghost }
+        static readonly Color Disabled = new Color(0.42f, 0.45f, 0.44f, 0.92f);
 
         public event Action Clicked;
         public event Action Hovered;
@@ -80,7 +81,7 @@ namespace Chameleo
         public void SetInteractable(bool on)
         {
             Interactable = on;
-            group.alpha = on ? 1f : 0.45f;
+            group.alpha = on ? 1f : 0.7f;                                    // désactivé : gris neutre (Paint), encore lisible
             Paint(false);
         }
 
@@ -125,16 +126,19 @@ namespace Chameleo
 
         void Paint(bool animate)
         {
+            // télévision : chaque bouton se détache nettement du décor et du texte ; le bouton choisi (ou survolé) change franchement
+            // de couleur (et grossit) ; désactivé : gris neutre, texte atténué
             Color bg, fg;
-            switch (kind)
+            if (!Interactable) { bg = Disabled; fg = UITheme.WithAlpha(UITheme.Paper, 0.75f); }
+            else switch (kind)
             {
                 case Kind.Primary: bg = Focused ? Color.Lerp(UITheme.Sun, Color.white, 0.18f) : UITheme.Sun; fg = UITheme.Ink; break;
-                case Kind.Secondary: bg = Focused ? Color.white : UITheme.WithAlpha(UITheme.Cream, 0.94f); fg = UITheme.Ink; break;
-                default: bg = UITheme.WithAlpha(Focused ? UITheme.JungleSoft : UITheme.Jungle, Focused ? 0.96f : 0.78f); fg = UITheme.Paper; break;
+                case Kind.Secondary: bg = Focused ? Color.Lerp(UITheme.Sun, Color.white, 0.55f) : UITheme.Cream; fg = UITheme.Ink; break;
+                default: bg = Focused ? UITheme.Cream : UITheme.WithAlpha(UITheme.Ink, 0.94f); fg = Focused ? UITheme.Ink : UITheme.Paper; break;
             }
             if (animate) UIMotion.Tint(body, bg, UITheme.Fast); else body.color = bg;
             if (Label) Label.color = fg;
-            if (IconText) IconText.color = kind == Kind.Ghost && Focused ? UITheme.Sun : fg;
+            if (IconText) IconText.color = kind == Kind.Ghost && !Focused && Interactable ? UITheme.Sun : fg;
         }
 
         public void OnPointerEnter(PointerEventData e) { if (Interactable) SetFocused(true, true); }

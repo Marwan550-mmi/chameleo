@@ -249,6 +249,12 @@ namespace Chameleo
         public const string Help = "À l'aide !";
         public const string ComeHere = "Par ici !";
         public static string Fell(string name) => $"{name} est tombé !";
+        /// <summary>Jauge d'attachement pleine (map 1) : la fusion des quatre est débloquée.</summary>
+        public const string FusionReady = "Jauge pleine : la fusion est prête ! Réunissez-vous tous au cœur de cristal.";
+        /// <summary>Finale sans fusion : la jauge n'était pas pleine.</summary>
+        public static string FusionMissed(float gauge) =>
+            $"Toute la famille est réunie ! Attachement {Mathf.FloorToInt(gauge)} % : la fusion demande une jauge pleine.";
+
         public static string Rescued(string saved, string by) => by != null ? $"{by} a sauvé {saved} !" : $"{saved} est sauvé !";
 
         // ------------------------------------------------------------------ répliques : chaque caméléon parle avec sa personnalité
