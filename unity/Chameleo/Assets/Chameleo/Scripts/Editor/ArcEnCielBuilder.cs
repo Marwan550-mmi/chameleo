@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -32,6 +33,8 @@ namespace Chameleo.EditorTools
             var cinematic = go.AddComponent<FusionCinematic>();
             cinematic.glowMaterial = Material("M_Fusion_Lueur", "Chameleo/Arc-en-ciel/Lueur");
             cinematic.haloMaterial = Material("M_Fusion_Halo", "Chameleo/Arc-en-ciel/Halo");
+            cinematic.veils = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)
+                .Where(r => r.name.Contains("Rayon_Lumiere") && Vector2.Distance(new Vector2(r.bounds.center.x, r.bounds.center.z), new Vector2(position.x, position.z)) < 8f).ToArray();
             if (!model)
             {
                 Debug.LogWarning("ARC_EN_CIEL modèle absent : " + Fbx);
@@ -55,37 +58,33 @@ namespace Chameleo.EditorTools
             var creature = root.AddComponent<RainbowChameleon>();
             creature.skinMaterial = skin;
             creature.model = instance.transform;
-            creature.height = 2f;                                  // un peu plus grand que chacun des quatre (1,3 à 2 m)
+            creature.height = 2.6f;                                // les quatre réunis : nettement plus grand que chacun (1,3 à 2 m)
             cinematic.creature = creature;
             Debug.Log($"ARC_EN_CIEL cinématique prête : clips={(anim ? anim.GetClipCount() : 0)}");
             return cinematic;
         }
 
         /// <summary>
-        /// Remplace seulement la cinématique de fusion (et son caméléon) dans la scène de la map 1, au même endroit, sans reconstruire
-        /// le reste de la map. Même résultat que l'appel de <see cref="Build"/> par <c>Niveau01Builder</c>.
+        /// Met la cinématique dans la finale de la dernière map et la retire de toutes les autres, sans reconstruire les scènes
+        /// (menu et ligne de commande : -executeMethod Chameleo.EditorTools.ArcEnCielBuilder.InstallInLastLevel).
         /// </summary>
-        [MenuItem("Chaméléo/Remplacer le caméléon arc-en-ciel (map 1)")]
-        public static void ReplaceInMap1()
+        [MenuItem("Chaméléo/Fusion dans la dernière map")]
+        public static void InstallInLastLevel()
         {
-            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Niveau01Builder.ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
-            var finale = Object.FindObjectsByType<Level02.RainbowFinale>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(f => f.fusion);
-            if (!finale)
+            for (int i = 0; i < MapCatalog.Maps.Length; i++)
             {
-                Debug.LogError("ARC_EN_CIEL finale avec fusion introuvable dans " + Niveau01Builder.ScenePath);
-                return;
+                bool last = i == MapCatalog.Maps.Length - 1;
+                var scene = EditorSceneManager.OpenScene($"{ChameleoSetup.Root}/Scenes/{MapCatalog.Maps[i].scene}.unity");
+                var old = Object.FindObjectsByType<FusionCinematic>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                if (!last && old.Length == 0) continue;
+                var finale = Object.FindObjectsByType<Level02.RainbowFinale>(FindObjectsInactive.Include, FindObjectsSortMode.None).First();
+                foreach (var f in old) Object.DestroyImmediate(f.gameObject);
+                finale.fusion = last ? Build(finale.transform, finale.source.position) : null;
+                EditorUtility.SetDirty(finale);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log($"ARC_EN_CIEL {scene.name} : fusion {(last ? "installée" : "retirée")}");
             }
-            var old = finale.fusion;
-            Vector3 position = old.transform.position;
-            int index = old.transform.GetSiblingIndex();
-            Object.DestroyImmediate(old.gameObject);
-            finale.fusion = Build(finale.transform, position);
-            finale.fusion.transform.SetSiblingIndex(index);
-            EditorUtility.SetDirty(finale);
-            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
-            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
-            AssetDatabase.SaveAssets();
-            Debug.Log("ARC_EN_CIEL_REMPLACE " + finale.fusion.creature?.model?.name);
         }
 
         /// <summary>Diagnostic : échelles et dimensions du modèle importé (journal ARC_EN_CIEL_MESURE).</summary>
@@ -167,6 +166,7 @@ namespace Chameleo.EditorTools
             if (baseTex) mat.SetTexture("_BaseMap", baseTex);
             if (metalRough) mat.SetTexture("_MetalRoughMap", metalRough);
             mat.SetTexture("_BumpMap", null);
+            mat.SetFloat("_Vivid", 1f);            // texture du modèle telle quelle (monter vers 1,5 si la lumière dorée la pâlit)
             mat.SetFloat("_GlowIntensity", 1f);     // naissance : silhouette de lumière aux couleurs de la peau
             EditorUtility.SetDirty(mat);
             return mat;

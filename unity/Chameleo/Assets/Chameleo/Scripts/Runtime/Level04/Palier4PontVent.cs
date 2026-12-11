@@ -16,8 +16,6 @@ namespace Chameleo.Level04
 
         protected override void OnForceComplete() { if (bridge) bridge.ForceTight(); }
 
-        void Awake() { if (bridge) bridge.message = "Caléo tend le pont de corde : traversez entre deux rafales !"; }
-
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
             if (IsPastExit(bot)) return DefaultOrder(bot);

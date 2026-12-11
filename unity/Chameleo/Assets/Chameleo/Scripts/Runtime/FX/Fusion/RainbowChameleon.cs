@@ -185,11 +185,22 @@ namespace Chameleo
 
         public float Length(string clip) => Has(clip) ? anim[clip].length : 0f;
 
+        /// <summary>Se tourne (en douceur) vers un point.</summary>
+        public void Face(Vector3 point)
+        {
+            Vector3 d = point - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.01f) turnTo = Quaternion.LookRotation(d);
+        }
+
+        Quaternion? turnTo;
+
         /// <summary>Poids du regard vers la caméra (0 : la tête suit seulement l'animation).</summary>
         public void Look(float weight) => lookWeight = Mathf.Clamp01(weight);
 
         void Update()
         {
+            if (Visible && turnTo.HasValue) transform.rotation = Quaternion.Slerp(transform.rotation, turnTo.Value, 1f - Mathf.Exp(-Time.deltaTime * 3.5f));
             if (!Visible || !anim) return;
             foreach (AnimationState s in anim)
                 if (anim.IsPlaying(s.name) && s.weight > 0.5f) CurrentClip = s.name;

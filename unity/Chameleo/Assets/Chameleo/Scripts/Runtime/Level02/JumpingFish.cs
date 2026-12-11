@@ -12,7 +12,8 @@ namespace Chameleo.Level02
         public Transform body;
         public Vector3 axis = Vector3.right;
         public float period = 2.8f, phase, jumpDuration = 0.9f, arcHeight = 1.6f, span = 3.4f, waterY, resumeDelay = 1f;
-        float resumeAt;
+        const float PlainLead = 0.45f, SeenLead = 1.6f;                 // bulles avant le saut : bien plus tôt quand Caléa l'a senti
+        float resumeAt, anticipatedUntil;
         bool wasJumping, wasSuppressed;
         ParticleSystem bubbles;
         public int Jumps { get; private set; }
@@ -69,7 +70,7 @@ namespace Chameleo.Level02
             wasJumping = jumping;
             if (!bubbles) return;
             var em = bubbles.emission;
-            em.enabled = !IsSuppressed && !jumping && TimeToNextJump < 0.8f;
+            em.enabled = !IsSuppressed && !jumping && TimeToNextJump < (Time.time < anticipatedUntil ? SeenLead : PlainLead);
         }
 
         void HitCheck(Vector3 p)
@@ -83,7 +84,11 @@ namespace Chameleo.Level02
             }
         }
 
-        public void Anticipate(float duration, ChameleonCharacter by) => WorldBubble.ShowAlert(rock.transform, duration, 1.2f);
+        public void Anticipate(float duration, ChameleonCharacter by)
+        {
+            anticipatedUntil = Time.time + duration;
+            WorldBubble.ShowAlert(rock.transform, duration, 1.2f);
+        }
 
         public bool Threatens(Vector3 position, float horizon) =>
             !IsSuppressed && TimeToNextJump < horizon && Vector3.Distance(position, rock.Top + Vector3.up * 0.5f) < 1.6f;

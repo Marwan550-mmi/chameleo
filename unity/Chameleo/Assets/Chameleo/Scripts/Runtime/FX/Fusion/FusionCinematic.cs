@@ -7,19 +7,21 @@ namespace Chameleo
 {
     /// <summary>
     /// Cinématique de victoire : les quatre caméléons se rassemblent, fusionnent et donnent naissance au caméléon arc-en-ciel.
-    /// Réutilisable : il suffit de l'assigner au champ « fusion » d'une <see cref="RainbowFinale"/> (map 1 seulement pour l'instant ;
-    /// sans elle, la finale classique est inchangée). Séquence déterministe à durées fixes, en cinq phases :
-    /// 1. réussite : le jeu s'arrête en douceur, bandes de cinéma, la jauge ATTACHEMENT allume ses quatre couleurs une à une ;
+    /// Réutilisable : il suffit de l'assigner au champ « fusion » d'une <see cref="RainbowFinale"/> (celle de la dernière map ;
+    /// sans elle, finale classique). Séquence déterministe à durées fixes, en six phases :
+    /// 1. réussite : le jeu s'arrête en douceur, bandes de cinéma, la jauge ATTACHEMENT allume ses quatre couleurs une à une
+    ///    et atteint 100 % (le seul endroit du jeu où elle le peut) ;
     /// 2. appel : l'énergie de la jauge part vers chacun, les quatre marchent ensemble (traînées de lumière) jusqu'au pied du cristal ;
     /// 3. fusion : ils deviennent lumière et s'élèvent le long du cristal central avec quatre rubans qui l'enlacent, puis
     ///    s'unissent au-dessus de lui ; le cristal s'illumine de toutes les couleurs, la caméra resserre le cadre, impulsion ;
     /// 4. naissance : un éclat descend du point de fusion, la silhouette du caméléon arc-en-ciel se dessine devant lui, puis la peau se révèle ;
     /// 5. récompense : animation de victoire, onde de couleurs, l'énergie remplit la jauge, l'arc-en-ciel se lève.
-    /// Aucune valeur de jeu n'est modifiée (jauge comprise) ; tout état statique touché est rétabli à la destruction.
+    /// 6. Venon : le ciel s'éteint, une ombre immense couvre la clairière, deux yeux s'ouvrent ; le nouveau-né lui fait face.
+    /// Seule la jauge est modifiée (complétée) ; tout état statique touché est rétabli à la destruction.
     /// </summary>
     public class FusionCinematic : MonoBehaviour
     {
-        public enum Step { None, Success, Call, Fusion, Birth, Reward, Done }
+        public enum Step { None, Success, Call, Fusion, Birth, Reward, Boss, Done }
 
         [Header("Caméléon né de la fusion")] public RainbowChameleon creature;
         [Header("Matériaux (leurs shaders sont inclus dans la build par la scène)")] public Material glowMaterial, haloMaterial;
@@ -27,6 +29,8 @@ namespace Chameleo
         [Tooltip("Naissance : devant la source (le cristal), du côté de la caméra de jeu (m)")] public float meetForward = 3f;
         [Tooltip("Rayon du cercle où les quatre se retrouvent, au pied du cristal (m)")] public float meetRadius = 2.05f;
         public float successTime = 2.2f, callTime = 3.4f, fusionTime = 4f, birthTime = 3.4f, rewardTime = 4.2f;
+        [Tooltip("Colonnes de lumière du décor, éteintes au début : elles passaient devant le caméléon et délavaient ses couleurs")] public Renderer[] veils = new Renderer[0];
+        [Tooltip("Annonce du boss final, après la récompense (0 : pas d'annonce)")] public float bossTime = 6.5f;
 
         static readonly Color[] DefaultFamily = { new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.35f), new Color(0.7f, 0.42f, 1f) };
         const float CoreHeight = 1.35f, PedestalClearance = 1.85f;
@@ -42,7 +46,7 @@ namespace Chameleo
         public Vector3 CrystalCenter { get; private set; }
         /// <summary>Point de fusion, au-dessus du cristal : les quatre s'y élèvent et s'y unissent.</summary>
         public Vector3 FusionCore { get; private set; }
-        public float Duration => successTime + callTime + fusionTime + birthTime + rewardTime;
+        public float Duration => successTime + callTime + fusionTime + birthTime + rewardTime + bossTime;
         public FusionGauge Gauge => gauge;
         public FusionOverlay Overlay => overlay;
 
@@ -109,6 +113,7 @@ namespace Chameleo
 
         void OnDestroy()
         {
+            RestoreLight();
             if (guideTouched) CaleaGuide.Enabled = guideWas;
             if (Playing == this) { Playing = null; Current = Step.None; }
         }
@@ -134,6 +139,7 @@ namespace Chameleo
             yield return Birth();
             yield return Reward();
             while (!celebrated) yield return null;
+            if (bossTime > 0f) yield return Boss();
             Enter(Step.Done);
         }
 
@@ -276,6 +282,8 @@ namespace Chameleo
             overlay.Say("Toute la famille est réunie…", 1.5f);
             var called = new bool[4];
             float nextLeaf = 0f;
+            bool full = false;
+            var veil = new MaterialPropertyBlock();
             for (float t = 0f; t < successTime; t += Time.deltaTime)
             {
                 for (int id = 0; id < 4; id++)
@@ -287,6 +295,8 @@ namespace Chameleo
                     if (c) { c.Visual.PlayOneShot("Happy", 1.3f); FxFactory.Burst(FxKind.Sparkle, c.Center, family[id], 0.7f); }
                 }
                 foreach (var c in walkers) { c.Motor.Velocity = Vector3.zero; Face(c, FusionPoint - c.Feet, 3f); }
+                if (!full && t >= FullAt) { full = true; AffectionGauge.CompleteByReunion(); gauge.Complete(); Debug.Log("FUSION jauge 100 %"); }
+                FadeVeils(veil, 1f - SS(0.2f, 1.8f, t));
                 glowLight.intensity = Mathf.Lerp(0f, 0.8f, SS(0f, successTime, t));
                 if (t >= nextLeaf)
                 {
@@ -296,7 +306,26 @@ namespace Chameleo
                 }
                 yield return null;
             }
+            AffectionGauge.CompleteByReunion();
+            foreach (var v in veils) if (v) v.enabled = false;
         }
+
+        void FadeVeils(MaterialPropertyBlock block, float k)
+        {
+            foreach (var v in veils)
+            {
+                if (!v || !v.sharedMaterial) continue;
+                foreach (var id in new[] { "_BaseColor", "_EmissionColor" })
+                {
+                    if (!v.sharedMaterial.HasProperty(id)) continue;
+                    Color c = v.sharedMaterial.GetColor(id);
+                    block.SetColor(id, id == "_BaseColor" ? new Color(c.r, c.g, c.b, c.a * k) : c * k);
+                }
+                v.SetPropertyBlock(block);
+            }
+        }
+
+        const float FullAt = 1.7f;                                   // les quatre couleurs sont allumées : la jauge se remplit
 
         // ------------------------------------------------------------------ 2. appel
 
@@ -526,6 +555,7 @@ namespace Chameleo
             // trois-quarts face : à mi-chemin entre l'avant de la clairière et la caméra du plan de récompense
             float turn = cameraPath != null && rewardKey < cameraPath.Length ? cameraPath[rewardKey].azimuth * 0.6f : 0f;
             Quaternion facing = Quaternion.LookRotation(Quaternion.AngleAxis(turn, Vector3.up) * forward);
+            front = facing * Vector3.forward;
             if (creature)
             {
                 creature.Appear(MeetPoint, facing);
@@ -587,6 +617,38 @@ namespace Chameleo
         }
 
         const float BirthSparkTime = 0.35f;
+        Vector3 front;
+
+        /// <summary>
+        /// Les quatre frères sont en lui : quatre lueurs à leurs couleurs tournent autour du caméléon arc-en-ciel, avec leur traînée,
+        /// de la récompense à l'écran de victoire. Elles se resserrent autour de lui quand Venon paraît.
+        /// </summary>
+        IEnumerator Spirits()
+        {
+            float h = creature ? creature.Height : 2f;
+            var orbs = new Transform[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var o = fx.Glow("Esprit_" + i, PrimitiveType.Sphere, family[i], 1.5f, 1.2f, 0f);
+                orbs[i] = o.transform;
+                orbs[i].position = MeetPoint + Vector3.up * h * 0.5f;
+                orbs[i].localScale = Vector3.zero;
+                fx.Trail(orbs[i], Vector3.zero, family[i], 0.14f, 0.7f);
+            }
+            float radius = 0.3f, start = Time.time;
+            while (this)
+            {
+                float t = Time.time - start;
+                radius = Mathf.Lerp(radius, h * (Current == Step.Boss ? 0.52f : 0.68f), 1f - Mathf.Exp(-2f * Time.deltaTime));
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = t * 1.5f + i * Mathf.PI * 0.5f;
+                    orbs[i].position = MeetPoint + new Vector3(Mathf.Cos(a) * radius, h * (0.45f + 0.22f * Mathf.Sin(t * 1.1f + i * 1.7f)), Mathf.Sin(a) * radius);
+                    orbs[i].localScale = Vector3.one * 0.15f * SS(0f, 0.6f, t);
+                }
+                yield return null;
+            }
+        }
 
         static string RainbowText(string text)
         {
@@ -610,6 +672,7 @@ namespace Chameleo
         {
             Enter(Step.Reward);
             if (!AudioManager.Muted) AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);   // la musique de victoire conclut
+            StartCoroutine(Spirits());
             string victory = creature && creature.Has("magic_spin") ? "magic_spin" : "jump";
             float spinLength = creature ? Mathf.Min(creature.Length(victory), 2.6f) : 0f;
             if (creature) { creature.Play(victory, 0.25f, "idle"); creature.Look(0f); }
@@ -628,12 +691,100 @@ namespace Chameleo
                 wave.transform.localScale = Vector3.one * Mathf.Lerp(2f, 18f, 1f - (1f - k) * (1f - k));
                 FusionFx.SetHalo(wave, 1.4f * (1f - k), 0.42f, 0.05f);
                 if (!rewarded && t >= 1.7f) { rewarded = true; gauge.Reward(); }
-                if (!barsOff && t >= rewardTime - 0.9f) { barsOff = true; overlay.ShowBars(false); }
+                if (!barsOff && bossTime <= 0f && t >= rewardTime - 0.9f) { barsOff = true; overlay.ShowBars(false); }
                 glowLight.intensity = Mathf.Lerp(1.6f, 0.9f, SS(0f, rewardTime, t));
                 glowLight.color = FusionFx.Spectrum(0.1f + t * 0.08f);
                 yield return null;
             }
             Destroy(wave.gameObject);
+        }
+
+        // ------------------------------------------------------------------ 6. Venon
+
+        readonly Dictionary<Light, float> dimmed = new Dictionary<Light, float>();
+        Color ambientWas;
+        bool ambientTouched;
+
+        /// <summary>
+        /// Annonce du boss final. Ni modèle ni combat ici : une ombre, deux yeux et un grondement, derrière la clairière, face au
+        /// caméléon arc-en-ciel. La lumière revient à la fin (écran de victoire lisible).
+        /// </summary>
+        IEnumerator Boss()
+        {
+            Enter(Step.Boss);
+            Vector3 lair = MeetPoint - forward * LairBack + Vector3.up * 4.6f;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.enabled && l != glowLight) dimmed[l] = l.intensity;
+            ambientWas = RenderSettings.ambientLight;
+            ambientTouched = true;
+            var shade = fx.Shadow("Ombre_Venon");
+            shade.transform.position = MeetPoint + Vector3.up * 0.07f;
+            // sa masse : une nuée d'ombre qui se dresse derrière la source et mange le ciel ; les yeux s'y ouvrent
+            var mass = fx.Shadow("Masse_Venon");
+            mass.transform.rotation = Quaternion.LookRotation(-forward);
+            var eyes = new Renderer[2];
+            for (int i = 0; i < 2; i++)
+            {
+                eyes[i] = fx.Glow("Oeil_Venon_" + i, PrimitiveType.Sphere, VenonEye, 1.6f, 2.5f, 3f);
+                eyes[i].transform.position = lair + forward * 0.6f + right * (i == 0 ? -1.5f : 1.5f);
+                eyes[i].transform.rotation = Quaternion.LookRotation(forward) * Quaternion.Euler(0f, 0f, i == 0 ? -18f : 18f);
+                eyes[i].transform.localScale = Vector3.zero;
+            }
+            AudioManager.Play(Sfx.Rumble, lair);
+            bool opened = false, roared = false, barsOff = false;
+            float calm = bossTime - 1f;
+            for (float t = 0f; t < bossTime; t += Time.deltaTime)
+            {
+                float dark = SS(0f, 1.6f, t) * (1f - SS(calm, bossTime, t));
+                foreach (var kv in dimmed) if (kv.Key) kv.Key.intensity = kv.Value * Mathf.Lerp(1f, 0.22f, dark);
+                RenderSettings.ambientLight = Color.Lerp(ambientWas, VenonNight, dark * 0.8f);
+                shade.transform.localScale = Vector3.one * Mathf.Lerp(1f, 16f, SS(0.2f, 2.6f, t));
+                shade.sharedMaterial.color = new Color(0.02f, 0.03f, 0.02f, 0.6f * dark);
+                float rise = SS(0.3f, 2.4f, t);
+                mass.transform.position = lair + Vector3.up * Mathf.Lerp(-9f, 0.5f, rise) + right * Mathf.Sin(t * 0.9f) * 0.4f;
+                mass.transform.localScale = new Vector3(72f, Mathf.Lerp(16f, 38f, rise), 1f) * (1f + 0.02f * Mathf.Sin(t * 2.3f));
+                mass.sharedMaterial.color = new Color(0.015f, 0.03f, 0.025f, 0.97f * Mathf.Clamp01(dark * 1.4f));
+                if (!opened && t >= 1.7f)
+                {
+                    opened = true;
+                    AudioManager.Play(Sfx.Alert, lair, 0.8f);
+                    if (rig) rig.Shake(0.07f, 0.5f);
+                    if (creature) { creature.Play("crouch", 0.3f); creature.Look(0f); creature.Face(lair); }
+                }
+                float open = SS(1.7f, 2.1f, t) * (1f - SS(calm - 0.15f, calm + 0.1f, t));
+                float blink = t > 2.9f && t < 3.08f ? 0.1f : 1f;                    // un seul battement de paupières : il nous a vus
+                foreach (var e in eyes) e.transform.localScale = new Vector3(1.7f, 0.6f * open * blink, 0.2f) * Mathf.Clamp01(open * 4f);
+                if (!roared && t >= 3.2f)
+                {
+                    roared = true;
+                    AudioManager.Play(Sfx.Hiss, lair);
+                    AudioManager.Play(Sfx.Rumble, MeetPoint);
+                    if (rig) rig.Shake(0.16f, 0.9f);
+                    overlay.Say("<color=#A6FF5C>Venon</color> s'est réveillé…", 1.6f);
+                    FxFactory.Burst(FxKind.Leaves, MeetPoint + Vector3.up * 2f, new Color(0.35f, 0.45f, 0.2f), 2f);
+                    if (creature) creature.Play("magic_nova", 0.2f, "idle");
+                }
+                glowLight.color = Color.Lerp(FusionFx.Spectrum(0.1f + t * 0.08f), Color.white, 0.3f);
+                glowLight.intensity = Mathf.Lerp(0.9f, 2.4f, dark);                  // lui seul éclaire encore la clairière
+                if (!barsOff && t >= calm) { barsOff = true; overlay.ShowBars(false); if (creature) creature.Face(MeetPoint + front); }   // il revient vers nous
+                yield return null;
+            }
+            RestoreLight();
+            if (creature) creature.Look(1f);
+            foreach (var e in eyes) Destroy(e.gameObject);
+            Destroy(shade.gameObject);
+            Destroy(mass.gameObject);
+        }
+
+        const float LairBack = 7.5f;
+
+        static readonly Color VenonEye = new Color(0.62f, 1f, 0.3f), VenonNight = new Color(0.03f, 0.05f, 0.06f);
+
+        void RestoreLight()
+        {
+            foreach (var kv in dimmed) if (kv.Key) kv.Key.intensity = kv.Value;
+            dimmed.Clear();
+            if (ambientTouched) RenderSettings.ambientLight = ambientWas;
+            ambientTouched = false;
         }
 
         // ------------------------------------------------------------------ son
@@ -674,6 +825,7 @@ namespace Chameleo
             float spread = Vector3.Distance(Flat2(heart), Flat2(center)) + 1.5f;
             foreach (var c in walkers) spread = Mathf.Max(spread, Vector3.Distance(Flat2(c.Feet), Flat2(center)) + 1.2f);
             float t1 = successTime, t2 = t1 + callTime, t3 = t2 + fusionTime, t4 = t3 + birthTime, t5 = t4 + rewardTime;
+            float h = creature ? creature.height / 2f : 1f;                    // plans réglés pour 2 m : ils reculent avec sa taille
             FusionCamera.Key[] Path(float s) => new[]
             {
                 k0,
@@ -682,12 +834,15 @@ namespace Chameleo
                 // zoom sur le cristal et la fusion au-dessus de lui (champ resserré), puis orbite lente jusqu'à la récompense
                 new FusionCamera.Key(t3, -14f * s, 6f, CrystalZoomDistance, Vector3.Lerp(CrystalCenter, FusionCore, 0.6f), CrystalZoomFov),
                 // naissance : la caméra recule et cadre le caméléon devant le cristal illuminé
-                new FusionCamera.Key(t3 + BirthPullBack, -18f * s, 10f, 7f, Vector3.Lerp(MeetPoint, FusionPoint, 0.3f) + Vector3.up * 1.2f, 40f),
-                new FusionCamera.Key(t4, -26f * s, 8f, 4.8f, MeetPoint + Vector3.up * 0.8f, 38f),
-                new FusionCamera.Key(t5, -34f * s, 6f, 4.2f, MeetPoint + Vector3.up * 1f, 44f),
+                new FusionCamera.Key(t3 + BirthPullBack, -18f * s, 10f, 7f * h, Vector3.Lerp(MeetPoint, FusionPoint, 0.3f) + Vector3.up * 1.2f * h, 40f),
+                new FusionCamera.Key(t4, -26f * s, 8f, 5.2f * h, MeetPoint + Vector3.up * 0.95f * h, 38f),
+                new FusionCamera.Key(t5, -34f * s, 6f, 4.5f * h, MeetPoint + Vector3.up * 1.05f * h, 44f),
+                // Venon : recul jusqu'à voir le nouveau-né face à l'ombre, les yeux au-dessus de lui
+                new FusionCamera.Key(t5 + Mathf.Min(1.8f, bossTime * 0.4f), -20f * s, 6f, 9f, MeetPoint + Vector3.up * 2.4f, 46f),
+                new FusionCamera.Key(t5 + Mathf.Max(2f, bossTime - 1f), -12f * s, 5f, 9.5f, MeetPoint + Vector3.up * 2.7f, 46f),
                 // écran de victoire : plus loin, caméléon dans la bande libre entre le titre (en haut) et le bilan (en bas)
-                new FusionCamera.Key(t5 + 3.5f, -44f * s, 9f, VictoryDistance, MeetPoint + Vector3.up * VictoryLookHeight, 44f),
-                new FusionCamera.Key(t5 + 20f, -62f * s, 11f, VictoryDistance, MeetPoint + Vector3.up * VictoryLookHeight, 44f),
+                new FusionCamera.Key(t5 + bossTime + 2.5f, -44f * s, 9f, VictoryDistance * h, MeetPoint + Vector3.up * VictoryLookHeight * h * 1.15f, 44f),
+                new FusionCamera.Key(t5 + bossTime + 20f, -62f * s, 11f, VictoryDistance * h, MeetPoint + Vector3.up * VictoryLookHeight * h * 1.15f, 44f),
             };
             // côté de l'orbite : celui où le décor cache le moins la scène ; caméra jamais sous le sol
             var plus = Path(1f);

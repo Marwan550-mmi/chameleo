@@ -138,8 +138,9 @@ namespace Chameleo
         /// celui qui est derrière doit pouvoir faire ses détours (revenir à un point d'élan, contourner) — la caméra le suit et le
         /// retour progressif l'aide. Sans palier en cours (tests, menus), on ne sait pas où est « devant » : pas d'exemption.
         /// </summary>
-        static bool Behind(ChameleonCharacter c)
+        public static bool Behind(ChameleonCharacter c)
         {
+            if (!instance) return false;
             var d = LevelDirector.Current;
             var zone = d ? d.CurrentZone : null;
             if (!zone || !zone.exitPoint) return false;
@@ -168,6 +169,8 @@ namespace Chameleo
         {
             assisted = move;
             if (!instance || !c || !c.IsHuman || instance.members < 2) return false;
+            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+            if (zone && zone.IsPastExit(c)) return false;                 // déjà arrivé : il attend à la sortie, on ne le ramène pas en arrière
             float now = Time.time;
             if (move.sqrMagnitude > 0.01f || c.State != CharacterState.Normal || !c.Motor.IsGrounded)
             {

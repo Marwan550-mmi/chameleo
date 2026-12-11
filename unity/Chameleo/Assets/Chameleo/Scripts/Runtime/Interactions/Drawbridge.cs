@@ -12,7 +12,6 @@ namespace Chameleo
         [Tooltip("Rotation (monde) qui fait passer le pont de dressé à abaissé, autour de sa charnière")] public Vector3 lowerEuler = new Vector3(90f, 0f, 0f);
         public float lowerTime = 1.3f;
         public Collider deck;
-        public string message = "Le pont-levis s'abaisse !";
         public bool IsDown { get; private set; }
         public event Action Lowered;
         bool moving, started;
@@ -48,7 +47,7 @@ namespace Chameleo
             }
             Finish();
             AudioManager.Play(Sfx.Land, transform.position, 0.9f);
-            NotificationCenter.Post(NoticeKind.Success, message, UITheme.Success, "pont-levis:" + name, 4f);
+            FxFactory.Opened(leaf ? leaf.position : transform.position, UITheme.Success);
         }
 
         void Finish()

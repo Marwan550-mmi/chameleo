@@ -68,7 +68,7 @@ namespace Chameleo.Level02
         {
             triggeredAt = Time.time;
             TriggerCount++;
-            WorldBubble.Show(c.transform, "Oh non, il noircit !", BubbleKind.Failure, UITheme.Danger, 1.6f);
+            AudioManager.Play(Sfx.Crack, transform.position, 0.6f);           // il noircit et craque : pas besoin de texte
         }
 
         public void ResetPad()

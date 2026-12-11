@@ -42,10 +42,19 @@ namespace Chameleo.Tests
             Assert.IsNotNull(hud, "HUD présent");
             Time.timeScale = 3f;
             float t0 = Time.time;
+            var falls = new System.Collections.Generic.List<string>();
+            System.Action<ChameleonCharacter> fell = c => falls.Add($"{Time.time - t0:0}s p{dir.CurrentIndex + 1} {c.DisplayName} {c.LastFallReason} {c.Feet:F0}");
+            GameEvents.CharacterFell += fell;
+            float nextNote = 0f;
             int maxPanels = 0, lastZone = -1, stale = 0;
             while (Time.time - t0 < gameSeconds && !dir.LevelFinished)
             {
                 yield return null;
+                if (Time.time - t0 > 150f && Time.time > nextNote)                              // trop long : où en est chacun ?
+                {
+                    nextNote = Time.time + 5f;
+                    Debug.Log($"INTERFACE LENT {scene} {Time.time - t0:0}s p{dir.CurrentIndex + 1} : " + string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet:F1} v{c.Motor.HorizontalVelocity.magnitude:F1} « {c.Bot?.Status} » retenu {CameraFrameLimit.Held(c):F1} libre {GroupCamera.Main.IsReleased(c)}")));
+                }
                 int panels = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name == "Objectif" && r.gameObject.activeInHierarchy);
                 maxPanels = Mathf.Max(maxPanels, panels);
                 if (dir.CurrentIndex != lastZone) { lastZone = dir.CurrentIndex; continue; }        // une image pour basculer
@@ -54,12 +63,14 @@ namespace Chameleo.Tests
             }
             yield return TestKit.Wait(1f);
             Time.timeScale = 1f;
+            GameEvents.CharacterFell -= fell;
+            Debug.Log($"INTERFACE CHUTES {scene} {Time.time - t0:0}s : {falls.Count} — {string.Join(", ", falls)}");
             string shown = string.Join(", ", ObjectiveTracker.ShowCount.Select(kv => $"{kv.Key}×{kv.Value}"));
             string cheers = string.Join(", ", ObjectiveTracker.CelebrationCount.Select(kv => $"{kv.Key}×{kv.Value}"));
             Debug.Log($"INTERFACE {scene} : objectifs [{shown}] — fêtes [{cheers}] — bannières {hud.BannerCount} — panneaux max {maxPanels} — décalages {stale} — victoire {hud.VictoryShown}");
             string bots = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot?.Status} »"));
             Assert.IsTrue(dir.LevelFinished, $"la map est terminée par les bots (palier {dir.CurrentZone?.index} « {dir.CurrentZone?.title} » : {bots})");
-            Assert.AreEqual(1, maxPanels, "un seul panneau d'objectif à l'écran, à chaque image");
+            Assert.AreEqual(0, maxPanels, "plus de panneau d'objectif permanent (consigne au milieu, une seule fois)");
             Assert.AreEqual(dir.zones.Length, ObjectiveTracker.ShowCount.Count, "chaque palier affiche son objectif");
             Assert.IsTrue(ObjectiveTracker.ShowCount.Values.All(v => v == 1), $"aucun objectif affiché deux fois ({shown})");
             Assert.IsTrue(ObjectiveTracker.CelebrationCount.Values.All(v => v == 1), $"une seule fête par palier ({cheers})");
@@ -136,6 +147,8 @@ namespace Chameleo.Tests
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
             yield return TestKit.Wait(6f);
             LevelDirector.Current.autoTransition = false;
+            foreach (var member in ChameleonCharacter.All) member.Bot.Enabled = false;            // l'équipe (donc la caméra) ne s'éloigne pas de l'ancre
+            foreach (var intro in Object.FindObjectsByType<TrialTeaser>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.Destroy(intro);      // sans mini-trailer : seule la bulle est mesurée
             LevelDirector.Current.JumpToZone(1, true);                                  // annonce « Palier 2 sur 7 — La porte de ronces »
             yield return TestKit.WaitUntil(() => HUD.AnnounceArea.width > 0f, 5f);
             yield return TestKit.Wait(0.4f);                                            // titre entré
@@ -159,7 +172,8 @@ namespace Chameleo.Tests
             box.GetWorldCorners(c);
             float natural = cam.WorldToScreenPoint(anchor.position + Vector3.up * 1.9f).y / Screen.height;   // la caméra a pu bouger
             Debug.Log($"HUD_BULLE après l'annonce : bulle y {c[0].y / Screen.height:0.00}→{c[2].y / Screen.height:0.00}, ancre {natural:0.00}");
-            Assert.AreEqual(natural, c[0].y / Screen.height, 0.02f, "après l'annonce, la bulle revient au-dessus de son ancre");
+            float safeTop = 1f - (UITheme.SafeMargin + 110f) / 1080f - (c[2].y - c[0].y) / Screen.height;         // elle ne dépasse jamais la marge haute
+            Assert.AreEqual(Mathf.Min(natural, safeTop), c[0].y / Screen.height, 0.02f, "après l'annonce, la bulle revient au-dessus de son ancre");
             Object.Destroy(anchor.gameObject);
         }
 

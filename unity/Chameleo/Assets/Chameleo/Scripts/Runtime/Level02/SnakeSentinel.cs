@@ -8,7 +8,7 @@ namespace Chameleo.Level02
     /// En option (salle témoin et suite) : il patrouille entre des points, et il entend les bruits (souche creuse frappée par Caléo) :
     /// il va voir d'où ils viennent, ce qui ouvre une fenêtre pour traverser dans son dos.
     /// </summary>
-    /// Rôles de toute la famille (map 1) : Caléa le repère (révélé, plus lent à remarquer l'équipe), Caléane révèle un serpent
+    /// Rôles de toute la famille : Caléa le repère (révélé, cône de vision visible, plus lent à remarquer l'équipe), Caléane révèle un serpent
     /// camouflé, Caléo l'assomme d'un coup de force (4 s), le dôme de Caléon repousse son attaque.
     public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener, IRevealable, IForceInteractable
     {
@@ -256,7 +256,8 @@ namespace Chameleo.Level02
             foreach (var r in body) if (r) r.enabled = visible;
             if (cone)
             {
-                cone.enabled = (visible && (mode == Mode.Watching || mode == Mode.Investigating)) || IsAlert;
+                // où il regarde exactement : c'est ce que montre la Vigilance de Caléa (sinon, seul son corps tourné l'indique)
+                cone.enabled = IsAlert || IsAnticipated && (mode == Mode.Watching || mode == Mode.Investigating);
                 // fouille après un bruit : cône orangé, il cherche (lisible : c'est le moment de passer dans son dos)
                 cone.material.SetColor("_BaseColor", IsAlert ? new Color(1f, 0.3f, 0.25f, 0.9f)
                     : mode == Mode.Investigating ? new Color(1f, 0.7f, 0.3f, 0.75f) : new Color(1f, 0.95f, 0.5f, 0.7f));

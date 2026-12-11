@@ -109,7 +109,17 @@ namespace Chameleo
 
         public ICharacterInputSource HumanInput { get; private set; }
         public ProgrammableInputSource BotInput { get; } = new ProgrammableInputSource(ControllerKind.Bot);
-        public bool IsHuman => HumanInput != null && HumanInput.IsActive;
+        public bool IsHuman => HumanInput != null && HumanInput.IsActive && !IsAutoPiloted;
+        /// <summary>Joueur sans réaction pendant que les autres l'attendent à la sortie : un bot le relaie jusqu'à sa prochaine commande.</summary>
+        public bool IsAutoPiloted { get; private set; }
+        float lastInputAt = -1f;
+        /// <summary>Secondes depuis la dernière commande du joueur.</summary>
+        public float IdleTime => lastInputAt < 0f ? 0f : Time.time - lastInputAt;
+        /// <summary>Vient de réapparaître et n'a pas encore rejoint le groupe : il ne retient personne (caméra, limite du cadre).</summary>
+        public bool IsCatchingUp { get; set; }
+        /// <summary>Où il réapparaîtra si tout va bien ; la caméra garde ce point pendant la chute.</summary>
+        public Vector3 FallSpot { get; private set; }
+        public SafeTrail Trail { get; } = new SafeTrail();
         public ControllerKind ActiveKind => IsHuman ? HumanInput.Kind : ControllerKind.Bot;
         public CharacterInputFrame CurrentInput { get; private set; }
         public bool InputLocked { get; set; }
@@ -319,8 +329,12 @@ namespace Chameleo
             if (definition == null || Motor == null) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            bool human = HumanInput != null && HumanInput.IsActive;
+            var played = human ? HumanInput.Read() : default;                   // lu une seule fois par image (les appuis sont consommés)
+            UpdateAutoPilot(human, played);
             if (!IsHuman) Bot.Think(dt);
-            var frame = InputLocked ? default : (IsHuman ? HumanInput.Read() : BotInput.Read());
+            var frame = InputLocked ? default : (IsHuman ? played : BotInput.Read());
+            if (InputLocked && human && played.jumpPressed) TrialTeaser.AskSkip();
             CurrentInput = frame;
             if (CoopGroup.ReturnAssist(this, frame.move, out var back)) frame.move = back;   // joueur immobile très loin : il rejoint le groupe
             Camouflage.Tick(frame.camouflageHeld && State == CharacterState.Normal, dt);
@@ -331,8 +345,25 @@ namespace Chameleo
             else Motor.RefreshGround();
             if (shield != null && !shield.Active) shield.End();
             UpdateHelpState();
+            Trail.Record(this);
             if (transform.position.y < KillHeight && !IsRespawning) FallAndRespawn("chute");
             Visual.Tick(dt);
+        }
+
+        void UpdateAutoPilot(bool human, CharacterInputFrame f)
+        {
+            bool touched = f.move.sqrMagnitude > 0.01f || f.jumpPressed || f.powerPressed || f.tonguePressed || f.camouflageHeld;
+            if (!human || touched || lastInputAt < 0f) { lastInputAt = Time.time; IsAutoPiloted = false; return; }
+            if (IsAutoPiloted || IdleTime < GameplayTuning.AutoPilotDelay) return;
+            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+            if (!zone || zone.IsPastExit(this)) return;
+            bool absent = IdleTime >= GameplayTuning.AutoPilotAbsentDelay;
+            foreach (var c in All)
+            {
+                if (!c || c == this || !c.IsHuman) continue;
+                // un autre joueur est déjà passé et l'attend, ou joue sans lui depuis longtemps (son pouvoir peut être indispensable)
+                if (zone.IsPastExit(c) || absent && c.IdleTime < GameplayTuning.ActivePlayerIdle) { IsAutoPiloted = true; return; }
+            }
         }
 
         // ------------------------------------------------------------------ états
@@ -405,7 +436,7 @@ namespace Chameleo
         /// <summary>Retourne vrai si le coup a porté (faux s'il a été absorbé par le bouclier).</summary>
         public bool ReceiveHit(HitInfo hit)
         {
-            if (IsRespawning) return false;
+            if (IsRespawning || TrialTeaser.Holds(this)) return false;          // présentation d'une épreuve : il ne peut pas se défendre
             if (IsShielded)
             {
                 var pool = shield;
@@ -442,6 +473,7 @@ namespace Chameleo
 
         IEnumerator RespawnRoutine(string reason, float delay)
         {
+            FallSpot = Motor.LastSafePosition;
             IsRespawning = true;
             Tongue.Cancel();
             ForceState(CharacterState.Scripted, this);
@@ -451,6 +483,7 @@ namespace Chameleo
             var pose = CheckpointProvider?.Invoke(this) ?? new Pose(Motor.LastSafePosition, transform.rotation);
             Teleport(pose.position, pose.rotation);
             IsRespawning = false;
+            IsCatchingUp = true;
             ForceState(CharacterState.Normal, null);
             Visual.Appear();
             GameEvents.RaiseRespawned(this);

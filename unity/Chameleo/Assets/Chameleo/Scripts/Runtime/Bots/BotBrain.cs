@@ -27,6 +27,7 @@ namespace Chameleo
         float progressAt, bestDist;
         Vector3 progressTarget;
         const float GiveUpAfter = 12f;
+        public const string NoPathReason = "bloqué sans chemin";
         Vector3 arrivedPoint = new Vector3(float.NaN, 0f, 0f);
         float arrivedSince = -1f;
         const float SamePoint = 0.05f, PreciseAfter = 1.5f;
@@ -352,14 +353,12 @@ namespace Chameleo
             switch (self.Id)
             {
                 case CharacterId.Calea:
-                    foreach (var d in Registry<IDanger>.All)
-                        if (d != null && d.IsDangerActive && Vector3.Distance(d.DangerPosition, self.Center) < p.Settings.range * 0.9f)
-                        { input.Power = true; Status = "anticipe"; return; }
+                    if (p is AnticipationPower sense && sense.WorthUsing()) { input.Power = true; Status = "anticipe"; return; }
                     break;
                 case CharacterId.Caleon:
                     foreach (var c in ChameleonCharacter.All)
                     {
-                        if (c.IsRespawning || Vector3.Distance(c.Center, self.Center) > p.Settings.range) continue;
+                        if (c.IsRespawning || c.IsShielded || c.IsCamouflaged || Vector3.Distance(c.Center, self.Center) > p.Settings.range) continue;   // déjà à l'abri
                         foreach (var d in Registry<IDanger>.All)
                             if (d != null && d.IsDangerActive && d.Threatens(c.Center, 1.2f)) { input.Power = true; Status = "protège " + c.DisplayName; return; }
                     }
@@ -380,7 +379,7 @@ namespace Chameleo
         {
             Vector3 pos = self.Feet;
             float dist = Flat(target - pos);
-            if (dist <= tolerance) { progressAt = Time.time; bestDist = dist; NotStuck(pos); return true; }
+            if (dist <= tolerance) { progressAt = Time.time; bestDist = dist; refusedSince = -1f; skirting = false; NotStuck(pos); return true; }
             if (CameraFrameLimit.IsHeld(self))                                   // au bord du cadrage : il attend le groupe, ce n'est pas un blocage
             {
                 progressAt = Time.time;          // (pas de remise à zéro du dégagement ici : retenu, un pas de côté peut encore le libérer)
@@ -389,12 +388,12 @@ namespace Chameleo
             // progression = se rapprocher du but (un bot qui s'agite sur place ne progresse pas)
             if ((target - progressTarget).sqrMagnitude > 0.25f) { progressTarget = target; bestDist = dist; progressAt = Time.time; }
             else if (dist < bestDist - 0.5f) { bestDist = dist; progressAt = Time.time; }
-            else if (Time.time - progressAt > GiveUpAfter && !pathComplete && self.Motor.IsGrounded)
+            else if (Time.time - progressAt > GiveUpAfter && (!pathComplete || refusedSince >= 0f) && self.Motor.IsGrounded)
             {
                 // dernier recours : aucun chemin et aucune progression depuis 12 s → retour au point de contrôle (comme une chute)
                 progressAt = Time.time;
                 Status = "se replace au point de contrôle";
-                self.FallAndRespawn("bloqué sans chemin", 0.2f);
+                self.FallAndRespawn(NoPathReason, 0.2f);
                 return false;
             }
             Vector3 steer = target;
@@ -414,8 +413,12 @@ namespace Chameleo
                 if (!SafeAhead(wish))
                 {
                     if (TryAutoJump(wish, target)) return false;
-                    wish = Vector3.zero;
+                    if (refusedSince < 0f) refusedSince = Time.time;
+                    // le chemin existe mais le pas suivant est refusé (arête, fente) : il longe le bord au lieu de rester figé
+                    wish = pathComplete && Time.time - refusedSince > SkirtAfter ? Skirt(wish) : Vector3.zero;
+                    skirting = wish != Vector3.zero;
                 }
+                else if (!skirting || Flat(target - pos) < bestDist) { refusedSince = -1f; skirting = false; }
             }
             input.Move = CharacterMotor.WorldToInput(wish);
             DetectStuck(pos, wish);
@@ -494,6 +497,23 @@ namespace Chameleo
         }
 
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+
+        const float SkirtAfter = 0.8f;
+        float refusedSince = -1f;
+        bool skirting;
+
+        /// <summary>Direction sûre la plus proche de celle voulue (de plus en plus écartée, jusqu'au pas en arrière).</summary>
+        Vector3 Skirt(Vector3 wish)
+        {
+            float hand = ((int)(Time.time / 2f) + (int)self.Id) % 2 == 0 ? 1f : -1f;             // change de côté toutes les 2 s s'il n'avance pas
+            foreach (float angle in new[] { 35f, 60f, 85f, 110f, 150f })
+                foreach (float side in new[] { hand, -hand })
+                {
+                    Vector3 turned = Quaternion.Euler(0f, angle * side, 0f) * wish;
+                    if (SafeAhead(turned)) return turned * 0.7f;
+                }
+            return Vector3.zero;
+        }
 
         /// <summary>Refuse un pas vers le vide, vers l'eau ou sur un nénuphar-piège.</summary>
         bool SafeAhead(Vector3 wish)

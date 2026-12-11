@@ -28,6 +28,20 @@ namespace Chameleo
         /// <summary>Un joueur humain éloigné depuis ce temps reçoit une indication discrète (écran et téléphone).</summary>
         public const float StragglerNotice = 3f;
 
+        /// <summary>Le recul ne change que si la situation le demande vraiment : écart minimal avant d'ouvrir ou de resserrer le cadre,
+        /// et temps pendant lequel un cadre plus serré doit suffire avant de s'en rapprocher (plus long si quelqu'un poussait le bord).</summary>
+        public const float CameraOutDeadZone = 0.03f, CameraInDeadZone = 0.14f, CameraInDelay = 1.4f, CameraInDelayAfterPush = 3f;
+        /// <summary>Un caméléon éloigné ne revient dans le cadrage qu'à cette part de la distance qui l'en a fait sortir (pas de va-et-vient).</summary>
+        public const float CameraRejoinShare = 0.85f;
+        /// <summary>Un joueur retenu au bord depuis ce temps par un retardataire immobile est libéré (s).</summary>
+        public const float CameraReleaseDelay = 2f;
+        /// <summary>Joueur sans commande depuis ce temps alors qu'un autre l'attend à la sortie : relayé par un bot (s).</summary>
+        public const float AutoPilotDelay = 30f;
+        /// <summary>Même relais sans attendre la sortie : son pouvoir (ou sa présence à la finale) peut manquer à des joueurs actifs (s).</summary>
+        public const float AutoPilotAbsentDelay = 60f, ActivePlayerIdle = 10f;
+        /// <summary>Tous les joueurs sont sortis du palier : les bots restés derrière les rejoignent après ce temps (s).</summary>
+        public const float BotCatchUpDelay = 8f;
+
         // ---------------------------------------------------------------- camouflage
         /// <summary>Durée du camouflage avec une jauge pleine (s), délai avant recharge (s), recharge complète (s).</summary>
         public const float CamouflageCapacity = 9f, CamouflageRechargeDelay = 0.9f, CamouflageRechargeTime = 4.5f;

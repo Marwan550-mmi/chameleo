@@ -13,6 +13,7 @@ namespace Chameleo.Level02
     public class Palier6NenupharCirculaire : PuzzleZone
     {
         public override bool WaitingOnUnsafeGroundExpected => true;
+        public override bool KeepsProgressOnFall => false;
         public WaterVolume pond;
         public Transform padA, padB, center, nearStand, farStand;
         public float padRadius = 0.7f, centerRadius = 1.55f, window = 15f;
@@ -62,8 +63,7 @@ namespace Chameleo.Level02
             if (!bRaised && active > 0 && onCenter == active)
             {
                 SetPadB(true, false);
-                NotificationCenter.Post(NoticeKind.Success, "Le cercle est complet : le nénuphar suivant remonte !", UITheme.Success);
-                AudioManager.Play(Sfx.Ring, center.position);
+                FxFactory.Opened(center.position, UITheme.Success);
             }
             if (!bRaised && firstOnCenter >= 0f && Time.time - firstOnCenter > window) GroupFall("le cercle s'est enfoncé");
             if (centerRenderer)

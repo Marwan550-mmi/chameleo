@@ -10,18 +10,18 @@ namespace Chameleo
     /// <summary>
     /// Ce que disent les deux voix qui guident (Caléa : dangers ; Caléane : pistes), et quand. Les mots sont dans GameText,
     /// l'affichage dans CaleaGuidePanel :
-    /// - Caléa prévient un joueur qui s'approche d'un danger actif (une fois par danger et par palier, sans révéler la solution) ;
+    /// - les dangers ne sont jamais annoncés d'office : c'est ce que révèle le pouvoir de Caléa, et seulement quand elle s'en sert ;
     /// - Caléane donne des indices de plus en plus précis si l'équipe bloque : l'indication (début), une lueur sur la bonne piste
     ///   (45 s), puis l'objectif détaillé (90 s) — jamais la solution jouée à leur place ;
     /// - accueil de la grande forêt, puis premières explications (se déplacer, sauter, la langue, le camouflage, chaque pouvoir)
     ///   au moment où le palier en a besoin, une seule fois par joueur et jamais après que le geste a été fait ;
-    /// - l'indication du palier pour chaque joueur humain (PuzzleZone.HintFor), redite seulement s'il reste bloqué ;
+    /// - l'indication du palier pour chaque joueur humain (PuzzleZone.HintFor), seulement s'il n'a pas avancé tout seul ;
     /// - un rappel après deux chutes au même endroit.
     /// Les bots n'ont pas besoin d'indications : Caléa ne parle qu'aux joueurs humains (ou à tout le groupe).
     /// </summary>
     public class CaleaTutor : MonoBehaviour
     {
-        const float CheckEvery = 0.4f, FirstHintDelay = 2.4f, StuckAgain = 45f, TutorialDelay = 3f;
+        const float CheckEvery = 0.4f, FirstHintDelay = 18f, StuckAgain = 45f, TutorialDelay = 3f;
 
         readonly HashSet<ChameleonCharacter> hooked = new HashSet<ChameleonCharacter>();
         readonly Dictionary<CharacterId, Vector3> origin = new Dictionary<CharacterId, Vector3>();
@@ -29,7 +29,6 @@ namespace Chameleo
         readonly Dictionary<CharacterId, float> lastHintAt = new Dictionary<CharacterId, float>();
         readonly Dictionary<CharacterId, int> falls = new Dictionary<CharacterId, int>();
         int zoneIndex = -1, stuckLevel;
-        readonly HashSet<string> warned = new HashSet<string>();
         float zoneStart, levelStart, next;
         string scene;
 
@@ -87,7 +86,6 @@ namespace Chameleo
                 lastHint.Clear();
                 lastHintAt.Clear();
                 falls.Clear();
-                warned.Clear();
                 stuckLevel = 0;
             }
             ProgressiveHints(zone);
@@ -101,7 +99,6 @@ namespace Chameleo
                 Learn(c);
                 Tutorials(c, zone);
                 ZoneHint(c, zone);
-                DangerAhead(c);
                 FarFromGroup(c);
             }
         }
@@ -141,22 +138,6 @@ namespace Chameleo
             {
                 lastHint[c.Id] = hint;
                 lastHintAt[c.Id] = Time.time;
-            }
-        }
-
-        /// <summary>Caléa avertit avant que le danger soit rencontré : danger actif à moins de 6 m d'un joueur.</summary>
-        void DangerAhead(ChameleonCharacter c)
-        {
-            foreach (var d in Registry<IDanger>.All)
-            {
-                if (d == null || !d.IsDangerActive) continue;
-                Vector3 to = d.DangerPosition - c.Feet;
-                to.y = 0f;
-                if (to.magnitude > 6f) continue;
-                string label = string.IsNullOrEmpty(d.DangerLabel) ? "danger" : d.DangerLabel;
-                if (!warned.Add(label + ":" + c.Id)) continue;
-                CaleaGuide.Say($"danger:{scene}:{zoneIndex}:{label}", GameText.DangerNear(label), GuideKind.Warning, null, 25f);
-                return;
             }
         }
 

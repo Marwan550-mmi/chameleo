@@ -138,13 +138,11 @@ namespace Chameleo
         // ------------------------------------------------------------------ Caléa, la guide : premières explications, conseils, alertes
         // (seule Caléa guide les joueurs ; ces phrases passent toutes par CaleaGuide.Say, qui ajoute le prénom du frère concerné)
         public const string Welcome = "Bienvenue dans la grande forêt ! Je suis Caléane : si vous bloquez, je vous mets sur la piste.";
-        public static string DangerNear(string label) => $"Attention, {label.ToLowerInvariant()} tout près !";
         public const string LookAtGlow = "Regardez bien ce qui brille… c'est une piste.";
         public const string FarFromGroup = "Tu es loin du groupe : reviens vers les autres !";
         public const string FallTip = "prends ton élan et saute juste au bord.";
         public const string TooHeavy = "c'est trop lourd pour nous : il faut la Force de Caléo !";
         public const string DiveWarning = "Attention, l'ombre plonge : vite, à l'abri !";
-        public const string GustWarning = "Attention, rafale ! Attendez l'accalmie.";
         public const string WrongCrystal = "ce cristal reste éteint… ce n'est pas le bon.";
         public const string WrongLever = "ce levier ne fait rien… ce n'est pas le bon.";
         public const string RuneHidden = "le barrage résiste… la rune cachée doit d'abord être révélée.";
@@ -242,14 +240,12 @@ namespace Chameleo
         }
 
         // ------------------------------------------------------------------ alertes
-        public static string InCurrent(string name) => $"{name} est emporté par le courant !";
         public static string RescueTip(string name) => $"Lancez la langue à {name} pour le tirer du courant !";
         public const string CollectiveFall = "Un de vous est tombé : on recommence ensemble.";
         public const string Spotted = "Repéré !";
         public const string Help = "À l'aide !";
         public const string ComeHere = "Par ici !";
         public static string Fell(string name) => $"{name} est tombé !";
-        /// <summary>Jauge d'attachement pleine (map 1) : la fusion des quatre est débloquée.</summary>
         /// <summary>Ce que Caléa a repéré, pour toute l'équipe : « Caléa a repéré : serpent caché ×2, dalle fragile ! » (3 sortes au plus).</summary>
         public static string CaleaSpotted(string who, System.Collections.Generic.IReadOnlyList<string> labels)
         {
@@ -266,11 +262,6 @@ namespace Chameleo
             for (int i = 0; i < counts.Count && i < 3; i++) parts.Add(counts[i].n > 1 ? $"{counts[i].label} ×{counts[i].n}" : counts[i].label);
             return $"{who} a repéré : {string.Join(", ", parts)}{(counts.Count > 3 ? "…" : "")} !";
         }
-
-        public const string FusionReady = "Jauge pleine : la fusion est prête ! Réunissez-vous tous au cœur de cristal.";
-        /// <summary>Finale sans fusion : la jauge n'était pas pleine.</summary>
-        public static string FusionMissed(float gauge) =>
-            $"Toute la famille est réunie ! Attachement {Mathf.FloorToInt(gauge)} % : la fusion demande une jauge pleine.";
 
         public static string Rescued(string saved, string by) => by != null ? $"{by} a sauvé {saved} !" : $"{saved} est sauvé !";
 

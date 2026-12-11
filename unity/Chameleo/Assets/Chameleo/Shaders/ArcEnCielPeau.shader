@@ -11,6 +11,7 @@ Shader "Chameleo/Arc-en-ciel/Peau"
         [NoScaleOffset] _MetalRoughMap ("Rugosité (G) et métal (B)", 2D) = "black" {}
         _Gloss ("Brillance maximale", Range(0, 1)) = 0.7
         _Metal ("Reflet métallique", Range(0, 1)) = 0.6
+        _Vivid ("Couleurs vives (1 : inchangé)", Range(1, 2.5)) = 1
         _Reveal ("Apparition (0 → 1)", Range(0, 1)) = 1
         _RevealCenter ("Centre d'apparition (monde)", Vector) = (0, 0, 0, 0)
         _RevealRadius ("Rayon d'apparition (m)", Float) = 1
@@ -29,7 +30,7 @@ Shader "Chameleo/Arc-en-ciel/Peau"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             float4 _RevealCenter;
-            float _Gloss, _Metal;
+            float _Gloss, _Metal, _Vivid;
             float _Reveal, _RevealRadius, _Glow, _GlowIntensity;
         CBUFFER_END
 
@@ -127,6 +128,10 @@ Shader "Chameleo/Arc-en-ciel/Peau"
                 color += albedo * SampleSH(N) * 0.6h;
                 color += specTint * SampleSH(reflect(-V, N)) * metal * 0.35;
                 color += tex * fres * 0.15h;                             // léger contour : la silhouette se détache du décor
+
+                // couleurs ravivées si l'éclairage de la scène pâlit la peau (1 : texture inchangée)
+                half grey = dot(color, half3(0.299h, 0.587h, 0.114h));
+                color = max(0.0h, lerp(half3(grey, grey, grey), color, (half)_Vivid));
 
                 // naissance : bord d'apparition lumineux, puis lumière pure (aux couleurs de la peau) qui s'efface
                 half3 bright = tex * 1.6h + half3(0.35h, 0.35h, 0.35h);

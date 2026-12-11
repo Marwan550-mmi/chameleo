@@ -98,11 +98,11 @@ namespace Chameleo
         }
 
         /// <summary>Vrai si le point (corps) est dans la zone que la caméra garde (limite resserrée de CameraInset) pour ce recul.</summary>
-        public static bool InsideCameraFrame(Camera cam, Vector3 feet)
+        public static bool InsideCameraFrame(Camera cam, Vector3 feet, float inset = CameraInset)
         {
             var v = cam.WorldToViewportPoint(feet + Vector3.up * BodyLift);
-            float side = SideMargin + CameraInset;
-            return v.z > 0f && v.x >= side && v.x <= 1f - side && v.y >= BottomAt(v.x) + CameraInset && v.y <= 1f - TopMargin - CameraInset;
+            float side = SideMargin + inset;
+            return v.z > 0f && v.x >= side && v.x <= 1f - side && v.y >= BottomAt(v.x) + inset && v.y <= 1f - TopMargin - inset;
         }
 
         /// <summary>
@@ -159,6 +159,7 @@ namespace Chameleo
             if (!c || c.IsRespawning || wish.sqrMagnitude < 1e-4f) return wish;
             var rig = GroupCamera.Main;
             if (!rig || !rig.isActiveAndEnabled || !rig.View) return CoopGroup.Limit(c, wish);
+            if (rig.IsReleased(c)) return wish;                                 // il rejoint le groupe : aucun frein, même pour un détour
             members.Clear();
             foreach (var m in ChameleonCharacter.All)
                 if (m && !m.IsRespawning && !rig.Stragglers.Contains(m)) members.Add(m);

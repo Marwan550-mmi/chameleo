@@ -16,6 +16,8 @@ namespace Chameleo.Tests
             AudioManager.Muted = true;
             GameSession.NetworkEnabled = false;
             LevelDirector.DefaultHumanWhenAlone = false;
+            AffectionGauge.Reset();
+            TrialTeaser.ForgetSeen();
             Time.timeScale = 1f;
             Application.targetFrameRate = 120;
             roster = CharacterRoster.CreateDefault();

@@ -10,6 +10,7 @@ namespace Chameleo.Level04
         public Vector3 direction = Vector3.right;
         public float strength = 3.2f, period = 10f, duration = 2.5f, phase, warning = 1.5f;
         ParticleSystem leaves;
+        const float FirstLeaves = 0.7f;
         bool warned;
         public int Pushes { get; private set; }
 
@@ -42,13 +43,11 @@ namespace Chameleo.Level04
         void Update()
         {
             var em = leaves ? leaves.emission : default;
-            if (leaves) em.enabled = IsGusting;
+            if (leaves) em.enabled = IsGusting || TimeToNextGust < FirstLeaves;   // les premières feuilles volent : seul signe de la rafale qui vient
             if (!IsGusting && TimeToNextGust < warning && !warned)
             {
                 warned = true;
                 AudioManager.Play(Sfx.Alert, transform.position, 0.5f);
-                foreach (var c in ChameleonCharacter.All)
-                    if (Contains(c.Feet)) { CaleaGuide.Say("rafale:" + name, GameText.GustWarning, GuideKind.Warning, null, 16f); break; }
             }
             if (!IsGusting) return;
             warned = false;

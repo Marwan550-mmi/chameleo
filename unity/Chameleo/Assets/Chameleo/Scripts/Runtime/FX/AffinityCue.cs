@@ -1,0 +1,108 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Chameleo
+{
+    /// <summary>
+    /// « Ce mécanisme est pour lui » : un anneau au sol à la couleur du caméléon utile (orange : Caléo et sa force ; couleur du
+    /// propriétaire pour une plaque réservée). Discret quand l'équipe est là, il s'illumine et pétille quand le bon caméléon
+    /// approche ; il disparaît dès que le mécanisme n'attend plus rien. Aucun texte. Ce que Caléa et Caléane perçoivent n'est jamais
+    /// marqué : c'est à leur pouvoir de le montrer. Posé au chargement de chaque map (comme les présentations d'épreuves).
+    /// </summary>
+    public class AffinityCue : MonoBehaviour
+    {
+        const float TeamRange = 13f, NearRange = 4.5f, Radius = 1.15f, RingEvery = 1.1f;
+
+        CharacterId who;
+        IForceInteractable force;
+        PressurePlate plate;
+        Transform ring;
+        Renderer ringRenderer;
+        Material material;
+        Color color;
+        float shown, near, nextRing;
+        bool greeted;
+
+        public CharacterId Who => who;
+        /// <summary>0 : éteint ; 1 : le bon caméléon est tout près.</summary>
+        public float Glow => shown * (0.35f + 0.65f * near);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Hook()
+        {
+            SceneManager.sceneLoaded -= OnLoaded;
+            SceneManager.sceneLoaded += OnLoaded;
+        }
+
+        static void OnLoaded(Scene scene, LoadSceneMode mode)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var f in root.GetComponentsInChildren<IForceInteractable>(true))
+                    if (f is Component c && !(f is IDanger) && !(f is Lever l && !l.heavy)) c.gameObject.AddComponent<AffinityCue>().Init(CharacterId.Caleo, f, null);
+                foreach (var p in root.GetComponentsInChildren<PressurePlate>(true))
+                    if (p.requireSpecific) p.gameObject.AddComponent<AffinityCue>().Init(p.requiredCharacter, null, p);
+            }
+        }
+
+        void Init(CharacterId id, IForceInteractable f, PressurePlate p)
+        {
+            who = id;
+            force = f;
+            plate = p;
+        }
+
+        void Build(Color c)
+        {
+            color = c;
+            var go = new GameObject("Repere_" + who, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(transform.parent, true);
+            go.GetComponent<MeshFilter>().sharedMesh = ProceduralMeshes.Ring(0.84f, 1f, 48);
+            ring = go.transform;
+            material = new Material(MaterialLibrary.Unlit(c));
+            MaterialLibrary.MakeTransparent(material, true);
+            ringRenderer = go.GetComponent<Renderer>();
+            ringRenderer.sharedMaterial = material;
+            ringRenderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        bool Waiting => force != null ? force.IsForceAvailable && !(force is Lever l && l.IsOn) : plate && !plate.IsPressed;
+
+        void Update()
+        {
+            var c = ChameleonCharacter.Find(who);
+            if (!c) return;
+            if (!ring) Build(c.Definition.color);
+            float team = float.MaxValue;
+            foreach (var o in ChameleonCharacter.All) if (o && !o.IsRespawning) team = Mathf.Min(team, Vector3.Distance(o.Feet, transform.position));
+            float d = c.IsRespawning ? float.MaxValue : Vector3.Distance(c.Feet, transform.position);
+            shown = Mathf.MoveTowards(shown, Waiting && team < TeamRange ? 1f : 0f, Time.deltaTime * 2f);
+            near = Mathf.MoveTowards(near, d < NearRange ? 1f : 0f, Time.deltaTime * 2.5f);
+            ringRenderer.enabled = shown > 0.01f;
+            if (!ringRenderer.enabled) { greeted = false; return; }
+            Vector3 at = force != null ? force.ClosestPoint(c.Feet) : transform.position;
+            at.y = transform.position.y + 1f;
+            if (Physics.Raycast(at, Vector3.down, out var hit, 4f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) at = hit.point;
+            ring.position = at + Vector3.up * 0.06f;
+            float breathe = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(1.8f, 5f, near));
+            ring.localScale = Vector3.one * Radius * (1f + 0.08f * breathe);
+            material.color = new Color(color.r, color.g, color.b, shown * Mathf.Lerp(0.16f, 0.75f, near) * (0.7f + 0.3f * breathe));
+            if (near < 0.6f) { if (near <= 0f) greeted = false; return; }
+            if (!greeted)
+            {
+                greeted = true;                                              // le mécanisme reconnaît le bon caméléon
+                FxFactory.Burst(FxKind.Sparkle, at + Vector3.up * 0.5f, color, 0.8f);
+            }
+            if (Time.time < nextRing) return;
+            nextRing = Time.time + RingEvery;
+            FxFactory.Pulse(at + Vector3.up * 0.05f, Radius * 1.5f, color);
+        }
+
+        void OnDestroy()
+        {
+            if (ring) Destroy(ring.gameObject);
+            if (material) Destroy(material);
+        }
+    }
+}

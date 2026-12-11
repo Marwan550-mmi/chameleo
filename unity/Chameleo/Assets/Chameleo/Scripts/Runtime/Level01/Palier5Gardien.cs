@@ -63,7 +63,7 @@ namespace Chameleo.Level01
                 stepShown = step;
                 Refine(step == 1 ? GameText.StepRuneFound : GameText.StepGuardianAsleep);
             }
-            if (IsOpen && exitLine && AllPastExit()) Complete();
+            if (IsOpen) FinishWhenAllOut();
         }
 
         public override bool WantsReveal => !IsOpen && !RuneFound;

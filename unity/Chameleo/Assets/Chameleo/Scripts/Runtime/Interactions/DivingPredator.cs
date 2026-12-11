@@ -5,7 +5,7 @@ namespace Chameleo
     /// <summary>
     /// Prédateur plongeant (rapace de la map 4, « chose qui vit dans le noir » de la map 3) : il tourne au-dessus de la zone puis
     /// plonge sur un caméléon à découvert. Son ombre
-    /// marque la cible pendant l'alerte. Sont épargnés : les caméléons camouflés sous un abri, ceux qui s'écartent de l'ombre
+    /// marque la cible juste avant le piqué (dès l'alerte si Caléa a utilisé sa Vigilance). Sont épargnés : les caméléons camouflés sous un abri, ceux qui s'écartent de l'ombre
     /// et ceux protégés par le bouclier de Caléon.
     /// </summary>
     public class DivingPredator : MonoBehaviour, IDanger
@@ -26,6 +26,8 @@ namespace Chameleo
 
         /// <summary>Hors de son territoire : au-delà de la sortie de son palier (ceux qui l'ont franchie sont à l'abri).</summary>
         bool OutOfReach(ChameleonCharacter c) => activeDuring && activeDuring.IsPastExit(c);
+        const float LateShadow = 0.9f;
+        float revealedUntil;
         Vector3 target, perch;
         int chosenCycle = -1, struckCycle = -1;
         Transform shadow;
@@ -77,7 +79,8 @@ namespace Chameleo
                 return;
             }
             if (chosenCycle != cycle) { chosenCycle = cycle; ChooseTarget(); }
-            shadow.gameObject.SetActive(true);
+            // son ombre ne trahit la cible qu'au dernier moment ; la Vigilance de Caléa la montre dès le début de l'alerte
+            shadow.gameObject.SetActive(IsDiving || TimeToDive < LateShadow || Time.time < revealedUntil);
             shadow.position = target + Vector3.up * 0.08f;
             float urgency = IsDiving ? 1f : 1f - TimeToDive / warning;
             shadow.localScale = Vector3.one * Mathf.Lerp(impactRadius * 0.4f, impactRadius, urgency);
@@ -104,8 +107,6 @@ namespace Chameleo
             }
             target = best ? best.Feet : (defaultImpact ? defaultImpact.position : areaCenter);
             AudioManager.Play(Sfx.Alert, target, 0.7f);
-            // avertissement donné par Caléa (la seule à guider) ; l'ombre au sol marque la cible
-            if (best) CaleaGuide.Say("plongeon:" + dangerName, warningText + " Vite, à l'abri !", GuideKind.Warning, null, 18f);
         }
 
         void Strike()
@@ -123,6 +124,7 @@ namespace Chameleo
 
         public void Anticipate(float duration, ChameleonCharacter by)
         {
+            revealedUntil = Time.time + duration;
             WorldBubble.ShowAlert(shadow.gameObject.activeSelf ? shadow : transform, duration, 1.4f);
             WorldBubble.Say(by, IsWarning || IsDiving ? "Il plonge !" : $"Il plonge dans {TimeToDive:0} s", duration);
         }
