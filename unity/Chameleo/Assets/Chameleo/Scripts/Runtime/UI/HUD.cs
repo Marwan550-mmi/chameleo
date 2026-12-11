@@ -21,7 +21,7 @@ namespace Chameleo
         const float CenterMessageY = 190f, ToastWidth = 620f;
         /// <summary>Un message est affiché au milieu de l'écran : les répliques des caméléons attendent (pas de superposition).</summary>
         public static bool CenterBusy => Current && Current.toasts.Count > 0;
-        const float AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 3.8f, QrIntro = 22f, M = UITheme.SafeMargin;
+        const float InstructionRepeat = 60f, AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 3.8f, QrIntro = 22f, M = UITheme.SafeMargin;
 
         public int BannerCount { get; private set; }
         public bool VictoryShown => victory && victory.Shown;
@@ -64,11 +64,14 @@ namespace Chameleo
 
         /// <summary>Part de l'écran (0 à 1) couverte par le titre du palier pendant son annonce, vide sinon : les bulles passent dessous.</summary>
         public static Rect AnnounceArea { get; private set; }
+        /// <summary>Emprise à l'écran (0 à 1) du message affiché au milieu ; les bulles passent dessous (jamais texte sur texte).</summary>
+        public static Rect ToastArea { get; private set; }
         readonly List<Chip> chips = new List<Chip>();
 
         // zone 4 — notifications
         RectTransform toastLayer;
         readonly List<Toast> toasts = new List<Toast>();
+        NotificationCenter.Notice? heldNotice;                             // dernier message arrivé pendant l'annonce d'un palier
         JoinQrPanel qr;
         float qrUntil;
         bool qrShown;
@@ -333,18 +336,8 @@ namespace Chameleo
             yield return new WaitForSecondsRealtime(UIMotion.Reduced ? 1.3f : AnnounceHold);
             UIMotion.Exit(announceGroup, new Vector2(0f, 16f), AnnounceHome, UITheme.Base, () => announceBox.gameObject.SetActive(false));
 
-            objectiveBody.color = UITheme.Cream;
-            objectiveText.color = UITheme.Ink;
-            objectiveBadge.color = finale ? UITheme.Sun : UITheme.Sun;
-            objectiveIcon.text = finale ? UIIcon.FlagCheckered : UIIcon.Target;
-            objectiveIcon.gameObject.SetActive(false);
-            objectivePortrait.gameObject.SetActive(true);                // l'objectif (comment progresser) est donné par Caléane
-            objectiveBox.gameObject.SetActive(true);
-            objectiveVisible = true;
-            step = ObjectiveTracker.Text;                                  // consigne à jour si une étape a été franchie pendant l'annonce
-            SetObjectiveText(string.IsNullOrEmpty(step.instruction) ? step.title : step.instruction);
-            UIMotion.Enter(objectiveGroup, new Vector2(-40f, 0f), ObjectiveHome, UITheme.Slow);
-            UIMotion.Pop(objectiveBadge.transform, 0.5f, 0.4f, 0.1f);
+            // plus de bulle d'objectif en haut de l'écran : la consigne s'affiche une fois au milieu, après le titre du palier
+            PostInstruction(ObjectiveTracker.Text);                         // consigne à jour si une étape a été franchie pendant l'annonce
             sequence = null;
         }
 
@@ -352,11 +345,15 @@ namespace Chameleo
         /// Pendant l'annonce ou une réussite, la consigne à jour sera reprise par la séquence en cours.</summary>
         void OnObjectiveRefined()
         {
-            if (finished || celebrating || sequence != null || !objectiveVisible) return;
-            SetObjectiveText(ObjectiveTracker.Text.instruction);
-            UIMotion.Punch(objectiveBox, 0.05f, 0.3f);
-            UIMotion.Pop(objectiveBadge.transform, 0.25f, 0.35f);
-            AudioManager.PlayUI(Sfx.UiObjective, 0.6f);
+            if (finished || celebrating || sequence != null) return;
+            PostInstruction(ObjectiveTracker.Text);
+        }
+
+        /// <summary>Consigne du palier (comment progresser), au milieu de l'écran, une seule fois par consigne.</summary>
+        static void PostInstruction(GameText.Step step)
+        {
+            string text = string.IsNullOrEmpty(step.instruction) ? null : step.instruction;
+            if (text != null) NotificationCenter.Post(NoticeKind.Info, text, UITheme.Sun, "consigne:" + text, InstructionRepeat);
         }
 
         void SetObjectiveText(string text)
@@ -400,9 +397,12 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ zone 4 : notifications
 
+        bool AnnounceShowing => announceBox && announceBox.gameObject.activeInHierarchy;
+
         void OnNotice(NotificationCenter.Notice n)
         {
             if (finished || n.kind == NoticeKind.Dialogue) return;
+            if (AnnounceShowing) { heldNotice = n; return; }               // titre du palier à l'écran : le message attend (un texte à la fois)
             string glyph; Color color; Sfx sound;
             switch (n.kind)
             {
@@ -538,9 +538,11 @@ namespace Chameleo
         {
             if (!root) return;
             PulseFusionReady();
+            if (heldNotice.HasValue && !AnnounceShowing) { var held = heldNotice.Value; heldNotice = null; OnNotice(held); }
             BuildChips();
             TrackTeamArea();
             TrackAnnounceArea();
+            TrackToastArea();
             if (dots.Count == 0) BuildDots();
             if (!finished)
             {
@@ -567,6 +569,14 @@ namespace Chameleo
             Rect kicker = TextArea(announceKicker), title = TextArea(announceTitle);
             AnnounceArea = Rect.MinMaxRect(Mathf.Min(kicker.xMin, title.xMin), Mathf.Min(kicker.yMin, title.yMin),
                                            Mathf.Max(kicker.xMax, title.xMax), Mathf.Max(kicker.yMax, title.yMax));
+        }
+
+        void TrackToastArea()
+        {
+            if (toasts.Count == 0 || !toasts[0].box || toasts[0].group.alpha < 0.05f || Screen.width <= 0 || Screen.height <= 0) { ToastArea = Rect.zero; return; }
+            var corners = new Vector3[4];
+            toasts[0].box.GetWorldCorners(corners);                          // calque en surimpression : coins en pixels d'écran
+            ToastArea = Rect.MinMaxRect(corners[0].x / Screen.width, corners[0].y / Screen.height, corners[2].x / Screen.width, corners[2].y / Screen.height);
         }
 
         /// <summary>Emprise à l'écran (0 à 1) du texte réellement écrit (pas de toute la boîte, bien plus large que le titre).</summary>

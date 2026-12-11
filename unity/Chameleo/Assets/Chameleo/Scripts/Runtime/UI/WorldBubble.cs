@@ -15,7 +15,10 @@ namespace Chameleo
     /// </summary>
     public class WorldBubble : MonoBehaviour
     {
-        const float MaxTextWidth = 430f, Pad = 18f, AnnounceGap = 14f, PushSpeed = 14f;
+        const float MaxTextWidth = 430f, Pad = 18f, AnnounceGap = 14f, PushSpeed = 14f, BubbleGap = 10f;
+        const float ReadBase = 1.4f, ReadPerChar = 0.06f, ReadMax = 5.5f;        // temps de lecture sur la télévision (à 3 m, à plusieurs)
+        static readonly System.Collections.Generic.List<Rect> placedNow = new System.Collections.Generic.List<Rect>();
+        static int placedFrame = -1;
         static readonly Dictionary<Transform, WorldBubble> active = new Dictionary<Transform, WorldBubble>();
         static RectTransform layer;
         public static int ShownCount { get; private set; }
@@ -29,6 +32,7 @@ namespace Chameleo
         TMP_Text text, icon, badgeIcon;
         bool closing, placed;
         float push;                       // descente (lissée) qui fait passer la bulle sous le titre du palier annoncé
+        float lift;                       // montée (lissée) qui l'écarte d'une autre bulle déjà posée à cet endroit
 
         public string Message { get; private set; } = "";
         public bool IsAlert { get; private set; }
@@ -64,6 +68,7 @@ namespace Chameleo
                 b.until = Mathf.Max(b.until, Time.time + duration);       // même message : on prolonge, sans nouvelle apparition
                 return b;
             }
+            if (kind != BubbleKind.Alert) duration = Mathf.Max(duration, ReadTime(message));
             ShownCount++;
             LastText = message;
             if (!b) b = Create(anchor);
@@ -71,6 +76,9 @@ namespace Chameleo
             b.Set(message, color, duration, kind);
             return b;
         }
+
+        /// <summary>Durée minimale pour lire une bulle à plusieurs devant la télévision (selon sa longueur).</summary>
+        public static float ReadTime(string message) => Mathf.Min(ReadMax, ReadBase + ReadPerChar * (message?.Length ?? 0));
 
         /// <summary>Cinématique de fin : le calque des bulles est caché (le calque appartient à la scène, il disparaît avec elle).</summary>
         public static void HideAll(bool hidden) => Layer().gameObject.SetActive(!hidden);
@@ -188,7 +196,7 @@ namespace Chameleo
             bool behind = sp.z < 0f;
             if (behind) { group.alpha = 0f; return; }
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, sp, null, out var local)) return;
-            float target = UnderAnnounce(local);
+            float target = Mathf.Max(Under(local, HUD.AnnounceArea), Under(local, HUD.ToastArea));
             push = placed ? Mathf.Lerp(push, target, 1f - Mathf.Exp(-PushSpeed * Time.unscaledDeltaTime)) : target;
             placed = true;
             local.y -= push;
@@ -196,16 +204,41 @@ namespace Chameleo
             float m = UITheme.SafeMargin;
             local.x = Mathf.Clamp(local.x, -half.x + m + rt.sizeDelta.x * 0.5f, half.x - m - rt.sizeDelta.x * 0.5f);
             local.y = Mathf.Clamp(local.y, -half.y + m + 140f, half.y - m - rt.sizeDelta.y - 110f);
+            float clear = Clearance(local);
+            lift = Mathf.Lerp(lift, clear, 1f - Mathf.Exp(-PushSpeed * Time.unscaledDeltaTime));
+            local.y += lift;
+            if (placedFrame != Time.frameCount) { placedFrame = Time.frameCount; placedNow.Clear(); }
+            placedNow.Add(Area(local));
             rt.anchoredPosition = local;
         }
 
         /// <summary>
-        /// Descente qui garde la bulle sous le titre du palier pendant son annonce (texte sur texte : ni l'un ni l'autre ne se lit) ;
-        /// 0 si elle ne le croise pas. La bulle reste au-dessus de son caméléon dès que le titre s'en va.
+        /// Montée nécessaire pour ne chevaucher aucune bulle déjà posée à cette image (deux caméléons côte à côte : les bulles
+        /// s'empilent au lieu de se recouvrir). 0 si la place est libre.
         /// </summary>
-        float UnderAnnounce(Vector2 local)
+        float Clearance(Vector2 local)
         {
-            var area = HUD.AnnounceArea;
+            if (placedFrame != Time.frameCount) return 0f;
+            float up = 0f;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var me = Area(local + Vector2.up * up);
+                bool moved = false;
+                foreach (var other in placedNow)
+                    if (other.Overlaps(me)) { up = other.yMax + BubbleGap - local.y; moved = true; me = Area(local + Vector2.up * up); }
+                if (!moved) break;
+            }
+            return up;
+        }
+
+        Rect Area(Vector2 local) => new Rect(local.x - rt.sizeDelta.x * 0.5f - BubbleGap * 0.5f, local.y, rt.sizeDelta.x + BubbleGap, rt.sizeDelta.y);
+
+        /// <summary>
+        /// Descente qui garde la bulle sous le titre du palier annoncé ou sous le message du milieu (texte sur texte : ni l'un ni l'autre ne se lit) ;
+        /// 0 si elle ne le croise pas. La bulle reste au-dessus de son caméléon dès qu'ils s'en vont.
+        /// </summary>
+        float Under(Vector2 local, Rect area)
+        {
             if (area.width <= 0f || area.height <= 0f) return 0f;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, new Vector2(area.xMin * Screen.width, area.yMin * Screen.height), null, out var lo)
                 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, new Vector2(area.xMax * Screen.width, area.yMax * Screen.height), null, out var hi))
