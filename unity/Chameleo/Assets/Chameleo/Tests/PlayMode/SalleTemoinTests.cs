@@ -58,6 +58,10 @@ namespace Chameleo.Tests
                 inputs[c.Id] = input;
             }
             yield return TestKit.Wait(0.4f);
+            // tests de mécanique : les mini-présentations d'épreuve (testées à part) retiendraient les caméléons pendant l'action
+            TrialTeaser.AskSkip();
+            yield return TestKit.WaitUntil(() => !TrialTeaser.AnyPlaying, 15f);
+            foreach (var teaser in Object.FindObjectsByType<TrialTeaser>(FindObjectsSortMode.None)) teaser.enabled = false;
         }
 
         static ChameleonCharacter Get(CharacterId id) => ChameleonCharacter.All.First(c => c.Id == id);
