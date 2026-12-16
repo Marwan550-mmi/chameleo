@@ -128,6 +128,19 @@ namespace Chameleo
                         if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFlat(big.bounds)) hiding.Add(big);
                 }
             }
+            // 5. les accroches de langue à portée de vue d'un caméléon : un pic ou un pilier qui les cache s'estompe (on voit où viser)
+            foreach (var a in TongueAnchor.All)
+            {
+                if (!a || !a.active || a.Nearest(out _, out _) > AnchorMarkers.SeeDistance) continue;
+                Vector3 to = a.AttachPoint - eye;
+                var ray = new Ray(eye, to.normalized);
+                float dist = to.magnitude - 0.6f;
+                foreach (var r in small)
+                    if (r && r.enabled && !r.transform.IsChildOf(a.transform) && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
+                if (occluders == 0) continue;
+                foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
+                    if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFlat(big.bounds) && !big.transform.IsChildOf(a.transform)) hiding.Add(big);
+            }
             // 4. la sortie du palier en cours : un grand décor qui cache où aller s'efface aussi (le parcours reste lisible)
             var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
             if (zone && zone.exitPoint && occluders != 0)

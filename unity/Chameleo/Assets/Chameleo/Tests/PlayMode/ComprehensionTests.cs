@@ -55,6 +55,23 @@ namespace Chameleo.Tests
         }
 
         [UnityTest]
+        public IEnumerator Une_accroche_se_signale_de_loin_puis_s_allume_a_portee_de_langue()
+        {
+            TestKit.FlatGround();
+            Camera();
+            var markers = AnchorMarkers.Ensure();
+            var anchor = TestKit.Empty("Accroche_Test", new Vector3(0f, 3f, 2f)).AddComponent<TongueAnchor>();
+            var c = TestKit.Spawn(CharacterId.Caleo, new Vector3(0f, 0f, -12f), out _);
+            yield return TestKit.Wait(0.6f);
+            Assert.IsTrue(markers.Shown(anchor, out bool reach), "repère visible de loin");
+            Assert.IsFalse(reach, "petit anneau hors de portée");
+            c.Teleport(new Vector3(0f, 0f, 0f), Quaternion.identity);
+            yield return TestKit.Wait(0.8f);
+            Assert.IsTrue(markers.Shown(anchor, out reach) && reach, "grand anneau à portée de langue");
+            Object.Destroy(markers.gameObject);
+        }
+
+        [UnityTest]
         public IEnumerator Une_consigne_montre_a_qui_elle_s_adresse()
         {
             TestKit.FlatGround();

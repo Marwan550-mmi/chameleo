@@ -127,6 +127,7 @@ namespace Chameleo
             gameObject.AddComponent<DialogueDirector>();
             guide = CaleaGuidePanel.Create(root);
             CharacterGauges.Ensure();                                      // jauges au-dessus des caméléons (camouflage, pouvoir)
+            AnchorMarkers.Ensure();                                        // repères dorés des points d'accroche de la langue
             gameObject.AddComponent<CaleaTutor>();
             gameObject.AddComponent<CoopFeedback>();
             Teaser = gameObject.AddComponent<TrialTeaserCard>();
