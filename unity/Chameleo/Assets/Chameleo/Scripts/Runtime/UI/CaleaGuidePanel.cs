@@ -20,7 +20,11 @@ namespace Chameleo
         RectTransform box, bubbleBox;
         CanvasGroup group;
         Image bubble, accent, portrait, portraitCalea, portraitCaleane, tagBack;
-        TMP_Text text, warnIcon, tag;
+        TMP_Text text, warnIcon, tag, targetName, targetIcon;
+        Image targetBack, targetDisc;
+        RectTransform targetBox;
+        /// <summary>Le caméléon qui doit agir (pastille « pour » au-dessus de la bulle) ; null si la phrase s'adresse à tous.</summary>
+        public CharacterId? Target { get; private set; }
         Color violet = new Color(0.7f, 0.42f, 1f);
         float hideAt = float.MaxValue;
         bool visible;
@@ -73,6 +77,16 @@ namespace Chameleo
             text = UIFactory.TextFill(bubble.transform, "Texte", "", TextRole.Label, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(28f, 12f, 26f, 12f));
             text.fontSize = 27f;
             text.textWrappingMode = TextWrappingModes.Normal;
+            // « pour qui » : pastille au-dessus de la bulle, à la couleur du caméléon qui doit agir, avec l'icône de son pouvoir
+            targetBack = UIFactory.Panel(bubbleBox, "Pour", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), new Vector2(-18f, -6f), new Vector2(190f, 44f), blue);
+            targetBack.sprite = UISprites.Rounded(22f);
+            targetBox = targetBack.rectTransform;
+            targetDisc = UIFactory.Disc(targetBox, "Pastille", 36f, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(24f, 0f));
+            targetIcon = UIFactory.Icon(targetDisc.transform, "Icone", UIIcon.HandFist, 21f, blue, new Vector2(0.5f, 0.5f), Vector2.zero);
+            targetName = UIFactory.TextFill(targetBox, "Nom", "", TextRole.Caption, UITheme.Paper, TextAlignmentOptions.Left, new Vector4(48f, 0f, 14f, 0f));
+            targetName.font = UITheme.DisplayFont;
+            targetName.fontSize = 23f;
+            targetBox.gameObject.SetActive(false);
             box.gameObject.SetActive(false);
             CaleaGuide.Spoken += OnSpoken;
         }
@@ -100,11 +114,13 @@ namespace Chameleo
             float left = warning ? 66f : 28f;
             text.margin = new Vector4(left, 12f, 26f, 12f);
             text.fontStyle = warning ? FontStyles.Bold : FontStyles.Normal;
-            text.text = line.text;
-            float pref = text.GetPreferredValues(line.text, 4000f, 0f).x;
+            string shown = GameText.TintNames(line.text, true);             // prénoms en gras, à la couleur de leur caméléon
+            text.text = shown;
+            float pref = text.GetPreferredValues(shown, 4000f, 0f).x;
             float w = Mathf.Clamp(pref + left + 32f, MinWidth, MaxWidth);
-            float h = Mathf.Max(84f, text.GetPreferredValues(line.text, w - left - 26f, 0f).y + 30f);
+            float h = Mathf.Max(84f, text.GetPreferredValues(shown, w - left - 26f, 0f).y + 30f);
             bubbleBox.sizeDelta = new Vector2(w, h);
+            ShowTarget(line.to ?? GameText.Addressee(line.text), line.speaker, warning ? 3.4f : Mathf.Clamp(2.4f + line.text.Length * 0.05f, 3.8f, 7.5f));
             box.gameObject.SetActive(true);
             if (!visible)
             {
@@ -127,6 +143,26 @@ namespace Chameleo
             visible = false;
             Shown = "";
             UIMotion.Exit(group, new Vector2(-24f, 0f), Home, UITheme.Base, () => { if (!visible && box) box.gameObject.SetActive(false); });
+        }
+
+        /// <summary>
+        /// Le caméléon qui doit agir : pastille « nom + icône du pouvoir » à sa couleur au-dessus de la bulle, et signal qui rebondit
+        /// au-dessus de lui dans le décor (on voit à la fois à qui la phrase s'adresse et où il est).
+        /// </summary>
+        void ShowTarget(CharacterId? who, CharacterId speaker, float duration)
+        {
+            Target = who.HasValue && who.Value != speaker ? who : null;
+            targetBox.gameObject.SetActive(Target.HasValue);
+            if (!Target.HasValue) return;
+            var id = Target.Value;
+            var c = ChameleonCharacter.Find(id);
+            targetBack.color = GameText.NameColor(id, true);
+            targetIcon.text = GameText.PowerIcon(id);
+            targetIcon.color = GameText.NameColor(id, true);
+            targetName.text = GameText.Names[(int)id];
+            targetBox.sizeDelta = new Vector2(48f + targetName.GetPreferredValues(targetName.text).x + 18f, 44f);
+            UIMotion.Pop(targetBox, 0.6f, 0.3f);
+            if (c && CharacterGauges.Instance) CharacterGauges.Instance.Call(c, duration);
         }
 
         /// <summary>Fin de map : la bulle se retire.</summary>

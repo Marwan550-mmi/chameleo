@@ -132,6 +132,48 @@ namespace Chameleo
 
         public static string PowerShort(CharacterId id) => powerShort.TryGetValue(id, out var s) ? s : "";
         public static string PowerIcon(CharacterId id) => powerIcon.TryGetValue(id, out var s) ? s : UIIcon.Lightning;
+
+        // ------------------------------------------------------------------ prénoms reconnaissables (tests joueurs : Caléo, Caléa, Caléon
+        // et Caléane se confondent) : chaque prénom est écrit en gras, dans la couleur de son caméléon, partout où il apparaît
+        static readonly System.Text.RegularExpressions.Regex NamePattern =
+            new System.Text.RegularExpressions.Regex(@"\b(Caléane|Caléon|Caléo|Caléa)\b");
+        public static readonly string[] Names = { "Caléo", "Caléa", "Caléon", "Caléane" };
+        static readonly Color[] NameColors = { new Color(1f, 0.52f, 0.12f), new Color(0.22f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.35f), new Color(0.66f, 0.38f, 0.98f) };
+
+        public static CharacterId? IdOf(string name)
+        {
+            for (int i = 0; i < Names.Length; i++) if (Names[i] == name) return (CharacterId)i;
+            return null;
+        }
+
+        /// <summary>Couleur d'un caméléon lisible sur ce fond : assombrie sur une bulle claire, éclaircie sur un fond sombre.</summary>
+        public static Color NameColor(CharacterId id, bool onLight)
+        {
+            var c = NameColors[(int)id];
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            return onLight ? Color.HSVToRGB(h, Mathf.Min(1f, s * 1.1f), v * 0.68f) : Color.HSVToRGB(h, s * 0.75f, 1f);
+        }
+
+        /// <summary>Met chaque prénom du texte en gras et à sa couleur (texte riche TextMeshPro).</summary>
+        public static string TintNames(string text, bool onLight)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf("Calé", System.StringComparison.Ordinal) < 0) return text;
+            return NamePattern.Replace(text, m =>
+            {
+                var id = IdOf(m.Value);
+                return id.HasValue ? $"<b><color=#{ColorUtility.ToHtmlStringRGB(NameColor(id.Value, onLight))}>{m.Value}</color></b>" : m.Value;
+            });
+        }
+
+        /// <summary>Le caméléon interpellé en tête de phrase (« Caléo, pousse… ») ; null si la phrase s'adresse à tous.</summary>
+        public static CharacterId? Addressee(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            var m = NamePattern.Match(text);
+            if (!m.Success || m.Index != 0 || text.Length <= m.Length + 1) return null;
+            char next = text[m.Length];
+            return next == ',' || next == ' ' && text[m.Length + 1] == ':' ? IdOf(m.Value) : null;
+        }
         public static readonly string[] TraitNames = { "Puissance", "Protection", "Vigilance", "Intuition", "Entraide" };
         public static readonly string[] TraitIcons = { UIIcon.HandFist, UIIcon.Shield, UIIcon.Eye, UIIcon.Sparkle, UIIcon.HandHeart };
 

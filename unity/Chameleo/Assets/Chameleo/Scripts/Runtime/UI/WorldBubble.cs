@@ -157,6 +157,7 @@ namespace Chameleo
                 tailRing.color = edge;
                 icon.gameObject.SetActive(glyph != null);
                 if (glyph != null) { icon.text = glyph; icon.color = kind == BubbleKind.Hint ? UITheme.SunDeep : edge; }
+                message = GameText.TintNames(message, true);             // bulle claire : prénoms à la couleur de leur caméléon
                 text.text = message;
                 float left = glyph != null ? Pad + 34f : Pad;
                 text.rectTransform.offsetMin = new Vector2(left, 10f);

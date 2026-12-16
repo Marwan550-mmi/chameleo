@@ -126,6 +126,7 @@ namespace Chameleo
             victory = gameObject.AddComponent<VictoryScreen>();
             gameObject.AddComponent<DialogueDirector>();
             guide = CaleaGuidePanel.Create(root);
+            CharacterGauges.Ensure();                                      // jauges au-dessus des caméléons (camouflage, pouvoir)
             gameObject.AddComponent<CaleaTutor>();
             gameObject.AddComponent<CoopFeedback>();
             Teaser = gameObject.AddComponent<TrialTeaserCard>();
@@ -424,6 +425,7 @@ namespace Chameleo
 
         void Push(string text, string glyph, Color color)
         {
+            text = GameText.TintNames(text, true);                         // carte claire : prénoms en gras à la couleur de leur caméléon
             while (toasts.Count >= 1) Dismiss(toasts[0]);                     // un seul message à la fois : le nouveau remplace l'ancien
             var body = UIFactory.Surface(toastLayer, "Notification", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ToastWidth, 76f), UITheme.Cream, UITheme.RadiusM);
             var box = (RectTransform)body.transform.parent;
