@@ -106,8 +106,8 @@ namespace Chameleo
             w.power = UIFactory.Node(w.root, "Pouvoir", new Vector2(1f, 0.5f), new Vector2(-Ring * 0.5f, 0f), new Vector2(Ring, Ring));
             w.powerGroup = UIFactory.Group(w.power);
             UIFactory.Disc(w.power, "Fond", Ring - 4f, UITheme.WithAlpha(UITheme.JungleDeep, 0.88f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            UIFactory.RadialGauge(w.power, "Piste", Ring, 6f, UITheme.WithAlpha(col, 0.25f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            w.ring = UIFactory.RadialGauge(w.power, "Recharge", Ring, 6f, col, new Vector2(0.5f, 0.5f), Vector2.zero);
+            UIFactory.RadialGauge(w.power, "Piste", Ring, 0.14f, UITheme.WithAlpha(col, 0.25f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            w.ring = UIFactory.RadialGauge(w.power, "Recharge", Ring, 0.14f, col, new Vector2(0.5f, 0.5f), Vector2.zero);
             w.powerIcon = UIFactory.Icon(w.power, "Icone", GameText.PowerIcon(c.Id), Ring * 0.44f, col, new Vector2(0.5f, 0.5f), Vector2.zero);
             // appel : « c'est à toi » — pastille du pouvoir à la couleur du caméléon et flèche qui rebondit au-dessus de lui
             w.call = UIFactory.Node(w.root, "Appel", new Vector2(0.5f, 1f), new Vector2(0f, 16f), new Vector2(CallSize, CallSize + 26f));

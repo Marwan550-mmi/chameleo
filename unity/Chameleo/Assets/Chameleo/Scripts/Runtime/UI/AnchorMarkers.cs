@@ -65,7 +65,7 @@ namespace Chameleo
             m.halo.rectTransform.anchorMin = Vector2.zero;
             m.halo.rectTransform.anchorMax = Vector2.one;
             m.halo.rectTransform.sizeDelta = new Vector2(18f, 18f);
-            m.ring = UIFactory.RadialGauge(m.root, "Anneau", Small, 7f, Gold, new Vector2(0.5f, 0.5f), Vector2.zero);
+            m.ring = UIFactory.RadialGauge(m.root, "Anneau", Small, 0.15f, Gold, new Vector2(0.5f, 0.5f), Vector2.zero);
             m.ring.rectTransform.anchorMin = Vector2.zero;
             m.ring.rectTransform.anchorMax = Vector2.one;
             m.ring.rectTransform.sizeDelta = Vector2.zero;

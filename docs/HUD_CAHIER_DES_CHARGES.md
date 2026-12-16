@@ -28,9 +28,9 @@ Mis à jour le 16 décembre 2026, après les tests joueurs.
 | Couleur | Signification | Ne jamais l'utiliser pour |
 |---|---|---|
 | **Orange #FF8520** | Caléo, le Protecteur (Force) | un danger, un état |
-| **Bleu #388CFF** | Caléa, la Vigilante (Anticiper) | une information générique |
+| **Bleu #388CFF** | Caléa, la Vigilante (Sixième sens) | une information générique |
 | **Vert #4DD959** | Caléon, le Gardien (Bouclier) | « réussite », « sûr » |
-| **Violet #A861FA** | Caléane, la Rêveuse (Révéler) | une décoration |
+| **Violet #A861FA** | Caléane, la Rêveuse (Prisme) | une décoration |
 | **Doré #FFC83D** | interactif, à utiliser, piste (accroches, indices, bouton principal) | — |
 | **Rouge #FF6159** | danger, échec, énergie épuisée | — |
 | **Orange alerte #FF9F2E** | attention (énergie faible, danger proche) | un personnage |
