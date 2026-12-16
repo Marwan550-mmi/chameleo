@@ -84,8 +84,9 @@ namespace Chameleo
             PowerReflexes();
             if (HelpWithSecret(out var help)) { CurrentOrder = help; Execute(help); return; }
             var order = Zone ? Zone.GetOrder(self) : BotOrder.Idle();
+            if (!BotPacing.MayAct(self, order, out var why)) order = BotPacing.Accompany(self, why);   // le joueur humain découvre d'abord
             CurrentOrder = order;
-            if (order.action == BotAction.MoveTo && WaitForHuman()) return;
+            if (order.action == BotAction.MoveTo && order.note != "laisse chercher" && WaitForHuman()) return;
             Execute(order);
         }
 

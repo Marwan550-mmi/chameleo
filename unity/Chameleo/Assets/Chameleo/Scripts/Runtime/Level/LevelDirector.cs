@@ -81,6 +81,7 @@ namespace Chameleo
             Current = this;
             ObjectiveTracker.Reset();                 // nouvelle map : objectifs et anti-doublons repartent de zéro
             NotificationCenter.Reset();
+            BotPacing.ResetLevel();
             // la jauge suit la campagne ; une nouvelle partie repart de zéro (rien n'est repris d'une partie précédente)
             if (AffectionGauge.BeginLevel(MapCatalog.IndexOf(gameObject.scene.name), MapCatalog.Maps.Length)) TrialTeaser.ForgetSeen();
             Physics.IgnoreLayerCollision(Layers.Character, Layers.Character, true);   // les caméléons ne se bloquent pas entre eux

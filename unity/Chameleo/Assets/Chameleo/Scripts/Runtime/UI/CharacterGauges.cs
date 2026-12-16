@@ -8,7 +8,7 @@ namespace Chameleo
     /// <summary>
     /// Jauges au-dessus de chaque caméléon (retour des tests joueurs de décembre 2026 : la jauge du camouflage, en bas près du
     /// portrait, passait inaperçue). L'information apparaît là où le joueur regarde, au moment où elle sert, puis s'efface :
-    /// - camouflage : pastille œil barré + barre d'énergie qui se vide en temps réel ; verte quand il est actif, orange qui clignote
+    /// - camouflage : pastille œil barré + barre d'énergie qui se vide en temps réel ; blanche quand il est actif, orange qui clignote
     ///   quand l'énergie est faible, rouge avec un cadenas quand elle est épuisée ; invisible quand l'énergie est pleine et inutilisée ;
     /// - pouvoir : anneau de recharge à la couleur du caméléon, avec l'icône du pouvoir ; il pulse pendant l'effet, se remplit pendant
     ///   la recharge, puis s'allume « prêt » une seconde avant de disparaître.
@@ -153,8 +153,10 @@ namespace Chameleo
             if (!camo) return false;
             w.camoFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(camo.Energy), 1f);
             bool blink = Mathf.Repeat(Time.unscaledTime * LowBlink, 1f) > 0.5f;
-            w.camoFill.color = camo.Locked ? UITheme.Danger : camo.IsLow ? (blink ? UITheme.Alert : UITheme.Danger) : w.c.IsCamouflaged ? UITheme.Success : UITheme.PaperSoft;
-            w.camoBadge.color = camo.Locked ? UITheme.Danger : w.c.IsCamouflaged ? UITheme.Success : UITheme.JungleDeep;
+            // couleurs neutres (crème) : l'orange, le bleu, le vert et le violet restent réservés aux quatre caméléons
+            w.camoFill.color = camo.Locked ? UITheme.Danger : camo.IsLow ? (blink ? UITheme.Alert : UITheme.Danger) : w.c.IsCamouflaged ? UITheme.Paper : UITheme.WithAlpha(UITheme.PaperSoft, 0.7f);
+            w.camoBadge.color = camo.Locked ? UITheme.Danger : w.c.IsCamouflaged ? UITheme.Paper : UITheme.JungleDeep;   // actif : pastille claire
+            w.camoIcon.color = w.c.IsCamouflaged && !camo.Locked ? UITheme.Ink : UITheme.Paper;
             string glyph = camo.Locked ? UIIcon.Lock : UIIcon.EyeSlash;
             if (w.camoIcon.text != glyph) w.camoIcon.text = glyph;
             float pulse = w.c.IsCamouflaged && !UIMotion.Reduced ? 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 6f) : 1f;
