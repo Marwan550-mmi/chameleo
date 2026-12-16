@@ -66,7 +66,7 @@ namespace Chameleo
             },
             ["Niveau04_Canopee"] = new[]
             {
-                new Step("Les feuilles-couleurs", "Sautez sur les feuilles solides !", "Les feuilles ont tenu bon !"),
+                new Step(Map4LeavesTitle, "Sautez de feuille verte en feuille verte : les fanées cèdent !", "Les feuilles ont tenu bon !"),
                 new Step("De cime en cime", "Grimpez sur la catapulte !", "Quel envol !"),
                 new Step("Le rôdeur des nuages", "Courez d'abri en abri !", "Le rapace est reparti bredouille !"),
                 new Step("Le pont dans le vent", "Traversez pendant l'accalmie !", "Vous avez dompté le vent !"),
@@ -131,6 +131,7 @@ namespace Chameleo
         };
 
         public static string PowerShort(CharacterId id) => powerShort.TryGetValue(id, out var s) ? s : "";
+        public const string Map4LeavesTitle = "Les feuilles du vide";
         public static string PowerIcon(CharacterId id) => powerIcon.TryGetValue(id, out var s) ? s : UIIcon.Lightning;
 
         // ------------------------------------------------------------------ prénoms reconnaissables (tests joueurs : Caléo, Caléa, Caléon

@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Chameleo.Level04
 {
-    /// <summary>Palier 1 — Les feuilles-couleurs : une seule feuille solide par rangée (Caléane la révèle, Caléa signale les fragiles),
-    /// puis Caléo abaisse la branche flexible à la langue.</summary>
+    /// <summary>Palier 1 — Les feuilles du vide : une seule feuille verte (solide) par rangée, les fanées cèdent (Caléane révèle la
+    /// verte, Caléa signale les fanées), puis Caléo abaisse la branche flexible à la langue.</summary>
     public class Palier1Feuilles : PuzzleZone
     {
         public Transform[] solidLeaves = new Transform[0];
@@ -11,6 +11,14 @@ namespace Chameleo.Level04
         public BendableBranch branch;
 
         protected override void OnForceComplete() { if (branch) branch.ForceLower(); }
+
+        /// <summary>Les feuilles qui tiennent sont d'un vert franc (les fanées se teintent elles-mêmes, voir <see cref="FragileLeaf"/>).</summary>
+        void Awake()
+        {
+            title = GameText.Map4LeavesTitle;
+            foreach (var leaf in solidLeaves) if (leaf) FragileLeaf.Paint(leaf.GetComponent<Renderer>(), FragileLeaf.Healthy);
+            foreach (var d in GetComponentsInChildren<DangerMarker>(true)) if (d.label == "Feuille fragile") d.label = "Feuille fanée";
+        }
 
         int LeafIndex(ChameleonCharacter c)
         {
@@ -65,7 +73,7 @@ namespace Chameleo.Level04
             if (IsPastExit(c)) return null;
             if (LeafIndex(c) == solidLeaves.Length - 1 && !branch.IsLowered)
                 return c.Id == CharacterId.Caleo ? "Caléo : lance ta langue au bout de la branche pour l'abaisser !" : "Seul Caléo est assez fort pour abaisser la branche.";
-            return c.Id == CharacterId.Caleane ? "Révéler montre la feuille solide de la rangée." : "Une seule feuille par rangée est solide.";
+            return c.Id == CharacterId.Caleane ? "Révéler montre la feuille verte qui tient." : "Seules les feuilles vertes tiennent : les fanées cèdent.";
         }
     }
 }

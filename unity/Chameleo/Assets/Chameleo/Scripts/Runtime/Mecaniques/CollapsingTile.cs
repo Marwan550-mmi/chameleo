@@ -18,7 +18,7 @@ namespace Chameleo
         public Vector2 size = new Vector2(1.8f, 1.8f);
         public float warnTime = 0.75f, downTime = 5f, dropDepth = 7f;
 
-        public static readonly Color CrackRest = new Color(0.16f, 0.12f, 0.1f, 0.45f);
+        public static readonly Color CrackRest = new Color(0.09f, 0.06f, 0.04f, 0.85f);   // fissures lisibles de loin : un œil attentif repère la dalle fragile
         public static readonly Color CrackAlert = new Color(1f, 0.22f, 0.12f, 1f);
         const float FallDuration = 0.8f, RiseDuration = 0.6f;
 

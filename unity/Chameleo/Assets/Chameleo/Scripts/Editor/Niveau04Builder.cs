@@ -201,8 +201,8 @@ namespace Chameleo.EditorTools
 
         static PuzzleZone Palier1(GameObject interGo)
         {
-            var z = Zone4<Palier1Feuilles>("Feuilles", 1, "Les feuilles-couleurs",
-                "Une seule feuille par rangée est solide : Caléane la révèle, Caléa repère les fragiles. Au bout, Caléo abaisse la branche à la langue.",
+            var z = Zone4<Palier1Feuilles>("Feuilles", 1, GameText.Map4LeavesTitle,
+                "Seules les feuilles vertes tiennent, les fanées cèdent : Caléane révèle la verte, Caléa repère les fanées. Au bout, Caléo abaisse la branche à la langue.",
                 new Vector3(-2.4f, 31f, 20f), interGo, "SPAWN_0");
             var solid = new List<Transform>();
             var hints = z.gameObject.AddComponent<HintDirector>();
@@ -229,7 +229,7 @@ namespace Chameleo.EditorTools
                 f.surface = c.GetComponent<Collider>();
                 f.visual = leaf;
                 var d = Empty("Danger_" + leaf.name, z.transform, leaf.position + Vector3.up * 0.6f).AddComponent<DangerMarker>();
-                d.label = "Feuille fragile";
+                d.label = "Feuille fanée";
             }
             z.solidLeaves = solid.OrderBy(t => t.position.z).ToArray();
             z.startTakeoff = Empty("Elan_Feuilles", z.transform, G(z.solidLeaves[0].position.x, 10.4f, 30f)).transform;
