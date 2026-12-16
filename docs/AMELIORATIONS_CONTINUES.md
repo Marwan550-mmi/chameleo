@@ -1,6 +1,6 @@
 # Chaméléo — suivi des améliorations continues (Map 1, WebGL)
 
-Périmètre : version WebGL, Map 1 uniquement. `Chameleo.app` et les maps 2 à 4 ne sont pas modifiées.
+Périmètre : version WebGL. Jusqu'au 11/12, map 1 uniquement ; la mission du 16/12 (immersion, compréhension) touche toutes les maps. `Chameleo.app` n'est pas modifiée.
 Chaque ligne de test ci-dessous correspond à une exécution réelle ; les tests « bots » sont des tests PlayMode de l'éditeur
 Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`WebGL/site`, servi en local), sans téléphone réel.
 
@@ -38,6 +38,20 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
   `Map2_objectifs_uniques_et_reussites` (bloque au palier 3 ou 7 selon les parties) ; `M3_Palier1_bots_tiennent_le_cristal…`
   (ancienne map 3, hors campagne : 1 réussite sur 3 sans la correction des bots, 0 sur 3 avec — même blocage au « pont de
   cristal » que `Ancienne_map3…`).
+
+## Mission game design du 16/12 : immersion, compréhension, accessibilité (toutes les maps)
+
+Tests « éditeur » = tests PlayMode Unity (mode batch, bots et entrées simulées). Rien de ce tableau n'a encore été vu dans Chrome
+ni sur un vrai téléphone, sauf mention contraire.
+
+| Date | Changement | Vérification réelle |
+|---|---|---|
+| 16/12 | Jauges au-dessus de chaque caméléon : camouflage (neutre, orange qui clignote quand il faiblit, rouge et cadenas quand il est épuisé), anneau de recharge du pouvoir à la couleur du caméléon ; prénoms colorés ; une consigne montre à qui elle s'adresse | éditeur : `Le_camouflage_et_la_recharge_du_pouvoir_s_affichent_au_dessus_du_cameleon`, `Une_consigne_montre_a_qui_elle_s_adresse`, `Les_prenoms_sont_colores_un_par_un_sans_confondre_Caleo_et_Caleon` : 3/3 |
+| 16/12 | Accroches de la langue lisibles sur toutes les maps (anneau doré de loin, main qui agrippe à portée, commande affichée pour un humain) ; un pic ou un pilier qui cache une accroche proche s'estompe, sans supprimer de décor | éditeur : `Une_accroche_se_signale_de_loin_puis_s_allume_a_portee_de_langue` 1/1 ; contrôle Chrome map 3 palier 3 à faire |
+| 16/12 | Code couleur au-dessus du vide (map 4) : feuilles vert franc = tiennent, jaune-brun fanées qui frémissent = cèdent ; fissures des dalles plus lisibles | éditeur : `Map4_les_feuilles_qui_tiennent_sont_vertes_et_les_fanees_cedent` 1/1 |
+| 16/12 | Bots en solo : ils laissent le joueur humain chercher (25 s seul, 35 s à plusieurs, 7 s pour la Force de Caléo que personne d'autre n'a), l'accompagnent pendant ce temps et disent quand ils prennent le relais ; jamais retenus pour un danger, un bouclier ou un sauvetage | éditeur : `Bots_laissent_le_joueur_decouvrir_puis_aident` 1/1 (map 2, Caléo intervient après 7 s et pas avant) ; tests de non-régression bots (guide, attente map 1, palier 6, cadrage, maps 2 et 4) verts |
+| 16/12 | `docs/HUD_CAHIER_DES_CHARGES.md` : emplacement, rôle, états et contraintes TV de chaque HUD, pour l'équipe Figma | document |
+| 16/12 | Livre de conte d'introduction (`StoryBook`) : couverture de cuir qui s'ouvre, pages qui tournent, illustrations animées, une page et un exemple animé du pouvoir pour chacun des quatre, berceuse de boîte à musique calculée par le jeu ; avant la première map de la campagne seulement, une seule fois, passable en deux appuis. Texte et direction de la voix off : `docs/HISTOIRE_LIVRE_DE_CONTE.md` | éditeur : `StoryBookTests` 3/3 ; chaque page filmée (`Logs/Livre`) et regardée : corrections de mise en page faites après la première série de captures. **Aucune voix off générée** (pas de clé ElevenLabs) : emplacements `Resources/Chameleo/Histoire/voix_<page>` prêts |
 
 ## Terminé
 
