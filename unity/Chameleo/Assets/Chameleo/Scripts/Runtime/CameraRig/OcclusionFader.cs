@@ -71,6 +71,10 @@ namespace Chameleo
             int layer = r.gameObject.layer;
             if (layer == Layers.Character || layer == Layers.Water || layer == Layers.Gameplay || layer == Layers.Ground) return false;
             if (r.GetComponentInParent<ChameleonCharacter>() || r.GetComponent<TMPro.TMP_Text>()) return false;
+            // l'esprit plongeant de la map 1 (couleur de menace) est un ennemi, pas un décor : il reste opaque au-dessus de l'équipe
+            // (retour de la professeure : « peu visible »)
+            var spirit = r.GetComponentInParent<DivingPredator>();
+            if (spirit && spirit.threatColor.a > 0f) return false;
             foreach (var m in r.sharedMaterials)
                 if (!m || m.renderQueue >= 2900 || !m.HasProperty(BaseColor)) return false;   // déjà transparent, ou shader sans couleur de base
             return true;

@@ -74,7 +74,7 @@ namespace Chameleo.Level01
                 float k = Mathf.Clamp01(held / wait) * 4f;
                 visual.rotation = restRot * Quaternion.Euler(Mathf.Sin(Time.time * 31f) * k, 0f, Mathf.Cos(Time.time * 27f) * k);
             }
-            if (held > wait) StartCoroutine(Drop(who));
+            if (trap ? held >= wait : held > wait) StartCoroutine(Drop(who));        // piège sans délai : il cède à la première image
         }
 
         public void Stabilize()

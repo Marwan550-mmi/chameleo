@@ -27,6 +27,8 @@ namespace Chameleo
         [Header("Apparence")]
         public Renderer[] eyes;
         public Color glow = new Color(1f, 0.45f, 0.15f);
+        [Tooltip("Corps teinté pendant la charge (facultatif) : la couleur du caméléon qui protège l'équipe")] public Renderer[] body = new Renderer[0];
+        [Tooltip("Alpha 0 : pas de teinte du corps")] public Color threatColor = Color.clear;
 
         static readonly Color Foresight = new Color(0.3f, 0.65f, 1f);
         const int ArcPoints = 14;
@@ -71,6 +73,7 @@ namespace Chameleo
             {
                 if (State != Phase.Sleeping) { State = Phase.Sleeping; phaseTime = 0f; }
                 Eyes(Time.time < glareUntil ? 2.2f + 0.8f * Mathf.Sin(Time.time * 20f) : Silenced ? 0f : 0.15f);
+                Body(0f);
                 ShowPlan(false, false);
                 return;
             }
@@ -80,6 +83,7 @@ namespace Chameleo
             {
                 Plan(intruders);                                                  // la visée suit l'équipe jusqu'à la charge
                 Eyes(0.25f + 0.1f * Mathf.Sin(Time.time * 3f));
+                Body(0.12f);
                 if (phaseTime < interval) { ShowPlan(IsAnticipated, false); return; }
                 State = Phase.Charging;
                 phaseTime = 0f;
@@ -88,6 +92,7 @@ namespace Chameleo
             }
             float k = Mathf.Clamp01(phaseTime / chargeTime);
             Eyes(0.4f + 2.6f * k * (0.8f + 0.2f * Mathf.Sin(Time.time * 30f)));
+            Body(0.25f + 0.75f * k);
             ShowPlan(true, !IsAnticipated);
             if (phaseTime < chargeTime) return;
             Fire();
@@ -126,6 +131,14 @@ namespace Chameleo
             foreach (var target in planned) GuardianShot.Launch(this, Muzzle, target, shotSpeed, arcHeight, glow);
             FxFactory.Burst(FxKind.Dust, Muzzle, new Color(0.7f, 0.6f, 0.5f), 0.8f);
             GroupCamera.Shake(0.05f, 0.12f);
+        }
+
+        /// <summary>Le corps s'allume à la couleur de la menace pendant la charge : on voit qu'il attaque, et qui doit protéger.</summary>
+        void Body(float k)
+        {
+            if (threatColor.a <= 0f || body == null) return;
+            float pulse = k > 0.2f ? 0.8f + 0.2f * Mathf.Sin(Time.time * 18f) : 1f;
+            foreach (var r in body) if (r) MaterialLibrary.SetEmission(r, threatColor * (1.4f * k * pulse));
         }
 
         void Eyes(float intensity)

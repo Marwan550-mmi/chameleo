@@ -6,12 +6,15 @@ namespace Chameleo.Level01
 {
     /// <summary>
     /// Rune du sommeil, gravée dans le barrage de pierre du gardien : invisible tant que Caléane ne l'a pas révélée. Une fois
-    /// trouvée, elle reste allumée (cercle et glyphe violets qui pulsent) et désigne à Caléo l'endroit à frapper. Son axe avant
+    /// trouvée, elle reste allumée (cercle et glyphe qui pulsent) et désigne à Caléo l'endroit à frapper : elle apparaît dans le
+    /// violet de Caléane puis passe à l'orange de Caléo, celui qui doit agir maintenant (code couleur de la map 1). Son axe avant
     /// (bleu) pointe vers les joueurs : la face gravée regarde le pont.
     /// </summary>
     public class SleepRune : MonoBehaviour, IRevealable
     {
-        static readonly Color Violet = new Color(0.72f, 0.42f, 1f);
+        static readonly Color Violet = new Color(0.72f, 0.42f, 1f), Force = new Color(1f, 0.55f, 0.15f);
+        const float HandOver = 1.1f;
+        float foundAt;
 
         public event Action Revealed;
         public bool Found { get; private set; }
@@ -46,7 +49,8 @@ namespace Chameleo.Level01
                 if (k >= 1f) appearAt = -1f;
             }
             float glow = 1.3f + 0.5f * Mathf.Sin(Time.time * 4f);
-            foreach (var r in parts) MaterialLibrary.SetEmission(r, Violet * glow);
+            Color c = Color.Lerp(Violet, Force, Mathf.Clamp01((Time.time - foundAt - AppearTime) / HandOver));   // à Caléo de frapper
+            foreach (var r in parts) MaterialLibrary.SetEmission(r, c * glow);
         }
 
         public void Reveal(float duration, ChameleonCharacter by)
@@ -65,6 +69,7 @@ namespace Chameleo.Level01
         {
             if (Found) return;
             Found = true;
+            foundAt = Time.time;
             Show(true);
             Revealed?.Invoke();
         }

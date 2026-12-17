@@ -53,14 +53,8 @@ namespace Chameleo.EditorTools
             z.safeApproach = Empty("Passage_Sur", z.transform, WG(9.6f, -1.6f)).transform;
             Exit(z, 21.0f, WG(23.5f, 0f));
 
-            var teaser = Empty("Teaser_2", z.transform, gate.position).AddComponent<TrialTeaser>();
-            teaser.zone = z;
-            teaser.style = TrialTeaser.Style.Revelation;
-            teaser.featured = CharacterId.Caleane;
-            teaser.title = "La porte de ronces";
-            teaser.line = "Le mécanisme se cache : le prisme le trouvera.";
-            teaser.focus = gate;
-            teaser.glow = buds;
+            // plus de présentation d'épreuve sur la map 1 (retour de la professeure, décembre 2026) : ce qu'il faut actionner prend
+            // la couleur du caméléon utile, sans retenir caméra ni commandes.
             Debug.Log($"NIVEAU01_PORTE porte {gate.position} roue {z.wheel.transform.position} pièges {z.snares.Length}");
             return z;
         }
@@ -201,7 +195,8 @@ namespace Chameleo.EditorTools
             var g = go.AddComponent<StoneGuardian>();
             g.muzzle = muzzle;
             g.eyes = buds;
-            g.glow = new Color(0.95f, 0.28f, 0.18f);
+            g.glow = Vert;                                                // elles attaquent : vert de Caléon, dont le dôme protège Caléo
+
             g.label = "Ronces tireuses";
             g.sendToCheckpoint = true;
             g.volley = 2;
@@ -247,14 +242,8 @@ namespace Chameleo.EditorTools
             }
             Exit(z, 66.6f, WG(68.2f, 0f));
 
-            var focus = Empty("Centre_Du_Gue", z.transform, W(63.5f, 0f, 0.5f)).transform;
-            var teaser = Empty("Teaser_5", z.transform, focus.position).AddComponent<TrialTeaser>();
-            teaser.zone = z;
-            teaser.style = TrialTeaser.Style.Fissures;
-            teaser.featured = CharacterId.Calea;
-            teaser.title = "Le gué invisible";
-            teaser.line = "Un gué dort sous l'eau… et des pierres cèdent.";
-            teaser.focus = focus;
+            // plus de présentation d'épreuve sur la map 1 (retour de la professeure, décembre 2026) : ce qu'il faut actionner prend
+            // la couleur du caméléon utile, sans retenir caméra ni commandes.
             Debug.Log($"NIVEAU01_GUE {z.stones.Length} pierres, {FordFragile.Count(f => f)} fragiles, de {W(FordRows[0], 0f)} à {W(FordRows[FordRows.Length - 1], 0f)}");
             return z;
         }

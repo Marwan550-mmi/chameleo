@@ -3,6 +3,7 @@ using System.Linq;
 using Chameleo.Level01;
 using Chameleo.Level02;
 using Chameleo.Level03;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -317,6 +318,7 @@ namespace Chameleo.EditorTools
         {
             var leaf = I(interName);
             var up = leaf.rotation;
+            var raised = Bounds(leaf);                                         // pont dressé : la pose de la référence Blender
             Vector3 best = new Vector3(-90f, 0f, 0f);
             float bestScore = float.MaxValue;
             foreach (var e in new[] { new Vector3(-90f, 0f, 0f), new Vector3(90f, 0f, 0f) })
@@ -341,6 +343,14 @@ namespace Chameleo.EditorTools
             bridge.leaf = leaf;
             bridge.lowerEuler = best;
             bridge.deck = deckGo.GetComponent<BoxCollider>();
+            // dressé, le pont se tient au bord de la rive d'arrivée, en travers du sentier : un mur invisible à sa mesure (sans lui, on
+            // le traversait), ôté dès qu'il bascule. Hors NavMesh : celui-ci reste celui du pont abaissé, que les bots empruntent ensuite.
+            var blockGo = new GameObject("Pont_Dresse_" + interName, typeof(BoxCollider)) { layer = ground };
+            blockGo.transform.SetParent(z.transform);
+            blockGo.transform.position = raised.center;
+            blockGo.GetComponent<BoxCollider>().size = raised.size;
+            blockGo.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            bridge.raisedBlock = blockGo.GetComponent<BoxCollider>();
             return bridge;
         }
 
@@ -363,7 +373,9 @@ namespace Chameleo.EditorTools
             var hints = Hints(z);
             var crackMat = Mat("M1_Fissure_Pierre", CollapsingTile.CrackRest);
             // code couleur des pouvoirs (premier palier du jeu : on l'apprend ici) : la pierre révélée par Caléane est violette,
-            // celle que Caléo stabilise orange ; les pièges sont des pierres nues et fissurées, que Caléa entoure de bleu
+            // celle que Caléo stabilise orange. Les pièges sont colorés eux aussi, une violette et une orange (retour de la
+            // professeure, décembre 2026 : garder une part de réflexion) : seules de fines fissures les trahissent, le prisme de
+            // Caléane n'allume que les bonnes pierres et Caléa entoure les pièges de bleu. Un piège cède dès qu'on s'y pose.
             SinkingPlatform Stone(string name, string topMaterial, Color tint, bool trap, bool needsCaleo, int seed)
             {
                 var vis = I("INT_Z1_Plateforme_" + name);
@@ -396,8 +408,8 @@ namespace Chameleo.EditorTools
             }
             var first = Stone("Bleu", "M_Hex_Violet", Violet, false, false, 0);
             var orange = Stone("Orange", "M_Hex_Orange", Orange, false, true, 0);
-            Stone("Vert", "M_Hex_Pierre", new Color(0.6f, 0.6f, 0.56f), true, false, 5);
-            Stone("Violet", "M_Hex_Pierre", new Color(0.6f, 0.6f, 0.56f), true, false, 11);
+            Stone("Vert", "M_Hex_Orange", Orange, true, false, 5).delay = 0f;
+            Stone("Violet", "M_Hex_Violet", Violet, true, false, 11).delay = 0f;
             z.path = new[] { first, orange };
             z.startTakeoff = Empty("Elan_Pierres", z.transform, WG(-2.45f, 1.8f)).transform;
             z.landing = Empty("Rive_Arrivee", z.transform, WG(8.75f, 1.8f)).transform;
@@ -412,14 +424,16 @@ namespace Chameleo.EditorTools
             var z = Zone1<Palier2Branche>("Branche", 3, "La branche",
                 "Un trou coupe le sentier : balancez-vous à la langue sous la branche, puis tirez le levier du pont-levis.",
                 W(32f, 0f), interGo, "SPAWN_Z2_");
-            var landing = Empty("Reception_Branche", z.transform, WG(35.8f, 0f)).transform;
+            // le pont-levis dressé se tient sur la rive d'arrivée, dans l'axe du sentier : le balancement le longe, il ne le traverse plus
+            var swing = SideSwing(Bounds(I("INT_Z2_Pont")), I("INT_Z2_Branche"), WG(35.1f, 0f).z);
+            var landing = Empty("Reception_Branche", z.transform, swing.landing).transform;
             z.crossings = new[]
             {
                 new Crossing
                 {
-                    takeoff = Line("Elan_Branche", z.transform, WG(29.5f, 0f), Vector3.forward),
+                    takeoff = Line("Elan_Branche", z.transform, swing.takeoff, swing.dir),
                     landing = landing,
-                    anchors = new[] { Ring("Accroche_Branche", z.transform, W(32f, 0f, 4.7f), TongueTargetKind.Swing, Vector3.forward, null, 0.6f) },
+                    anchors = new[] { Ring("Accroche_Branche", z.transform, swing.anchor, TongueTargetKind.Swing, swing.dir, null, 0.6f) },
                 },
             };
             var lever = I("INT_Z2_Levier").gameObject.AddComponent<Lever>();
@@ -432,6 +446,60 @@ namespace Chameleo.EditorTools
             z.waitPoint = Empty("Attente", z.transform, WG(37.6f, -1.6f)).transform;
             Exit(z, 36.2f, WG(42f, 0f));
             return z;
+        }
+
+        /// <summary>
+        /// Balancement de « La branche » le long du pont-levis dressé (2,7 m de large, 4,4 m de haut, sur la rive d'arrivée) : dans
+        /// l'axe du sentier, le premier caméléon passait à travers. L'accroche glisse le long de la vraie branche (sa collision Blender),
+        /// côté arbre, jusqu'à ce que la trajectoire accroche → arrivée longe le pont à au moins <paramref name="clearance"/> m (rayon d'un
+        /// caméléon et une marge) ; l'élan est pris 2,5 m en arrière dans le même axe. Repli sur l'axe du sentier si rien ne convient.
+        /// </summary>
+        static (Vector3 takeoff, Vector3 anchor, Vector3 landing, Vector3 dir) SideSwing(Bounds leaf, Transform branch, float landingZ, float clearance = 0.6f)
+        {
+            var landing = Niveau04Builder.G(leaf.min.x - 1.5f, landingZ, 0f);
+            for (float x = leaf.center.x; x >= leaf.min.x - 2f; x -= 0.1f)
+            {
+                if (!BranchUnderside(branch, x, out var under)) continue;
+                var anchor = under - Vector3.up * 0.15f;                        // l'anneau pend juste sous l'écorce
+                var flat = landing - anchor;
+                flat.y = 0f;
+                var dir = flat.normalized;
+                float guardZ = leaf.min.z - clearance;                          // devant le pont ; au-delà, la trajectoire s'en écarte encore
+                if (dir.z < 0.2f || anchor.z >= guardZ) continue;
+                float margin = leaf.min.x - clearance - (anchor.x + dir.x * (guardZ - anchor.z) / dir.z);
+                if (margin < 0f) continue;
+                var takeoff = Niveau04Builder.G(anchor.x - dir.x * 2.5f, anchor.z - dir.z * 2.5f, 0f);
+                Debug.Log($"NIVEAU01_BRANCHE accroche {anchor} élan {takeoff} arrivée {landing} : {clearance + margin:0.00} m entre la trajectoire et le pont dressé, {flat.magnitude:0.0} m de l'accroche à l'arrivée");
+                return (takeoff, anchor, landing, dir);
+            }
+            Debug.LogError("NIVEAU01_BRANCHE aucune accroche de la branche ne contourne le pont dressé : balancement dans l'axe du sentier");
+            return (WG(29.5f, 0f), W(32f, 0f, 4.7f), WG(35.8f, 0f), Vector3.forward);
+        }
+
+        /// <summary>Dessous de la branche à l'abscisse x, lu sur les sommets de son maillage (sa collision Blender n'est pas importée) :
+        /// plus bas point en y, centre de la section en z.</summary>
+        static bool BranchUnderside(Transform branch, float x, out Vector3 under)
+        {
+            under = default;
+            if (!branch) return false;
+            float minY = float.MaxValue, zSum = 0f;
+            int n = 0;
+            foreach (var mf in branch.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!mf.sharedMesh) continue;
+                var m = mf.transform.localToWorldMatrix;
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    var w = m.MultiplyPoint3x4(v);
+                    if (Mathf.Abs(w.x - x) > 0.15f) continue;
+                    minY = Mathf.Min(minY, w.y);
+                    zSum += w.z;
+                    n++;
+                }
+            }
+            if (n == 0) return false;
+            under = new Vector3(x, minY, zSum / n);
+            return true;
         }
 
         // ------------------------------------------------------------------ palier 3 : l'esprit de la forêt (clairière x 43 → 61)
@@ -489,6 +557,20 @@ namespace Chameleo.EditorTools
             p.dangerName = "L'esprit de la forêt";
             p.warningText = "L'esprit plonge !";
             p.defaultImpact = Empty("Impact_Par_Defaut", root.transform, WG(51f, 0f)).transform;
+            // retour de la professeure (décembre 2026) : trop peu visible, trop facile à éviter. Il tourne bas au-dessus de l'équipe,
+            // plus gros, se met au-dessus de sa proie et la suit pendant l'alerte, en vert (le dôme de Caléon protège), cercle d'impact
+            // au sol ; il plonge plus souvent et la cible n'est verrouillée qu'au dernier moment.
+            body.localScale = Vector3.one * 1.6f;
+            p.followTeam = true;
+            p.hoverHeight = 4.2f;
+            p.orbitRadius = 2.6f;
+            p.homing = true;
+            p.lockBefore = 0.45f;
+            p.homingSpeed = 4.6f;
+            p.threatColor = Vert;
+            p.period = 7.5f;
+            p.warning = 2.2f;
+            p.impactRadius = 2.5f;
             return p;
         }
 
@@ -547,6 +629,10 @@ namespace Chameleo.EditorTools
             var mb = menhir ? Bounds(menhir) : new Bounds(W(113f, -4.9f, 1.3f), new Vector3(1.2f, 2.6f, 1.2f));
             var stone = menhir ? menhir.GetComponentInChildren<Renderer>().sharedMaterial : Mat("M_Menhir", new Color(0.55f, 0.55f, 0.52f));
             z.guardian = Guardian(z.transform, mb);
+            // il attaque : il s'allume du vert de Caléon (c'est son dôme qui protège l'équipe), ses graines aussi
+            z.guardian.glow = Vert;
+            z.guardian.threatColor = Vert;
+            z.guardian.body = menhir ? menhir.GetComponentsInChildren<Renderer>() : new Renderer[0];
             Debug.Log($"NIVEAU01_GARDIEN menhir {(menhir ? "Z5_Menhir_07" : "absent : position de secours")} à {mb.center} (hauteur {mb.size.y:0.0} m)");
 
             var foot = WG(110.0f, 0f);
@@ -583,14 +669,8 @@ namespace Chameleo.EditorTools
             z.caleoStand = Empty("Place_Caleo", z.transform, WG(109.0f, 0f)).transform;
             Exit(z, 111.9f, WG(114.2f, 0.8f));
 
-            var teaser = Empty("Teaser_7", z.transform, z.guardian.transform.position).AddComponent<TrialTeaser>();
-            teaser.zone = z;
-            teaser.style = TrialTeaser.Style.Attaque;
-            teaser.featured = CharacterId.Caleon;
-            teaser.title = "Le gardien du pont";
-            teaser.line = "Il nous tire dessus ! Tous sous le dôme.";
-            teaser.focus = z.guardian.transform;
-            teaser.glow = shards.ToArray();
+            // plus de présentation d'épreuve sur la map 1 (retour de la professeure, décembre 2026) : ce qu'il faut actionner prend
+            // la couleur du caméléon utile, sans retenir caméra ni commandes.
             return z;
         }
 

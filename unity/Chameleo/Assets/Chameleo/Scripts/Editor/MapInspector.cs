@@ -111,6 +111,33 @@ namespace Chameleo.EditorTools
             Debug.Log("MAP_INSPECTOR_VUES_ANGLE_DONE");
         }
 
+        /// <summary>Géométrie du palier « La branche » de la map 1 (pont-levis dressé, branche, accroche, sol des deux rives)
+        /// → Logs/palier_branche.txt : sert à placer le balancement à côté du pont dressé.</summary>
+        public static void PalierBranche()
+        {
+            EditorSceneManager.OpenScene(Niveau01Builder.ScenePath);
+            Physics.SyncTransforms();
+            var sb = new StringBuilder();
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!(t.name.Contains("Z2_") || t.name.Contains("Branche") || t.name.Contains("Pont")) || t.name.Contains("Z4") || t.name.Contains("Gardien")) continue;
+                var rs = t.GetComponentsInChildren<Renderer>(true);
+                var cs = t.GetComponents<Collider>();
+                string bounds = "";
+                if (rs.Length > 0)
+                {
+                    var b = rs[0].bounds;
+                    foreach (var r in rs) b.Encapsulate(r.bounds);
+                    bounds = $" rendu min {b.min:F2} max {b.max:F2}";
+                }
+                string col = cs.Length > 0 ? $" collision {cs[0].GetType().Name} {cs[0].bounds.min:F2}→{cs[0].bounds.max:F2} actif {cs[0].enabled}" : "";
+                sb.AppendLine($"{t.name} pos {t.position:F2}{bounds}{col}");
+            }
+            Map(sb, "Rives de la branche (x latéral, z le long du sentier)", -5f, 5f, 27f, 39f, 0f, -2f);
+            File.WriteAllText("Logs/palier_branche.txt", sb.ToString());
+            Debug.Log("MAP_INSPECTOR_BRANCHE_DONE");
+        }
+
         static void Map(StringBuilder sb, string title, float x0, float x1, float z0, float z1, float floor, float waterY)
         {
             int mask = 1 << LayerMask.NameToLayer(Layers.GroundName);

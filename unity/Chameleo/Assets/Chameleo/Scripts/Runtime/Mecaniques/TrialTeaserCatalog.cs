@@ -33,12 +33,8 @@ namespace Chameleo
                 [2] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Lueur, "Une souche creuse, ça résonne !"),
                 [3] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "L'ordre est caché."),
             },
-            ["Niveau01_GrandeForet"] = new Dictionary<int, Entry>
-            {
-                [1] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Lueur, "Cette pierre branle : il faut du poids !"),
-                [4] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "Quelque chose rôde. Gardez les buissons !"),
-                [6] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Trois leviers, un seul bon signe."),
-            },
+            // Map 1 : plus aucune présentation (retour de la professeure, décembre 2026 : ces pauses cassaient le rythme). Ce qu'il faut
+            // actionner prend la couleur du caméléon dont le pouvoir sert, sans jamais retenir la caméra ni les commandes.
             ["Niveau02_ChutesEmeraude"] = new Dictionary<int, Entry>
             {
                 [2] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Fissures, "Le passage est bouché : poussez fort !"),

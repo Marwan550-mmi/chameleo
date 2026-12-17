@@ -5,8 +5,9 @@ namespace Chameleo.Level01
     /// <summary>
     /// Pierre du gué invisible (map 1) : un pilier de pierre enfoui dans la gorge, ni visible ni solide tant que le prisme de Caléane
     /// ne l'a pas fait surgir. Elle monte alors avec sa rune allumée, porte les caméléons quelques secondes, clignote quand elle va
-    /// redescendre (jamais sous les pieds de quelqu'un) puis replonge. Une pierre fragile craque sous le poids et s'effondre :
-    /// la Vigilance de Caléa (IDanger) fait briller ses fissures en rouge avant qu'on y marche.
+    /// redescendre (jamais sous les pieds de quelqu'un) puis replonge. Une pierre fragile s'effondre dès qu'on y pose le pied, même
+    /// en courant (demande de la professeure, décembre 2026 : avec un sursis, on la traversait vite sans tomber) : la Vigilance de
+    /// Caléa (IDanger) fait briller ses fissures en rouge avant qu'on y marche.
     /// </summary>
     public class FordStone : MonoBehaviour, IDanger
     {
@@ -21,7 +22,7 @@ namespace Chameleo.Level01
         [Tooltip("Fissures d'une pierre fragile : discrètes, rouges quand Caléa les montre ou quand elle craque")] public Renderer cracks;
         public Vector2 size = new Vector2(1.4f, 1.4f);
         public Color runeColor = new Color(0.66f, 0.38f, 0.98f);
-        public float warnTime = 1.1f;                                 // le temps de repartir quand la pierre se fissure
+        const float TouchMargin = 0.05f, TouchBelow = 0.35f, TouchAbove = 0.3f;   // un pied qui effleure le dessus suffit, un saut au-dessus non
 
         Phase phase = Phase.Hidden;
         float phaseTime, riseAt = -1f, visibleUntil, anticipatedUntil;
@@ -73,6 +74,20 @@ namespace Chameleo.Level01
             return false;
         }
 
+        /// <summary>Un pied touche-t-il le dessus de la pierre (au sol ou en pleine course, sans attendre d'être « posé ») ?</summary>
+        public bool Touches(ChameleonCharacter c)
+        {
+            if (!c || c.IsRespawning || !IsSolid) return false;
+            Vector3 l = transform.InverseTransformPoint(c.Feet);
+            return Mathf.Abs(l.x) <= size.x * 0.5f + TouchMargin && Mathf.Abs(l.z) <= size.y * 0.5f + TouchMargin && l.y > -TouchBelow && l.y < TouchAbove;
+        }
+
+        bool Touched()
+        {
+            foreach (var c in ChameleonCharacter.All) if (Touches(c)) return true;
+            return false;
+        }
+
         void Update()
         {
             phaseTime += Time.deltaTime;
@@ -85,12 +100,8 @@ namespace Chameleo.Level01
                     Rising();
                     break;
                 case Phase.Solid:
-                    if (fragile && Occupied()) Crack();
+                    if (fragile && Touched()) Collapse();
                     else if (Time.time >= visibleUntil && !Occupied()) Sink(false);
-                    break;
-                case Phase.Cracking:
-                    Shake();
-                    if (phaseTime >= warnTime) Sink(true);
                     break;
                 case Phase.Sinking:
                     Sinking();
@@ -126,18 +137,12 @@ namespace Chameleo.Level01
             SetPhase(Phase.Solid);
         }
 
-        void Crack()
+        /// <summary>Pierre fragile touchée : elle cède sur-le-champ (collision ôtée dans la même image), on tombe avec elle.</summary>
+        void Collapse()
         {
-            SetPhase(Phase.Cracking);
             AudioManager.Play(Sfx.Crack, transform.position);
             FxFactory.Burst(FxKind.Dust, transform.position, new Color(0.75f, 0.68f, 0.58f), 0.6f);
-        }
-
-        void Shake()
-        {
-            if (!slab) return;
-            float k = 0.03f + 0.05f * phaseTime / warnTime;
-            slab.localPosition = slabRest + new Vector3(Random.Range(-k, k), Random.Range(-k, 0f), Random.Range(-k, k));
+            Sink(true);
         }
 
         /// <summary>Replonge : effondrée (fragile) ou simplement redevenue invisible (fin de la révélation).</summary>
@@ -188,7 +193,7 @@ namespace Chameleo.Level01
                 rune.SetPropertyBlock(block);
             }
             if (!cracks) return;
-            bool alert = IsAnticipated || phase == Phase.Cracking;
+            bool alert = IsAnticipated || (fragile && Known && phase == Phase.Sinking);
             float pulse = alert ? 0.75f + 0.25f * Mathf.Sin(Time.time * 9f) : 1f;
             Color c = alert ? CollapsingTile.CrackAlert * pulse : CollapsingTile.CrackRest;
             c.a = alert ? 1f : CollapsingTile.CrackRest.a;

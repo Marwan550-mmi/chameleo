@@ -13,7 +13,7 @@ namespace Chameleo.Level01
     /// </summary>
     public class GueInvisible : PuzzleZone, IRevealable, IPowerRelay
     {
-        public const int ExitStep = -3, NoPath = -1;
+        public const int ExitStep = -3, NoPath = -1, BankStep = -4;
         const float ScoutPatience = 10f, MinTimeToStep = 3f, ClaimReach = 2.2f;
 
         [Tooltip("Pierres rangée par rangée depuis la rive de départ, de gauche à droite")] public FordStone[] stones = new FordStone[0];
@@ -163,26 +163,56 @@ namespace Chameleo.Level01
             if (r > 0) yield return i - columns;
         }
 
-        /// <summary>Prochaine pierre d'un chemin sûr connu jusqu'à la dernière rangée (largeur d'abord) ; ExitStep si on y est.</summary>
+        /// <summary>
+        /// Prochaine pierre d'un chemin sûr connu jusqu'à la dernière rangée (largeur d'abord) ; ExitStep si on y est ; BankStep s'il
+        /// faut d'abord revenir sur la rive (pierre de la première rangée sans issue, une fois les pierres fragiles connues). La rive
+        /// est un nœud de plus, relié aux pierres de la première rangée.
+        /// </summary>
         public int NextStep(int from)
         {
-            var prev = new int[stones.Length];
+            int bank = stones.Length;
+            var prev = new int[stones.Length + 1];
             for (int i = 0; i < prev.Length; i++) prev[i] = -2;
+            int start = from >= 0 ? from : bank;
             var queue = new Queue<int>();
-            if (from >= 0) { prev[from] = -1; queue.Enqueue(from); }
-            else for (int c = 0; c < columns && c < stones.Length; c++) if (Walkable(stones[c])) { prev[c] = -1; queue.Enqueue(c); }
+            prev[start] = -1;
+            queue.Enqueue(start);
             int goal = -1;
             while (queue.Count > 0)
             {
                 int i = queue.Dequeue();
-                if (i / columns == Rows - 1) { goal = i; break; }
-                foreach (int j in Neighbours(i)) if (prev[j] == -2 && Walkable(stones[j])) { prev[j] = i; queue.Enqueue(j); }
+                if (i != bank && i / columns == Rows - 1) { goal = i; break; }
+                foreach (int j in Links(i, bank)) if (prev[j] == -2 && (j == bank || Walkable(stones[j]))) { prev[j] = i; queue.Enqueue(j); }
             }
             if (goal < 0) return NoPath;
-            if (goal == from) return ExitStep;
+            if (goal == start) return ExitStep;
             int step = goal;
-            while (prev[step] >= 0 && prev[step] != from) step = prev[step];
-            return step;
+            while (prev[step] >= 0 && prev[step] != start) step = prev[step];
+            return step == bank ? BankStep : step;
+        }
+
+        IEnumerable<int> Links(int i, int bank)
+        {
+            if (i == bank)
+            {
+                for (int c = 0; c < columns && c < stones.Length; c++) yield return c;
+                yield break;
+            }
+            foreach (int j in Neighbours(i)) yield return j;
+            if (i / columns == 0) yield return bank;
+        }
+
+        /// <summary>Sur la rive, juste derrière une pierre de la première rangée : on y monte tout droit, sans frôler ses voisines.</summary>
+        Vector3 Approach(int stone)
+        {
+            var s = stones[stone];
+            return s.transform.position - Forward * (s.size.y * 0.5f + 0.75f);
+        }
+
+        float Lateral(ChameleonCharacter bot, int stone)
+        {
+            var right = Vector3.Cross(Vector3.up, Forward);
+            return Mathf.Abs(Vector3.Dot(bot.Feet - stones[stone].transform.position, right));
         }
 
         bool OthersAcross(ChameleonCharacter self)
@@ -214,12 +244,17 @@ namespace Chameleo.Level01
             }
             int next = NextStep(here);
             if (next == ExitStep) return Leave(bot);
+            // pierre sans issue (ses voisines sont fragiles) : on redescend tout droit sur la rive, puis on reprend le bon chemin
+            if (next == BankStep) return BotOrder.MoveTo(Approach(here), 0.3f, direct: true, note: "revient sur la rive");
             if (next == NoPath)
                 return here >= 0 ? BotOrder.MoveTo(stones[here].transform.position, 0.25f, direct: true, note: "attend une pierre sûre")
                                  : BotOrder.Stay(Wait(bot), look, "attend une pierre sûre");
             if (!Claim(next, bot))
                 return here >= 0 ? BotOrder.MoveTo(stones[here].transform.position, 0.25f, direct: true, note: "attend son tour")
                                  : BotOrder.Stay(Wait(bot), look, "attend son tour");
+            // depuis la rive, on se place d'abord face à la pierre : une diagonale frôlerait une pierre fragile, qui cède au moindre contact
+            if (here < 0 && next < columns && Lateral(bot, next) > 0.3f)
+                return BotOrder.MoveTo(Approach(next), 0.2f, direct: true, note: "se place face à la pierre sûre");
             return BotOrder.MoveTo(stones[next].transform.position, 0.3f, direct: true, note: "pierre sûre");
         }
 
