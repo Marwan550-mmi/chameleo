@@ -430,9 +430,10 @@ namespace Chameleo.EditorTools
         /// <summary>
         /// Grands décors (montagnes, arbres géants, piliers fusionnés, ≥ 20 m de large ou ≥ 10 m de haut, non plats) : maillage de
         /// collision sur la couche « Estompage », ignorée par toute la physique, pour que la caméra teste exactement s'ils cachent un
-        /// caméléon (OcclusionFader). Le sol et les plateformes plats ne sont jamais concernés ; un objet qui a déjà un collider garde le sien.
+        /// caméléon (OcclusionFader). Le sol et les plateformes plats ne sont jamais concernés, sauf un décor plat suspendu plus haut que
+        /// ceilingAbove (plafond, forêt de stalactites) ; un objet qui a déjà un collider garde le sien.
         /// </summary>
-        internal static int MarkBigOccluders(Transform env)
+        internal static int MarkBigOccluders(Transform env, float ceilingAbove = float.PositiveInfinity)
         {
             int occluder = Layers.Occluder;
             if (occluder < 0) { ChameleoSetup.ConfigureProject(); occluder = Layers.Occluder; }
@@ -444,7 +445,8 @@ namespace Chameleo.EditorTools
                 var b = r.bounds;
                 float wide = Mathf.Max(b.size.x, b.size.z);
                 bool big = wide >= 20f || b.size.y >= 10f, flat = b.size.y < 0.3f * wide;
-                if (!big || flat || r.sharedMaterials.Any(m => !m || m.renderQueue >= 2900)) continue;
+                bool ceiling = flat && b.min.y > ceilingAbove;           // forêt de stalactites : plate par sa boîte, mais suspendue, pas un sol
+                if (!big || flat && !ceiling || r.sharedMaterials.Any(m => !m || m.renderQueue >= 2900)) continue;
                 mf.gameObject.layer = occluder;
                 mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
                 count++;

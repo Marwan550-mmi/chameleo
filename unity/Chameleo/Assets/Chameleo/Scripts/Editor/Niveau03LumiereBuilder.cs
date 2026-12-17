@@ -24,6 +24,7 @@ namespace Chameleo.EditorTools
     {
         public const string SceneName = "Niveau03_GrottesLumiere";
         public const string ScenePath = ChameleoSetup.ScenesDir + "/" + SceneName + ".unity";
+        const float CeilingAbove = 6f;                                    // au-dessus du sol de la grotte (y ≈ 0) : plafond
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau03_Lumiere";
         const string GenDir = ArtDir + "/Genere";
         const string Prefix = "niveau_03_refonte";                 // décor et éléments interactifs de la refonte 3D (texturés)
@@ -93,6 +94,10 @@ namespace Chameleo.EditorTools
             SetupLighting3L();
             GraphicsBuilder.ReflectionProbe(level, new Vector3(0f, 2f, 100f), new Vector3(70f, 50f, 240f), GenDir + "/Reflets_Niveau03L.exr", 0.5f, env, interGo);
             var rig = SetupCamera(env.transform);
+            // la caméra passe au milieu des stalactites du plafond (GRO_Stalactites) et derrière la grande stalactite du gouffre
+            // (INT_Z2_Stalactite, racine « interactive ») : toutes deux estompées quand elles cachent l'équipe
+            MarkBigOccluders(env.transform, CeilingAbove);
+            MarkBigOccluders(interGo.transform);
             rig.offset = new Vector3(0f, 16f, -12f);
             AddAmbience(rig, AmbientParticles.Preset.CrystalDust);
             var cam = rig.GetComponent<Camera>();

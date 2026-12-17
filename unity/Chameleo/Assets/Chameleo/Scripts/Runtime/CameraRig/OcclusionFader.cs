@@ -59,6 +59,11 @@ namespace Chameleo
             var renderers = root ? root.GetComponentsInChildren<MeshRenderer>() : FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
             foreach (var r in renderers)
                 if (IsSmallDecor(r)) small.Add(r);
+            // corps des accroches (stalactites rangées sous les paliers, hors de cette racine) : estompés quand ils cachent un caméléon ;
+            // la pointe lumineuse, trop petite pour être estompée, reste la cible visible
+            foreach (var a in TongueAnchor.All)
+                foreach (var r in a.GetComponentsInChildren<MeshRenderer>())
+                    if (IsSmallDecor(r) && !small.Contains(r)) small.Add(r);
         }
 
         static bool IsDecor(Renderer r)
@@ -79,6 +84,9 @@ namespace Chameleo
 
         /// <summary>Sol, plateformes : plats et larges, jamais estompés.</summary>
         static bool IsFlat(Bounds b) => b.size.y < 0.3f * Mathf.Max(b.size.x, b.size.z);
+
+        /// <summary>Sol sous ce point (plat, sous ses pieds) : épargné. Un grand décor plat suspendu au-dessus (plafond, stalactites) s'estompe.</summary>
+        static bool IsFloorUnder(Bounds b, Vector3 p) => IsFlat(b) && b.max.y < p.y + 1f;
 
         void LateUpdate()
         {
@@ -125,7 +133,7 @@ namespace Chameleo
                         if (r && r.enabled && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
                     if (occluders == 0) continue;
                     foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
-                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFlat(big.bounds)) hiding.Add(big);
+                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, target)) hiding.Add(big);
                 }
             }
             // 5. les accroches de langue à portée de vue d'un caméléon : un pic ou un pilier qui les cache s'estompe (on voit où viser)
@@ -139,7 +147,7 @@ namespace Chameleo
                     if (r && r.enabled && !r.transform.IsChildOf(a.transform) && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
                 if (occluders == 0) continue;
                 foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
-                    if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFlat(big.bounds) && !big.transform.IsChildOf(a.transform)) hiding.Add(big);
+                    if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, a.AttachPoint) && !big.transform.IsChildOf(a.transform)) hiding.Add(big);
             }
             // 4. la sortie du palier en cours : un grand décor qui cache où aller s'efface aussi (le parcours reste lisible)
             var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
@@ -148,7 +156,7 @@ namespace Chameleo
                 Vector3 to = zone.exitPoint.position + Vector3.up * 0.8f - eye;
                 if (to.magnitude < ExitSight)
                     foreach (var h in Physics.RaycastAll(new Ray(eye, to.normalized), to.magnitude - 1f, occluders, QueryTriggerInteraction.Ignore))
-                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFlat(big.bounds)) Mark(big, now);
+                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, zone.exitPoint.position)) Mark(big, now);
             }
             Physics.queriesHitBackfaces = backfaces;
             foreach (var r in hiding)

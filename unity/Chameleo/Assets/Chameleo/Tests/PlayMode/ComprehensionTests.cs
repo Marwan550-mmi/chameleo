@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -87,6 +88,121 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(0.8f);
             Assert.IsTrue(markers.Shown(anchor, out reach) && reach, "grand anneau à portée de langue");
             Object.Destroy(markers.gameObject);
+        }
+
+        /// <summary>
+        /// Grotte, palier des accroches (map 3, palier 3) joué par les bots : à chaque demi-seconde, ce qui coupe la vue de la caméra
+        /// vers un caméléon sans être estompé est relevé (nom, couche, taille). Vues filmées dans Logs/Grotte.
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Map3_palier3_aucune_paroi_ne_cache_l_equipe()
+        {
+            yield return TestKit.TvScreen(1280, 720);
+            SceneManager.LoadScene("Niveau03_GrottesLumiere");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(2, true);
+            Debug.Log($"GROTTE palier {dir.zones[2].index} « {dir.zones[2].title} »");
+            foreach (var name in new[] { "GRO_Stalactites", "INT_Z2_Stalactite" })        // sans collision d'estompage, la caméra ne les voyait pas
+            {
+                var go = GameObject.Find(name);
+                Assert.IsNotNull(go, name);
+                Assert.AreEqual(Layers.Occluder, go.layer, $"{name} : testé exactement par la caméra (couche Estompage)");
+                Assert.IsNotNull(go.GetComponent<MeshCollider>(), $"{name} : maillage d'estompage");
+            }
+            yield return TestKit.Wait(1.5f);
+            var byName = new Dictionary<string, List<Renderer>>();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!byName.TryGetValue(r.name, out var list)) byName[r.name] = list = new List<Renderer>();
+                list.Add(r);
+            }
+            var reported = new HashSet<string>();
+            int samples = 0, hidden = 0;
+            for (int step = 0; step < 24; step++)
+            {
+                var cam = UnityEngine.Camera.main;
+                if (step % 4 == 0) Film(cam, $"Logs/Grotte/{step:00}.png");
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    if (!c || c.IsRespawning) continue;
+                    samples++;
+                    if (Hidden(cam.transform.position, c, byName, reported)) hidden++;
+                }
+                yield return TestKit.Wait(0.5f);
+            }
+            float share = samples > 0 ? hidden / (float)samples : 0f;
+            Debug.Log($"GROTTE caché {hidden}/{samples} ({share:P0})");
+            Assert.Less(share, 0.15f, $"l'équipe reste visible au palier des accroches ({hidden}/{samples} vues cachées)");
+        }
+
+        /// <summary>Un décor opaque (non estompé) coupe la vue de la caméra vers ce caméléon.</summary>
+        static bool Hidden(Vector3 eye, ChameleonCharacter c, Dictionary<string, List<Renderer>> byName, HashSet<string> reported)
+        {
+            Vector3 to = c.Center - eye;
+            bool backfaces = Physics.queriesHitBackfaces;
+            Physics.queriesHitBackfaces = true;
+            var hits = Physics.RaycastAll(new Ray(eye, to.normalized), to.magnitude - 0.5f, ~(1 << Layers.Character), QueryTriggerInteraction.Ignore);
+            Physics.queriesHitBackfaces = backfaces;
+            bool blocked = false;
+            foreach (var h in hits)
+            {
+                var visuals = Visuals(h.collider, byName);
+                if (visuals.Count == 0 || visuals.TrueForAll(r => !r.enabled || r.sharedMaterial && r.sharedMaterial.name.EndsWith("(estompé)"))) continue;
+                blocked = true;
+                if (!reported.Add(h.collider.name)) continue;
+                var b = visuals[0].bounds;
+                Debug.Log($"GROTTE écran : {h.collider.name} → {visuals[0].name} couche {LayerMask.LayerToName(visuals[0].gameObject.layer)}"
+                          + $" / collision {LayerMask.LayerToName(h.collider.gameObject.layer)} taille {b.size} plat {b.size.y < 0.3f * Mathf.Max(b.size.x, b.size.z)}"
+                          + $" cache {c.DisplayName} à {h.distance:0.0} m (caméra {eye}, caméléon {c.Center})");
+            }
+            // décors sans collision (grands maillages purement visuels) : test sur leur boîte, hors coque qui contient la caméra ou le caméléon
+            var ray = new Ray(eye, to.normalized);
+            foreach (var kv in byName)
+                foreach (var r in kv.Value)
+                {
+                    if (!r || !r.enabled || r.gameObject.layer == Layers.Character || r.GetComponent<Collider>()) continue;
+                    var b = r.bounds;
+                    if (b.size.y < 1f || b.Contains(eye) || b.Contains(c.Center) || !b.IntersectRay(ray, out float d) || d > to.magnitude - 0.5f) continue;
+                    if (r.sharedMaterial && r.sharedMaterial.name.EndsWith("(estompé)")) continue;
+                    // petit décor (même règle que l'estompeur : plus haut que 1,2 m, moins de 20 m de large) : sa boîte suffit à dire qu'il cache
+                    if (b.size.x < 20f && b.size.z < 20f && b.size.y > 1.2f) blocked = true;
+                    if (reported.Add("boite:" + r.name + b.center))
+                        Debug.Log($"GROTTE boîte : {r.name} ({r.transform.parent?.name}) couche {LayerMask.LayerToName(r.gameObject.layer)} taille {b.size} centre {b.center} cache {c.DisplayName} à {d:0.0} m");
+                }
+            return blocked;
+        }
+
+        /// <summary>Décor visible d'une collision : le même objet, ou celui qui porte son nom sans « COL_ » (exports Blender).</summary>
+        static List<Renderer> Visuals(Collider col, Dictionary<string, List<Renderer>> byName)
+        {
+            var list = new List<Renderer>();
+            if (col.TryGetComponent<Renderer>(out var own)) list.Add(own);
+            string n = col.name.StartsWith("COL_") ? col.name.Substring(4) : col.name;
+            if (byName.TryGetValue(n, out var named))
+                foreach (var r in named) if (!list.Contains(r)) list.Add(r);
+            return list;
+        }
+
+        static void Film(UnityEngine.Camera cam, string path)
+        {
+            var rt = new RenderTexture(1280, 720, 24);
+            var previous = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = previous;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            var active = RenderTexture.active;
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = active;
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+            System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.Destroy(tex);
+            rt.Release();
         }
 
         static Color LeafColor(Renderer r)
