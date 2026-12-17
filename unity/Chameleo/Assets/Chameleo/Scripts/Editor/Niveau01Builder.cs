@@ -16,7 +16,7 @@ namespace Chameleo.EditorTools
     /// exports blender/exports/niveau_01_reprise) et la fiche « Découverte · Coopération » : pierres de couleur, branche et pont-levis,
     /// esprit de la forêt et buissons de camouflage, trois leviers et ravin, cœur de la forêt. Premier monde : chaque palier apprend
     /// un geste, expliqué par Caléa. Dans Blender la progression va vers +X ; ici le niveau est tourné pour aller vers +Z comme les
-    /// autres maps (même caméra, mêmes composants) : Blender (x, y, z) → Unity (−y, z, x).
+    /// autres maps (mêmes composants) : Blender (x, y, z) → Unity (−y, z, x). La caméra reste celle de la référence Blender, de côté.
     /// </summary>
     public static partial class Niveau01Builder
     {
@@ -32,6 +32,9 @@ namespace Chameleo.EditorTools
                               Violet = new Color(0.7f, 0.42f, 1f), Or = new Color(1f, 0.82f, 0.35f);
 
         static Vector3 W(float bx, float by, float bz = 0f) => new Vector3(-by, bz, bx);
+
+        /// <summary>Décalage de la caméra de groupe : celui du Blender de référence, (0, −13, +15) côté Blender.</summary>
+        internal static readonly Vector3 CameraOffset = W(0f, -13f, 15f);
         static Vector3 WG(float bx, float by, float level = 0f) => Niveau04Builder.G(-by, bx, level);
 
         [MenuItem("Chaméléo/3 a. Construire la map 1")]
@@ -77,7 +80,9 @@ namespace Chameleo.EditorTools
 
             SetupLighting1();
             var rig = SetupCamera(env.transform);
-            rig.offset = new Vector3(0f, 14f, -11.5f);
+            // la caméra de la référence Blender (« caméra de côté », niveau_01_NOTES.md) : le parcours défile de gauche à droite et le
+            // décor (cascades, falaises, arbres) est composé et vérifié sans personnage masqué pour cet angle, pas dans l'axe du parcours
+            rig.offset = CameraOffset;
             AddAmbience(rig, AmbientParticles.Preset.Pollen);
             gameplay = new GameObject("Gameplay").transform;
             gameplay.SetParent(level);
@@ -353,13 +358,19 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier1(GameObject interGo)
         {
             var z = Zone1<Palier1Couleurs>("Pierres", 1, "Les pierres de couleur",
-                "Quatre pierres de couleur au-dessus du ruisseau : seules la bleue puis l'orange tiennent. Caléo stabilise l'orange.",
+                "Deux pierres de couleur tiennent : la violette, que Caléane révèle, puis l'orange, que Caléo stabilise. Les pierres nues et fissurées sont des pièges que Caléa repère.",
                 W(3f, 0f), interGo, "SPAWN_Z1_");
             var hints = Hints(z);
-            SinkingPlatform Stone(string color, Color tint, bool trap, bool needsCaleo)
+            var crackMat = Mat("M1_Fissure_Pierre", CollapsingTile.CrackRest);
+            // code couleur des pouvoirs (premier palier du jeu : on l'apprend ici) : la pierre révélée par Caléane est violette,
+            // celle que Caléo stabilise orange ; les pièges sont des pierres nues et fissurées, que Caléa entoure de bleu
+            SinkingPlatform Stone(string name, string topMaterial, Color tint, bool trap, bool needsCaleo, int seed)
             {
-                var vis = I("INT_Z1_Plateforme_" + color);
-                var surface = C("COL_INT_Z1_Plateforme_" + color);
+                var vis = I("INT_Z1_Plateforme_" + name);
+                var surface = C("COL_INT_Z1_Plateforme_" + name);
+                if (mats.TryGetValue(topMaterial, out var top) && top)
+                    foreach (var r in vis.GetComponentsInChildren<Renderer>())
+                        r.sharedMaterials = r.sharedMaterials.Select(m => m && m.name.StartsWith("M_Hex_") && m.name != "M_Hex_Pierre" ? top : m).ToArray();
                 var p = vis.gameObject.AddComponent<SinkingPlatform>();
                 p.surface = surface ? surface.GetComponent<Collider>() : null;
                 p.visual = vis;
@@ -368,7 +379,14 @@ namespace Chameleo.EditorTools
                 p.color = tint;
                 if (trap)
                 {
-                    if (surface) surface.gameObject.AddComponent<UnsafeGround>();
+                    if (surface)
+                    {
+                        surface.gameObject.AddComponent<UnsafeGround>();
+                        var b = surface.GetComponent<Collider>().bounds;
+                        var cracks = SalleTemoinMeshes.Show("Fissures", vis, SalleTemoinMeshes.Cracks(seed, 1.15f), crackMat,
+                                                            new Vector3(b.center.x, b.max.y + 0.03f, b.center.z), Quaternion.identity, Vector3.one);
+                        cracks.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    }
                     var d = Empty("Danger_" + vis.name, z.transform, vis.position + Vector3.up * 0.6f).AddComponent<DangerMarker>();
                     d.label = "Pierre piège";
                     d.radius = 1.7f;
@@ -376,11 +394,11 @@ namespace Chameleo.EditorTools
                 else Reveal(z, hints, vis, Color.Lerp(tint, Color.white, 0.35f), vis.GetComponentsInChildren<Renderer>());
                 return p;
             }
-            var blue = Stone("Bleu", Bleu, false, false);
-            var orange = Stone("Orange", Orange, false, true);
-            Stone("Vert", Vert, true, false);
-            Stone("Violet", Violet, true, false);
-            z.path = new[] { blue, orange };
+            var first = Stone("Bleu", "M_Hex_Violet", Violet, false, false, 0);
+            var orange = Stone("Orange", "M_Hex_Orange", Orange, false, true, 0);
+            Stone("Vert", "M_Hex_Pierre", new Color(0.6f, 0.6f, 0.56f), true, false, 5);
+            Stone("Violet", "M_Hex_Pierre", new Color(0.6f, 0.6f, 0.56f), true, false, 11);
+            z.path = new[] { first, orange };
             z.startTakeoff = Empty("Elan_Pierres", z.transform, WG(-2.45f, 1.8f)).transform;
             z.landing = Empty("Rive_Arrivee", z.transform, WG(8.75f, 1.8f)).transform;
             Exit(z, 10.4f, WG(13f, 0f));
@@ -479,7 +497,7 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier4(GameObject interGo)
         {
             var z = Zone1<Palier4Leviers>("Leviers", 6, "Les trois leviers",
-                "Caléo se hisse à la langue de l'autre côté du ravin ; Caléane révèle le bon levier ; Caléo le tire et le pont-levis s'abaisse.",
+                "Caléo se hisse à la langue de l'autre côté du ravin ; Caléane révèle les signes ; Caléo tire le levier qui porte celui du pont et le pont-levis s'abaisse.",
                 W(80f, 0f), interGo, "SPAWN_Z4_");
             var hints = Hints(z);
             var top = Empty("Arrivee_Poteau", z.transform, WG(82.5f, 2.6f)).transform;
@@ -551,7 +569,7 @@ namespace Chameleo.EditorTools
             box.size = new Vector3(3.6f, 2.6f, 0.8f);
             var barrier = root.AddComponent<BreakableCrystal>();
             barrier.mainCollider = box;
-            barrier.color = new Color(0.72f, 0.42f, 1f);
+            barrier.color = Orange;                                       // barrière de pierre à briser : la Force de Caléo (orange)
             barrier.strength = 1;
             barrier.locked = true;
             z.barrier = barrier;
@@ -585,7 +603,7 @@ namespace Chameleo.EditorTools
             toBridge.Normalize();
             go.transform.rotation = Quaternion.LookRotation(toBridge);
             float face = Mathf.Min(menhir.extents.x, menhir.extents.z) * 0.9f, eyeY = menhir.max.y - 0.6f;
-            var eyeMat = Niveau03Builder.Glow("M1_Yeux_Gardien", new Color(1f, 0.45f, 0.15f), 0.3f);
+            var eyeMat = Niveau03Builder.Glow("M1_Yeux_Gardien", new Color(1f, 0.16f, 0.12f), 0.3f);   // rouge d'ennemi : pas l'orange de Caléo
             var eyes = new Renderer[2];
             for (int i = 0; i < 2; i++)
             {
@@ -635,7 +653,8 @@ namespace Chameleo.EditorTools
             z.finaleLights = lights.ToArray();
             var rainbow = new GameObject("Arc_En_Ciel", typeof(MeshFilter), typeof(MeshRenderer));
             rainbow.transform.SetParent(z.transform);
-            rainbow.transform.position = W(129f, 0f, -1f);
+            Vector3 away = -new Vector3(CameraOffset.x, 0f, CameraOffset.z).normalized;   // derrière le cœur, vu de la caméra de groupe
+            rainbow.transform.SetPositionAndRotation(W(118f, 0f, -1f) + away * 11f, Quaternion.LookRotation(away));
             rainbow.GetComponent<MeshFilter>().sharedMesh = SaveMesh(ProceduralMeshes.Rainbow(9f, 2f, 64), "Arc_En_Ciel_Foret");
             string rainbowPath = GenDir + "/M_Arc_En_Ciel_Foret.mat";
             AssetDatabase.DeleteAsset(rainbowPath);

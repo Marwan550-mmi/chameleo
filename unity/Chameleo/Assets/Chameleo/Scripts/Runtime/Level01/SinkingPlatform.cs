@@ -15,7 +15,9 @@ namespace Chameleo.Level01
         public Transform visual;
         public bool trap = true;
         public bool needsCaleo;
-        public float delay = 0.45f, downTime = 3f, depth = 1.3f;
+        [Tooltip("Piège : la pierre tremble ce temps-là avant de s'enfoncer")] public float delay = 0.7f;
+        [Tooltip("Pierre à stabiliser : le temps laissé à un autre que Caléo pour en repartir")] public float caleoGrace = 1.2f;
+        public float downTime = 3f, depth = 1.3f;
         public Color color = Color.white;
 
         bool stabilized, down;
@@ -64,9 +66,15 @@ namespace Chameleo.Level01
             bool shaky = trap || (needsCaleo && !stabilized);
             if (!shaky) { pressedSince = -1f; return; }
             var who = Standing(!trap);
-            if (!who) { pressedSince = -1f; return; }
+            if (!who) { pressedSince = -1f; if (trap && visual) visual.rotation = restRot; return; }
             if (pressedSince < 0f) pressedSince = Time.time;
-            if (Time.time - pressedSince > delay) StartCoroutine(Drop(who));
+            float wait = trap ? delay : caleoGrace, held = Time.time - pressedSince;
+            if (visual)                                                   // elle tremble de plus en plus : il est encore temps d'en repartir
+            {
+                float k = Mathf.Clamp01(held / wait) * 4f;
+                visual.rotation = restRot * Quaternion.Euler(Mathf.Sin(Time.time * 31f) * k, 0f, Mathf.Cos(Time.time * 27f) * k);
+            }
+            if (held > wait) StartCoroutine(Drop(who));
         }
 
         public void Stabilize()

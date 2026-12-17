@@ -11,7 +11,7 @@ namespace Chameleo.Level01
     /// Bots : Caléane révèle, Caléa sonde, puis chacun suit un chemin de pierres non fragiles connues (file indienne) ; Caléane passe
     /// en dernier et relance le prisme si les pierres vont replonger.
     /// </summary>
-    public class GueInvisible : PuzzleZone, IRevealable
+    public class GueInvisible : PuzzleZone, IRevealable, IPowerRelay
     {
         public const int ExitStep = -3, NoPath = -1;
         const float ScoutPatience = 10f, MinTimeToStep = 3f, ClaimReach = 2.2f;
@@ -20,7 +20,7 @@ namespace Chameleo.Level01
         public int columns = 3;
         [Tooltip("Bord de la rive de départ")] public Transform startEdge;
         [Tooltip("Place de Caléane pour révéler le gué")] public Transform revealStand;
-        public float hold = 16f, rowStagger = 0.3f, columnStagger = 0.08f;
+        public float hold = 20f, rowStagger = 0.3f, columnStagger = 0.08f;
 
         int stepShown;
         float firstRevealAt = -1f;
@@ -30,6 +30,11 @@ namespace Chameleo.Level01
         int Rows => columns > 0 ? stones.Length / columns : 0;
         Vector3 Forward => exitLine ? exitLine.forward : Vector3.forward;
         Vector3 Edge => startEdge ? startEdge.position : transform.position;
+
+        // relais : Caléane fait surgir le gué, Caléa repère les pierres fragiles
+        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Calea };
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone => RevealCount == 0 ? 0 : Scouted ? 2 : 1;
 
         /// <summary>Au moins une pierre fragile est connue (montrée par Caléa ou déjà effondrée).</summary>
         public bool Scouted

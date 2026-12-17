@@ -3,16 +3,36 @@ using UnityEngine;
 namespace Chameleo.Level01
 {
     /// <summary>
-    /// Palier 1 de la grande forêt — Les pierres de couleur : quatre pierres hexagonales au-dessus du ruisseau ; seules la bleue puis
-    /// l'orange tiennent (Caléane les révèle, Caléa signale les pièges). L'orange vacille : Caléo s'y pose le premier et la stabilise.
-    /// Premier palier du jeu : on y apprend à sauter, et que chaque frère a un rôle.
+    /// Palier 1 de la grande forêt — Les pierres de couleur : quatre pierres hexagonales au-dessus du ruisseau ; seules la violette
+    /// puis l'orange tiennent (Caléane les révèle, Caléa signale les deux pierres nues et fissurées, piégées). L'orange vacille : Caléo
+    /// s'y pose le premier et la stabilise. Premier palier du jeu : on y apprend à sauter, que chaque frère a un rôle et que chaque
+    /// couleur dit quel pouvoir sert (violet : révéler, orange : la force, bleu : les dangers).
     /// </summary>
-    public class Palier1Couleurs : PuzzleZone
+    public class Palier1Couleurs : PuzzleZone, IPowerRelay
     {
-        public SinkingPlatform[] path = new SinkingPlatform[0];       // bonnes pierres, dans l'ordre (bleue, orange)
+        public SinkingPlatform[] path = new SinkingPlatform[0];       // bonnes pierres, dans l'ordre (violette, orange)
         public Transform startTakeoff, landing;
 
         SinkingPlatform Orange => path.Length > 1 ? path[1] : null;
+
+        // ------------------------------------------------------------------ relais : Caléane révèle, Caléo stabilise
+        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Caleo };
+        RevealHint[] hints;
+        bool firstReached;
+
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone
+        {
+            get
+            {
+                var orange = Orange;
+                if (orange && orange.Stable) return 2;
+                hints ??= GetComponentsInChildren<RevealHint>(true);
+                foreach (var h in hints) if (h && h.RevealCount > 0) return 1;
+                if (!firstReached) foreach (var c in ChameleonCharacter.All) if (StoneIndex(c) >= 0) { firstReached = true; break; }
+                return firstReached ? 1 : 0;                                // sans le prisme, la première pierre trouvée vaut révélation
+            }
+        }
 
         protected override void OnForceComplete() { foreach (var p in path) if (p) p.ForceStable(); }
 
@@ -39,7 +59,7 @@ namespace Chameleo.Level01
                 if (path[0].IsDown) return BotOrder.Idle("attend que la pierre remonte");
                 Vector3 d0 = Center(path[0]) - startTakeoff.position;
                 d0.y = 0f;
-                return BotOrder.Jump(startTakeoff.position, Center(path[0]) - d0.normalized * 0.75f + Vector3.up * 0.1f, "saute sur la pierre bleue");
+                return BotOrder.Jump(startTakeoff.position, Center(path[0]) - d0.normalized * 0.75f + Vector3.up * 0.1f, "saute sur la pierre violette");
             }
             if (i == 0)
             {

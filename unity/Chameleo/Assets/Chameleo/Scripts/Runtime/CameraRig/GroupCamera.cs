@@ -24,6 +24,17 @@ namespace Chameleo
 
         public static GroupCamera Main { get; private set; }
         public float Zoom => zoom;
+
+        /// <summary>Orientation à plat « face à cette caméra » (son regard projeté au sol) ; l'identité quand elle regarde vers +Z.</summary>
+        public Quaternion FlatFacing
+        {
+            get
+            {
+                Vector3 look = -offset;
+                look.y = 0f;
+                return look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look) : Quaternion.identity;
+            }
+        }
         public Vector3 Focus => center;
         /// <summary>Centre et recul de l'image réellement affichée (regard vers un élément compris) : base de la limite de déplacement.</summary>
         public Vector3 ShownFocus => hasShown ? shownCenter : center;

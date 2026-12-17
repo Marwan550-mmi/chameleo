@@ -11,7 +11,7 @@ namespace Chameleo.Level01
     /// </summary>
     public class HiddenWheel : MonoBehaviour, IRevealable, IForceInteractable
     {
-        const float VeinTime = 1.4f, AppearTime = 0.6f, TurnSpeed = 120f, SpringBack = 300f;
+        const float VeinTime = 1.4f, AppearTime = 0.6f, TurnSpeed = 120f, SpringBack = 300f, HandOver = 0.8f;
 
         public Transform wheel;
         public Collider body;
@@ -19,6 +19,8 @@ namespace Chameleo.Level01
         [Tooltip("Veine de lumière tracée de la porte à la roue")] public LineRenderer vein;
         public Vector3[] veinPath = new Vector3[0];
         public Color color = new Color(0.66f, 0.38f, 0.98f);
+        [Tooltip("Couleur du pouvoir qu'il faut ensuite : la Force de Caléo")] public Color forceColor = new Color(1f, 0.55f, 0.15f);
+        [Tooltip("Rune de la roue : violette quand le prisme la trouve, puis orange (c'est au tour de Caléo)")] public Renderer wheelRune;
 
         Renderer[] parts = new Renderer[0];
         float foundAt = -1f, angle;
@@ -108,6 +110,16 @@ namespace Chameleo.Level01
                 gateRune.SetPropertyBlock(block);
                 gateRune.enabled = Found;
             }
+            if (wheelRune)
+            {
+                // relais des pouvoirs : la roue apparaît dans le violet de Caléane, puis passe à l'orange de Caléo qui doit la tourner
+                float handOver = Found ? Mathf.Clamp01((Time.time - foundAt - VeinTime - AppearTime) / HandOver) : 0f;
+                Color c = Color.Lerp(color, forceColor, handOver);
+                block.Clear();
+                block.SetColor("_BaseColor", c);
+                block.SetColor("_EmissionColor", c * (Turning ? 2.2f : 1.6f * pulse));
+                wheelRune.SetPropertyBlock(block);
+            }
             if (!vein || veinPath.Length < 2) return;
             vein.enabled = vein01 > 0f;
             if (!vein.enabled) return;
@@ -121,7 +133,8 @@ namespace Chameleo.Level01
                 vein.SetPosition(i, Vector3.Lerp(veinPath[a], veinPath[a + 1], k - a));
             }
             float glow = Turning ? 1f : 0.55f + 0.35f * pulse;
-            vein.startColor = vein.endColor = new Color(color.r, color.g, color.b, glow);
+            Color veinColor = Turning ? forceColor : color;                         // la veine prend l'orange quand Caléo tourne
+            vein.startColor = vein.endColor = new Color(veinColor.r, veinColor.g, veinColor.b, glow);
         }
 
         // ------------------------------------------------------------------ Force de Caléo

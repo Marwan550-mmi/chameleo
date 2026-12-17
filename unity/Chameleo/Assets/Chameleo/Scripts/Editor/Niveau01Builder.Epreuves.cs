@@ -140,6 +140,8 @@ namespace Chameleo.EditorTools
             w.body = body;
             w.gateRune = gateRune;
             w.color = color;
+            w.forceColor = Orange;
+            w.wheelRune = glyph.GetComponent<Renderer>();
             var veinGo = new GameObject("Veine_De_Lumiere");
             veinGo.transform.SetParent(root.transform, false);
             var vein = veinGo.AddComponent<LineRenderer>();
@@ -218,8 +220,9 @@ namespace Chameleo.EditorTools
 
         static readonly float[] FordRows = { 61.95f, 63.5f, 65.05f };
         static readonly float[] FordColumns = { 1.55f, 0f, -1.55f };
-        // de la rive de l'esprit vers les leviers, de gauche à droite : un seul chemin sûr en zigzag (0 → 3 → 4 → 7)
-        static readonly bool[] FordFragile = { false, true, true, false, false, true, true, false, true };
+        // de la rive de l'esprit vers les leviers, rangée par rangée : une pierre fragile par rangée, deux pierres sûres
+        // (0 ou 2 → 3 ou 4 → 7 ou 8) ; plus de chemin unique en zigzag, le gué reste une épreuve sans piège à répétition
+        static readonly bool[] FordFragile = { false, true, false, false, false, true, true, false, false };
 
         static PuzzleZone Gue()
         {

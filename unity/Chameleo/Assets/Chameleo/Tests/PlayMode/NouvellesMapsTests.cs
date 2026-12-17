@@ -139,7 +139,7 @@ namespace Chameleo.Tests
 
         /// <summary>
         /// Le bon levier est tiré au sort : quel qu'il soit (même le plus éloigné, derrière la ligne de sortie), les bots coopèrent
-        /// et le palier se termine — Caléane révèle les couleurs, Caléo tire le levier du symbole, le pont s'abaisse, tous passent.
+        /// et le palier se termine — Caléane révèle les signes, Caléo tire le levier du signe du pont, le pont s'abaisse, tous passent.
         /// </summary>
         static IEnumerator EachLever(int index, int width = 1280, int height = 720)
         {
@@ -170,7 +170,7 @@ namespace Chameleo.Tests
             string status = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot.Status} »"));
             Debug.Log($"M1_LEVIER {levers[index].name} : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu, Caléo retenu au bord {held} images, chutes {dir.Falls} — {status}");
             Assert.IsTrue(zone.IsComplete, $"bon levier {levers[index].name} : palier non terminé. État : {status}");
-            Assert.IsTrue(zone.ColorsSeen, "Caléane a révélé les couleurs");
+            Assert.IsTrue(zone.ColorsSeen, "Caléane a révélé les signes");
         }
         /// <summary>
         /// Caléo attend de l'autre côté du ravin (Caléane immobile au bord), puis les couleurs apparaissent et il part vers le levier le
@@ -194,8 +194,8 @@ namespace Chameleo.Tests
             var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
             int falls = dir.Falls;
             Time.timeScale = 3f;
-            yield return TestKit.WaitUntil(() => caleo.Bot.Status.StartsWith("attend les couleurs"), 60f);
-            Assert.IsTrue(caleo.Bot.Status.StartsWith("attend les couleurs"), $"Caléo attend de l'autre côté (« {caleo.Bot.Status} »)");
+            yield return TestKit.WaitUntil(() => caleo.Bot.Status.StartsWith("attend les signes"), 60f);
+            Assert.IsTrue(caleo.Bot.Status.StartsWith("attend les signes"), $"Caléo attend de l'autre côté (« {caleo.Bot.Status} »)");
             yield return TestKit.Wait(1.5f);
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
             typeof(BotBrain).GetField("lastPosition", flags).SetValue(caleo.Bot, caleo.Feet);
@@ -217,7 +217,7 @@ namespace Chameleo.Tests
                       $"sauts de dégagement {stuckJumps.Count} {string.Join(" | ", stuckJumps)} — Caléo {caleo.Feet:F1} « {caleo.Bot.Status} »");
             Assert.IsEmpty(stuckJumps, "Caléo repart sans saut de dégagement au bord du ravin");
             Assert.AreEqual(0, dir.Falls - falls, "aucune chute");
-            Assert.IsTrue(zone.bridge.IsDown, "Caléo tire le levier de la couleur du pont");
+            Assert.IsTrue(zone.bridge.IsDown, "Caléo tire le levier qui porte le signe du pont");
         }
 
         /// <summary>
@@ -247,16 +247,18 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(1f);
             var bases = waiters.ToDictionary(w => w, w => w.Bot.CurrentOrder.point);
 
-            // elle part explorer en arrière (vers l'esprit de la forêt) en suivant le NavMesh, jusqu'à être retenue par le bord de l'image
+            // elle part explorer en arrière (vers l'esprit de la forêt) en suivant le NavMesh, jusqu'à être retenue par le bord de l'image :
+            // la caméra de côté (référence Blender) laisse toute la largeur de l'écran, d'où un but lointain (l'entrée de la porte de ronces)
             Vector3 post = caleane.Feet;
-            Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(post - Vector3.forward * 12f, out var spot, 3f, UnityEngine.AI.NavMesh.AllAreas), "sol derrière l'équipe");
+            Vector3 far = dir.zones[1].checkpoint.points[0].position;
+            Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(far, out var spot, 3f, UnityEngine.AI.NavMesh.AllAreas), "sol derrière l'équipe");
             var trail = new UnityEngine.AI.NavMeshPath();
             UnityEngine.AI.NavMesh.SamplePosition(post, out var from, 2f, UnityEngine.AI.NavMesh.AllAreas);
             UnityEngine.AI.NavMesh.CalculatePath(from.position, spot.position, UnityEngine.AI.NavMesh.AllAreas, trail);
             float held = 0f, farthest = 0f, walk = Time.time;
             var joined = new System.Collections.Generic.HashSet<ChameleonCharacter>();
             int corner = 1;
-            while (Time.time - walk < 14f)
+            while (Time.time - walk < 24f && held < 8f)
             {
                 while (corner < trail.corners.Length - 1 && Flat(trail.corners[corner] - caleane.Feet) < 0.5f) corner++;
                 Vector3 to = trail.corners[Mathf.Min(corner, trail.corners.Length - 1)] - caleane.Feet;
@@ -297,6 +299,29 @@ namespace Chameleo.Tests
 
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier7_gardien_du_pont_chaque_pouvoir_compte() { yield return GuardianBridge(); }
         [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 7); }
+
+        /// <summary>
+        /// Frise des relais de pouvoirs (code couleur de la map 1) : pendant la porte de ronces, trois pastilles dans l'ordre
+        /// (Caléane, Caléon, Caléo) ; la roue trouvée coche la première.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator M1_Frise_des_pouvoirs_suit_le_relais()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(1, true);
+            var gate = (Chameleo.Level01.PorteDeRonces)dir.zones[1];
+            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Caleon, CharacterId.Caleo }, gate.RelaySteps);
+            yield return TestKit.WaitUntil(() => PowerRelay.Instance && PowerRelay.Instance.Showing(out _, out _), 20f);
+            Assert.IsTrue(PowerRelay.Instance.Showing(out int count, out _), "la frise apparaît pendant la porte de ronces");
+            Assert.AreEqual(3, count, "une pastille par pouvoir");
+            gate.wheel.MarkFound();
+            yield return TestKit.Wait(1.5f);
+            PowerRelay.Instance.Showing(out _, out int done);
+            Assert.GreaterOrEqual(done, 1, "la roue trouvée coche Caléane");
+            Assert.LessOrEqual(Mathf.Abs(gate.RelayDone - done), 1, "la frise suit l'épreuve");
+        }
 
         /// <summary>
         /// Les repères lumineux de la map 1 (anneaux de la langue, glyphes, runes, veines, yeux du gardien, cœur) brillent : toute

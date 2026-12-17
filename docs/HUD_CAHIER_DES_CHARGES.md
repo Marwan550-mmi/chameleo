@@ -107,7 +107,7 @@ Mis à jour le 16 décembre 2026, après les tests joueurs.
 
 ### 1.10 Dangers repérés par Caléa — dans le décor
 - **Utilité** : l'effet visible du pouvoir de Caléa.
-- **Informations** : pastille ronde orange alerte avec « ! » au-dessus du danger, contour rouge sur le piège ; un seul message central « Caléa a repéré : … ».
+- **Informations** : pastille ronde orange alerte avec « ! » au-dessus du danger, contour **bleu de Caléa** sur le piège (couleur de la Vigilance : le joueur sait quel pouvoir l'a montré) ; un seul message central « Caléa a repéré : … ».
 - **Comportement** : seulement quand Caléa utilise son pouvoir, pendant 7 s.
 
 ### 1.11 Indices de Caléane — dans le décor
@@ -130,6 +130,14 @@ Mis à jour le 16 décembre 2026, après les tests joueurs.
 - **À dessiner** : couverture du livre, cadre des pages, ornements, transitions.
 
 ---
+
+### 1.15 Frise des relais de pouvoirs — en haut au centre — *nouveau (map 1)*
+- **Utilité** : montrer, sans texte, quels pouvoirs une épreuve coopérative demande et dans quel ordre (ex. Caléane révèle, puis Caléo stabilise).
+- **Informations** : une pastille ronde par pouvoir, à la couleur du caméléon **et** avec le pictogramme de son pouvoir (poing, œil, bouclier, étincelle), reliées par des chevrons, sur une carte crème.
+- **États** : faite = coche encre sur la pastille ; en cours = pleine opacité, bat lentement (immobile si « mouvements réduits ») ; à venir = estompée.
+- **Comportement** : visible pendant l'épreuve, reste 2 s après la dernière étape (la réussite se voit), cachée pendant les mini-trailers et la finale ; s'estompe si un caméléon passe derrière ; jamais sur le téléphone.
+- **Emplacement** : place fixe en haut au centre, dans la marge de sécurité (64 px). Essayée au-dessus du mécanisme : dans Chrome, elle tombait au milieu de l'équipe et sous le message central.
+- **Épreuves (map 1)** : pierres de couleur (Caléane → Caléo), porte de ronces (Caléane → Caléon → Caléo), gué invisible (Caléane → Caléa), leviers (Caléane → Caléo), gardien (Caléa → Caléon → Caléane → Caléo).
 
 ## 2. Écrans et menus (priorité 1)
 | Écran | Emplacement | Points à soigner |

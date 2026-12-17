@@ -85,6 +85,32 @@ namespace Chameleo.EditorTools
             Debug.Log("MAP_INSPECTOR_AUDIT_DECOR_DONE");
         }
 
+        /// <summary>
+        /// Vues de la map 1 sur chaque palier, sous deux angles de caméra → Logs/vues_angle/ : l'ancien angle (dans l'axe du parcours,
+        /// « axe ») et celui du jeu, repris du Blender de référence (de côté, `qa/vues_jeu.py`).
+        /// </summary>
+        public static void VuesAngleCamera()
+        {
+            EditorSceneManager.OpenScene(Niveau01Builder.ScenePath);
+            var director = Object.FindFirstObjectByType<LevelDirector>();
+            var cam = new GameObject("Camera_Vues").AddComponent<Camera>();
+            cam.fieldOfView = 32.3f;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 400f;
+            var views = new (string name, Vector3 offset)[] { ("axe", new Vector3(0f, 14f, -11.5f)), ("jeu", Niveau01Builder.CameraOffset) };
+            for (int i = 0; i < director.zones.Length; i++)
+            {
+                var focus = director.zones[i].transform.position;
+                foreach (var (name, offset) in views)
+                {
+                    cam.transform.SetPositionAndRotation(focus + offset * 1.15f, Quaternion.LookRotation(-offset.normalized, Vector3.up));
+                    ChameleoSetup.Capture(cam, $"Logs/vues_angle/p{i + 1}_{name}.png");
+                }
+            }
+            Object.DestroyImmediate(cam.gameObject);
+            Debug.Log("MAP_INSPECTOR_VUES_ANGLE_DONE");
+        }
+
         static void Map(StringBuilder sb, string title, float x0, float x1, float z0, float z1, float floor, float waterY)
         {
             int mask = 1 << LayerMask.NameToLayer(Layers.GroundName);

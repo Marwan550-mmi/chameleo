@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -18,6 +19,8 @@ namespace Chameleo
 
         public Shape shape = Shape.Bague;
         public Color color = Color.white;
+        [Tooltip("Pictogramme révélé (UIIcon) : la clé se lit à la forme, sans avoir à distinguer les couleurs. Vide : gemme ou soleil")]
+        public string symbol = "";
         [Tooltip("Objets qui s'illuminent de la couleur révélée (le levier lui-même)")] public Renderer[] glowRenderers = new Renderer[0];
         [Tooltip("Hauteur de la gemme (bague) ou du symbole au-dessus du pied de l'indice")] public float height = 1.6f;
         /// <summary>L'énigme est résolue : l'indice n'est plus proposé au prisme.</summary>
@@ -26,6 +29,17 @@ namespace Chameleo
         readonly List<Renderer> parts = new List<Renderer>();
         readonly List<Material> materials = new List<Material>();
         Transform gem;
+        TextMeshPro glyph;
+        readonly List<Color> tints = new List<Color>();
+        const float GlyphSign = 7.5f, GlyphRing = 4.6f;
+        static readonly Color Backing = new Color(1f, 0.98f, 0.94f);
+
+        /// <summary>Change le pictogramme (le bon levier tiré au sort de nouveau).</summary>
+        public void SetSymbol(string value)
+        {
+            symbol = value;
+            if (glyph) glyph.text = value;
+        }
         float shownAt = -1f, until = -1f;
         bool built;
 
@@ -67,6 +81,7 @@ namespace Chameleo
             if (gem) gem.localRotation = Quaternion.Euler(45f, Time.time * 70f, 45f);
             var view = Camera.main;
             if (shape == Shape.Symbole && view) transform.rotation = Quaternion.LookRotation(view.transform.forward);   // le symbole fait face à la télé
+            else if (glyph && view) glyph.transform.rotation = Quaternion.LookRotation(view.transform.forward);
             if (fade <= 0f) shownAt = -1f;
         }
 
@@ -74,19 +89,36 @@ namespace Chameleo
         void Apply(float k)
         {
             float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 6f);
-            foreach (var m in materials) m.color = new Color(color.r, color.g, color.b, k * pulse);
+            for (int i = 0; i < materials.Count; i++)
+            {
+                Color tint = tints[i];
+                materials[i].color = new Color(tint.r, tint.g, tint.b, k * pulse);
+            }
             foreach (var r in parts) r.enabled = k > 0.01f;
+            if (glyph)
+            {
+                glyph.color = new Color(color.r, color.g, color.b, k);
+                glyph.enabled = k > 0.01f;
+            }
             foreach (var r in glowRenderers) if (r) MaterialLibrary.SetEmission(r, color * (k * 1.6f * pulse));
         }
 
         /// <summary>Formes créées au lancement (matériaux d'exécution, sans ombre ni collision).</summary>
         void Build()
         {
+            bool symbolic = !string.IsNullOrEmpty(symbol);
             if (shape == Shape.Bague)
             {
                 var ring = Part("Bague", new Vector3(0f, 0.06f, 0f), Quaternion.identity, Vector3.one * RingRadius, null);
                 ring.GetComponent<MeshFilter>().sharedMesh = ProceduralMeshes.Ring(0.78f, 1f, 48);
-                gem = Part("Gemme", Vector3.up * height, Quaternion.Euler(45f, 0f, 45f), Vector3.one * GemSize, PrimitiveType.Cube).transform;
+                if (symbolic) glyph = Glyph(Vector3.up * height, GlyphRing);
+                else gem = Part("Gemme", Vector3.up * height, Quaternion.Euler(45f, 0f, 45f), Vector3.one * GemSize, PrimitiveType.Cube).transform;
+                return;
+            }
+            if (symbolic)                                                   // pastille claire, pictogramme coloré par-dessus
+            {
+                Part("Disque", Vector3.up * height, Quaternion.Euler(90f, 0f, 0f), new Vector3(SignRadius * 2.2f, 0.01f, SignRadius * 2.2f), PrimitiveType.Cylinder, Backing);
+                glyph = Glyph(Vector3.up * height + Vector3.back * 0.03f, GlyphSign);
                 return;
             }
             Part("Disque", Vector3.up * height, Quaternion.Euler(90f, 0f, 0f), new Vector3(SignRadius * 2f, 0.01f, SignRadius * 2f), PrimitiveType.Cylinder);
@@ -98,7 +130,25 @@ namespace Chameleo
             }
         }
 
-        Renderer Part(string name, Vector3 local, Quaternion rotation, Vector3 scale, PrimitiveType? primitive)
+        TextMeshPro Glyph(Vector3 local, float size)
+        {
+            var go = new GameObject("Pictogramme", typeof(TextMeshPro));
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = local;
+            var t = go.GetComponent<TextMeshPro>();
+            t.font = UITheme.IconFont;
+            t.text = symbol;
+            t.fontSize = size;
+            t.alignment = TextAlignmentOptions.Center;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.rectTransform.sizeDelta = new Vector2(2f, 2f);
+            t.outlineWidth = 0.18f;                                        // liseré clair : le pictogramme se détache du décor
+            t.outlineColor = new Color32(255, 250, 240, 255);
+            t.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return t;
+        }
+
+        Renderer Part(string name, Vector3 local, Quaternion rotation, Vector3 scale, PrimitiveType? primitive, Color? tint = null)
         {
             GameObject go;
             if (primitive.HasValue)
@@ -113,12 +163,14 @@ namespace Chameleo
             go.transform.localRotation = rotation;
             go.transform.localScale = scale;
             var r = go.GetComponent<Renderer>();
-            var m = new Material(MaterialLibrary.Unlit(color));
+            Color c = tint ?? color;
+            var m = new Material(MaterialLibrary.Unlit(c));
             MaterialLibrary.MakeTransparent(m, true);
             r.sharedMaterial = m;
             r.shadowCastingMode = ShadowCastingMode.Off;
             parts.Add(r);
             materials.Add(m);
+            tints.Add(c);
             return r;
         }
 

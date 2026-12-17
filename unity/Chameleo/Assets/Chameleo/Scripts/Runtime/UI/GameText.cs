@@ -29,7 +29,7 @@ namespace Chameleo
                 new Step("La branche", "Balancez-vous à la branche, puis tirez le levier !", "Le pont-levis est baissé !"),
                 new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),
                 new Step("Le gué invisible", "La passerelle est tombée : Caléane fait surgir le gué, Caléa repère les pierres fragiles !", "Le gué est franchi !"),
-                new Step("Les trois leviers", "Caléane révèle les couleurs : Caléo tire le levier de la couleur du pont !", "Le ravin est franchi !"),
+                new Step("Les trois leviers", "Caléane révèle les signes : Caléo tire le levier qui porte le signe du pont !", "Le ravin est franchi !"),
                 new Step("Le gardien du pont", "Sous le dôme de Caléon, trouvez la rune et brisez-la !", "Le gardien s'est endormi !"),
                 new Step("Le cœur de la forêt", "Chacun sur le socle de sa couleur !", ""),
             },

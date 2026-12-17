@@ -118,7 +118,10 @@ namespace Chameleo
         public static Image Ring(Transform surfaceBox, float radius, float width, Color color)
         {
             var rt = Stretch(surfaceBox, "Contour", -width);
-            rt.SetSiblingIndex(Mathf.Min(1, surfaceBox.childCount - 1));
+            // juste derrière le fond, avec ou sans ombre : un bouton sans ombre (« Ghost ») gardait le contour plein par-dessus
+            // son fond, et le focus le recouvrait d'une pastille jaune sans texte ni icône
+            var body = surfaceBox.Find("Fond");
+            rt.SetSiblingIndex(body ? body.GetSiblingIndex() : Mathf.Min(1, surfaceBox.childCount - 1));
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = UISprites.Rounded(radius + width);
             img.type = Image.Type.Sliced;

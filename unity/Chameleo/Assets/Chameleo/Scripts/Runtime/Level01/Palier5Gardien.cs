@@ -9,7 +9,7 @@ namespace Chameleo.Level01
     /// Caléa repère le gardien et montre ses tirs, Caléon couvre la traversée de son dôme, Caléane révèle la rune, Caléo la brise
     /// (avant la révélation, sa Force rebondit sur le barrage). La rune brisée, le gardien s'endort et le passage s'ouvre.
     /// </summary>
-    public class Palier5Gardien : PuzzleZone
+    public class Palier5Gardien : PuzzleZone, IPowerRelay
     {
         const float GatherRadius = 3f, AssaultWindow = 8f;
         static readonly Vector3 Up = Vector3.up;
@@ -25,6 +25,23 @@ namespace Chameleo.Level01
 
         public bool IsOpen => !barrier || barrier.IsBroken || !barrier.gameObject.activeInHierarchy;
         bool RuneFound => !rune || rune.Found;
+
+        // relais : Caléa repère le gardien, Caléon tient le dôme, Caléane révèle la rune, Caléo la brise
+        static readonly CharacterId[] Relay = { CharacterId.Calea, CharacterId.Caleon, CharacterId.Caleane, CharacterId.Caleo };
+        bool spotted, domed;
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone
+        {
+            get
+            {
+                if (IsOpen) return 4;
+                if (RuneFound) return 3;
+                spotted |= guardian && guardian.IsAnticipated;
+                var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
+                domed |= spotted && caleon && caleon.Power.IsActive;
+                return domed ? 2 : spotted ? 1 : 0;
+            }
+        }
 
         void Start()
         {

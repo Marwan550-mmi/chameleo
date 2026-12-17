@@ -21,7 +21,7 @@ namespace Chameleo.Level01
         [Tooltip("Fissures d'une pierre fragile : discrètes, rouges quand Caléa les montre ou quand elle craque")] public Renderer cracks;
         public Vector2 size = new Vector2(1.4f, 1.4f);
         public Color runeColor = new Color(0.66f, 0.38f, 0.98f);
-        public float warnTime = 0.75f;
+        public float warnTime = 1.1f;                                 // le temps de repartir quand la pierre se fissure
 
         Phase phase = Phase.Hidden;
         float phaseTime, riseAt = -1f, visibleUntil, anticipatedUntil;

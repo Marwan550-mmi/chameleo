@@ -65,6 +65,28 @@ namespace Chameleo.Tests
             Object.Destroy(tex);
         }
 
+        /// <summary>
+        /// Focus d'un bouton sans ombre (« Passer l'histoire », « Paramètres », « Quitter », « Retour ») : le contour reste derrière le
+        /// fond. Vu dans Chrome le 17/12 : au survol, il passait devant et cachait texte et icône sous une pastille jaune.
+        /// </summary>
+        [Test]
+        public void Le_contour_de_focus_reste_derriere_le_fond_des_boutons()
+        {
+            var canvas = UIFactory.ScreenCanvas("Test_Boutons", 1);
+            try
+            {
+                foreach (var kind in new[] { UIButton.Kind.Primary, UIButton.Kind.Secondary, UIButton.Kind.Ghost })
+                {
+                    var b = UIButton.Create(canvas.transform, "Bouton_" + kind, "Passer", UIIcon.X, kind, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400f, 72f));
+                    b.SetFocused(true);
+                    var box = b.transform;
+                    int ring = box.Find("Contour").GetSiblingIndex(), body = box.Find("Fond").GetSiblingIndex();
+                    Assert.Less(ring, body, $"{kind} : le contour est dessiné avant le fond (le texte et l'icône restent visibles)");
+                }
+            }
+            finally { Object.DestroyImmediate(canvas.gameObject); }
+        }
+
         [Test]
         public void Le_livre_ne_s_ouvre_qu_avant_la_premiere_map_et_une_seule_fois()
         {

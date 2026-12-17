@@ -37,7 +37,7 @@ namespace Chameleo
             {
                 [1] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Lueur, "Cette pierre branle : il faut du poids !"),
                 [4] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "Quelque chose rôde. Gardez les buissons !"),
-                [6] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Trois leviers, une seule couleur."),
+                [6] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Trois leviers, un seul bon signe."),
             },
             ["Niveau02_ChutesEmeraude"] = new Dictionary<int, Entry>
             {

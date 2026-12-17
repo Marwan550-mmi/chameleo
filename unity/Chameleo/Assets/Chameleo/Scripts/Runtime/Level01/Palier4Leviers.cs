@@ -9,7 +9,7 @@ namespace Chameleo.Level01
     /// Palier 4 de la grande forêt — Les trois leviers : un ravin de 5 m. Caléo s'y hisse à la langue jusqu'à l'anneau du poteau
     /// d'en face ; là, trois leviers lourds, un seul abaisse le pont-levis. Caléane le révèle, Caléo le tire avec sa Force.
     /// </summary>
-    public class Palier4Leviers : CrossingCourse
+    public class Palier4Leviers : CrossingCourse, IPowerRelay
     {
         public Lever good;
         public Lever[] decoys = new Lever[0];
@@ -34,7 +34,10 @@ namespace Chameleo.Level01
                 return caleo && Across(caleo) ? coopSpreadBonus + splitSpreadBonus : coopSpreadBonus;
             }
         }
-        static readonly Color[] Palette = { new Color(1f, 0.55f, 0.15f), new Color(0.25f, 0.62f, 1f), new Color(0.35f, 0.88f, 0.35f) };   // orange, bleu, vert (le violet reste à Caléane)
+        // la clé est une forme, révélée dans la couleur de Caléane (violet = révélation) : l'orange, le bleu et le vert gardent le sens
+        // de leur pouvoir, et la forme se lit sans distinguer les couleurs
+        static readonly string[] Symbols = { UIIcon.Star, UIIcon.Heart, UIIcon.Lightning };
+        static readonly Color Revealed = new Color(0.72f, 0.42f, 1f);
 
         PrismClue sign;
         readonly List<PrismClue> clues = new List<PrismClue>();
@@ -43,13 +46,18 @@ namespace Chameleo.Level01
         Vector3 standOffset;
         float caleoWaitingSince = -1f;
 
-        /// <summary>L'équipe a vu les couleurs (le symbole du pont a été révélé au moins une fois).</summary>
+        // relais : Caléane révèle les signes, Caléo tire le levier qui porte celui du pont
+        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Caleo };
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone => bridge && bridge.IsDown ? 2 : ColorsSeen ? 1 : 0;
+
+        /// <summary>L'équipe a vu les signes (le symbole du pont a été révélé au moins une fois).</summary>
         public bool ColorsSeen => sign && sign.RevealCount > 0;
         public PrismClue Sign => sign;
 
         /// <summary>
-        /// Trois leviers identiques, le bon tiré au sort ; chacun reçoit une couleur cachée, le symbole du pont porte celle du bon.
-        /// L'ancien indice doré (qui désignait directement le bon levier) est remplacé par ces couleurs.
+        /// Trois leviers identiques, le bon tiré au sort ; chacun reçoit un signe caché (étoile, cœur, éclair), le symbole du pont porte
+        /// celui du bon. L'ancien indice doré (qui désignait directement le bon levier) est remplacé par ces signes.
         /// </summary>
         void Awake()
         {
@@ -63,22 +71,23 @@ namespace Chameleo.Level01
             good = levers[pick];
             levers.RemoveAt(pick);
             decoys = levers.ToArray();
-            var colors = Palette.OrderBy(_ => Random.value).ToArray();
-            colorOf[good] = Clue(good, colors[0]);
-            for (int i = 0; i < decoys.Length; i++) colorOf[decoys[i]] = Clue(decoys[i], colors[(i + 1) % colors.Length]);
+            var shapes = Symbols.OrderBy(_ => Random.value).ToArray();
+            colorOf[good] = Clue(good, shapes[0]);
+            for (int i = 0; i < decoys.Length; i++) colorOf[decoys[i]] = Clue(decoys[i], shapes[(i + 1) % shapes.Length]);
             clues.AddRange(colorOf.Values);
             if (!bridgeStart) return;
             sign = new GameObject("Symbole_Couleur_Pont").AddComponent<PrismClue>();
             sign.transform.SetParent(transform, true);
             sign.transform.position = bridgeStart.position;
             sign.shape = PrismClue.Shape.Symbole;
-            sign.color = colors[0];
+            sign.color = Revealed;
+            sign.symbol = shapes[0];
             sign.height = SignHeight;
             clues.Add(sign);
         }
 
-        /// <summary>Bague de couleur cachée au pied du levier, gemme au-dessus ; le levier s'illumine de sa couleur une fois révélé.</summary>
-        PrismClue Clue(Lever lever, Color color)
+        /// <summary>Bague cachée au pied du levier, signe au-dessus ; le levier s'illumine en violet une fois révélé.</summary>
+        PrismClue Clue(Lever lever, string symbol)
         {
             var renderers = lever.GetComponentsInChildren<Renderer>();
             Bounds b = renderers.Length > 0 ? renderers[0].bounds : new Bounds(lever.transform.position, Vector3.one);
@@ -87,7 +96,8 @@ namespace Chameleo.Level01
             clue.transform.SetParent(transform, true);
             clue.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
             clue.shape = PrismClue.Shape.Bague;
-            clue.color = color;
+            clue.color = Revealed;
+            clue.symbol = symbol;
             clue.height = b.size.y + 0.35f;
             clue.glowRenderers = renderers;
             return clue;
@@ -114,7 +124,7 @@ namespace Chameleo.Level01
         public Lever[] Levers => colorOf.Keys.OrderBy(l => l.name).ToArray();
 
         /// <summary>
-        /// Désigne le bon levier sans changer les couleurs des leviers : le symbole du pont prend la couleur du nouveau bon levier
+        /// Désigne le bon levier sans changer les signes des leviers : le symbole du pont prend le signe du nouveau bon levier
         /// (tests : chacun des trois doit pouvoir être tiré par Caléo, y compris le plus éloigné).
         /// </summary>
         public void ChooseGood(Lever lever)
@@ -122,7 +132,7 @@ namespace Chameleo.Level01
             if (!lever || !colorOf.ContainsKey(lever) || (bridge && bridge.IsDown)) return;
             good = lever;
             decoys = colorOf.Keys.Where(l => l != lever).ToArray();
-            if (sign) sign.color = colorOf[lever].color;
+            if (sign) sign.SetSymbol(colorOf[lever].symbol);
         }
 
         bool bridgeAnnounced;
@@ -153,10 +163,10 @@ namespace Chameleo.Level01
             {
                 if (bot.State == CharacterState.Swinging || bot.Tongue.Target is TongueAnchor || !bot.Motor.IsGrounded || !Across(bot)) return base.GetOrder(bot);
                 if (caleoWaitingSince < 0f) caleoWaitingSince = Time.time;
-                // il tire le levier de la couleur du pont une fois les couleurs vues ; sans elles, il finit par tenter sa chance
+                // il tire le levier qui porte le signe du pont une fois les signes vus ; sans eux, il finit par tenter sa chance
                 Lever target = ColorsSeen ? good : Time.time - caleoWaitingSince > GuessAfter ? Guess() : null;
-                if (!target) return BotOrder.Stay(caleoStand.position, sign ? sign.RevealPosition : bridgeEnd.position, "attend les couleurs de Caléane");
-                return BotOrder.Power(target.transform.position + standOffset, target.AttachPoint, ColorsSeen ? "tire le levier de la couleur du pont" : "tente un levier");
+                if (!target) return BotOrder.Stay(caleoStand.position, sign ? sign.RevealPosition : bridgeEnd.position, "attend les signes de Caléane");
+                return BotOrder.Power(target.transform.position + standOffset, target.AttachPoint, ColorsSeen ? "tire le levier qui porte le signe du pont" : "tente un levier");
             }
             var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
             if (caleo && !caleo.IsRespawning && Across(caleo))
@@ -183,10 +193,10 @@ namespace Chameleo.Level01
             if (bridge && bridge.IsDown) return null;
             if (c.Id == CharacterId.Caleo)
                 return !Across(c) ? "Caléo : vise l'anneau du poteau avec ta langue pour passer le ravin !"
-                     : ColorsSeen ? "Caléo : tire le levier de la même couleur que le symbole du pont !"
-                     : "Caléo : trois leviers identiques… demande à Caléane de révéler leurs couleurs.";
-            if (c.Id == CharacterId.Caleane) return ColorsSeen ? null : "Caléane : ton prisme révèle la couleur du pont et celle de chaque levier.";
-            return ColorsSeen ? "Quelle couleur avait le symbole du pont ? Guidez Caléo !" : "Ces leviers sont trop lourds : seul Caléo peut les tirer.";
+                     : ColorsSeen ? "Caléo : tire le levier qui porte le même signe que le pont !"
+                     : "Caléo : trois leviers identiques… demande à Caléane de révéler leurs signes.";
+            if (c.Id == CharacterId.Caleane) return ColorsSeen ? null : "Caléane : ton prisme révèle le signe du pont et celui de chaque levier.";
+            return ColorsSeen ? "Quel signe portait le pont ? Guidez Caléo !" : "Ces leviers sont trop lourds : seul Caléo peut les tirer.";
         }
     }
 }

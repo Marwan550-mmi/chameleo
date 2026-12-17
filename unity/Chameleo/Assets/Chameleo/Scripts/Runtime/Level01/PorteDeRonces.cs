@@ -10,7 +10,7 @@ namespace Chameleo.Level01
     /// montre. Caléo fait tourner la roue avec sa Force ; la porte s'ouvre lentement, mais les ronces se défendent et tirent des
     /// épines vers la roue : le dôme de Caléon doit protéger Caléo. Touché, Caléo lâche la roue et la porte se referme.
     /// </summary>
-    public class PorteDeRonces : PuzzleZone
+    public class PorteDeRonces : PuzzleZone, IPowerRelay
     {
         public enum Gate { Closed, Opening, Open }
 
@@ -38,6 +38,11 @@ namespace Chameleo.Level01
         public int Failures { get; private set; }
         public bool IsOpen => state == Gate.Open;
         bool Found => wheel && wheel.Found;
+
+        // relais : Caléane trouve la roue, Caléon tient le dôme, Caléo tourne la roue
+        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Caleon, CharacterId.Caleo };
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone => IsOpen ? 3 : state == Gate.Opening ? 2 : Found ? 1 : 0;
 
         /// <summary>Les pièges sont connus (montrés par Caléa ou déjà déclenchés).</summary>
         public bool TrapsKnown

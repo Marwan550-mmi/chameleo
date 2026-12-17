@@ -19,13 +19,18 @@ namespace Chameleo
         public Color color = new Color(0.25f, 0.55f, 0.95f);
         bool built;
 
-        /// <summary>Pose un panneau (à la construction de la map) à côté du point d'entrée d'un palier.</summary>
+        /// <summary>
+        /// Pose un panneau (à la construction de la map) à côté du point d'entrée d'un palier. <paramref name="offset"/> se lit dans le
+        /// repère de l'écran (x vers la droite, z vers le fond) : le panneau garde sa place et fait face à la caméra de groupe de la scène.
+        /// </summary>
         public static TrailSign Add(PuzzleZone zone, string icon, string text, Color color, Vector3 offset)
         {
             var go = new GameObject("Panneau_" + text.Replace(' ', '_'));
             go.transform.SetParent(zone.transform, false);
             Vector3 entry = zone.checkpoint && zone.checkpoint.points.Length > 0 ? zone.checkpoint.points[0].position : zone.transform.position;
-            go.transform.SetPositionAndRotation(entry + offset, Quaternion.identity);
+            var rig = FindFirstObjectByType<GroupCamera>();
+            Quaternion facing = rig ? rig.FlatFacing : Quaternion.identity;
+            go.transform.SetPositionAndRotation(entry + facing * offset, facing);
             var sign = go.AddComponent<TrailSign>();
             sign.icon = icon;
             sign.text = text;
@@ -46,7 +51,7 @@ namespace Chameleo
                 return;
             }
             transform.position = hit.point;
-            transform.rotation = Quaternion.identity;                  // face à la caméra de groupe (qui regarde vers +Z)
+            transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);   // face à la caméra de groupe (orientation posée par Add)
 
             Part(PrimitiveType.Cylinder, "Poteau", new Vector3(0f, PostHeight * 0.5f, 0f), new Vector3(0.12f, PostHeight * 0.5f, 0.12f), Wood);
             var board = new GameObject("Planchette").transform;
