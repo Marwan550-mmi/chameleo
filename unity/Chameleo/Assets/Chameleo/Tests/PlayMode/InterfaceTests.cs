@@ -178,20 +178,20 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// La carte d'épreuve (bas de l'écran, début de palier) ne cache pas l'équipe : avec un caméléon derrière elle, elle devient
+        /// La carte d'épreuve (bas de l'écran, début de palier, maps 2 à 4) ne cache pas l'équipe : avec un caméléon derrière elle, elle devient
         /// translucide ; sans personne derrière, elle reste pleinement lisible.
         /// </summary>
         [UnityTest]
-        public IEnumerator Map1_carte_d_epreuve_ne_cache_pas_l_equipe()
+        public IEnumerator Carte_d_epreuve_ne_cache_pas_l_equipe()
         {
             yield return TestKit.TvScreen();
-            SceneManager.LoadScene("Niveau01_GrandeForet");
+            SceneManager.LoadScene("Niveau02_ChutesEmeraude");      // la map 1 n'a plus de présentation d'épreuve
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
             yield return TestKit.Wait(4f);
             var card = Object.FindFirstObjectByType<HUD>().Teaser;
             var teaser = Object.FindObjectsByType<TrialTeaser>(FindObjectsSortMode.None).FirstOrDefault();
-            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la map 1");
+            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la map 2");
             foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;            // l'équipe ne bouge plus pendant la mesure
             teaser.Play();
             yield return TestKit.Wait(1f);
@@ -212,6 +212,30 @@ namespace Chameleo.Tests
             Debug.Log($"HUD_CARTE Caléo derrière la carte : opacité {card.Opacity:0.00}");
             Assert.IsTrue(card.ClearsTeam, "la carte ne cache plus le caméléon (descendue, sinon estompée)");
             if (card.Lowered && card.Opacity > 0.9f) Debug.Log("HUD_CARTE descendue et pleinement lisible");
+        }
+
+        /// <summary>
+        /// Map 1 (kit Forêt) : l'encart de Caléa/Caléane ne passe jamais sur le portrait de celle qui parle (vu dans Chrome le 17/12 :
+        /// le portrait, décalé d'un demi-diamètre, était à moitié caché).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Map1_encart_du_guide_ne_cache_pas_le_portrait()
+        {
+            SceneManager.LoadScene("Niveau01_GrandeForet");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            yield return TestKit.WaitUntil(() => Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Any(r => r.name == "Guide_Calea" && r.gameObject.activeInHierarchy), 20f);
+            var guide = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Guide_Calea" && r.gameObject.activeInHierarchy);
+            Assert.IsNotNull(guide, "le guide parle au début de la map 1");
+            yield return TestKit.Wait(1f);
+            var bubble = (RectTransform)guide.Find("Bulle");
+            Assert.IsNotNull(guide.Find("Bulle/encart"), "encart du kit Forêt");
+            foreach (var name in new[] { "Portrait_Calea", "Portrait_Caleane", "Avatar_Contour" })
+            {
+                var pic = (RectTransform)guide.Find(name);
+                Assert.IsNotNull(pic, name);
+                Assert.IsFalse(Overlaps(pic, bubble), $"l'encart ne passe pas sur {name} ({Corners(pic)} / {Corners(bubble)})");
+            }
         }
 
         static string Corners(RectTransform r)

@@ -132,12 +132,19 @@ Mis à jour le 16 décembre 2026, après les tests joueurs.
 ---
 
 ### 1.15 Frise des relais de pouvoirs — en haut au centre — *nouveau (map 1)*
-- **Utilité** : montrer, sans texte, quels pouvoirs une épreuve coopérative demande et dans quel ordre (ex. Caléane révèle, puis Caléo stabilise).
-- **Informations** : une pastille ronde par pouvoir, à la couleur du caméléon **et** avec le pictogramme de son pouvoir (poing, œil, bouclier, étincelle), reliées par des chevrons, sur une carte crème.
+- **Utilité** : montrer quels pouvoirs une épreuve coopérative demande et dans quel ordre (ex. Caléane révèle, puis Caléo stabilise).
+- **Informations** : un titre « Pouvoirs à utiliser, dans l'ordre » ; une pastille ronde par pouvoir, à la couleur du caméléon **et** avec le pictogramme de son pouvoir (poing, œil, bouclier, étincelle), reliées par des chevrons, sur une carte crème ; sous chaque pastille, le prénom (à sa couleur) et le nom du pouvoir (Force, Vigilance, Protection, Révélation). Retour de la professeure (17/12) : sans ces mots, on ne comprenait pas à quoi servait la frise.
+- **Mise en page** : une colonne de 116 px par pouvoir, pastille centrée dans sa colonne, chevron exactement entre deux pastilles, coche (26 px) sur le bord bas droit de sa pastille, toujours dans la carte ; carte centrée, largeur selon le contenu (défauts de la capture du 17/12 : pastilles décalées d'une demi-largeur, chevron sur la première pastille, coches hors de la carte). Sur la map 1, la carte et les coches prennent les formes du kit Forêt (voir 1.16).
 - **États** : faite = coche encre sur la pastille ; en cours = pleine opacité, bat lentement (immobile si « mouvements réduits ») ; à venir = estompée.
 - **Comportement** : visible pendant l'épreuve, reste 2 s après la dernière étape (la réussite se voit), cachée pendant les mini-trailers et la finale ; s'estompe si un caméléon passe derrière ; jamais sur le téléphone.
 - **Emplacement** : place fixe en haut au centre, dans la marge de sécurité (64 px). Essayée au-dessus du mécanisme : dans Chrome, elle tombait au milieu de l'équipe et sous le message central.
 - **Épreuves (map 1)** : pierres de couleur (Caléane → Caléo), porte de ronces (Caléane → Caléon → Caléo), gué invisible (Caléane → Caléa), leviers (Caléane → Caléo), gardien (Caléa → Caléon → Caléane → Caléo).
+
+### 1.16 Kit HUD Forêt — map 1 — *intégré le 17/12*
+- **Source** : `docs/hud/kit_foret/hud-foret.svg` et `jauge-attachement.svg` (maquettes fournies). Les pièces sont **découpées telles quelles** dans les SVG par `docs/hud/kit_foret/decoupe.mjs` (rendu de Chrome, deux fois la taille de la maquette, fond transparent), jamais redessinées : `Resources/Chameleo/HUD/Foret/*.png` + `kit_manifeste.json` (place de chaque pièce dans la maquette, bords de découpe en 9 tranches). Import réglé par `KitHudImport` (sprites sans compression, mipmaps).
+- **Placement** : `HudKit.Place` pose une pièce à la position exacte qu'elle a dans la maquette (1 unité SVG = 1 point du canevas 1920 × 1080) ; les pilules s'allongent sans déformer leurs bouts.
+- **Éléments branchés (map 1 seulement)** : jauge d'attachement (emblème, nœud qui tourne, gorge, dégradé fixe orange → jaune → vert → bleu → violet découvert par la valeur dans une découpe arrondie, repères 25/50/75 %, étoile vide puis pleine à 100 %, étiquette « ATTACHEMENT ») ; progression (pilule, points faits jaunes / en cours blanc cerclé / à venir beiges, drapeau de la finale, losange des éclats et compte) ; bandeau de palier (planche de bois feuillue, étiquette « Palier n sur 7 », titre crème) ; alertes (pilule crème, pastille d'icône vert foncé, couleur de l'alerte, anneau crème) ; badges des joueurs (anneau de couleur = jauge de pouvoir, disque crème, portrait sur fond beige, point vert foncé = manette, plaque crème du prénom) ; encart de Caléa (encart à feuilles, avatar cerclé de vert foncé) ; frise des pouvoirs (carte du kit).
+- **Non branchés** : le panneau de bois de la maquette (aucun HUD actuel ne lui correspond) ; le kit Cristal (`hud-cristal.svg`, map 3) n'est pas activé : la map 3 garde le HUD d'origine.
 
 ## 2. Écrans et menus (priorité 1)
 | Écran | Emplacement | Points à soigner |

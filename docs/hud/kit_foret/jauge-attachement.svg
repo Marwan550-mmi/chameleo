@@ -1,0 +1,1151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Calque_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:c2pa="http://c2pa.org/manifest" version="1.1" viewBox="0 0 1800 600"><metadata><?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="XMP Core 6.0.0"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmpMM:DocumentID="xmp.did:cb9f5498-bb58-4572-8043-8c369e6bfb9b" xmpMM:InstanceID="xmp.iid:cb9f5498-bb58-4572-8043-8c369e6bfb9b" dcterms:provenance="https://cai-manifests.adobe.com/manifests/urn-c2pa-ee24dc3e-7a49-496b-b5e8-ddd69027a582-adobe"> </rdf:Description></rdf:RDF></x:xmpmeta>
+<?xpacket end="w"?></metadata>
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .st0, .st1, .st2, .st3, .st4, .st5, .st6, .st7, .st8, .st9, .st10, .st11 {
+        fill: none;
+      }
+
+      .st12, .st7, .st9, .st13, .st14, .st15 {
+        isolation: isolate;
+      }
+
+      .st12, .st14 {
+        font-family: Helvetica-Bold, Helvetica;
+        font-size: 15px;
+        font-weight: 700;
+        opacity: .9;
+      }
+
+      .st12, .st15 {
+        fill: #fff;
+      }
+
+      .st1 {
+        stroke: #e8832a;
+      }
+
+      .st1, .st2, .st3, .st4, .st5, .st6, .st8, .st11 {
+        stroke-width: 5.2px;
+      }
+
+      .st16 {
+        fill: #2b2670;
+        stroke: #4a43a8;
+      }
+
+      .st17 {
+        fill: url(#Dégradé_sans_nom_4);
+      }
+
+      .st18 {
+        fill: url(#Dégradé_sans_nom_2);
+      }
+
+      .st19 {
+        fill: url(#Dégradé_sans_nom_3);
+      }
+
+      .st2 {
+        stroke: #6fb1ff;
+      }
+
+      .st3 {
+        stroke: #8be04f;
+      }
+
+      .st20 {
+        stroke: url(#Dégradé_sans_nom_21);
+      }
+
+      .st20, .st21, .st22, .st23, .st24, .st25, .st26, .st27, .st28, .st29, .st30, .st31, .st32, .st33, .st34 {
+        stroke-linejoin: round;
+      }
+
+      .st20, .st21, .st10, .st32, .st33 {
+        stroke-width: 4px;
+      }
+
+      .st20, .st21, .st32, .st33 {
+        fill: #2c2487;
+      }
+
+      .st21 {
+        stroke: url(#Dégradé_sans_nom_41);
+      }
+
+      .st4 {
+        stroke: #9648a8;
+      }
+
+      .st35, .st36 {
+        fill: #fbf6ea;
+      }
+
+      .st35, .st37, .st38, .st13, .st34 {
+        stroke: #2f5233;
+      }
+
+      .st35, .st39, .st22, .st23, .st24, .st25, .st26, .st27, .st28, .st29, .st30, .st31, .st34 {
+        stroke-width: 3px;
+      }
+
+      .st5 {
+        stroke: #ff9b3f;
+      }
+
+      .st40 {
+        fill: #1b1660;
+      }
+
+      .st41 {
+        fill: #7db04a;
+      }
+
+      .st37 {
+        stroke-width: 1.2px;
+      }
+
+      .st37, .st38 {
+        stroke-miterlimit: 3.2;
+      }
+
+      .st6 {
+        stroke: #88b63c;
+      }
+
+      .st42 {
+        clip-path: url(#clippath-1);
+      }
+
+      .st43 {
+        clip-path: url(#clippath-3);
+      }
+
+      .st44 {
+        clip-path: url(#clippath-2);
+      }
+
+      .st39 {
+        fill: #1b1760;
+        stroke: #7a70d8;
+      }
+
+      .st22 {
+        fill: url(#Dégradé_sans_nom_19);
+        stroke: url(#Dégradé_sans_nom_20);
+      }
+
+      .st23 {
+        fill: url(#Dégradé_sans_nom_39);
+        stroke: url(#Dégradé_sans_nom_40);
+      }
+
+      .st24 {
+        fill: url(#Dégradé_sans_nom_67);
+        stroke: url(#Dégradé_sans_nom_68);
+      }
+
+      .st25 {
+        stroke: url(#Dégradé_sans_nom_42);
+      }
+
+      .st25, .st26, .st27, .st30 {
+        fill: #0d0a38;
+      }
+
+      .st26 {
+        stroke: url(#Dégradé_sans_nom_10);
+      }
+
+      .st27 {
+        stroke: url(#Dégradé_sans_nom_22);
+      }
+
+      .st7 {
+        opacity: .3;
+        stroke: #cdbeff;
+        stroke-width: 1.5px;
+      }
+
+      .st45 {
+        fill: #eadfc7;
+      }
+
+      .st28 {
+        fill: #fce247;
+      }
+
+      .st28, .st29 {
+        stroke: #fff;
+      }
+
+      .st8 {
+        stroke: #c275f0;
+      }
+
+      .st46 {
+        fill: url(#Dégradé_sans_nom);
+      }
+
+      .st9 {
+        opacity: .55;
+        stroke: #9c7bff;
+        stroke-width: 7px;
+      }
+
+      .st47 {
+        fill: #120f47;
+      }
+
+      .st38 {
+        fill: #88b63c;
+        stroke-width: 1.6px;
+      }
+
+      .st29 {
+        fill: #ffe766;
+      }
+
+      .st30 {
+        stroke: url(#Dégradé_sans_nom_6);
+      }
+
+      .st48 {
+        opacity: .8;
+      }
+
+      .st13 {
+        opacity: .45;
+        stroke-width: 2px;
+      }
+
+      .st49 {
+        fill: url(#Dégradé_sans_nom_18);
+      }
+
+      .st50 {
+        fill: url(#Dégradé_sans_nom_46);
+      }
+
+      .st51 {
+        fill: url(#Dégradé_sans_nom_45);
+      }
+
+      .st52 {
+        fill: url(#Dégradé_sans_nom_48);
+      }
+
+      .st53 {
+        fill: url(#Dégradé_sans_nom_47);
+      }
+
+      .st54 {
+        fill: url(#Dégradé_sans_nom_13);
+      }
+
+      .st55 {
+        fill: url(#Dégradé_sans_nom_12);
+      }
+
+      .st56 {
+        fill: url(#Dégradé_sans_nom_15);
+      }
+
+      .st57 {
+        fill: url(#Dégradé_sans_nom_11);
+      }
+
+      .st58 {
+        fill: url(#Dégradé_sans_nom_17);
+      }
+
+      .st59 {
+        fill: url(#Dégradé_sans_nom_14);
+      }
+
+      .st60 {
+        fill: url(#Dégradé_sans_nom_16);
+      }
+
+      .st61 {
+        fill: url(#Dégradé_sans_nom_44);
+      }
+
+      .st62 {
+        fill: url(#Dégradé_sans_nom_43);
+      }
+
+      .st63 {
+        fill: url(#Dégradé_sans_nom_49);
+      }
+
+      .st64 {
+        fill: url(#Dégradé_sans_nom_28);
+      }
+
+      .st65 {
+        fill: url(#Dégradé_sans_nom_29);
+      }
+
+      .st66 {
+        fill: url(#Dégradé_sans_nom_38);
+      }
+
+      .st67 {
+        fill: url(#Dégradé_sans_nom_31);
+      }
+
+      .st68 {
+        fill: url(#Dégradé_sans_nom_30);
+      }
+
+      .st69 {
+        fill: url(#Dégradé_sans_nom_33);
+      }
+
+      .st70 {
+        fill: url(#Dégradé_sans_nom_32);
+      }
+
+      .st71 {
+        fill: url(#Dégradé_sans_nom_35);
+      }
+
+      .st72 {
+        fill: url(#Dégradé_sans_nom_34);
+      }
+
+      .st73 {
+        fill: url(#Dégradé_sans_nom_37);
+      }
+
+      .st74 {
+        fill: url(#Dégradé_sans_nom_36);
+      }
+
+      .st75 {
+        fill: url(#Dégradé_sans_nom_26);
+      }
+
+      .st76 {
+        fill: url(#Dégradé_sans_nom_25);
+      }
+
+      .st77 {
+        fill: url(#Dégradé_sans_nom_23);
+      }
+
+      .st78 {
+        fill: url(#Dégradé_sans_nom_27);
+      }
+
+      .st79 {
+        fill: url(#Dégradé_sans_nom_24);
+      }
+
+      .st80 {
+        fill: url(#Dégradé_sans_nom_51);
+      }
+
+      .st81 {
+        fill: url(#Dégradé_sans_nom_53);
+      }
+
+      .st82 {
+        fill: url(#Dégradé_sans_nom_50);
+      }
+
+      .st83 {
+        fill: url(#Dégradé_sans_nom_55);
+      }
+
+      .st84 {
+        fill: url(#Dégradé_sans_nom_52);
+      }
+
+      .st85 {
+        fill: url(#Dégradé_sans_nom_59);
+      }
+
+      .st86 {
+        fill: url(#Dégradé_sans_nom_54);
+      }
+
+      .st87 {
+        fill: url(#Dégradé_sans_nom_57);
+      }
+
+      .st88 {
+        fill: url(#Dégradé_sans_nom_56);
+      }
+
+      .st89 {
+        fill: url(#Dégradé_sans_nom_58);
+      }
+
+      .st90 {
+        fill: url(#Dégradé_sans_nom_66);
+      }
+
+      .st91 {
+        fill: url(#Dégradé_sans_nom_65);
+      }
+
+      .st92 {
+        fill: url(#Dégradé_sans_nom_64);
+      }
+
+      .st93 {
+        fill: url(#Dégradé_sans_nom_63);
+      }
+
+      .st94 {
+        fill: url(#Dégradé_sans_nom_60);
+      }
+
+      .st95 {
+        fill: url(#Dégradé_sans_nom_62);
+      }
+
+      .st96 {
+        fill: url(#Dégradé_sans_nom_61);
+      }
+
+      .st10 {
+        stroke: #c9a8ff;
+      }
+
+      .st31 {
+        fill: url(#Dégradé_sans_nom_7);
+        stroke: url(#Dégradé_sans_nom_8);
+      }
+
+      .st97 {
+        fill: #2f5233;
+      }
+
+      .st32 {
+        stroke: url(#Dégradé_sans_nom_5);
+      }
+
+      .st33 {
+        stroke: url(#Dégradé_sans_nom_9);
+      }
+
+      .st14 {
+        fill: #d9ccff;
+      }
+
+      .st98 {
+        clip-path: url(#clippath);
+      }
+
+      .st11 {
+        stroke: #4f82b8;
+      }
+
+      .st34 {
+        fill: #c9b793;
+      }
+
+      .st15 {
+        opacity: .28;
+      }
+    </style>
+    <clipPath id="clippath">
+      <path class="st0" d="M126,122H126v28V122Z"/>
+    </clipPath>
+    <linearGradient id="Dégradé_sans_nom" data-name="Dégradé sans nom" x1="96" y1="551.73" x2="378" y2="551.73" gradientTransform="translate(30 687.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e8832a"/>
+      <stop offset=".25" stop-color="#fce247"/>
+      <stop offset=".5" stop-color="#88b63c"/>
+      <stop offset=".75" stop-color="#4f82b8"/>
+      <stop offset="1" stop-color="#9648a8"/>
+    </linearGradient>
+    <clipPath id="clippath-1">
+      <path class="st0" d="M570,122h70.7c7.73,0,14,6.27,14,14s-6.27,14-14,14h-70.7c-7.73,0-14-6.27-14-14S562.27,122,570,122Z"/>
+    </clipPath>
+    <linearGradient id="Dégradé_sans_nom_2" data-name="Dégradé sans nom 2" x1="96" y1="551.73" x2="378" y2="551.73" gradientTransform="translate(460 687.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e8832a"/>
+      <stop offset=".25" stop-color="#fce247"/>
+      <stop offset=".5" stop-color="#88b63c"/>
+      <stop offset=".75" stop-color="#4f82b8"/>
+      <stop offset="1" stop-color="#9648a8"/>
+    </linearGradient>
+    <clipPath id="clippath-2">
+      <path class="st0" d="M1000,122h169.4c7.73,0,14,6.27,14,14s-6.27,14-14,14h-169.4c-7.73,0-14-6.27-14-14S992.27,122,1000,122Z"/>
+    </clipPath>
+    <linearGradient id="Dégradé_sans_nom_3" data-name="Dégradé sans nom 3" x1="96" y1="551.73" x2="378" y2="551.73" gradientTransform="translate(890 687.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e8832a"/>
+      <stop offset=".25" stop-color="#fce247"/>
+      <stop offset=".5" stop-color="#88b63c"/>
+      <stop offset=".75" stop-color="#4f82b8"/>
+      <stop offset="1" stop-color="#9648a8"/>
+    </linearGradient>
+    <clipPath id="clippath-3">
+      <path class="st0" d="M1430,122h254c7.73,0,14,6.27,14,14s-6.27,14-14,14h-254c-7.73,0-14-6.27-14-14S1422.27,122,1430,122Z"/>
+    </clipPath>
+    <linearGradient id="Dégradé_sans_nom_4" data-name="Dégradé sans nom 4" x1="96" y1="551.73" x2="378" y2="551.73" gradientTransform="translate(1320 687.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e8832a"/>
+      <stop offset=".25" stop-color="#fce247"/>
+      <stop offset=".5" stop-color="#88b63c"/>
+      <stop offset=".75" stop-color="#4f82b8"/>
+      <stop offset="1" stop-color="#9648a8"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_5" data-name="Dégradé sans nom 5" x1="747.59" y1="371.95" x2="748.59" y2="371.95" gradientTransform="translate(-54386.8023 31679.5118) scale(72.8 -84)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_6" data-name="Dégradé sans nom 6" x1="755.6" y1="373.98" x2="756.6" y2="373.98" gradientTransform="translate(-238660 18387.1496) scale(316 -48)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_7" data-name="Dégradé sans nom 7" x1="753.45" y1="380.1" x2="753.45" y2="379.1" gradientTransform="translate(-112820 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2c2487"/>
+      <stop offset="1" stop-color="#130f47"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_8" data-name="Dégradé sans nom 8" x1="752.95" y1="379.6" x2="753.95" y2="379.6" gradientTransform="translate(-112820 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_9" data-name="Dégradé sans nom 9" x1="747.59" y1="371.95" x2="748.59" y2="371.95" gradientTransform="translate(-53956.8023 31679.5118) scale(72.8 -84)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_10" data-name="Dégradé sans nom 10" x1="755.6" y1="373.98" x2="756.6" y2="373.98" gradientTransform="translate(-238230 18387.1496) scale(316 -48)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_11" data-name="Dégradé sans nom 11" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_12" data-name="Dégradé sans nom 12" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_13" data-name="Dégradé sans nom 13" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_14" data-name="Dégradé sans nom 14" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_15" data-name="Dégradé sans nom 15" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_16" data-name="Dégradé sans nom 16" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_17" data-name="Dégradé sans nom 17" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_18" data-name="Dégradé sans nom 18" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(460 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_19" data-name="Dégradé sans nom 19" x1="753.45" y1="380.1" x2="753.45" y2="379.1" gradientTransform="translate(-112390 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2c2487"/>
+      <stop offset="1" stop-color="#130f47"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_20" data-name="Dégradé sans nom 20" x1="752.95" y1="379.6" x2="753.95" y2="379.6" gradientTransform="translate(-112390 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_21" data-name="Dégradé sans nom 21" x1="747.59" y1="371.95" x2="748.59" y2="371.95" gradientTransform="translate(-53526.8023 31679.5118) scale(72.8 -84)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_22" data-name="Dégradé sans nom 22" x1="755.6" y1="373.98" x2="756.6" y2="373.98" gradientTransform="translate(-237800 18387.1496) scale(316 -48)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_23" data-name="Dégradé sans nom 23" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_24" data-name="Dégradé sans nom 24" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_25" data-name="Dégradé sans nom 25" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_26" data-name="Dégradé sans nom 26" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_27" data-name="Dégradé sans nom 27" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_28" data-name="Dégradé sans nom 28" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_29" data-name="Dégradé sans nom 29" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_30" data-name="Dégradé sans nom 30" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_31" data-name="Dégradé sans nom 31" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_32" data-name="Dégradé sans nom 32" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_33" data-name="Dégradé sans nom 33" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_34" data-name="Dégradé sans nom 34" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_35" data-name="Dégradé sans nom 35" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_36" data-name="Dégradé sans nom 36" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_37" data-name="Dégradé sans nom 37" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_38" data-name="Dégradé sans nom 38" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(890 987.73) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_39" data-name="Dégradé sans nom 39" x1="753.45" y1="380.1" x2="753.45" y2="379.1" gradientTransform="translate(-111960 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2c2487"/>
+      <stop offset="1" stop-color="#130f47"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_40" data-name="Dégradé sans nom 40" x1="752.95" y1="379.6" x2="753.95" y2="379.6" gradientTransform="translate(-111960 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_41" data-name="Dégradé sans nom 41" x1="747.59" y1="371.95" x2="748.59" y2="371.95" gradientTransform="translate(-53096.8023 31679.5118) scale(72.8 -84)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_42" data-name="Dégradé sans nom 42" x1="755.6" y1="373.98" x2="756.6" y2="373.98" gradientTransform="translate(-237370 18387.1496) scale(316 -48)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_43" data-name="Dégradé sans nom 43" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_44" data-name="Dégradé sans nom 44" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_45" data-name="Dégradé sans nom 45" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_46" data-name="Dégradé sans nom 46" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_47" data-name="Dégradé sans nom 47" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_48" data-name="Dégradé sans nom 48" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_49" data-name="Dégradé sans nom 49" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_50" data-name="Dégradé sans nom 50" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_51" data-name="Dégradé sans nom 51" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_52" data-name="Dégradé sans nom 52" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_53" data-name="Dégradé sans nom 53" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_54" data-name="Dégradé sans nom 54" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_55" data-name="Dégradé sans nom 55" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_56" data-name="Dégradé sans nom 56" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_57" data-name="Dégradé sans nom 57" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_58" data-name="Dégradé sans nom 58" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_59" data-name="Dégradé sans nom 59" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_60" data-name="Dégradé sans nom 60" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_61" data-name="Dégradé sans nom 61" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_62" data-name="Dégradé sans nom 62" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_63" data-name="Dégradé sans nom 63" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_64" data-name="Dégradé sans nom 64" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_65" data-name="Dégradé sans nom 65" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_66" data-name="Dégradé sans nom 66" x1="96" y1="551.73" x2="380" y2="551.73" gradientTransform="translate(1320 987.7323) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9b3f"/>
+      <stop offset=".25" stop-color="#ffe766"/>
+      <stop offset=".5" stop-color="#8be04f"/>
+      <stop offset=".75" stop-color="#6fb1ff"/>
+      <stop offset="1" stop-color="#c275f0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_67" data-name="Dégradé sans nom 67" x1="753.45" y1="380.1" x2="753.45" y2="379.1" gradientTransform="translate(-111530 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2c2487"/>
+      <stop offset="1" stop-color="#130f47"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_68" data-name="Dégradé sans nom 68" x1="752.95" y1="379.6" x2="753.95" y2="379.6" gradientTransform="translate(-111530 8832.1102) scale(150 -22)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d2b5ff"/>
+      <stop offset="1" stop-color="#6fd0ff"/>
+    </linearGradient>
+  </defs>
+  <rect class="st41" y="0" width="1800" height="300"/>
+  <text class="st12" transform="translate(30 50)"><tspan x="0" y="0">0 %</tspan></text>
+  <g>
+    <circle class="st97" cx="74" cy="136" r="40"/>
+    <circle class="st36" cx="74" cy="136" r="34"/>
+    <circle class="st1" cx="65.2" cy="136" r="10.9"/>
+    <circle class="st11" cx="74" cy="127.2" r="10.9"/>
+    <circle class="st6" cx="82.8" cy="136" r="10.9"/>
+    <circle class="st4" cx="74" cy="144.8" r="10.9"/>
+    <g>
+      <path class="st38" d="M38,110c-4.85-11.21,3.41-23,14.68-20.97C58.45,98.93,50.19,110.72,38,110Z"/>
+      <path class="st37" d="M39.38,108.03l11.47-16.38"/>
+    </g>
+    <path class="st97" d="M140,116h250c11.05,0,20,8.95,20,20h0c0,11.05-8.95,20-20,20h-250c-11.05,0-20-8.95-20-20h0C120,124.95,128.95,116,140,116Z"/>
+    <path class="st45" d="M140,122h254c7.73,0,14,6.27,14,14h0c0,7.73-6.27,14-14,14h-254c-7.73,0-14-6.27-14-14h0C126,128.27,132.27,122,140,122Z"/>
+    <g class="st98">
+      <g>
+        <rect class="st46" x="126" y="122" width="282" height="28"/>
+        <rect class="st15" x="126" y="122" width="282" height="10"/>
+      </g>
+    </g>
+    <path class="st13" d="M196,126v20"/>
+    <path class="st13" d="M267,126v20"/>
+    <path class="st13" d="M338,126v20"/>
+    <polygon class="st34" points="414 112 420.5 127.1 436.8 128.6 424.5 139.4 428.1 155.4 414 147 399.9 155.4 403.5 139.4 391.2 128.6 407.5 127.1 414 112"/>
+    <path class="st35" d="M133,168h128c6.08,0,11,4.92,11,11h0c0,6.08-4.92,11-11,11h-128c-6.08,0-11-4.92-11-11h0C122,172.92,126.92,168,133,168Z"/>
+  </g>
+  <text class="st12" transform="translate(460 50)"><tspan x="0" y="0">35 %</tspan></text>
+  <g>
+    <circle class="st97" cx="504" cy="136" r="40"/>
+    <circle class="st36" cx="504" cy="136" r="34"/>
+    <circle class="st1" cx="495.2" cy="136" r="10.9"/>
+    <circle class="st11" cx="504" cy="127.2" r="10.9"/>
+    <circle class="st6" cx="512.8" cy="136" r="10.9"/>
+    <circle class="st4" cx="504" cy="144.8" r="10.9"/>
+    <g>
+      <path class="st38" d="M468,110c-4.85-11.21,3.41-23,14.68-20.97C488.45,98.93,480.19,110.72,468,110Z"/>
+      <path class="st37" d="M469.38,108.03l11.47-16.38"/>
+    </g>
+    <path class="st97" d="M570,116h250c11.05,0,20,8.95,20,20h0c0,11.05-8.95,20-20,20h-250c-11.05,0-20-8.95-20-20h0C550,124.95,558.95,116,570,116Z"/>
+    <path class="st45" d="M570,122h254c7.73,0,14,6.27,14,14h0c0,7.73-6.27,14-14,14h-254c-7.73,0-14-6.27-14-14h0C556,128.27,562.27,122,570,122Z"/>
+    <g class="st42">
+      <g>
+        <rect class="st18" x="556" y="122" width="282" height="28"/>
+        <rect class="st15" x="556" y="122" width="282" height="10"/>
+      </g>
+    </g>
+    <path class="st13" d="M626,126v20"/>
+    <path class="st13" d="M697,126v20"/>
+    <path class="st13" d="M768,126v20"/>
+    <polygon class="st34" points="844 112 850.5 127.1 866.8 128.6 854.5 139.4 858.1 155.4 844 147 829.9 155.4 833.5 139.4 821.2 128.6 837.5 127.1 844 112"/>
+    <path class="st35" d="M563,168h128c6.08,0,11,4.92,11,11h0c0,6.08-4.92,11-11,11h-128c-6.08,0-11-4.92-11-11h0C552,172.92,556.92,168,563,168Z"/>
+  </g>
+  <text class="st12" transform="translate(890 50)"><tspan x="0" y="0">70 %</tspan></text>
+  <g>
+    <circle class="st97" cx="934" cy="136" r="40"/>
+    <circle class="st36" cx="934" cy="136" r="34"/>
+    <circle class="st1" cx="925.2" cy="136" r="10.9"/>
+    <circle class="st11" cx="934" cy="127.2" r="10.9"/>
+    <circle class="st6" cx="942.8" cy="136" r="10.9"/>
+    <circle class="st4" cx="934" cy="144.8" r="10.9"/>
+    <g>
+      <path class="st38" d="M898,110c-4.85-11.21,3.41-23,14.68-20.97C918.45,98.93,910.19,110.72,898,110Z"/>
+      <path class="st37" d="M899.38,108.03l11.47-16.38"/>
+    </g>
+    <path class="st97" d="M1000,116h250c11.05,0,20,8.95,20,20h0c0,11.05-8.95,20-20,20h-250c-11.05,0-20-8.95-20-20h0C980,124.95,988.95,116,1000,116Z"/>
+    <path class="st45" d="M1000,122h254c7.73,0,14,6.27,14,14h0c0,7.73-6.27,14-14,14h-254c-7.73,0-14-6.27-14-14h0C986,128.27,992.27,122,1000,122Z"/>
+    <g class="st44">
+      <g>
+        <rect class="st19" x="986" y="122" width="282" height="28"/>
+        <rect class="st15" x="986" y="122" width="282" height="10"/>
+      </g>
+    </g>
+    <path class="st13" d="M1056,126v20"/>
+    <path class="st13" d="M1127,126v20"/>
+    <path class="st13" d="M1198,126v20"/>
+    <polygon class="st34" points="1274 112 1280.5 127.1 1296.8 128.6 1284.5 139.4 1288.1 155.4 1274 147 1259.9 155.4 1263.5 139.4 1251.2 128.6 1267.5 127.1 1274 112"/>
+    <path class="st35" d="M993,168h128c6.08,0,11,4.92,11,11h0c0,6.08-4.92,11-11,11h-128c-6.08,0-11-4.92-11-11h0C982,172.92,986.92,168,993,168Z"/>
+  </g>
+  <text class="st12" transform="translate(1320 50)"><tspan x="0" y="0">100 % · fusion</tspan></text>
+  <g>
+    <circle class="st97" cx="1364" cy="136" r="40"/>
+    <circle class="st36" cx="1364" cy="136" r="34"/>
+    <circle class="st1" cx="1355.2" cy="136" r="10.9"/>
+    <circle class="st11" cx="1364" cy="127.2" r="10.9"/>
+    <circle class="st6" cx="1372.8" cy="136" r="10.9"/>
+    <circle class="st4" cx="1364" cy="144.8" r="10.9"/>
+    <g>
+      <path class="st38" d="M1328,110c-4.85-11.21,3.41-23,14.68-20.97C1348.45,98.93,1340.19,110.72,1328,110Z"/>
+      <path class="st37" d="M1329.38,108.03l11.47-16.38"/>
+    </g>
+    <path class="st97" d="M1430,116h250c11.05,0,20,8.95,20,20h0c0,11.05-8.95,20-20,20h-250c-11.05,0-20-8.95-20-20h0C1410,124.95,1418.95,116,1430,116Z"/>
+    <path class="st45" d="M1430,122h254c7.73,0,14,6.27,14,14h0c0,7.73-6.27,14-14,14h-254c-7.73,0-14-6.27-14-14h0C1416,128.27,1422.27,122,1430,122Z"/>
+    <g class="st43">
+      <g>
+        <rect class="st17" x="1416" y="122" width="282" height="28"/>
+        <rect class="st15" x="1416" y="122" width="282" height="10"/>
+      </g>
+    </g>
+    <path class="st13" d="M1486,126v20"/>
+    <path class="st13" d="M1557,126v20"/>
+    <path class="st13" d="M1628,126v20"/>
+    <polygon class="st28" points="1704 100 1713.4 123.1 1738.2 124.9 1719.2 140.9 1725.2 165.1 1704 152 1682.8 165.1 1688.8 140.9 1669.8 124.9 1694.6 123.1 1704 100"/>
+    <path class="st35" d="M1423,168h128c6.08,0,11,4.92,11,11h0c0,6.08-4.92,11-11,11h-128c-6.08,0-11-4.92-11-11h0C1412,172.92,1416.92,168,1423,168Z"/>
+  </g>
+  <rect class="st40" y="300" width="1800" height="300"/>
+  <text class="st14" transform="translate(30 350)"><tspan x="0" y="0">0 %</tspan></text>
+  <g>
+    <polygon class="st10" points="113.8 413 113.8 459 74 482 34.2 459 34.2 413 74 390 113.8 413"/>
+    <polygon class="st32" points="110.4 415 110.4 457 74 478 37.6 457 37.6 415 74 394 110.4 415"/>
+    <polygon class="st47" points="103.4 419 103.4 453 74 470 44.6 453 44.6 419 74 402 103.4 419"/>
+    <circle class="st5" cx="65.2" cy="436" r="10.9"/>
+    <circle class="st2" cx="74" cy="427.2" r="10.9"/>
+    <circle class="st3" cx="82.8" cy="436" r="10.9"/>
+    <circle class="st8" cx="74" cy="444.8" r="10.9"/>
+    <polygon class="st30" points="122 412 414 412 426 436 414 460 122 460 110 436 122 412"/>
+    <polygon class="st16" points="133 420 153 420 146 452 126 452 133 420"/>
+    <polygon class="st16" points="156.4 420 176.4 420 169.4 452 149.4 452 156.4 420"/>
+    <polygon class="st16" points="179.8 420 199.8 420 192.8 452 172.8 452 179.8 420"/>
+    <polygon class="st16" points="203.2 420 223.2 420 216.2 452 196.2 452 203.2 420"/>
+    <polygon class="st16" points="226.6 420 246.6 420 239.6 452 219.6 452 226.6 420"/>
+    <polygon class="st16" points="250 420 270 420 263 452 243 452 250 420"/>
+    <polygon class="st16" points="273.4 420 293.4 420 286.4 452 266.4 452 273.4 420"/>
+    <polygon class="st16" points="296.8 420 316.8 420 309.8 452 289.8 452 296.8 420"/>
+    <polygon class="st16" points="320.2 420 340.2 420 333.2 452 313.2 452 320.2 420"/>
+    <polygon class="st16" points="343.6 420 363.6 420 356.6 452 336.6 452 343.6 420"/>
+    <polygon class="st16" points="367 420 387 420 380 452 360 452 367 420"/>
+    <polygon class="st16" points="390.4 420 410.4 420 403.4 452 383.4 452 390.4 420"/>
+    <polygon class="st39" points="434 416 454 436 434 456 414 436 434 416"/>
+    <g>
+      <polygon class="st9" points="130 470 264 470 272 478 272 484 264 492 130 492 122 484 122 478 130 470"/>
+      <polygon class="st31" points="130 470 264 470 272 478 272 484 264 492 130 492 122 484 122 478 130 470"/>
+      <polygon class="st7" points="134 478 260 478 264 482 264 480 260 484 134 484 130 480 130 482 134 478"/>
+    </g>
+  </g>
+  <text class="st14" transform="translate(460 350)"><tspan x="0" y="0">35 %</tspan></text>
+  <g>
+    <polygon class="st10" points="543.8 413 543.8 459 504 482 464.2 459 464.2 413 504 390 543.8 413"/>
+    <polygon class="st33" points="540.4 415 540.4 457 504 478 467.6 457 467.6 415 504 394 540.4 415"/>
+    <polygon class="st47" points="533.4 419 533.4 453 504 470 474.6 453 474.6 419 504 402 533.4 419"/>
+    <circle class="st5" cx="495.2" cy="436" r="10.9"/>
+    <circle class="st2" cx="504" cy="427.2" r="10.9"/>
+    <circle class="st3" cx="512.8" cy="436" r="10.9"/>
+    <circle class="st8" cx="504" cy="444.8" r="10.9"/>
+    <polygon class="st26" points="552 412 844 412 856 436 844 460 552 460 540 436 552 412"/>
+    <polygon class="st16" points="656.6 420 676.6 420 669.6 452 649.6 452 656.6 420"/>
+    <polygon class="st16" points="680 420 700 420 693 452 673 452 680 420"/>
+    <polygon class="st16" points="703.4 420 723.4 420 716.4 452 696.4 452 703.4 420"/>
+    <polygon class="st16" points="726.8 420 746.8 420 739.8 452 719.8 452 726.8 420"/>
+    <polygon class="st16" points="750.2 420 770.2 420 763.2 452 743.2 452 750.2 420"/>
+    <polygon class="st16" points="773.6 420 793.6 420 786.6 452 766.6 452 773.6 420"/>
+    <polygon class="st16" points="797 420 817 420 810 452 790 452 797 420"/>
+    <polygon class="st16" points="820.4 420 840.4 420 833.4 452 813.4 452 820.4 420"/>
+    <g class="st48">
+      <polygon class="st57" points="563 420 583 420 576 452 556 452 563 420"/>
+      <polygon class="st55" points="586.4 420 606.4 420 599.4 452 579.4 452 586.4 420"/>
+      <polygon class="st54" points="609.8 420 629.8 420 622.8 452 602.8 452 609.8 420"/>
+      <polygon class="st59" points="633.2 420 653.2 420 646.2 452 626.2 452 633.2 420"/>
+    </g>
+    <polygon class="st56" points="563 420 583 420 576 452 556 452 563 420"/>
+    <polygon class="st60" points="586.4 420 606.4 420 599.4 452 579.4 452 586.4 420"/>
+    <polygon class="st58" points="609.8 420 629.8 420 622.8 452 602.8 452 609.8 420"/>
+    <polygon class="st49" points="633.2 420 653.2 420 646.2 452 626.2 452 633.2 420"/>
+    <polygon class="st39" points="864 416 884 436 864 456 844 436 864 416"/>
+    <g>
+      <polygon class="st9" points="560 470 694 470 702 478 702 484 694 492 560 492 552 484 552 478 560 470"/>
+      <polygon class="st22" points="560 470 694 470 702 478 702 484 694 492 560 492 552 484 552 478 560 470"/>
+      <polygon class="st7" points="564 478 690 478 694 482 694 480 690 484 564 484 560 480 560 482 564 478"/>
+    </g>
+  </g>
+  <text class="st14" transform="translate(890 350)"><tspan x="0" y="0">70 %</tspan></text>
+  <g>
+    <polygon class="st10" points="973.8 413 973.8 459 934 482 894.2 459 894.2 413 934 390 973.8 413"/>
+    <polygon class="st20" points="970.4 415 970.4 457 934 478 897.6 457 897.6 415 934 394 970.4 415"/>
+    <polygon class="st47" points="963.4 419 963.4 453 934 470 904.6 453 904.6 419 934 402 963.4 419"/>
+    <circle class="st5" cx="925.2" cy="436" r="10.9"/>
+    <circle class="st2" cx="934" cy="427.2" r="10.9"/>
+    <circle class="st3" cx="942.8" cy="436" r="10.9"/>
+    <circle class="st8" cx="934" cy="444.8" r="10.9"/>
+    <polygon class="st27" points="982 412 1274 412 1286 436 1274 460 982 460 970 436 982 412"/>
+    <polygon class="st16" points="1180.2 420 1200.2 420 1193.2 452 1173.2 452 1180.2 420"/>
+    <polygon class="st16" points="1203.6 420 1223.6 420 1216.6 452 1196.6 452 1203.6 420"/>
+    <polygon class="st16" points="1227 420 1247 420 1240 452 1220 452 1227 420"/>
+    <polygon class="st16" points="1250.4 420 1270.4 420 1263.4 452 1243.4 452 1250.4 420"/>
+    <g class="st48">
+      <polygon class="st77" points="993 420 1013 420 1006 452 986 452 993 420"/>
+      <polygon class="st79" points="1016.4 420 1036.4 420 1029.4 452 1009.4 452 1016.4 420"/>
+      <polygon class="st76" points="1039.8 420 1059.8 420 1052.8 452 1032.8 452 1039.8 420"/>
+      <polygon class="st75" points="1063.2 420 1083.2 420 1076.2 452 1056.2 452 1063.2 420"/>
+      <polygon class="st78" points="1086.6 420 1106.6 420 1099.6 452 1079.6 452 1086.6 420"/>
+      <polygon class="st64" points="1110 420 1130 420 1123 452 1103 452 1110 420"/>
+      <polygon class="st65" points="1133.4 420 1153.4 420 1146.4 452 1126.4 452 1133.4 420"/>
+      <polygon class="st68" points="1156.8 420 1176.8 420 1169.8 452 1149.8 452 1156.8 420"/>
+    </g>
+    <polygon class="st67" points="993 420 1013 420 1006 452 986 452 993 420"/>
+    <polygon class="st70" points="1016.4 420 1036.4 420 1029.4 452 1009.4 452 1016.4 420"/>
+    <polygon class="st69" points="1039.8 420 1059.8 420 1052.8 452 1032.8 452 1039.8 420"/>
+    <polygon class="st72" points="1063.2 420 1083.2 420 1076.2 452 1056.2 452 1063.2 420"/>
+    <polygon class="st71" points="1086.6 420 1106.6 420 1099.6 452 1079.6 452 1086.6 420"/>
+    <polygon class="st74" points="1110 420 1130 420 1123 452 1103 452 1110 420"/>
+    <polygon class="st73" points="1133.4 420 1153.4 420 1146.4 452 1126.4 452 1133.4 420"/>
+    <polygon class="st66" points="1156.8 420 1176.8 420 1169.8 452 1149.8 452 1156.8 420"/>
+    <polygon class="st39" points="1294 416 1314 436 1294 456 1274 436 1294 416"/>
+    <g>
+      <polygon class="st9" points="990 470 1124 470 1132 478 1132 484 1124 492 990 492 982 484 982 478 990 470"/>
+      <polygon class="st23" points="990 470 1124 470 1132 478 1132 484 1124 492 990 492 982 484 982 478 990 470"/>
+      <polygon class="st7" points="994 478 1120 478 1124 482 1124 480 1120 484 994 484 990 480 990 482 994 478"/>
+    </g>
+  </g>
+  <text class="st14" transform="translate(1320 350)"><tspan x="0" y="0">100 % · fusion</tspan></text>
+  <g>
+    <polygon class="st10" points="1403.8 413 1403.8 459 1364 482 1324.2 459 1324.2 413 1364 390 1403.8 413"/>
+    <polygon class="st21" points="1400.4 415 1400.4 457 1364 478 1327.6 457 1327.6 415 1364 394 1400.4 415"/>
+    <polygon class="st47" points="1393.4 419 1393.4 453 1364 470 1334.6 453 1334.6 419 1364 402 1393.4 419"/>
+    <circle class="st5" cx="1355.2" cy="436" r="10.9"/>
+    <circle class="st2" cx="1364" cy="427.2" r="10.9"/>
+    <circle class="st3" cx="1372.8" cy="436" r="10.9"/>
+    <circle class="st8" cx="1364" cy="444.8" r="10.9"/>
+    <polygon class="st25" points="1412 412 1704 412 1716 436 1704 460 1412 460 1400 436 1412 412"/>
+    <g class="st48">
+      <polygon class="st62" points="1423 420 1443 420 1436 452 1416 452 1423 420"/>
+      <polygon class="st61" points="1446.4 420 1466.4 420 1459.4 452 1439.4 452 1446.4 420"/>
+      <polygon class="st51" points="1469.8 420 1489.8 420 1482.8 452 1462.8 452 1469.8 420"/>
+      <polygon class="st50" points="1493.2 420 1513.2 420 1506.2 452 1486.2 452 1493.2 420"/>
+      <polygon class="st53" points="1516.6 420 1536.6 420 1529.6 452 1509.6 452 1516.6 420"/>
+      <polygon class="st52" points="1540 420 1560 420 1553 452 1533 452 1540 420"/>
+      <polygon class="st63" points="1563.4 420 1583.4 420 1576.4 452 1556.4 452 1563.4 420"/>
+      <polygon class="st82" points="1586.8 420 1606.8 420 1599.8 452 1579.8 452 1586.8 420"/>
+      <polygon class="st80" points="1610.2 420 1630.2 420 1623.2 452 1603.2 452 1610.2 420"/>
+      <polygon class="st84" points="1633.6 420 1653.6 420 1646.6 452 1626.6 452 1633.6 420"/>
+      <polygon class="st81" points="1657 420 1677 420 1670 452 1650 452 1657 420"/>
+      <polygon class="st86" points="1680.4 420 1700.4 420 1693.4 452 1673.4 452 1680.4 420"/>
+    </g>
+    <polygon class="st83" points="1423 420 1443 420 1436 452 1416 452 1423 420"/>
+    <polygon class="st88" points="1446.4 420 1466.4 420 1459.4 452 1439.4 452 1446.4 420"/>
+    <polygon class="st87" points="1469.8 420 1489.8 420 1482.8 452 1462.8 452 1469.8 420"/>
+    <polygon class="st89" points="1493.2 420 1513.2 420 1506.2 452 1486.2 452 1493.2 420"/>
+    <polygon class="st85" points="1516.6 420 1536.6 420 1529.6 452 1509.6 452 1516.6 420"/>
+    <polygon class="st94" points="1540 420 1560 420 1553 452 1533 452 1540 420"/>
+    <polygon class="st96" points="1563.4 420 1583.4 420 1576.4 452 1556.4 452 1563.4 420"/>
+    <polygon class="st95" points="1586.8 420 1606.8 420 1599.8 452 1579.8 452 1586.8 420"/>
+    <polygon class="st93" points="1610.2 420 1630.2 420 1623.2 452 1603.2 452 1610.2 420"/>
+    <polygon class="st92" points="1633.6 420 1653.6 420 1646.6 452 1626.6 452 1633.6 420"/>
+    <polygon class="st91" points="1657 420 1677 420 1670 452 1650 452 1657 420"/>
+    <polygon class="st90" points="1680.4 420 1700.4 420 1693.4 452 1673.4 452 1680.4 420"/>
+    <polygon class="st29" points="1720 398 1730 422.2 1756.1 424.3 1736.2 441.3 1742.3 466.7 1720 453 1697.7 466.7 1703.8 441.3 1683.9 424.3 1710 422.2 1720 398"/>
+    <g>
+      <polygon class="st9" points="1420 470 1554 470 1562 478 1562 484 1554 492 1420 492 1412 484 1412 478 1420 470"/>
+      <polygon class="st24" points="1420 470 1554 470 1562 478 1562 484 1554 492 1420 492 1412 484 1412 478 1420 470"/>
+      <polygon class="st7" points="1424 478 1550 478 1554 482 1554 480 1550 484 1424 484 1420 480 1420 482 1424 478"/>
+    </g>
+  </g>
+</svg>

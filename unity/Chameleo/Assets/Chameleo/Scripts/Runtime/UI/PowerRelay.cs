@@ -18,25 +18,33 @@ namespace Chameleo
     /// Frise des relais de pouvoirs (map 1, décembre 2026) : en haut au centre de la télé, une pastille par pouvoir de l'épreuve en
     /// cours, dans l'ordre (couleur et pictogramme du caméléon : jamais la couleur seule), reliées par des chevrons. Faite : coche ;
     /// en cours : elle bat lentement ; à venir : estompée. Sur une carte crème, pendant l'épreuve et un court instant après la
-    /// dernière étape (la réussite se voit). Sans texte : la consigne reste dans l'objectif. Place fixe, et non au-dessus du
-    /// mécanisme : vue dans Chrome, une frise ancrée au décor tombait au milieu de l'équipe et sous le message central.
+    /// dernière étape (la réussite se voit). Place fixe, et non au-dessus du mécanisme : vue dans Chrome, une frise ancrée au décor
+    /// tombait au milieu de l'équipe et sous le message central.
+    /// Retour de la professeure (décembre 2026) : on ne comprenait pas à quoi elle servait. Elle porte désormais un titre
+    /// (« Pouvoirs à utiliser, dans l'ordre ») et, sous chaque pastille, le prénom du caméléon et le nom de son pouvoir ; chaque
+    /// pastille est centrée dans sa colonne (l'ancien pivot à gauche décalait tout d'une demi-pastille : chevron sur la première,
+    /// coches débordant de la carte). Sur la map 1, carte et coches prennent les formes du kit HUD Forêt.
     /// </summary>
     public class PowerRelay : MonoBehaviour
     {
-        const float Pip = 58f, Gap = 30f, Pad = 14f, ShowSpeed = 4f, Linger = 2f, Future = 0.38f, Veiled = 0.25f;
+        const float Pip = 56f, Col = 116f, Pad = 16f, KickerH = 22f, NameH = 24f, PowerH = 20f, Space = 6f;
+        const float ShowSpeed = 4f, Linger = 2f, Future = 0.38f, Veiled = 0.25f;
+        const string Kicker = "Pouvoirs à utiliser, dans l'ordre";
 
         public static PowerRelay Instance { get; private set; }
 
         class Step
         {
-            public RectTransform root;
+            public RectTransform root, pip;
             public Image disc;
-            public TMP_Text icon;
+            public TMP_Text icon, name, power;
             public CanvasGroup check, group;
         }
 
         RectTransform layer, card;
         CanvasGroup cardGroup;
+        TMP_Text kicker;
+        bool forest;
         readonly List<Step> steps = new List<Step>();
         readonly List<TMP_Text> chevrons = new List<TMP_Text>();
         IPowerRelay shown;
@@ -54,6 +62,21 @@ namespace Chameleo
             return wanted && cardGroup && cardGroup.alpha > Veiled * 0.8f;
         }
 
+        /// <summary>Carte de la frise (tests de mise en page).</summary>
+        public RectTransform Card => card;
+
+        /// <summary>Nom du pouvoir tel que la légende des couleurs le dit (Force, Vigilance, Protection, Révélation).</summary>
+        public static string PowerWord(CharacterId id)
+        {
+            switch (id)
+            {
+                case CharacterId.Caleo: return "Force";
+                case CharacterId.Calea: return "Vigilance";
+                case CharacterId.Caleon: return "Protection";
+                default: return "Révélation";
+            }
+        }
+
         public static PowerRelay Ensure()
         {
             if (Instance) return Instance;
@@ -67,15 +90,33 @@ namespace Chameleo
 
         void OnDestroy() { if (Instance == this) Instance = null; }
 
+        static float CardHeight => Pad + KickerH + Space + Pip + Space + NameH + PowerH + Pad;
+        static float PipY => -(Pad + KickerH + Space + Pip * 0.5f);            // centre des pastilles, depuis le haut de la carte
+
         void BuildCard()
         {
-            card = UIFactory.Node(layer, "Frise", new Vector2(0.5f, 1f), new Vector2(0f, -UITheme.SafeMargin), new Vector2(Pip + Pad * 2f, Pip + Pad * 2f));
-            card.pivot = new Vector2(0.5f, 1f);                                // en haut au centre, dans la marge de sécurité de la télé
-            var back = card.gameObject.AddComponent<Image>();
-            back.sprite = UISprites.Rounded(28f);
-            back.type = Image.Type.Sliced;
-            back.color = UITheme.WithAlpha(UITheme.Paper, 0.9f);
-            back.raycastTarget = false;
+            forest = HudKit.Forest;
+            card = UIFactory.Node(layer, "Frise", new Vector2(0.5f, 1f), new Vector2(0f, -UITheme.SafeMargin), new Vector2(Col + Pad * 2f, CardHeight));
+            if (forest)                                                        // carte du kit Forêt : crème, contour vert foncé, ombre
+            {
+                var shape = new Rect(842f, 272f, 296f, 82f);
+                HudKit.Fill(card, "bulle", HudKit.Outset("bulle", shape));
+            }
+            else
+            {
+                var back = card.gameObject.AddComponent<Image>();
+                back.sprite = UISprites.Rounded(28f);
+                back.type = Image.Type.Sliced;
+                back.color = UITheme.WithAlpha(UITheme.Paper, 0.9f);
+                back.raycastTarget = false;
+            }
+            kicker = UIFactory.Text(card, "Titre", Kicker, TextRole.Kicker, forest ? HudKit.Ink : UITheme.Ink, TextAlignmentOptions.Center,
+                                    new Vector2(0.5f, 1f), new Vector2(0f, -Pad), new Vector2(Col * 4f, KickerH));
+            kicker.fontSize = 17f;
+            kicker.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
+            kicker.characterSpacing = 4f;
+            kicker.textWrappingMode = TextWrappingModes.NoWrap;
+            kicker.raycastTarget = false;
             cardGroup = UIFactory.Group(card);
             cardGroup.alpha = 0f;
         }
@@ -85,25 +126,37 @@ namespace Chameleo
             shownSteps = ids;
             while (steps.Count < ids.Length) steps.Add(MakeStep(steps.Count));
             while (chevrons.Count < Mathf.Max(0, ids.Length - 1))
-                chevrons.Add(UIFactory.Icon(card, "Chevron_" + chevrons.Count, UIIcon.CaretRight, 26f, UITheme.Ink, new Vector2(0f, 0.5f), Vector2.zero));
-            float width = ids.Length * Pip + (ids.Length - 1) * Gap + Pad * 2f;
-            card.sizeDelta = new Vector2(width, Pip + Pad * 2f);
+            {
+                var chevron = UIFactory.Icon(card, "Chevron_" + chevrons.Count, UIIcon.CaretRight, 24f, forest ? HudKit.Ink : UITheme.Ink, new Vector2(0f, 1f), Vector2.zero);
+                chevron.rectTransform.pivot = new Vector2(0.5f, 0.5f);           // centré entre deux pastilles
+                chevrons.Add(chevron);
+            }
+            float content = ids.Length * Col;
+            float title = kicker.GetPreferredValues(Kicker).x + 12f;
+            float width = Mathf.Max(content, title) + Pad * 2f;
+            float left = (width - content) * 0.5f;                             // colonnes centrées dans la carte
+            card.sizeDelta = new Vector2(width, CardHeight);
             for (int i = 0; i < steps.Count; i++)
             {
                 bool used = i < ids.Length;
                 steps[i].root.gameObject.SetActive(used);
                 if (!used) continue;
+                var s = steps[i];
                 var who = ChameleonCharacter.Find(ids[i]);
-                steps[i].disc.color = who ? who.Definition.color : UITheme.Ink;
-                steps[i].icon.text = GameText.PowerIcon(ids[i]);
-                steps[i].check.alpha = 0f;
-                steps[i].root.anchoredPosition = new Vector2(Pad + Pip * 0.5f + i * (Pip + Gap), 0f);
+                Color color = forest ? HudKit.Of(ids[i]) : who ? who.Definition.color : UITheme.Ink;
+                s.disc.color = color;
+                s.icon.text = GameText.PowerIcon(ids[i]);
+                s.name.text = who ? who.DisplayName : ids[i].ToString();
+                s.name.color = UITheme.Deep(color, 0.3f);                       // lisible sur le crème, toujours à la couleur du caméléon
+                s.power.text = PowerWord(ids[i]);
+                s.check.alpha = 0f;
+                s.root.anchoredPosition = new Vector2(left + Col * (i + 0.5f), 0f);
             }
             for (int i = 0; i < chevrons.Count; i++)
             {
                 bool used = i < ids.Length - 1;
                 chevrons[i].gameObject.SetActive(used);
-                if (used) chevrons[i].rectTransform.anchoredPosition = new Vector2(Pad + Pip + i * (Pip + Gap) + Gap * 0.5f, 0f);
+                if (used) chevrons[i].rectTransform.anchoredPosition = new Vector2(left + Col * (i + 1f), PipY);
             }
         }
 
@@ -120,17 +173,36 @@ namespace Chameleo
             return false;
         }
 
+        /// <summary>Une colonne : pastille (couleur + pictogramme), coche dans son coin bas droit, prénom et pouvoir dessous.</summary>
         Step MakeStep(int index)
         {
             var s = new Step();
-            s.root = UIFactory.Node(card, "Pouvoir_" + index, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(Pip, Pip));
+            s.root = UIFactory.Rect(card, "Pouvoir_" + index, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(Col, CardHeight));
             s.group = UIFactory.Group(s.root);
-            s.disc = UIFactory.Disc(s.root, "Pastille", Pip, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero);
-            s.icon = UIFactory.Icon(s.root, "Pictogramme", UIIcon.Star, Pip * 0.5f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
-            var badge = UIFactory.Disc(s.root, "Coche", Pip * 0.46f, UITheme.Ink, new Vector2(1f, 0f), new Vector2(-4f, 4f));
-            UIFactory.Icon(badge.transform, "Signe", UIIcon.CheckFat, Pip * 0.28f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
+            s.pip = UIFactory.Rect(s.root, "Pastille_Pouvoir", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, PipY), new Vector2(Pip, Pip));
+            s.disc = UIFactory.Disc(s.pip, "Pastille", Pip, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero);
+            s.icon = UIFactory.Icon(s.pip, "Pictogramme", UIIcon.Star, Pip * 0.5f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
+            // coche : posée sur le bord bas droit de la pastille, tout entière dans la colonne (jamais sur le chevron ni hors de la carte)
+            const float Badge = 26f;
+            var at = new Vector2(Pip * 0.36f, -Pip * 0.36f);
+            RectTransform badge;
+            if (forest)
+            {
+                var img = HudKit.Pose(s.pip, "badge_point", new Vector2(0.5f, 0.5f), at, Vector2.one * Badge * 38f / 30f);   // l'image a 4 unités de marge autour du disque de 30
+                badge = img.rectTransform;
+            }
+            else badge = UIFactory.Disc(s.pip, "Coche", Badge, UITheme.Ink, new Vector2(0.5f, 0.5f), at).rectTransform;
+            badge.name = "Coche";
+            UIFactory.Icon(badge, "Signe", UIIcon.CheckFat, Badge * 0.58f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
             s.check = UIFactory.Group(badge);
             s.check.alpha = 0f;
+            float y = -(Pad + KickerH + Space + Pip + Space);
+            s.name = UIFactory.Text(s.root, "Prenom", "", TextRole.Caption, UITheme.Ink, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(Col, NameH));
+            s.name.fontStyle = FontStyles.Bold;
+            s.name.textWrappingMode = TextWrappingModes.NoWrap;
+            s.power = UIFactory.Text(s.root, "Pouvoir", "", TextRole.Caption, forest ? HudKit.Ink : UITheme.Ink, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, y - NameH), new Vector2(Col, PowerH));
+            s.power.fontSize = 17f;
+            s.power.textWrappingMode = TextWrappingModes.NoWrap;
             return s;
         }
 
@@ -154,7 +226,10 @@ namespace Chameleo
             if (!finished) doneSince = -1f;
             bool lingering = finished && Time.unscaledTime - doneSince < Linger;
             wanted = active && (finished ? lingering : !zone.IsComplete);
-            if (!wanted)
+            // titre du palier à l'écran (3 s) : rien d'autre au centre, la frise revient ensuite (vu dans Chrome le 17/12 : le bandeau
+            // de la map 1 recouvrait le bas de la frise)
+            bool announcing = HUD.AnnounceArea.width > 0f;
+            if (!wanted || announcing)
             {
                 cardGroup.alpha = Mathf.MoveTowards(cardGroup.alpha, 0f, dt * ShowSpeed);   // fondu sur place, sans déplacer la frise
                 return;
@@ -170,7 +245,7 @@ namespace Chameleo
                 bool isDone = i < done, current = i == done;
                 s.group.alpha = Mathf.MoveTowards(s.group.alpha, isDone || current ? 1f : Future, dt * ShowSpeed);
                 s.check.alpha = Mathf.MoveTowards(s.check.alpha, isDone ? 1f : 0f, dt * ShowSpeed * 1.5f);
-                s.root.localScale = Vector3.one * (current ? 1f + 0.08f * beat : 1f);
+                s.pip.localScale = Vector3.one * (current ? 1f + 0.08f * beat : 1f);
             }
         }
     }

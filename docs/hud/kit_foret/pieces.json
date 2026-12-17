@@ -1,0 +1,32 @@
+{
+ "scale": 2,
+ "sheets": [
+  {"file": "./hud-foret.svg", "pieces": [
+   {"name": "bandeau", "parts": [[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[0,8],[0,9],[0,10],[0,11],[0,12],[0,13],[0,14],[0,15],[0,16]]},
+   {"name": "bandeau_etiquette", "parts": [[0,17]], "slice": [20,-1,20,-1]},
+   {"name": "pilule", "parts": [[1,0],[1,1],[1,2],[1,3]], "slice": [32,-1,32,-1]},
+   {"name": "point_fait", "parts": [[1,4]]},
+   {"name": "point_courant", "parts": [[1,7]]},
+   {"name": "point_avenir", "parts": [[1,8]]},
+   {"name": "drapeau", "parts": [[1,10],[1,11]]},
+   {"name": "losange", "parts": [[1,12]]},
+   {"name": "embleme", "parts": [[2,0],[2,1],[2,6]]},
+   {"name": "noeud", "parts": [[2,2],[2,3],[2,4],[2,5]]},
+   {"name": "gorge", "parts": [[2,7],[2,8]], "slice": [24,-1,24,-1]},
+   {"name": "etoile", "parts": [[2,13]]},
+   {"name": "etiquette_jauge", "parts": [[2,14]], "slice": [14,-1,14,-1]},
+   {"name": "alerte", "parts": [[3,0],[3,1],[3,2],[3,3],[3,6]], "slice": [48,-1,48,-1]},
+   {"name": "alerte_pastille", "parts": [[3,4]]},
+   {"name": "alerte_anneau", "parts": [[3,5]], "override": [[3,5,"fill:none;stroke:#fbf6ea;stroke-width:3px"]]},
+   {"name": "bulle", "parts": [[4,0],[4,2]], "slice": [30,-1,30,-1]},
+   {"name": "bulle_pointe", "parts": [[4,1],[4,3]]},
+   {"name": "encart", "parts": [[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]], "slice": [50,60,50,58]},
+   {"name": "badge_point", "parts": [[7,3]]},
+   {"name": "plaque", "parts": [[7,4]], "slice": [21,-1,21,-1]}
+  ]},
+  {"file": "./jauge-attachement.svg", "pieces": [
+   {"name": "etoile_pleine", "parts": [[3,13]]},
+   {"name": "remplissage", "parts": [[3,9]], "box": [1416,122,282,28], "margin": 0}
+  ]}
+ ]
+}

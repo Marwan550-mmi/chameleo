@@ -44,8 +44,8 @@ namespace Chameleo
 
             halo = Img(box, "Halo_Fusion", UISprites.Glow, new Vector2(0.5f, 0.5f), Vector2.zero, box.rect.size + new Vector2(150f, 110f));
             halo.transform.SetAsFirstSibling();
-            var mask = fill.gameObject.AddComponent<Mask>();         // le dégradé épouse la forme arrondie de la jauge
-            mask.showMaskGraphic = true;
+            if (!fill.GetComponent<Mask>())                             // le dégradé épouse la forme arrondie de la jauge
+                fill.gameObject.AddComponent<Mask>().showMaskGraphic = true; // (la jauge du kit Forêt, map 1, a déjà sa découpe)
             for (int i = 0; i < 4; i++)
             {
                 quarters[i] = Img(fillRect, "Couleur_" + i, null, Vector2.zero, Vector2.zero, Vector2.zero);
