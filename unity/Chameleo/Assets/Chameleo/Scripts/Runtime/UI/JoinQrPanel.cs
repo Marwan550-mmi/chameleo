@@ -11,6 +11,8 @@ namespace Chameleo
     public class JoinQrPanel : MonoBehaviour
     {
         RawImage image;
+        Image qrBack;
+        TMP_Text offline;
         TMP_Text title, caption;
         string shownUrl = "?";
         float nextCheck;
@@ -27,6 +29,9 @@ namespace Chameleo
             p.heading = heading;
             var white = UIFactory.Panel(body.transform, "Fond_QR", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(size, size), Color.white);
             white.sprite = UISprites.Rounded(UITheme.RadiusS);
+            p.qrBack = white;
+            // sans relais : pas de carré blanc vide (on croirait une image cassée), mais le clavier avec lequel jouer
+            p.offline = UIFactory.Icon(white.transform, "Hors_Ligne", UIIcon.Keyboard, size * 0.46f, UITheme.InkSoft, new Vector2(0.5f, 0.5f), Vector2.zero);
             var rt = UIFactory.Stretch(white.transform, "QR", 8f);
             p.image = rt.gameObject.AddComponent<RawImage>();
             p.image.raycastTarget = false;
@@ -57,6 +62,8 @@ namespace Chameleo
             if (image.texture) Destroy(image.texture);
             image.texture = url != null ? QrCode.ToTexture(url) : null;
             image.enabled = image.texture != null;
+            offline.gameObject.SetActive(url == null);
+            qrBack.color = url != null ? Color.white : UITheme.PaperSoft;
             title.text = url != null ? heading : "Manettes indisponibles";
             string room = session && session.Phones ? session.Phones.RoomCode : "";
             caption.text = url == null ? "Jouez au clavier"

@@ -25,7 +25,7 @@ namespace Chameleo
         const int Order = 900;                                       // au-dessus des menus, sous le fondu au noir
         const float BookWidth = 1560f, BookHeight = 760f, BookY = 80f, ClosedShift = -390f, ArtInset = 44f;
         const float FadeSeconds = 0.6f, CoverSeconds = 3.6f, OpenSeconds = 1.3f, TurnSeconds = 0.8f;
-        const float TypeSpeed = 34f, ReadSpeed = 13f, ReadPadding = 3f, VoicePadding = 1.6f, SkipWindow = 2.6f;
+        const float TypeSpeed = 34f, ReadSpeed = 13f, ReadPadding = 3f, VoicePadding = 1.6f, SkipWindow = 4f;
         const float MusicLevel = 0.5f, MusicDucked = 0.22f, MusicFade = 0.6f;
 
         static readonly Color PageColor = new Color(0.98f, 0.94f, 0.85f);
@@ -319,7 +319,7 @@ namespace Chameleo
             typed = 0f;
             story.maxVisibleCharacters = 0;
             pageNumber.text = index + " / " + (StoryText.Pages.Length - 1);
-            nextButton.Label.text = index == StoryText.Pages.Length - 1 ? StoryText.Start : StoryText.Next;
+            nextButton.SetLabel(index == StoryText.Pages.Length - 1 ? StoryText.Start : StoryText.Next);
             pageStart = Time.unscaledTime;
             duration = PlayVoice(page, ReadPadding + page.text.Length / ReadSpeed, out float voiceLength);
             typeSpeed = voiceLength > 0f ? Mathf.Max(TypeSpeed * 0.5f, charCount / (voiceLength * 0.92f)) : TypeSpeed;
@@ -355,7 +355,7 @@ namespace Chameleo
             if (story) story.maxVisibleCharacters = Mathf.CeilToInt(typed);
             animate?.Invoke(Time.unscaledTime - artStart);
             string skipLabel = SkipArmed ? StoryText.SkipConfirm : StoryText.Skip;
-            if (skipButton && skipButton.Label.text != skipLabel) skipButton.Label.text = skipLabel;
+            if (skipButton && skipButton.Label.text != skipLabel) skipButton.SetLabel(skipLabel);      // recentre icône et texte
             UpdateMusic(dt);
         }
 

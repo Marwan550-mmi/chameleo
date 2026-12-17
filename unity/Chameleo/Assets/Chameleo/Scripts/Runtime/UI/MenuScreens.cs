@@ -165,8 +165,12 @@ namespace Chameleo
             var kicker = UIFactory.Text(body.transform, "Numero", number, TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(102f, below - 8f), new Vector2(280f, 30f));
             kicker.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
             kicker.characterSpacing = 8f;
-            UIFactory.Text(body.transform, "Nom", world.name, TextRole.Title, UITheme.Ink, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 50f), new Vector2(CardW - 44f, 58f)).fontSize = 38f;
-            UIFactory.Text(body.transform, "Description", world.description, TextRole.Body, UITheme.InkSoft, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 110f), new Vector2(CardW - 50f, 96f)).fontSize = 24f;
+            var title = UIFactory.Text(body.transform, "Nom", world.name, TextRole.Title, UITheme.Ink, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 50f), new Vector2(CardW - 44f, 58f));
+            title.fontSize = 38f;
+            // un nom sur deux lignes (« Les chutes d'émeraude ») pousse la description au lieu de la recouvrir
+            float titleH = Mathf.Max(58f, title.GetPreferredValues(world.name, CardW - 44f, 0f).y);
+            title.rectTransform.sizeDelta = new Vector2(CardW - 44f, titleH);
+            UIFactory.Text(body.transform, "Description", world.description, TextRole.Body, UITheme.InkSoft, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 52f - titleH), new Vector2(CardW - 50f, 96f)).fontSize = 24f;
             int steps = GameText.StepCount(m.scene);
             UIFactory.Icon(body.transform, "Drapeau", UIIcon.FlagCheckered, 26f, UITheme.InkSoft, new Vector2(0f, 0f), new Vector2(26f, 24f));
             UIFactory.Text(body.transform, "Paliers", $"{steps} paliers", TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 0f), new Vector2(62f, 24f), new Vector2(260f, 34f));

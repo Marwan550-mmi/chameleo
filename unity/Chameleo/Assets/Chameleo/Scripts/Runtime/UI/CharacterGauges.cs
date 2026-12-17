@@ -99,11 +99,11 @@ namespace Chameleo
             w.camoFill.sprite = UISprites.Rounded(BarHeight * 0.5f);
             w.camoFill.rectTransform.offsetMin = Vector2.zero;
             w.camoFill.rectTransform.offsetMax = Vector2.zero;
-            w.camoBadge = UIFactory.Disc(w.camo, "Pastille", Badge, UITheme.JungleDeep, new Vector2(0f, 0.5f), new Vector2(Badge * 0.5f, 0f));
+            w.camoBadge = UIFactory.Disc(w.camo, "Pastille", Badge, UITheme.JungleDeep, new Vector2(0f, 0.5f), Vector2.zero);   // pivot = ancre : bord gauche
             w.camoIcon = UIFactory.Icon(w.camoBadge.transform, "Icone", UIIcon.EyeSlash, Badge * 0.58f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
 
             // pouvoir : anneau de recharge (à droite)
-            w.power = UIFactory.Node(w.root, "Pouvoir", new Vector2(1f, 0.5f), new Vector2(-Ring * 0.5f, 0f), new Vector2(Ring, Ring));
+            w.power = UIFactory.Node(w.root, "Pouvoir", new Vector2(1f, 0.5f), Vector2.zero, new Vector2(Ring, Ring));          // bord droit de la jauge
             w.powerGroup = UIFactory.Group(w.power);
             UIFactory.Disc(w.power, "Fond", Ring - 4f, UITheme.WithAlpha(UITheme.JungleDeep, 0.88f), new Vector2(0.5f, 0.5f), Vector2.zero);
             UIFactory.RadialGauge(w.power, "Piste", Ring, 0.14f, UITheme.WithAlpha(col, 0.25f), new Vector2(0.5f, 0.5f), Vector2.zero);
@@ -113,10 +113,10 @@ namespace Chameleo
             w.call = UIFactory.Node(w.root, "Appel", new Vector2(0.5f, 1f), new Vector2(0f, 16f), new Vector2(CallSize, CallSize + 26f));
             w.call.pivot = new Vector2(0.5f, 0f);
             w.callGroup = UIFactory.Group(w.call);
-            UIFactory.Disc(w.call, "Halo", CallSize + 14f, UITheme.WithAlpha(col, 0.35f), new Vector2(0.5f, 1f), new Vector2(0f, -CallSize * 0.5f));
-            var disc = UIFactory.Disc(w.call, "Pastille", CallSize, col, new Vector2(0.5f, 1f), new Vector2(0f, -CallSize * 0.5f));
+            UIFactory.Disc(w.call, "Halo", CallSize + 14f, UITheme.WithAlpha(col, 0.35f), new Vector2(0.5f, 1f), new Vector2(0f, 7f));   // centré sur la pastille
+            var disc = UIFactory.Disc(w.call, "Pastille", CallSize, col, new Vector2(0.5f, 1f), Vector2.zero);                  // en haut, la flèche dessous
             UIFactory.Icon(disc.transform, "Icone", GameText.PowerIcon(c.Id), CallSize * 0.55f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
-            UIFactory.Icon(w.call, "Fleche", UIIcon.CaretDown, 34f, col, new Vector2(0.5f, 0f), new Vector2(0f, 10f));
+            UIFactory.Icon(w.call, "Fleche", UIIcon.CaretDown, 34f, col, new Vector2(0.5f, 0f), new Vector2(0f, -8f));
             w.camoGroup.alpha = 0f;
             w.powerGroup.alpha = 0f;
             w.callGroup.alpha = 0f;

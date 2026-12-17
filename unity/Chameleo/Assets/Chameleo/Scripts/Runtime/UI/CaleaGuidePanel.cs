@@ -81,7 +81,7 @@ namespace Chameleo
             targetBack = UIFactory.Panel(bubbleBox, "Pour", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), new Vector2(-18f, -6f), new Vector2(190f, 44f), blue);
             targetBack.sprite = UISprites.Rounded(22f);
             targetBox = targetBack.rectTransform;
-            targetDisc = UIFactory.Disc(targetBox, "Pastille", 36f, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(24f, 0f));
+            targetDisc = UIFactory.Disc(targetBox, "Pastille", 36f, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(5f, 0f));   // pivot = ancre : position du bord gauche
             targetIcon = UIFactory.Icon(targetDisc.transform, "Icone", UIIcon.HandFist, 21f, blue, new Vector2(0.5f, 0.5f), Vector2.zero);
             targetName = UIFactory.TextFill(targetBox, "Nom", "", TextRole.Caption, UITheme.Paper, TextAlignmentOptions.Left, new Vector4(48f, 0f, 14f, 0f));
             targetName.font = UITheme.DisplayFont;
