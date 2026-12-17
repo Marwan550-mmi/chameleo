@@ -48,7 +48,8 @@ namespace Chameleo.Level02
                 d.y = 0f;
                 if (d.magnitude <= gatherRadius && c.State == CharacterState.Normal) n++;
             }
-            if (active > 0 && n == active) StartCoroutine(Finale());
+            // la fusion attend ses sons (calculés par tranches) : jamais de calcul pendant la cinématique, même si l'équipe arrive très vite
+            if (active > 0 && n == active && (!fusion || fusion.Ready)) StartCoroutine(Finale());
         }
 
         IEnumerator Finale()

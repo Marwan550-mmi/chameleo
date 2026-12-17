@@ -64,6 +64,13 @@ namespace Chameleo
         Vector3 heart, forward, right;
         bool guideTouched, guideWas, celebrated;
 
+        const float ReadyTimeout = 10f;                                // sécurité : la fusion part quoi qu'il arrive après 10 s
+
+        /// <summary>Sons de la fusion calculés et shaders préchauffés : la cinématique peut commencer sans calcul en cours.</summary>
+        public bool Ready => warmed && FusionAudio.Ready || Time.timeSinceLevelLoad > ReadyTimeout;
+
+        bool warmed;
+
         void Start()
         {
             if (creature) creature.Prepare();
@@ -80,7 +87,7 @@ namespace Chameleo
         {
             yield return null;
             var view = Camera.main;
-            if (!view) yield break;
+            if (!view) { warmed = true; yield break; }
             Vector3 at = view.transform.position + view.transform.forward * 3f;
             var temp = new List<GameObject>();
             foreach (var source in new[] { glowMaterial, haloMaterial })
@@ -100,8 +107,17 @@ namespace Chameleo
                 temp.Add(go);
             }
             if (creature) creature.Warm(at);
+            // lumière ponctuelle quasi nulle : la lumière de la fusion est la seule lumière additionnelle de la finale ; sans elle,
+            // le navigateur compilait les variantes « lumière additionnelle » des shaders à l'écran au début de la fusion
+            var warmLight = new GameObject("Prechauffage_Lumiere").AddComponent<Light>();
+            warmLight.type = LightType.Point;
+            warmLight.shadows = LightShadows.None;
+            warmLight.range = 30f;
+            warmLight.intensity = 0.001f;
+            warmLight.transform.position = at;
             yield return null;
             yield return null;
+            Destroy(warmLight.gameObject);
             foreach (var go in temp)
             {
                 if (!go) continue;
@@ -109,6 +125,7 @@ namespace Chameleo
                 Destroy(go);
             }
             if (creature) creature.EndWarm();
+            warmed = true;
         }
 
         void OnDestroy()
