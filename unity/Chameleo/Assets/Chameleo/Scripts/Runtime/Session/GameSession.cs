@@ -104,6 +104,14 @@ namespace Chameleo
 
         public CharacterInputFrame Read() => edges.Build(move, (buttons & Jump) != 0, (buttons & Tongue) != 0,
             (buttons & Power) != 0, (buttons & Camouflage) != 0);
+
+        /// <summary>Téléphone parti ou revenu : joystick au centre, boutons relâchés (rien ne reste enfoncé ni ne part tout seul).</summary>
+        public void Release()
+        {
+            move = Vector2.zero;
+            buttons = 0;
+            edges.Reset();
+        }
     }
 
     [Serializable]

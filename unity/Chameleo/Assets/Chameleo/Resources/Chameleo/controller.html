@@ -214,7 +214,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   #pad #who { font-size:19px; }
   /* le nom de la map s'arrête avant la bulle de Caléane, centrée (bord gauche de la bulle ≈ 28 % de la largeur) */
   #pad #palier { font-size:12px; max-width:calc(28vw - 72px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  #pad #change { pointer-events:auto; min-height:38px; padding:6px 12px; font-size:13px; }
+  #pad #change { pointer-events:auto; min-height:44px; padding:8px 14px; font-size:14px; }
   #pad .hint { position:absolute; z-index:6; top:max(8px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
     width:max-content; max-width:min(44vw, 440px); font-size:13px; padding:6px 12px 6px 6px; }
   #pad .hint .guide { width:30px; height:30px; border-width:2px; }
@@ -374,6 +374,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
     ws.onopen = () => { retry = 500; hello(); };
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
     ws.onclose = e => {
+      releaseAll();                                             // rien ne reste enfoncé à la reconnexion
       if (e.code === 4004 || e.code === 4001) {                // partie introuvable ou terminée : il faut rescanner
         show('connect');
         $('connect').classList.add('lost');
@@ -478,7 +479,14 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
 
   $('ready').onclick = () => { if (!assigned) return; buzz(ready ? 10 : [15, 50, 15]); send({ t: 'ready', c: ready ? '0' : '1' }); };
   $('toPad').onclick = () => { wantLobby = false; show('pad'); wake(); };
-  $('change').onclick = () => { wantLobby = true; show('lobby'); };
+  // « Changer » répond aussi à un deuxième doigt (le pouce gauche tient le joystick) : le navigateur ne crée de « click » que pour
+  // le premier doigt posé. Le doigt doit s'être posé sur le bouton ; « click » reste pour l'accessibilité (lecteur d'écran).
+  let changeFinger = null, lobbyAt = -1e9;
+  function toLobby() { const now = performance.now(); if (now - lobbyAt < 500) return; lobbyAt = now; releaseAll(); wantLobby = true; show('lobby'); }
+  $('change').addEventListener('pointerdown', e => { changeFinger = e.pointerId; });
+  $('change').addEventListener('pointerup', e => { if (e.pointerId === changeFinger) { changeFinger = null; toLobby(); } });
+  $('change').addEventListener('pointercancel', () => { changeFinger = null; });
+  $('change').onclick = toLobby;
   $('mapPrev').onclick = () => { buzz(8); send({ t: 'map', c: '-1' }); };
   $('mapNext').onclick = () => { buzz(8); send({ t: 'map', c: '1' }); };
 
@@ -496,6 +504,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   const endStick = e => { if (e.pointerId !== stickId) return; stickId = null; stick.classList.remove('held'); base.style.display = 'none';
     move = { x: 0, y: 0 }; knob.style.left = '40px'; knob.style.top = '40px'; sendInput(true); };
   stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
+  stick.addEventListener('lostpointercapture', endStick);
   function updateStick(e) {
     const rect = stick.getBoundingClientRect();
     let dx = e.clientX - rect.left - cx, dy = e.clientY - rect.top - cy; const r = 60, d = Math.hypot(dx, dy);
@@ -516,6 +525,19 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:27px; line-he
   // pouvoir en recharge, camouflage épuisé : le bouton refuse d'un petit geste et d'une vibration courte, sans texte
   $('bPower').addEventListener('pointerdown', () => { if (cooling) nope($('bPower')); });
   $('bCamo').addEventListener('pointerdown', () => { if ($('bCamo').classList.contains('locked')) nope($('bCamo')); });
+
+  // tout relâcher : application en arrière-plan, écran verrouillé, connexion perdue ou retour au salon. Sur iPhone, le doigt
+  // levé pendant ce temps n'envoie parfois aucun « pointerup » : sans cela, un bouton ou le joystick resterait enfoncé.
+  function releaseAll() {
+    stickId = null; stick.classList.remove('held'); base.style.display = 'none';
+    knob.style.left = '40px'; knob.style.top = '40px';
+    for (const id of ['bJump', 'bTongue', 'bPower', 'bCamo']) $(id).classList.remove('down');
+    move = { x: 0, y: 0 }; buttons = 0;
+    sendInput(true);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+  window.addEventListener('pagehide', releaseAll);
+  window.addEventListener('blur', releaseAll);
 
   function sendInput(force) {
     const msg = JSON.stringify({ t: 'in', x: move.x, y: move.y, b: buttons });

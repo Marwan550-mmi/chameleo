@@ -49,6 +49,13 @@ namespace Chameleo
             jump = jumpHeld; tongue = tongueHeld; power = powerHeld;
             return cached;
         }
+
+        /// <summary>Tout relâché : le prochain appui compte comme un appui neuf.</summary>
+        public void Reset()
+        {
+            jump = tongue = power = false;
+            frame = -1;
+        }
     }
 
     /// <summary>Clavier (deux schémas) pour tester sur l'ordinateur sans téléphone.</summary>

@@ -143,6 +143,7 @@ namespace Chameleo
             byConnection[connection] = p;
             if (p.character.HasValue && p.source != null)
             {
+                p.source.Release();                                 // rien d'enfoncé tant que le téléphone n'a rien envoyé
                 p.source.connected = true;
                 p.source.name = p.name;
                 GameSession.Instance?.Assign(p.character.Value, p.source, p.name);
@@ -195,7 +196,11 @@ namespace Chameleo
             if (p.connection >= 0) byConnection.Remove(p.connection);
             p.connection = -1;
             p.disconnectedAt = Time.unscaledTime;
-            if (p.source != null) p.source.connected = false;      // le bot reprend la main tout de suite
+            if (p.source != null)
+            {
+                p.source.connected = false;                         // le bot reprend la main tout de suite
+                p.source.Release();                                 // boutons tenus pendant la coupure : relâchés
+            }
             p.ready = false;
             ReadyChanged?.Invoke();
             if (p.character.HasValue) Say($"{p.name} s'est déconnecté : un bot joue {Name(p.character.Value)}", NoticeKind.Left);

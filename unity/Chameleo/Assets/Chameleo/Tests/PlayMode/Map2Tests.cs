@@ -646,6 +646,66 @@ namespace Chameleo.Tests
             yield return Await(ws2.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
         }
 
+        /// <summary>
+        /// Boutons simultanés, maintenus puis relâchés ; puis coupure en plein appui : à la reconnexion, rien ne reste enfoncé
+        /// (ni saut ni pouvoir déclenché tout seul, ni caméléon qui continue de marcher) tant que le téléphone n'a rien envoyé.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Aucun_bouton_ne_reste_enfonce_apres_une_coupure()
+        {
+            int port = session.Phones.Port;
+            var ws = new ClientWebSocket();
+            yield return Await(ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/ws"), CancellationToken.None));
+            Listen(ws);
+            yield return Await(Send(ws, "{\"t\":\"hello\",\"token\":\"\",\"name\":\"Coupure\"}"));
+            string lobby = null;
+            yield return Expect("\"t\":\"lobby\"", m => lobby = m);
+            string token = JsonUtility.FromJson<LobbyMessage>(lobby).token;
+            yield return Await(Send(ws, "{\"t\":\"pick\",\"c\":\"caleane\"}"));
+            yield return TestKit.WaitUntil(() => session.Slot(CharacterId.Caleane).IsHuman, 3f);
+            var source = session.SourceFor(CharacterId.Caleane) as PhoneInputSource;
+            Assert.IsNotNull(source);
+
+            yield return Await(Send(ws, "{\"t\":\"in\",\"x\":1,\"y\":0,\"b\":15}"));
+            yield return TestKit.WaitUntil(() => source.buttons == 15, 2f);
+            var all = source.Read();
+            Assert.IsTrue(all.jumpPressed && all.tonguePressed && all.powerPressed && all.camouflageHeld && all.jumpHeld,
+                "quatre boutons appuyés en même temps");
+            yield return null;                                              // les appuis sont lus une fois par image
+            var held = source.Read();
+            Assert.IsTrue(held.jumpHeld && held.camouflageHeld && !held.jumpPressed && !held.powerPressed,
+                "maintenus : pas de nouvel appui à chaque image");
+            yield return Await(Send(ws, "{\"t\":\"in\",\"x\":1,\"y\":0,\"b\":8}"));
+            yield return TestKit.WaitUntil(() => source.buttons == 8, 2f);
+            var partial = source.Read();
+            Assert.IsTrue(partial.camouflageHeld && !partial.jumpHeld, "relâcher le saut garde le camouflage");
+
+            yield return Await(Send(ws, "{\"t\":\"in\",\"x\":0.8,\"y\":0.6,\"b\":5}"));
+            yield return TestKit.WaitUntil(() => source.buttons == 5, 2f);
+            source.Read();                                                  // l'appui est vu une fois avant la coupure
+            ws.Abort();                                                     // coupure brutale, doigts encore posés
+            ws.Dispose();
+            yield return TestKit.WaitUntil(() => !source.IsActive, PhoneLobby.SilenceTimeout + 2f);   // coupure ou silence
+            Assert.IsFalse(source.IsActive, "coupure détectée : un bot reprend Caléane");
+            Assert.AreEqual(0, source.buttons, "coupure : les boutons sont relâchés");
+            Assert.AreEqual(Vector2.zero, source.move, "coupure : le joystick revient au centre");
+
+            var ws2 = new ClientWebSocket();
+            yield return Await(ws2.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/ws"), CancellationToken.None));
+            Listen(ws2);
+            yield return Await(Send(ws2, $"{{\"t\":\"hello\",\"token\":\"{token}\",\"name\":\"Coupure\"}}"));
+            yield return TestKit.WaitUntil(() => source.IsActive, 3f);
+            Assert.IsTrue(source.IsActive, "reconnexion : le joueur retrouve Caléane");
+            var back = source.Read();
+            Assert.IsFalse(back.jumpPressed || back.powerPressed || back.tonguePressed || back.jumpHeld || back.camouflageHeld,
+                "reconnexion : aucun saut ni pouvoir ne part tout seul");
+            Assert.AreEqual(Vector2.zero, back.move, "reconnexion : le caméléon ne repart pas tout seul");
+            yield return Await(Send(ws2, "{\"t\":\"in\",\"x\":0,\"y\":0,\"b\":1}"));
+            yield return TestKit.WaitUntil(() => source.buttons == 1, 2f);
+            Assert.IsTrue(source.Read().jumpPressed, "reconnexion : le premier saut n'est pas perdu");
+            yield return Await(ws2.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
+        }
+
         [UnityTest]
         public IEnumerator Deux_telephones_ne_peuvent_pas_prendre_le_meme_personnage()
         {
