@@ -38,6 +38,8 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
   l'écran de jeu tant que le navigateur n'a pas fermé la connexion (la télé, elle, rend la main à un bot).
 - `M_Coeur_Lumiere_Colore`, `M_Salle_Coeur_Colore`, `M_Source_Coloree_Unity` (autres maps) : Unity leur a retiré le mot-clé
   `_EMISSION` dans la copie de travail pendant les tests ; non commités (la version GitHub garde la lueur).
+- `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` échoue par intermittence (un « saut de dégagement » de Caléo au
+  bord du ravin) : 2 échecs sur les 6 dernières séries, dont un le 17/12 à 05 h 20, avant les changements de caméra et de couleurs.
 - Tests d'autres maps instables, échecs présents sans les changements de la map 1 (vérifié par exécution de référence) :
   `Map2_objectifs_uniques_et_reussites` (bloque au palier 3 ou 7 selon les parties) ; `M3_Palier1_bots_tiennent_le_cristal…`
   (ancienne map 3, hors campagne : 1 réussite sur 3 sans la correction des bots, 0 sur 3 avec — même blocage au « pont de
@@ -77,6 +79,8 @@ collisions → Chrome. Tests « éditeur » = tests PlayMode Unity (bots et entr
 | 17/12 | Sauts au-dessus de l'eau simplifiés sans supprimer l'épreuve : gué invisible avec une seule pierre fragile par rangée (deux pierres sûres par rangée au lieu d'un chemin unique en zigzag), pierres visibles 20 s au lieu de 16, 1,1 s pour quitter une pierre qui se fissure (au lieu de 0,75 s) ; pierres de couleur : un piège tremble de plus en plus pendant 0,7 s avant de s'enfoncer (au lieu de 0,45 s), la pierre orange laisse 1,2 s à un autre que Caléo | éditeur : `M1_Palier1…` et `M1_Palier5_gue_invisible` réussis, 0 chute (gué traversé en 11 s de jeu par les bots) |
 | 17/12 | Boutons sans ombre (« Passer l'histoire », « Paramètres », « Quitter », « Retour ») : au survol ou au focus, le contour passait devant le fond et cachait texte et icône sous une pastille jaune. Contour toujours derrière le fond | vu dans Chrome sur la build du 17/12 (souris sur « Passer l'histoire ») ; éditeur : `Le_contour_de_focus_reste_derriere_le_fond_des_boutons` |
 | 17/12 | Décor qui masque, avec la nouvelle caméra (audit 4 bots) : poteaux d'ancrage 14,9 s (21 s avant), buisson 8,5 s, pont de planches 0,6 s, tous estompés progressivement, jamais supprimés | éditeur : `Audit_map1_quatre_bots` |
+| 17/12 | Collisions du décor (audit `MapInspector.AuditDecor`) : 22 décors en relief traversables sur une zone de marche (53 à l'audit du 3/12), dont 11 buissons laissés traversables exprès ; les rochers, troncs et lanternes restants sont près d'un point d'apparition, d'une sortie ou d'un mécanisme (jamais bloqués) | audit éditeur ; audit 4 bots : 0 chute |
+| 17/12 | **Contrôle dans Chrome** (build WebGL v=202612170849, mode démo à quatre bots, paliers 1 à 8) : caméra de côté, équipe visible à chaque palier ; pierres violette et orange, pièges fissurés entourés du bleu de Caléa ; frise en haut au centre qui coche Caléane puis Caléon à la porte de ronces, cachée pendant les présentations ; gué traversé, pierres fragiles fissurées ; signe en étoile du pont et nouvelle phrase des leviers ; frise du gardien à quatre étapes ; finale « Toute la famille est réunie ! » ; « Passer l'histoire » lisible au survol | Chrome, sans téléphone réel |
 
 ## Terminé
 
