@@ -120,9 +120,14 @@ namespace Chameleo.Level02
             rideT += rideSpeed * Time.deltaTime / Mathf.Max(1f, Vector3.Distance(a, b));
             float k = Mathf.Clamp01(rideT);
             Vector3 p = Vector3.Lerp(a, b, k) + Vector3.down * (hang + sag * Mathf.Sin(k * Mathf.PI));
-            rider.MoveExternal(p, false);
-            rider.FaceTowards(b);
-            if (k < 1f) return;
+            // l'anneau d'arrivée est sur un poteau : le caméléon suspendu lâche la ligne en arrivant contre le poteau, pas dedans
+            bool atPost = k > 0.5f && !BodyPath.Free(rider.Motor.Controller, p);
+            if (!atPost)
+            {
+                rider.MoveExternal(p, false);
+                rider.FaceTowards(b);
+                if (k < 1f) return;
+            }
             var c = rider;
             rider = null;
             c.ReleaseState(this);

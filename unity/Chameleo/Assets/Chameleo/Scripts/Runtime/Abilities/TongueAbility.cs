@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 
@@ -194,7 +195,8 @@ namespace Chameleo
                     pullStart = pulledAlly.Feet;
                     rescueLanding = ComputeRescueLanding(pullStart);
                     pullProgress = 0f;
-                    pullDistance = Mathf.Max(0.5f, Vector3.Distance(pullStart, RescueLanding()));
+                    pullDistance = Mathf.Max(0.5f, Vector3.Distance(pullStart, RescueLanding()));   // même durée qu'avant
+                    PlanRescue();
                     break;
                 case TongueTargetKind.Ring:
                     owner.TrySetState(CharacterState.Rooted, this);
@@ -234,8 +236,7 @@ namespace Chameleo
                     if (pulledAlly == null) { Detach(); return; }
                     pullProgress += stats.tonguePullSpeed * dt / pullDistance;
                     float k = Mathf.Clamp01(pullProgress);
-                    Vector3 q = Vector3.Lerp(pullStart, RescueLanding(), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.4f;
-                    pulledAlly.MoveExternal(q, false);
+                    pulledAlly.MoveExternal(BodyPath.Along(rescuePath, k * rescueLength), false);
                     pulledAlly.FaceTowards(owner.Feet);
                     if (k >= 1f) FinishRescue();
                     break;
@@ -256,34 +257,67 @@ namespace Chameleo
         }
 
         const float HangBelowAnchor = 1.3f;
-        Vector3 grappleVia;
-        float grappleFirstLeg;
-        bool grappleHoist;
+        const float HoistClearance = 0.4f;                                 // au-dessus du rebord avant de passer par-dessus
+        const float HoistMaxRise = 2.5f, HoistRiseStep = 0.3f;             // monter plus haut si un poteau ou une paroi dépasse
+        static readonly float[] HangOffsets = { 0f, 0.35f, 0.7f };          // suspendu un peu à l'écart d'un poteau ou d'une paroi
+        List<Vector3> grapplePath = new List<Vector3>();
+        float grappleLength;
 
-        /// <summary>Traction : si l'accroche est au-dessus du départ et de l'arrivée, le caméléon monte d'abord sous l'accroche puis
-        /// passe par-dessus le rebord (hissage) ; sinon trajet direct légèrement bombé.</summary>
+        /// <summary>
+        /// Traction : si l'accroche est au-dessus du départ et de l'arrivée, le caméléon monte d'abord sous l'accroche puis passe
+        /// par-dessus le rebord (hissage) ; sinon trajet direct légèrement bombé. Le trajet retenu ne traverse ni le rebord, ni le
+        /// poteau de l'anneau, ni le décor (sinon : suspendu à l'écart, monté plus haut que le rebord, bond plus haut).
+        /// </summary>
         void PlanGrapple()
         {
             Vector3 landing = GrappleLanding();
-            grappleVia = target.AttachPoint + Vector3.down * HangBelowAnchor;
-            grappleHoist = grappleVia.y > Mathf.Min(pullStart.y, landing.y) + 0.5f;
-            grappleFirstLeg = grappleHoist ? Vector3.Distance(pullStart, grappleVia) : 0f;
-            float total = grappleHoist ? grappleFirstLeg + Vector3.Distance(grappleVia, landing) : Vector3.Distance(pullStart, landing);
-            pullDistance = Mathf.Max(0.5f, total);
+            Vector3 via = target.AttachPoint + Vector3.down * HangBelowAnchor;
+            bool hoist = via.y > Mathf.Min(pullStart.y, landing.y) + 0.5f;
+            var cc = owner.Motor.Controller;
+            grapplePath = hoist ? HoistPath(cc, via, landing) : BodyPath.ClearArc(cc, pullStart, landing, 0.8f, 2.8f) ?? BodyPath.Arc(pullStart, landing, 0.8f);
+            grappleLength = BodyPath.Length(grapplePath);
+            pullDistance = Mathf.Max(0.5f, grappleLength);
         }
 
-        Vector3 GrapplePoint(float g)
+        List<Vector3> HoistPath(CharacterController cc, Vector3 via, Vector3 landing)
         {
-            Vector3 landing = GrappleLanding();
-            if (!grappleHoist) return Vector3.Lerp(pullStart, landing, g) + Vector3.up * Mathf.Sin(g * Mathf.PI) * 0.8f;
-            float s = g * pullDistance;
-            if (s <= grappleFirstLeg) return Vector3.Lerp(pullStart, grappleVia, s / Mathf.Max(0.01f, grappleFirstLeg));
-            return Vector3.Lerp(grappleVia, landing, (s - grappleFirstLeg) / Mathf.Max(0.01f, pullDistance - grappleFirstLeg));
+            var direct = new List<Vector3> { pullStart, via, landing };
+            if (BodyPath.Clear(cc, direct)) return direct;
+            Vector3 away = via - landing;
+            away.y = 0f;
+            away = away.sqrMagnitude > 1e-4f ? away.normalized : -owner.transform.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, away);
+            foreach (var dir in new[] { away, side, -side })
+                foreach (float offset in HangOffsets)
+                {
+                    if (offset == 0f && dir != away) continue;
+                    Vector3 hang = via + dir * offset;
+                    for (float top = Mathf.Max(landing.y + HoistClearance, hang.y); top <= via.y + HoistMaxRise; top += HoistRiseStep)
+                    {
+                        var over = new List<Vector3> { pullStart, hang, new Vector3(hang.x, top, hang.z), new Vector3(landing.x, top, landing.z), landing };
+                        if (BodyPath.Clear(cc, over)) return over;
+                    }
+                }
+            return direct;                                                     // aucun trajet libre trouvé : comportement d'origine
         }
+
+        Vector3 GrapplePoint(float g) => BodyPath.Along(grapplePath, g * grappleLength);
 
         Vector3 rescueLanding;
 
         Vector3 RescueLanding() => rescueLanding;
+
+        const float RescueArc = 1.4f, RescueArcMax = 3.4f;
+        List<Vector3> rescuePath = new List<Vector3>();
+        float rescueLength;
+
+        /// <summary>Le frère tiré passe en arc au-dessus d'une rambarde, d'un rocher ou d'une souche (plus haut si besoin) au lieu de les traverser.</summary>
+        void PlanRescue()
+        {
+            var cc = pulledAlly.Motor.Controller;
+            rescuePath = BodyPath.ClearArc(cc, pullStart, rescueLanding, RescueArc, RescueArcMax) ?? BodyPath.Arc(pullStart, rescueLanding, RescueArc);
+            rescueLength = BodyPath.Length(rescuePath);
+        }
 
         /// <summary>Point d'arrivée du frère sauvé : sur la terre ferme, derrière ou à côté du sauveteur (jamais côté eau).</summary>
         Vector3 ComputeRescueLanding(Vector3 from)

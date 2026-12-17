@@ -357,6 +357,7 @@ namespace Chameleo
             var prev = new Vector3[n];
             var delay = new float[n];
             var arrived = new bool[n];
+            var plan = new WalkPlan[n];
             float walk = callTime - 0.45f;
             for (int i = 0; i < n; i++)
             {
@@ -366,6 +367,7 @@ namespace Chameleo
                 startPolar[i] = Polar(c.Feet);
                 endPolar[i] = Polar(Place(i));
                 endPolar[i].x = startPolar[i].x + Mathf.DeltaAngle(startPolar[i].x * Mathf.Rad2Deg, endPolar[i].x * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                plan[i] = PlanWalk(c, startPolar[i], endPolar[i]);
                 y[i] = c.Feet.y;
                 prev[i] = c.Feet;
                 delay[i] = 0.12f * i;
@@ -381,11 +383,12 @@ namespace Chameleo
                     var c = walkers[i];
                     float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - delay[i]) / (walk - delay[i])));
                     float a = Mathf.Lerp(startPolar[i].x, endPolar[i].x, e);
-                    float r = Mathf.Max(Mathf.Lerp(startPolar[i].y, endPolar[i].y, e), Mathf.Min(PedestalClearance, startPolar[i].y));
+                    float r = WalkRadius(startPolar[i], endPolar[i], e) + Sample(plan[i].detour, e);
                     Vector3 p = heart + (right * Mathf.Cos(a) + forward * Mathf.Sin(a)) * r;
                     float ground = Ground(p).y;
-                    if (ground > y[i] + 0.6f) ground = y[i];                         // haut d'un menhir ou d'un rocher : on ne grimpe pas dessus
-                    y[i] = Mathf.Lerp(y[i], ground, 1f - Mathf.Exp(-dt * 10f));      // marches du socle descendues sans à-coup
+                    if (ground > y[i] + ClimbLimit) ground = y[i];                   // haut d'un menhir ou d'un rocher : on ne grimpe pas dessus
+                    float target = Mathf.Max(ground, Sample(plan[i].rise, e));       // marche du socle : petit bond avant le rebord, pas dedans
+                    y[i] = Mathf.Lerp(y[i], target, 1f - Mathf.Exp(-dt * (target > y[i] ? RiseRate : FallRate)));
                     p.y = y[i];
                     c.MoveExternal(p, false);
                     Vector3 v = (p - prev[i]) / dt;
@@ -413,6 +416,96 @@ namespace Chameleo
         // rubans autour du cristal ; lueur multicolore gardée par le cristal après la fusion
         const float CrystalCover = 0.75f;
         const float CrystalWrap = 1.0f, CrystalGlowFill = 0.4f, CrystalGlowRim = 1.4f, AboveCrystal = 0.8f;
+
+        // Trajet de l'appel, préparé au départ. Détour autour d'un menhir ou d'un rocher : écart vers l'extérieur (ou l'intérieur) du
+        // cercle, le plus court qui libère le corps, étalé un peu avant et après l'obstacle ; rien à l'arrivée (la place au pied du
+        // cristal est libre). Hauteur : la marche du socle (0,5 m, plus haute qu'un pas) se franchit d'un petit bond qui commence
+        // avant le rebord ; sans cela le corps, qui suit le sol avec retard, entrait dans le rebord.
+        const int DetourSamples = 40, DetourSpread = 4, RiseLookAhead = 2;
+        const float DetourStep = 0.3f, DetourMax = 2.4f, ClimbLimit = 0.6f, HopMax = 0.4f, HopStep = 0.05f;
+        const float RiseRate = 25f, FallRate = 10f;
+
+        struct WalkPlan { public float[] detour, rise; }
+
+        float WalkRadius(Vector2 from, Vector2 to, float e) => Mathf.Max(Mathf.Lerp(from.y, to.y, e), Mathf.Min(PedestalClearance, from.y));
+
+        WalkPlan PlanWalk(ChameleonCharacter c, Vector2 from, Vector2 to)
+        {
+            var cc = c.Motor.Controller;
+            var need = new float[DetourSamples + 1];
+            for (int k = 0; k <= DetourSamples; k++)
+            {
+                float e = k / (float)DetourSamples;
+                need[k] = FreeOffset(cc, Mathf.Lerp(from.x, to.x, e), WalkRadius(from, to, e), c.Feet.y);
+            }
+            var spread = new float[need.Length];
+            for (int k = 0; k < need.Length; k++)
+                for (int j = Mathf.Max(0, k - DetourSpread); j <= Mathf.Min(need.Length - 1, k + DetourSpread); j++)
+                {
+                    float v = need[j] * (1f - Mathf.Abs(j - k) / (DetourSpread + 1f));
+                    if (Mathf.Abs(v) > Mathf.Abs(spread[k])) spread[k] = v;
+                }
+            for (int k = 0; k < spread.Length; k++) spread[k] *= 1f - SS(0.85f, 1f, k / (float)DetourSamples);
+            return new WalkPlan { detour = spread, rise = PlanRise(cc, from, to, spread, c.Feet.y) };
+        }
+
+        /// <summary>Hauteur des pieds à chaque pas du trajet : le sol, plus le petit bond qui libère le corps, pris un peu en avance.</summary>
+        float[] PlanRise(CharacterController cc, Vector2 from, Vector2 to, float[] detour, float feetY)
+        {
+            var rise = new float[DetourSamples + 1];
+            float y = feetY;
+            for (int k = 0; k <= DetourSamples; k++)
+            {
+                float e = k / (float)DetourSamples;
+                Vector3 g = Ground(heart + Dir(Mathf.Lerp(from.x, to.x, e)) * (WalkRadius(from, to, e) + detour[k]));
+                if (g.y > y + ClimbLimit) g.y = y;
+                rise[k] = g.y + Mathf.Max(0f, Hop(cc, g));
+                y = g.y;
+            }
+            var ahead = new float[rise.Length];
+            for (int k = 0; k < rise.Length; k++)
+            {
+                ahead[k] = rise[k];
+                for (int j = k + 1; j <= Mathf.Min(rise.Length - 1, k + RiseLookAhead); j++) ahead[k] = Mathf.Max(ahead[k], rise[j]);
+            }
+            return ahead;
+        }
+
+        /// <summary>De combien soulever le corps pour qu'il soit libre (petit bond par-dessus une marche) ; -1 si un bond ne suffit pas.</summary>
+        static float Hop(CharacterController cc, Vector3 feet)
+        {
+            for (float h = 0f; h <= HopMax + 0.001f; h += HopStep)
+                if (BodyPath.Free(cc, feet + Vector3.up * h)) return h;
+            return -1f;
+        }
+
+        float FreeOffset(CharacterController cc, float angle, float radius, float feetY)
+        {
+            if (Walkable(cc, angle, radius, feetY)) return 0f;
+            for (float o = DetourStep; o <= DetourMax + 0.001f; o += DetourStep)
+            {
+                if (Walkable(cc, angle, radius + o, feetY)) return o;
+                if (radius - o > PedestalClearance && Walkable(cc, angle, radius - o, feetY)) return -o;
+            }
+            return 0f;
+        }
+
+        /// <summary>
+        /// Le haut d'un menhir ou d'un rocher n'est pas un sol pour la marche (on ne grimpe pas dessus) : c'est un obstacle. Une marche
+        /// qu'un petit bond franchit n'en est pas un.
+        /// </summary>
+        bool Walkable(CharacterController cc, float angle, float radius, float feetY)
+        {
+            Vector3 g = Ground(heart + Dir(angle) * radius);
+            return g.y <= feetY + ClimbLimit && (BodyPath.Free(cc, g) || BodyPath.Free(cc, g + Vector3.up * HopMax));
+        }
+
+        static float Sample(float[] plan, float e)
+        {
+            float x = Mathf.Clamp01(e) * DetourSamples;
+            int k = Mathf.Min((int)x, DetourSamples - 1);
+            return Mathf.Lerp(plan[k], plan[k + 1], x - k);
+        }
 
         Vector2 Polar(Vector3 p)
         {

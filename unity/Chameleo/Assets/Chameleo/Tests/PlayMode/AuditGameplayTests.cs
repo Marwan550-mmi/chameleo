@@ -41,6 +41,24 @@ namespace Chameleo.Tests
 
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
+        /// <summary>
+        /// Objet solide dans lequel le corps du caméléon est entré (capsule un peu réduite, au-dessus de la hauteur de marche : le sol,
+        /// les marches et le simple contact contre un mur ne comptent pas). Null si le caméléon est libre.
+        /// </summary>
+        static Collider Intrusion(ChameleonCharacter c)
+        {
+            var cc = c.Motor.Controller;
+            if (!cc || !cc.enabled || c.Visual.CinematicScale < 0.3f) return null;   // fondu dans la lumière (fusion) : invisible
+            float r = cc.radius * 0.8f;
+            Vector3 feet = c.transform.position;
+            Vector3 low = feet + Vector3.up * (cc.stepOffset + 0.05f + r), high = feet + Vector3.up * Mathf.Max(cc.height - r, cc.stepOffset + 0.05f + r);
+            foreach (var col in Physics.OverlapCapsule(low, high, r, Layers.SolidMask, QueryTriggerInteraction.Ignore))
+                if (!col.transform.IsChildOf(c.transform)) return col;
+            return null;
+        }
+
+        static string Path(Transform t) => t.parent ? $"{t.parent.name}/{t.name}" : t.name;
+
         static IEnumerator Run(string scene, string label, float gameSeconds, bool idleHuman)
         {
             SceneManager.LoadScene(scene);
@@ -67,6 +85,8 @@ namespace Chameleo.Tests
                 if (fallSpots.Count < 8) fallSpots.Add($"{c.DisplayName} palier {dir.CurrentIndex + 1} en {c.Feet:F0} « {c.Bot?.Status} »");
             };
             GameEvents.CharacterFell += countFall;
+            var inside = new Dictionary<string, float>();                   // caméléon dans un objet solide : objet + état → secondes
+            var insideSpots = new List<string>();
             int lastZone = dir.CurrentIndex;
             Time.timeScale = 3f;
             float t0 = Time.time;
@@ -79,6 +99,16 @@ namespace Chameleo.Tests
                 {
                     if (c.IsRespawning) continue;
                     var s = stats[c];
+                    var hit = Intrusion(c);
+                    if (hit)
+                    {
+                        string step = FusionCinematic.Current != FusionCinematic.Step.None ? $"/fusion {FusionCinematic.Current}" : "";
+                        string key = $"{Path(hit.transform)} [{c.State}{step}]";
+                        inside.TryGetValue(key, out float sec);
+                        inside[key] = sec + dt;
+                        if (insideSpots.Count < 12 && sec == 0f)
+                            insideSpots.Add($"{c.DisplayName} palier {dir.CurrentIndex + 1} en {c.Feet:F1} dans {Path(hit.transform)} ({c.State}, « {c.Bot?.Status} »)");
+                    }
                     float speed = c.Motor.HorizontalVelocity.magnitude;
                     bool normal = c.State == CharacterState.Normal;
                     if (speed > 0.3f) s.moving += dt;
@@ -124,6 +154,9 @@ namespace Chameleo.Tests
             if (fallsByZone.Count > 0)
                 sb.AppendLine("  chutes par palier : " + string.Join(", ", fallsByZone.OrderBy(kv => kv.Key).Select(kv => $"palier {kv.Key + 1} : {kv.Value}")));
             foreach (var f in fallSpots) sb.AppendLine("  chute : " + f);
+            sb.AppendLine($"  caméléon dans un objet solide : {inside.Values.Sum():0.0} s au total");
+            foreach (var kv in inside.OrderByDescending(kv => kv.Value).Take(12)) sb.AppendLine($"    {kv.Key} — {kv.Value:0.0} s");
+            foreach (var spot in insideSpots) sb.AppendLine("    première fois : " + spot);
             foreach (var kv in OcclusionFader.HiddenSeconds.OrderByDescending(kv => kv.Value).Take(8))
                 sb.AppendLine($"  décor qui cache l'action : {kv.Key} — {kv.Value:0.0} s (estompé)");
             string report = sb.ToString();

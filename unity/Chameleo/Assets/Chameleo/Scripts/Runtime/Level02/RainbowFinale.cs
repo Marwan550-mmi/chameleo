@@ -71,23 +71,35 @@ namespace Chameleo.Level02
             if (LevelDirector.Current) LevelDirector.Current.FinishLevel();
         }
 
+        const float GatherSpeed = 4f, GatherMin = 1.6f, GatherMax = 4f;
+
+        /// <summary>Chacun rejoint son socle en contournant le décor (autres socles, cœur de la Source, rochers), jamais au travers.</summary>
         IEnumerator GatherOnSocles(List<ChameleonCharacter> party)
         {
-            var starts = new List<Vector3>();
-            foreach (var c in party) starts.Add(c.Feet);
-            for (float t = 0f; t < 1.6f; t += Time.deltaTime)
+            var routes = new List<List<Vector3>>();
+            var lengths = new List<float>();
+            float longest = 0f;
+            foreach (var c in party)
             {
-                float k = Mathf.SmoothStep(0f, 1f, t / 1.6f);
+                int s = (int)c.Id;
+                Vector3 goal = s < socles.Length && socles[s] ? socles[s].position : c.Feet;
+                var route = BodyPath.Route(c.Motor.Controller, c.Feet, goal);
+                routes.Add(route);
+                lengths.Add(BodyPath.Length(route));
+                longest = Mathf.Max(longest, lengths[lengths.Count - 1]);
+            }
+            float duration = Mathf.Clamp(longest / GatherSpeed, GatherMin, GatherMax);
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / duration);
                 for (int i = 0; i < party.Count; i++)
                 {
-                    var c = party[i];
-                    int s = (int)c.Id;
-                    Vector3 goal = s < socles.Length && socles[s] ? socles[s].position : starts[i];
-                    c.MoveExternal(Vector3.Lerp(starts[i], goal, k), false);
-                    c.FaceTowards(source.position);
+                    party[i].MoveExternal(BodyPath.Along(routes[i], k * lengths[i]), false);
+                    party[i].FaceTowards(source.position);
                 }
                 yield return null;
             }
+            for (int i = 0; i < party.Count; i++) party[i].MoveExternal(routes[i][routes[i].Count - 1], false);
         }
 
         /// <summary>

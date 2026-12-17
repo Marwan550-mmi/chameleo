@@ -205,7 +205,8 @@ namespace Chameleo
             // arrivée sûre seulement (sol praticable, pas d'eau, pas de vide) : sinon une petite poussée sur place
             Vector3 land = Feet;
             foreach (float d in new[] { GameplayTuning.PushDistance, GameplayTuning.PushDistance * 0.6f, 0.8f })
-                if (SafeLanding(Feet + direction * d, out land)) break;
+                if (SafeLanding(Feet + direction * d, out land)                         // ni à travers un mur, un tronc ou une barrière
+                    && BodyPath.Clear(Motor.Controller, BodyPath.Arc(Feet, land, GameplayTuning.PushHeight))) break;
                 else land = Feet;
             StartCoroutine(PushedRoutine(land, by));
             return true;

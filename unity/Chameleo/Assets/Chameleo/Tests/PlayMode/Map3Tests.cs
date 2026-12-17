@@ -94,6 +94,44 @@ namespace Chameleo.Tests
             Assert.That(TestKit.Horizontal(caleane.Feet - new Vector3(1.2f, 0f, 0f)), Is.LessThan(0.3f), "Caléane n'a pas été renvoyée au point de contrôle");
         }
 
+        /// <summary>Corps du caméléon (au-dessus de la hauteur de marche) dans un objet solide.</summary>
+        static bool InsideSolid(ChameleonCharacter c)
+        {
+            var cc = c.Motor.Controller;
+            float r = cc.radius * 0.8f;
+            Vector3 feet = c.transform.position;
+            Vector3 low = feet + Vector3.up * (cc.stepOffset + 0.05f + r), high = feet + Vector3.up * Mathf.Max(cc.height - r, cc.stepOffset + 0.05f + r);
+            return Physics.CheckCapsule(low, high, r, Layers.SolidMask, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>
+        /// Anneau fixé sur le rebord, en retrait de la paroi (cas des grottes) : le point de suspension sous l'anneau est dans la roche.
+        /// Le caméléon se suspend devant la paroi puis passe par-dessus le rebord, sans jamais traverser la roche.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Traction_vers_un_anneau_pose_sur_le_rebord_ne_traverse_pas_la_paroi()
+        {
+            TestKit.FlatGround();
+            TestKit.Ground(new Vector3(0f, 2f, 5f), new Vector3(8f, 4f, 8f));          // corniche : face à z = 1, sommet à 4 m
+            var top = TestKit.Empty("Sommet", new Vector3(0f, 4f, 2.6f)).transform;
+            var a = TestKit.Empty("Anneau", new Vector3(0f, 5f, 1.4f)).AddComponent<TongueAnchor>();
+            a.kind = TongueTargetKind.Grapple;
+            a.landingPoint = top;
+            var c = TestKit.Spawn(CharacterId.Caleo, new Vector3(0f, 0.05f, -1.5f), out var input);   // en recul : la langue voit l'anneau
+            yield return TestKit.Wait(0.3f);
+            c.FaceTowards(a.AttachPoint);
+            Assert.IsTrue(c.Tongue.FireAt(a), "anneau à portée de langue");
+            float inside = 0f, end = Time.time + 5f;
+            while (Time.time < end && !(c.State == CharacterState.Normal && !c.Tongue.IsBusy && c.Feet.y > 3.5f))
+            {
+                if (InsideSolid(c)) inside += Time.deltaTime;
+                yield return null;
+            }
+            yield return TestKit.Wait(0.3f);
+            Assert.That(c.Feet.y, Is.EqualTo(4f).Within(0.15f), $"hissé sur la corniche ({c.Feet})");
+            Assert.That(inside, Is.LessThan(0.02f), "jamais à travers la paroi");
+        }
+
         [UnityTest]
         public IEnumerator Traction_a_la_langue_hisse_sur_une_corniche_de_4_metres()
         {
@@ -107,9 +145,15 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(0.3f);
             c.FaceTowards(a.AttachPoint);
             Assert.IsTrue(c.Tongue.FireAt(a), "anneau à portée de langue");
-            yield return TestKit.WaitUntil(() => c.State == CharacterState.Normal && !c.Tongue.IsBusy && c.Feet.y > 3.5f, 4f);
+            float inside = 0f, end = Time.time + 4f;
+            while (Time.time < end && !(c.State == CharacterState.Normal && !c.Tongue.IsBusy && c.Feet.y > 3.5f))
+            {
+                if (InsideSolid(c)) inside += Time.deltaTime;
+                yield return null;
+            }
             yield return TestKit.Wait(0.3f);
             Assert.That(c.Feet.y, Is.EqualTo(4f).Within(0.15f), $"hissé sur la corniche ({c.Feet})");
+            Assert.That(inside, Is.LessThan(0.02f), "hissé par-dessus le rebord, jamais à travers la paroi");
             Assert.IsTrue(c.Motor.IsGrounded, "posé sur le sommet");
         }
     }
