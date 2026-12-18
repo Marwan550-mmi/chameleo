@@ -181,7 +181,13 @@ namespace Chameleo.EditorTools
             var avoid = Object.FindObjectsByType<CamouflageBush>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Select(b => new Vector4(b.transform.position.x, 0f, b.transform.position.z, b.radius + (b.anyone ? GreenBushMargin : ColoredBushMargin)))
                 .Concat(Object.FindObjectsByType<Lever>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                    .Select(l => new Vector4(l.transform.position.x, 0f, l.transform.position.z, LeverClearance))).ToList();
+                    .Select(l => new Vector4(l.transform.position.x, 0f, l.transform.position.z, LeverClearance)))
+                .Concat(Object.FindObjectsByType<RuneDial>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .Select(d => new Vector4(d.transform.position.x, 0f, d.transform.position.z, d.radius + DialMargin)))
+                .Concat(Object.FindObjectsByType<GuardianMechanism>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .Where(m => m.block && m.socket)
+                    .SelectMany(m => new[] { m.block.transform.position, m.socket.position })
+                    .Select(p => new Vector4(p.x, 0f, p.z, LeverClearance))).ToList();
             foreach (var zone in zones)
             {
                 var steps = zone is IPowerRelay r ? r.RelaySteps : zone is ShelterCrossing ? new[] { CharacterId.Caleon } : null;
@@ -205,7 +211,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Sol plat et libre, côté caméra de l'arrivée, assez long pour toutes les pastilles (alignées le long du parcours).</summary>
-        const float GreenBushMargin = 0.4f, ColoredBushMargin = 1.2f, LeverClearance = 2f;
+        const float GreenBushMargin = 0.4f, ColoredBushMargin = 1.2f, LeverClearance = 2f, DialMargin = 0.55f;
 
         /// <summary>Distance au sol entre un point et le repère (segment le long du parcours, z Unity).</summary>
         static float SignDistance(Vector3 center, float half, Vector4 p)

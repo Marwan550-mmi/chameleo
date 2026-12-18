@@ -151,3 +151,15 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
 | 10/12 | 1280×689, qualité Mobile, paliers 1 à 3 | 60 i/s | 41,7 à 55,6 i/s |
 | 10/12 | 1280×689, qualité Mobile, map 1 complète (paliers 1 à 8) | 60 i/s | 40 à 52,6 i/s ; 12 i/s une fois à l'arrivée dans la finale (chargement) |
 | 10/12 (build b313843) | 1280×689, qualité Mobile, paliers 6 à 8 (tests Unity en cours en parallèle) | 60 i/s | 47,6 à 52,6 i/s, finale comprise (avant : 12 i/s) ; aucun `CHAMELEO_ACCROC` en jeu, seulement aux chargements de scène (361 ms map 1) |
+
+## 18/12/2026 — Map 1, palier 7 : « Le réveil du gardien » (refonte)
+
+- Petite salle devant le pont. Un géant de pierre endormi (bas-poly, fissures et cœur de magma lumineux, yeux, cristaux, mousse, ronflements) ferme le passage. Ses pièces sont créées au lancement, sans fichier de maillage (`StoneGiant`, `LowPolyMeshes`).
+- Déroulé, pouvoir par pouvoir (`GuardianMechanism`, `Palier5Gardien`) :
+  - La Vigilance de Caléa trouve le mécanisme caché : dalles, rainure, encoche et bloc.
+  - La Révélation de Caléane affiche la combinaison au-dessus du géant.
+  - **Mini-jeu à quatre** (`RuneDial`) : chacun monte sur une dalle pour tourner son symbole jusqu'à recopier la combinaison.
+  - La Force de Caléo pousse le bloc dans l'encoche, ce qui réveille le géant : yeux, fissures, redressement, poussière, secousse. Les commandes ne sont jamais bloquées.
+  - Le dôme de Caléon arrête 2 rochers : le géant s'apaise, s'écarte et s'incline.
+- Un rocher non arrêté repousse sans renvoyer au point de contrôle. La Force sur le bloc scellé le fait seulement trembler, avec un conseil.
+- Tests : la map 1 se reconstruit sans erreur. Le test à quatre joueurs (`ReveilGardienTests`) avait échoué : les bots jouaient avant la prise de main ; le test est corrigé mais pas encore relancé. Le test des bots (`M1_Palier7_reveil_du_gardien_chaque_pouvoir_compte`) n'a pas encore été lancé. Pas encore de build WebGL ni de vérification dans Chrome. Aucun test sur téléphone.

@@ -30,7 +30,7 @@ namespace Chameleo
                 new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),
                 new Step("Le gué invisible", "La passerelle est tombée : Caléane fait surgir le gué, Caléa repère les pierres fragiles !", "Le gué est franchi !"),
                 new Step("Les trois leviers", "Caléane révèle les signes : Caléo tire le levier qui porte le signe du pont !", "Le ravin est franchi !"),
-                new Step("Le gardien du pont", "Sous le dôme de Caléon, trouvez la rune et brisez-la !", "Le gardien s'est endormi !"),
+                new Step("Le réveil du gardien", "Caléa trouve le mécanisme caché du gardien endormi !", "Le gardien s'est apaisé !"),
                 new Step("Le cœur de la forêt", "Chacun sur le socle de sa couleur !", ""),
             },
             ["Niveau02_ChutesEmeraude"] = new[]
@@ -188,11 +188,15 @@ namespace Chameleo
         public const string DiveWarning = "Attention, l'ombre plonge : vite, à l'abri !";
         public const string WrongCrystal = "ce cristal reste éteint… ce n'est pas le bon.";
         public const string WrongLever = "ce levier ne fait rien… ce n'est pas le bon.";
-        public const string RuneHidden = "le barrage résiste… la rune cachée doit d'abord être révélée.";
+        public const string BlockSealed = "le bloc est scellé… Caléane, révèle d'abord les symboles !";
+        public const string BlockNeedsDials = "le bloc reste scellé : recopiez d'abord les symboles du gardien sur les quatre dalles.";
         // étapes franchies à l'intérieur d'un palier (la bulle d'objectif se met à jour)
         public const string StepBridgeDown = "Le pont-levis est baissé : traversez tous ensemble !";
-        public const string StepRuneFound = "La rune brille : Caléo, brise-la avec ta Force !";
-        public const string StepGuardianAsleep = "Le gardien dort : traversez le pont !";
+        public const string StepMechanismFound = "Un mécanisme caché ! Caléane, révèle ses symboles !";
+        public const string StepCopySymbols = "Tous les quatre : montez sur les dalles pour recopier les symboles du gardien, dans l'ordre !";
+        public const string StepPushBlock = "Les dalles sont justes : Caléo, pousse le bloc dans l'encoche ! Caléon, prépare ton dôme !";
+        public const string StepGuardianAwake = "Le gardien se réveille ! Caléon, protège l'équipe avec ton dôme !";
+        public const string StepGuardianCalm = "Le gardien s'apaise et s'écarte : traversez le pont !";
         public const string StepWheelFound = "Une roue cachée commande la porte : Caléa, montre les pièges qui l'entourent !";
         public const string StepTrapsShown = "Pièges repérés : Caléo, tourne la roue avec ta Force !";
         public const string StepGateOpen = "La porte de ronces est ouverte : passez !";

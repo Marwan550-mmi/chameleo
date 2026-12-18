@@ -261,16 +261,16 @@ namespace Chameleo.Tests
             ObjectiveTracker.Refined += onRefine;
             try
             {
-                var step = new GameText.Step("Le gardien du pont", "Sous le dôme de Caléon, trouvez la rune et brisez-la !", "Le gardien s'est endormi !");
+                var step = new GameText.Step("Le réveil du gardien", "Trouvez le mécanisme, recopiez les symboles, puis protégez-vous !", "Le gardien s'est apaisé !");
                 ObjectiveTracker.Begin("Test", 5, 6, false, step);
-                ObjectiveTracker.Refine("Test", 5, GameText.StepRuneFound);
-                ObjectiveTracker.Refine("Test", 5, GameText.StepRuneFound);             // même consigne : ignorée
+                ObjectiveTracker.Refine("Test", 5, GameText.StepMechanismFound);
+                ObjectiveTracker.Refine("Test", 5, GameText.StepMechanismFound);             // même consigne : ignorée
                 ObjectiveTracker.Refine("Test", 4, GameText.StepBridgeDown);            // palier non actif : ignoré
                 Assert.AreEqual(1, refined, "une seule mise à jour");
-                Assert.AreEqual(GameText.StepRuneFound, ObjectiveTracker.Text.instruction);
-                Assert.AreEqual("Le gardien du pont", ObjectiveTracker.Text.title, "le titre du palier ne change pas");
+                Assert.AreEqual(GameText.StepMechanismFound, ObjectiveTracker.Text.instruction);
+                Assert.AreEqual("Le réveil du gardien", ObjectiveTracker.Text.title, "le titre du palier ne change pas");
                 ObjectiveTracker.Complete("Test", 5);
-                ObjectiveTracker.Refine("Test", 5, GameText.StepGuardianAsleep);        // palier terminé : plus de mise à jour
+                ObjectiveTracker.Refine("Test", 5, GameText.StepGuardianCalm);        // palier terminé : plus de mise à jour
                 Assert.AreEqual(1, refined);
             }
             finally { ObjectiveTracker.Refined -= onRefine; ObjectiveTracker.Reset(); }
