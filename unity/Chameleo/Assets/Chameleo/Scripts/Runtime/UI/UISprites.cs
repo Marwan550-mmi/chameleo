@@ -144,13 +144,13 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ outils
 
-        static Sprite Get(string key, Func<Sprite> build)
+        internal static Sprite Get(string key, Func<Sprite> build)
         {
             if (cache.TryGetValue(key, out var s) && s) return s;
             return cache[key] = build();
         }
 
-        static Sprite Make(int w, int h, Func<float, float, float> alpha, int border)
+        internal static Sprite Make(int w, int h, Func<float, float, float> alpha, int border)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "UI_Forme" };
             var px = new Color32[w * h];

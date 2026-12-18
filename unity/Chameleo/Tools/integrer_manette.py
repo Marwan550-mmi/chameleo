@@ -21,6 +21,15 @@ PAGE = os.path.join(ROOT, "Assets/Chameleo/Resources/Chameleo/controller.html")
 FONTS = os.path.join(ROOT, "Assets/Chameleo/Fonts")
 PHONE = os.path.join(ROOT, "Tools/manette")
 WORLDS = os.path.join(ROOT, "Assets/Chameleo/Resources/Chameleo/Mondes")
+POSES = os.path.join(ROOT, "Assets/Chameleo/Resources/Chameleo/Accueil")   # rendus en pied de l'équipe (refonte du 18/12)
+
+
+def webp(path, height, quality=80):
+    """Rendu détouré réduit en WebP (cwebp), renvoyé en data URI : la transparence est gardée."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "image.webp")
+        subprocess.run(["cwebp", "-quiet", "-q", str(quality), "-alpha_q", "90", "-resize", "0", str(height), path, "-o", out], check=True)
+        return "data:image/webp;base64," + b64(out)
 
 
 def b64(path):
@@ -57,7 +66,12 @@ def resources_js():
     for name in sorted(os.listdir(WORLDS)):
         if name.endswith(".jpg"):
             worlds[name[:-4]] = jpeg(os.path.join(WORLDS, name), 520, 74)
-    return "const ASSETS = " + json.dumps({"portraits": portraits, "worlds": worlds}, separators=(",", ":")) + ";"
+    poses = {}
+    for key, file in (("caleo", "Caleo"), ("calea", "Calea"), ("caleon", "Caleon"), ("caleane", "Caleane")):
+        path = os.path.join(POSES, f"Pose_{file}.png")
+        if os.path.exists(path):
+            poses[key] = webp(path, 420)
+    return "const ASSETS = " + json.dumps({"portraits": portraits, "worlds": worlds, "poses": poses}, separators=(",", ":")) + ";"
 
 
 def replace(text, start, end, content):

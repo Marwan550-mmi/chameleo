@@ -56,6 +56,9 @@ namespace Chameleo
             Cam = Camera.main;
             if (Cam) camHome = Cam.transform.position;
             FindPodiums();
+            // refonte du 18/12 : l'accueil et le choix du caméléon montrent les rendus de l'équipe (2D), plus les modèles 3D
+            var vitrine = GameObject.Find("Vitrine_Personnages");
+            if (vitrine) vitrine.SetActive(false);
             for (int i = 0; i < 4; i++)
                 if (podiums[i])
                 {
