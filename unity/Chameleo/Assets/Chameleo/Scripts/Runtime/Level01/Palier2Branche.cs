@@ -23,11 +23,86 @@ namespace Chameleo.Level01
         readonly HashSet<ChameleonCharacter> committed = new HashSet<ChameleonCharacter>();   // accrochés, en vol vers l'autre rive
         readonly List<TongueAnchor> branch = new List<TongueAnchor>();
 
+        // ------------------------------------------------------------------ lisibilité (audit UX du 18/12/2026)
+        // Un débutant ne reliait pas le levier au pont : une corde dorée les relie, une lueur la parcourt du levier vers le pont
+        // (« ceci commande cela »), et quand on tire, la lumière file jusqu'au pont et la caméra montre sa descente. Le panneau du
+        // sentier disait « Active le mécanisme » : c'est la langue qu'il faut.
+        const int RopePoints = 18;
+        const float RunTime = 0.45f;
+        LineRenderer rope;
+        float pulledAt = -9f;
+
+        void Awake()
+        {
+            foreach (var sign in GetComponentsInChildren<TrailSign>(true))
+            {
+                sign.icon = UIIcon.HandGrabbing;
+                sign.text = "Utilise ta langue";
+                sign.color = new Color(0.9f, 0.36f, 0.5f);
+            }
+        }
+
+        void BuildRope()
+        {
+            if (!lever || !bridge) return;
+            var go = new GameObject("Corde_Levier_Pont", typeof(LineRenderer));
+            go.transform.SetParent(transform, false);
+            rope = go.GetComponent<LineRenderer>();
+            rope.positionCount = RopePoints;
+            rope.useWorldSpace = true;
+            rope.widthMultiplier = 0.09f;
+            rope.sharedMaterial = MaterialLibrary.Particle(true);
+            rope.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rope.colorGradient = new Gradient();
+        }
+
+        /// <summary>Haut du pont dressé (là où la corde s'attache).</summary>
+        Vector3 BridgeTop()
+        {
+            if (bridge.raisedBlock) { var b = bridge.raisedBlock.bounds; return new Vector3(b.center.x, b.max.y - 0.2f, b.center.z); }
+            return bridge.transform.position + Vector3.up * 2f;
+        }
+
+        void Rope()
+        {
+            if (!rope) return;
+            bool down = bridge.IsDown;
+            float since = Time.time - pulledAt;
+            if (down && since > 1.2f) { rope.gameObject.SetActive(false); return; }
+            Vector3 a = lever.AttachPoint, b = down ? bridge.leaf.position + Vector3.up * 0.3f : BridgeTop();
+            float sag = down ? 0.05f : 0.35f;
+            for (int i = 0; i < RopePoints; i++)
+            {
+                float k = i / (RopePoints - 1f);
+                rope.SetPosition(i, Vector3.Lerp(a, b, k) + Vector3.down * (Mathf.Sin(k * Mathf.PI) * sag));
+            }
+            // une lueur parcourt la corde du levier vers le pont : lente au repos, vive à portée, éclair quand on tire
+            bool near = false;
+            foreach (var c in ChameleonCharacter.All) if (c && Across(c) && Vector3.Distance(c.Mouth, a) < 6f) near = true;
+            float head = since < RunTime ? since / RunTime : Mathf.Repeat(Time.time * (near ? 0.9f : 0.35f), 1f);
+            float bright = since < RunTime + 0.6f ? 1f : near ? 0.85f : 0.45f;
+            var rest = new Color(1f, 0.78f, 0.3f);
+            var g = rope.colorGradient;
+            g.SetKeys(new[] { new GradientColorKey(rest, 0f), new GradientColorKey(Color.white, Mathf.Clamp(head, 0.01f, 0.99f)), new GradientColorKey(rest, 1f) },
+                      new[] { new GradientAlphaKey(0.55f * bright, 0f), new GradientAlphaKey(bright, Mathf.Clamp(head, 0.01f, 0.99f)), new GradientAlphaKey(0.55f * bright, 1f) });
+            rope.colorGradient = g;
+        }
+
+        void Pulled()
+        {
+            if (!bridge || bridge.IsDown) return;
+            pulledAt = Time.time;
+            AudioManager.Play(Sfx.Zip, lever.transform.position);
+            if (GroupCamera.Main) GroupCamera.Main.Peek(bridge.transform.position, 1.6f, 0.45f);   // on voit le pont tomber
+            if (bridge) bridge.Lower();
+        }
+
         void Start()
         {
+            BuildRope();
             if (lever)
             {
-                lever.Toggled += _ => { if (bridge) bridge.Lower(); };
+                lever.Toggled += _ => Pulled();
                 lever.admits = Across;                                         // rapproché du pont : on ne le tire que de l'autre rive
             }
             foreach (var crossing in crossings)
@@ -76,6 +151,7 @@ namespace Chameleo.Level01
         {
             base.Update();
             TrackCommitted();
+            Rope();
             if (bridgeAnnounced || !IsStarted || IsComplete || !bridge || !bridge.IsDown) return;
             bridgeAnnounced = true;
             Refine(GameText.StepBridgeDown);

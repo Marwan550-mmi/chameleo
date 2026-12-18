@@ -89,7 +89,7 @@ namespace Chameleo
                 stuckLevel = 0;
             }
             ProgressiveHints(zone);
-            if (scene == "Niveau01_GrandeForet" && Time.time - levelStart > 2.6f)
+            if (scene == "Niveau01_GrandeForet" && zone.index <= 1 && Time.time - levelStart > 2.6f)   // accueil au début de la map, jamais au milieu d'une énigme
                 CaleaGuide.Say("bienvenue", GameText.Welcome, GuideKind.Tutorial, null, 9999f, "bienvenue");
             foreach (var c in ChameleonCharacter.All)
             {

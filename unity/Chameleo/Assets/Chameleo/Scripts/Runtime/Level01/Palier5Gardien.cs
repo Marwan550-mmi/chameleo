@@ -3,40 +3,36 @@ using UnityEngine;
 namespace Chameleo.Level01
 {
     /// <summary>
-    /// Palier 7 de la grande forêt — Le réveil du gardien (refonte de décembre 2026). Une petite salle devant le pont ; un géant de
-    /// pierre endormi en ferme le passage. Chaque pouvoir compte, et tout le monde joue :
-    /// Caléa trouve le mécanisme caché (dalles, rainure, encoche, bloc), Caléane en révèle les symboles (la combinaison au-dessus
-    /// du gardien), les quatre recopient la combinaison en montant sur les dalles, Caléo pousse le bloc dans l'encoche — le géant
-    /// se réveille et lance des rochers — et le dôme de Caléon protège l'équipe : quand ses rochers s'écrasent sur le dôme, le
-    /// gardien s'apaise, s'écarte et laisse passer. Aucune cinématique ne bloque les commandes.
+    /// Palier 7 de la grande forêt — Le réveil du gardien. Une petite salle devant le pont ; un géant de pierre endormi en ferme le
+    /// passage. Depuis le 18/12/2026 (audit UX du niveau 1), c'est un jeu de mémoire (<see cref="GuardianMemory"/>) : à l'arrivée,
+    /// le géant remue et montre une suite de signes de pouvoirs ; l'équipe la refait en marchant sur les quatre pierres, en trois
+    /// manches très courtes. Réussi, il se réveille apaisé, s'écarte et salue. L'ancienne énigme (Vigilance, Révélation, dalles,
+    /// bloc, dôme) reste dans le code, derrière <see cref="GuardianMechanism.memoryGame"/>.
+    /// Ce qui a changé pour le joueur : plus de frise de pouvoirs ni de repère au sol ici (leurs ronds colorés se mêlaient aux
+    /// pierres, et les icônes de pouvoirs y voulaient dire deux choses) ; une seule consigne courte ; tout le reste se voit.
     /// </summary>
-    public class Palier5Gardien : PuzzleZone, IPowerRelay
+    public class Palier5Gardien : PuzzleZone
     {
-        /// <summary>Rochers arrêtés par le dôme pour apaiser le gardien.</summary>
+        /// <summary>Rochers arrêtés par le dôme pour apaiser le gardien (ancienne version).</summary>
         public const int CalmAfter = 2;
-        const float OffDial = 1.4f, ApproachRange = 1.6f, ShelterRadius = 1.8f, EscortTolerance = 0.45f;
+        const float OffStone = 1.4f, ApproachRange = 1.6f;
 
         public StoneGiant giant;
         public StoneGuardian guardian;
         public GuardianMechanism mechanism;
-        [Tooltip("D'où Caléa cherche, Caléane révèle, Caléo pousse ; où l'équipe s'abrite sous le dôme")]
+        [Tooltip("Places de l'ancienne énigme (gardées pour la scène)")]
         public Transform scoutStand, revealStand, pushStand, shelter;
 
-        int stepShown, blockedAtWake;
+        bool announced;
 
         public bool IsOpen => !giant || giant.PassageOpen;
-        bool Calmed => !giant || giant.State >= StoneGiant.Mood.Calming;
-        GuardianMechanism.Stage Stage => mechanism ? mechanism.State : GuardianMechanism.Stage.Seated;
-
-        // relais : Caléa trouve, Caléane révèle, (les quatre recopient), Caléo pousse, Caléon protège
-        static readonly CharacterId[] Relay = { CharacterId.Calea, CharacterId.Caleane, CharacterId.Caleo, CharacterId.Caleon };
-        public CharacterId[] RelaySteps => Relay;
-        public int RelayDone => Calmed ? 4 : Stage >= GuardianMechanism.Stage.Sliding ? 3 : Stage >= GuardianMechanism.Stage.Revealed ? 2 : Stage >= GuardianMechanism.Stage.Found ? 1 : 0;
+        public GuardianMemory Memory => mechanism ? mechanism.Memory : null;
 
         void Start()
         {
-            if (giant) giant.WokeUp += () => blockedAtWake = guardian ? guardian.Blocked : 0;
-            if (mechanism && giant) mechanism.Revealed += () => giant.quietSnores = true;   // la combinaison s'affiche au-dessus de lui
+            // les repères au sol de ce palier montraient les pouvoirs de l'ancienne énigme, au milieu des pierres
+            foreach (var sign in FindObjectsByType<PowerFloorSign>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (sign.zone == this) sign.gameObject.SetActive(false);
         }
 
         protected override void OnForceComplete()
@@ -49,139 +45,76 @@ namespace Chameleo.Level01
         protected override void Update()
         {
             if (!IsStarted || IsComplete) return;
-            if (giant && guardian && giant.State == StoneGiant.Mood.Awake && guardian.Blocked - blockedAtWake >= CalmAfter) giant.Calm();
-            int step = Calmed ? 5 : giant && giant.State != StoneGiant.Mood.Asleep ? 4 : Stage >= GuardianMechanism.Stage.Unlocked ? 3
-                : Stage == GuardianMechanism.Stage.Revealed ? 2 : Stage == GuardianMechanism.Stage.Found ? 1 : 0;
-            if (step > stepShown)
+            var memory = Memory;
+            if (memory && memory.State == GuardianMemory.Phase.Waiting) memory.Begin();
+            if (memory && memory.IsSolved && !announced)
             {
-                stepShown = step;
-                Refine(step == 1 ? GameText.StepMechanismFound : step == 2 ? GameText.StepCopySymbols : step == 3 ? GameText.StepPushBlock
-                    : step == 4 ? GameText.StepGuardianAwake : GameText.StepGuardianCalm);
+                announced = true;
+                Refine(GameText.StepGuardianCalm);
             }
             if (IsOpen) FinishWhenAllOut();
         }
 
-        public override bool WantsReveal => Stage == GuardianMechanism.Stage.Found;
-
         // ------------------------------------------------------------------ bots
 
+        /// <summary>
+        /// Avec un joueur humain, les bots regardent depuis le bord de leur pierre (côté caméra) : ils ne jouent pas à sa place.
+        /// Sans humain (démo, tests), chaque bot marche sur la pierre de sa couleur quand vient son signe, puis en redescend.
+        /// </summary>
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
-            if (IsOpen || IsPastExit(bot) || !mechanism || !giant) return DefaultOrder(bot);
+            var memory = Memory;
+            if (IsOpen || IsPastExit(bot) || !memory || !giant) return DefaultOrder(bot);
             Vector3 look = giant.HeadPosition;
-            switch (Stage)
-            {
-                case GuardianMechanism.Stage.Hidden:
-                    if (bot.Id == CharacterId.Calea && bot.Power.IsReady) return BotOrder.Power(scoutStand.position, look, "cherche le mécanisme caché");
-                    return Wait(bot, look);
-                case GuardianMechanism.Stage.Found:
-                    if (bot.Id == CharacterId.Caleane && bot.Power.IsReady) return BotOrder.Power(revealStand.position, mechanism.RevealPosition, "révèle les symboles");
-                    return Wait(bot, look);
-                case GuardianMechanism.Stage.Revealed:
-                    return Dials(bot, look);
-                case GuardianMechanism.Stage.Unlocked:
-                    if (bot.Id == CharacterId.Caleo)
-                        return TeamSheltered()
-                            ? BotOrder.Power(pushStand.position, mechanism.block.transform.position + Vector3.up * 0.5f, "pousse le bloc dans l'encoche")
-                            : BotOrder.Stay(pushStand.position + Vector3.left * 0.6f, look, "attend que l'équipe soit à l'abri");
-                    return Shelter(bot);
-                default:
-                    return Shelter(bot);
-            }
-        }
-
-        BotOrder Wait(ChameleonCharacter bot, Vector3 look)
-        {
-            Vector3 home = checkpoint ? checkpoint.transform.position : transform.position;
-            return BotOrder.Stay(home + Vector3.forward * 1.2f + Formation(bot) * 0.7f, look, "observe le gardien");
-        }
-
-        /// <summary>Énigme : chacun sa dalle (de gauche à droite : Caléa, Caléane, Caléo, Caléon) ; on monte, on descend, jusqu'au bon symbole.</summary>
-        BotOrder Dials(ChameleonCharacter bot, Vector3 look)
-        {
-            var dial = DialFor(bot);
-            if (!dial || dial.IsRight) return Wait(bot, look);
-            Vector3 center = dial.transform.position, off = center + Vector3.right * OffDial;
-            if (dial.Contains(bot, 0.3f)) return BotOrder.MoveTo(off, 0.3f, direct: true, note: "descend de la dalle");
+            var own = StoneOf(bot);
+            // un joueur humain joue : les bots restent en retrait, avant la rangée de pierres (vu en test : en rejoignant le bord de
+            // leur pierre, ils marchaient sur celles des autres et les faisaient briller)
+            if (!own || GuardianMemory.HumansPlay)
+                return own && own.Contains(bot, 0.3f) ? BotOrder.MoveTo(Home(bot), 0.4f, note: "laisse les pierres au joueur")
+                                                      : BotOrder.Stay(Home(bot), look, "regarde le gardien");
+            Vector3 center = own.transform.position, off = center + Vector3.right * OffStone;
+            bool myTurn = !GuardianMemory.HumansPlay && memory.NextStone == own;
+            if (own.Contains(bot, 0.3f) && !myTurn) return BotOrder.MoveTo(off, 0.3f, direct: true, note: "descend de la pierre");
+            if (!myTurn) return BotOrder.Stay(off, look, "retient les signes du gardien");
             Vector3 d = bot.Feet - center;
             d.y = 0f;
-            // on rejoint d'abord le bord côté caméra : en longeant la rangée, on ferait tourner les dalles des autres
-            if (d.magnitude > ApproachRange) return BotOrder.MoveTo(off, 0.35f, note: "rejoint sa dalle");
-            return BotOrder.MoveTo(center, 0.25f, direct: true, note: "monte sur la dalle");
+            // on rejoint d'abord le bord côté caméra : en longeant la rangée, on marcherait sur les pierres des autres
+            if (d.magnitude > ApproachRange) return BotOrder.MoveTo(off, 0.35f, note: "rejoint sa pierre");
+            return BotOrder.MoveTo(center, 0.25f, direct: true, note: "marche sur sa pierre");
         }
 
-        RuneDial DialFor(ChameleonCharacter bot)
+        RuneDial StoneOf(ChameleonCharacter bot)
         {
-            var dials = mechanism.dials;
-            if (dials.Length == 0) return null;
-            int own = System.Array.IndexOf(RuneDial.Symbols, bot.Id) % dials.Length;
-            if (own >= 0 && !dials[own].IsRight) return dials[own];
-            for (int i = 0; i < dials.Length; i++)                         // sa dalle est juste : il aide celle d'un joueur humain
-            {
-                var owner = ChameleonCharacter.Find(RuneDial.Symbols[i % RuneDial.Symbols.Length]);
-                if (!dials[i].IsRight && owner && owner.IsHuman) return dials[i];
-            }
-            return own >= 0 ? dials[own] : null;
+            var stones = mechanism ? mechanism.dials : null;
+            if (stones == null || stones.Length == 0) return null;
+            int i = System.Array.IndexOf(RuneDial.Symbols, bot.Id);
+            return i >= 0 && i < stones.Length ? stones[i] : null;
         }
 
-        /// <summary>Les bots (sauf Caléo) attendent sous l'abri, Caléon prêt à déployer son dôme.</summary>
-        bool TeamSheltered()
+        Vector3 Home(ChameleonCharacter bot)
         {
-            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
-            if (caleon && !caleon.IsHuman && !caleon.IsRespawning && !caleon.Power.IsReady) return false;
-            foreach (var c in ChameleonCharacter.All)
+            Vector3 home = checkpoint ? checkpoint.transform.position : transform.position;
+            var memory = Memory;
+            Vector3 back = Vector3.zero;
+            if (memory && memory.stones.Length > 0 && memory.stones[0])
             {
-                if (c.IsHuman || c.IsRespawning || c.Id == CharacterId.Caleo) continue;
-                Vector3 d = c.Feet - shelter.position;
-                d.y = 0f;
-                if (d.magnitude > ShelterRadius) return false;
+                Vector3 sum = Vector3.zero;
+                foreach (var st in memory.stones) if (st) sum += st.transform.position;
+                back = home - sum / memory.stones.Length;
+                back.y = 0f;
+                back = back.sqrMagnitude > 0.01f ? back.normalized : Vector3.zero;
             }
-            return true;
+            return home + back * 0.8f + Formation(bot) * 0.5f;
         }
 
-        /// <summary>Le gardien se réveille : Caléon déploie le dôme (pas avant : il durerait moins que l'attaque), les autres s'y serrent.</summary>
-        BotOrder Shelter(ChameleonCharacter bot)
-        {
-            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
-            bool threat = giant.State == StoneGiant.Mood.Awake || giant.State == StoneGiant.Mood.Waking && giant.EyesOpen > 0.5f;
-            if (bot.Id == CharacterId.Caleon)
-            {
-                if (threat && !bot.Power.IsActive && bot.Power.IsReady) return BotOrder.Power(shelter.position, giant.HeadPosition, "déploie le dôme");
-                return BotOrder.MoveTo(shelter.position, 0.4f, note: "attend le réveil du gardien");
-            }
-            if (!caleon || caleon.IsRespawning) return BotOrder.MoveTo(shelter.position + Formation(bot) * 0.8f, 0.4f, note: "s'abrite");
-            return BotOrder.MoveTo(caleon.Feet + Escort(bot), EscortTolerance, direct: true, note: "sous le dôme de Caléon");
-        }
-
-        static Vector3 Escort(ChameleonCharacter bot)
-        {
-            switch (bot.Id)
-            {
-                case CharacterId.Caleo: return new Vector3(-0.6f, 0f, 0.8f);
-                case CharacterId.Calea: return new Vector3(0.8f, 0f, 0.3f);
-                default: return new Vector3(-0.3f, 0f, -0.9f);
-            }
-        }
-
-        // ------------------------------------------------------------------ indications (télé)
+        // ------------------------------------------------------------------ indications (télé) : une seule, courte, au bon moment
 
         public override string HintFor(ChameleonCharacter c)
         {
-            if (IsOpen || !mechanism) return null;
-            switch (Stage)
-            {
-                case GuardianMechanism.Stage.Hidden:
-                    return c.Id == CharacterId.Calea ? "Caléa : ta Vigilance trouve ce qui est caché autour du gardien." : null;
-                case GuardianMechanism.Stage.Found:
-                    return c.Id == CharacterId.Caleane ? "Caléane : révèle les symboles du mécanisme." : null;
-                case GuardianMechanism.Stage.Revealed:
-                    return "Monte sur une dalle pour tourner son symbole : recopiez ceux du gardien, de 1 à 4 !";
-                case GuardianMechanism.Stage.Unlocked:
-                    return c.Id == CharacterId.Caleo ? "Caléo : pousse le bloc dans l'encoche avec ta Force !"
-                        : c.Id == CharacterId.Caleon ? "Caléon : prépare ton dôme, le gardien va se réveiller !" : null;
-                default:
-                    return c.Id == CharacterId.Caleon ? "Caléon : ton dôme arrête les rochers du gardien !" : "Restez sous le dôme de Caléon !";
-            }
+            var memory = Memory;
+            if (IsOpen || !memory) return null;
+            return memory.State == GuardianMemory.Phase.Listening && memory.Round == 0 && memory.Progress == 0
+                ? "À toi : marche sur les pierres dans l'ordre du gardien !" : null;
         }
     }
 }

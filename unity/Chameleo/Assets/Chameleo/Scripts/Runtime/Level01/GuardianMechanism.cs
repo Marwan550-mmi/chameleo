@@ -31,6 +31,11 @@ namespace Chameleo.Level01
         [Tooltip("Où la combinaison apparaît (au-dessus du gardien)")] public Transform display;
         public StoneGiant giant;
         [Tooltip("Graine de la combinaison (négative : tirée au hasard à chaque partie)")] public int seed = -1;
+        [Tooltip("Version jeu de mémoire (18/12/2026, audit UX) : le géant montre une suite de signes, l'équipe la refait sur les " +
+                 "pierres en trois manches. Décoché : l'ancienne énigme (Vigilance, Révélation, dalles, bloc, dôme).")]
+        public bool memoryGame = true;
+        /// <summary>Le jeu de mémoire (null dans l'ancienne version).</summary>
+        public GuardianMemory Memory { get; private set; }
 
         public Stage State { get; private set; } = Stage.Hidden;
         public event Action Found, Revealed, Unlocked, Seated;
@@ -66,7 +71,24 @@ namespace Chameleo.Level01
         void Start()
         {
             Build();
+            if (memoryGame) { StartMemory(); return; }
             Shuffle();
+        }
+
+        /// <summary>
+        /// Jeu de mémoire : le bloc, la rainure et l'encoche de l'ancienne énigme disparaissent (on ne réveille plus le géant à la
+        /// Force : c'est la mémoire de l'équipe qui le réveille, apaisé) ; les quatre dalles deviennent les pierres des signes.
+        /// </summary>
+        void StartMemory()
+        {
+            if (block) block.gameObject.SetActive(false);
+            if (cover) cover.SetActive(false);
+            if (Memory) return;
+            Memory = gameObject.AddComponent<GuardianMemory>();
+            Memory.stones = dials;
+            Memory.display = display;
+            Memory.giant = giant;
+            Memory.seed = seed;
         }
 
         /// <summary>Combinaison des quatre symboles (tous différents), aucune dalle juste au départ.</summary>
@@ -88,7 +110,7 @@ namespace Chameleo.Level01
 
         public bool IsDormantNear(Vector3 position, float range)
         {
-            if (State != Stage.Hidden) return false;
+            if (memoryGame || State != Stage.Hidden) return false;
             if (block && Vector3.Distance(block.transform.position, position) < range) return true;
             foreach (var d in dials) if (d && Vector3.Distance(d.transform.position, position) < range) return true;
             return false;
@@ -125,7 +147,7 @@ namespace Chameleo.Level01
             }
         }
 
-        public bool IsRevealRelevant => State == Stage.Found && isActiveAndEnabled;
+        public bool IsRevealRelevant => !memoryGame && State == Stage.Found && isActiveAndEnabled;
         public int RevealPriority => 3;
         public void Reveal(float duration, ChameleonCharacter by) => ShowSymbols();
 
@@ -147,7 +169,7 @@ namespace Chameleo.Level01
 
         // ------------------------------------------------------------------ Caléo : IForceInteractable
 
-        public bool IsForceAvailable => State >= Stage.Found && State <= Stage.Unlocked && block;
+        public bool IsForceAvailable => !memoryGame && State >= Stage.Found && State <= Stage.Unlocked && block;
         public Vector3 ClosestPoint(Vector3 from) => block ? block.ClosestPoint(from) : transform.position;
 
         public bool ApplyForce(ChameleonCharacter by, Vector3 direction)
@@ -170,6 +192,12 @@ namespace Chameleo.Level01
         /// <summary>Reprise directe (fin de palier forcée) : bloc dans l'encoche, sans réveil.</summary>
         public void ForceSeat()
         {
+            if (memoryGame)
+            {
+                if (!Memory) StartMemory();
+                Memory.ForceSolve();
+                return;
+            }
             if (State == Stage.Hidden) Find();
             if (State == Stage.Found) ShowSymbols();
             foreach (var d in dials) if (d && !d.Locked) { d.SetCombination(d.Target, d.Target); d.Lock(); }

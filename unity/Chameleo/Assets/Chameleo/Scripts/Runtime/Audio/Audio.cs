@@ -71,6 +71,20 @@ namespace Chameleo
             ambience.playOnAwake = false;
         }
 
+        /// <summary>Son à hauteur fixe (une note par signe, pour le jeu de mémoire du gardien).</summary>
+        public static void PlayNote(Sfx id, float pitch, float volume = 1f)
+        {
+            if (Muted || !Application.isPlaying) return;
+            Ensure();
+            var src = pool[next];
+            next = (next + 1) % PoolSize;
+            src.clip = Get(id);
+            src.volume = volume * SfxVolume;
+            src.pitch = pitch;
+            src.ignoreListenerPause = false;
+            src.Play();
+        }
+
         public static void Play(Sfx id, Vector3 position, float volume = 1f)
         {
             if (Muted || !Application.isPlaying) return;

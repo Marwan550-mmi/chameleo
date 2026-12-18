@@ -32,6 +32,14 @@ namespace Chameleo.Level01
         public int Turns { get; private set; }
         public readonly HashSet<CharacterId> TurnedBy = new HashSet<CharacterId>();
         public event Action<RuneDial, ChameleonCharacter> Turned;
+        /// <summary>
+        /// Pierre de mémoire (palier 7, version du 18/12/2026) : le signe ne tourne plus, il est fixe ; monter dessus « appuie » la
+        /// pierre (événement <see cref="Pressed"/>), et le gardien la fait briller quand il montre sa suite.
+        /// </summary>
+        public bool memory;
+        public event Action<RuneDial, ChameleonCharacter> Pressed;
+        float flashAt = -9f, flashLength = 0.5f;
+        Color flashColor = Color.white;
 
         readonly HashSet<ChameleonCharacter> inside = new HashSet<ChameleonCharacter>();
         readonly List<ChameleonCharacter> gone = new List<ChameleonCharacter>();
@@ -70,12 +78,38 @@ namespace Chameleo.Level01
             inside.Clear();
             foreach (var c in ChameleonCharacter.All) if (Contains(c)) inside.Add(c);   // qui s'y tenait déjà ne la fait pas tourner
             glyph.gameObject.SetActive(true);
-            number.gameObject.SetActive(true);
+            number.gameObject.SetActive(!memory);                                     // pas de rang sur une pierre de mémoire
             FxFactory.Burst(FxKind.Leaves, transform.position + Vector3.up * 0.2f, Hidden, 0.8f);
             Paint();
         }
 
         public void ShowTarget() => TargetKnown = true;
+
+        /// <summary>Pierre de mémoire : signe fixe (indice dans <see cref="Symbols"/>).</summary>
+        public void SetSign(int symbol)
+        {
+            memory = true;
+            Current = Mathf.Clamp(symbol, 0, Symbols.Length - 1);
+            Target = Current;
+            if (glyph) Paint();
+        }
+
+        /// <summary>Fait briller la pierre (le gardien la montre, ou un joueur l'a bien appuyée).</summary>
+        public void Flash(Color color, float length = 0.5f)
+        {
+            flashColor = color;
+            flashLength = Mathf.Max(0.1f, length);
+            flashAt = Time.time;
+            popAt = Time.time;
+            FxFactory.Burst(FxKind.Sparkle, transform.position + Vector3.up * 0.25f, color, 0.7f);
+        }
+
+        /// <summary>Qui se tient sur la pierre en ce moment (ne compte pas comme un nouvel appui).</summary>
+        public void Rearm()
+        {
+            inside.Clear();
+            foreach (var c in ChameleonCharacter.All) if (Contains(c)) inside.Add(c);
+        }
 
         public void Lock()
         {
@@ -173,6 +207,14 @@ namespace Chameleo.Level01
 
         void Turn(ChameleonCharacter by)
         {
+            if (memory)
+            {
+                Turns++;
+                TurnedBy.Add(by.Id);
+                popAt = Time.time;
+                Pressed?.Invoke(this, by);
+                return;
+            }
             Current = (Current + 1) % Symbols.Length;
             Turns++;
             TurnedBy.Add(by.Id);
@@ -193,6 +235,17 @@ namespace Chameleo.Level01
 
         void Ring(float shown)
         {
+            float flash = Mathf.Clamp01(1f - (Time.time - flashAt) / flashLength);
+            if (memory)
+            {
+                Color own = Color.Lerp(PowerColors.Of(Symbols[Current]), Color.white, 0.3f);
+                Color m = Color.Lerp(own, flashColor, flash);
+                float ma = shown * Mathf.Lerp(Locked ? 0.95f : 0.55f, 1f, flash);
+                if (Locked) m = Color.Lerp(Gold, m, flash);
+                ringMat.color = new Color(m.r, m.g, m.b, ma);
+                plate.localScale = new Vector3(radius * 2f * (1f + 0.12f * flash), 0.06f, radius * 2f * (1f + 0.12f * flash));
+                return;
+            }
             bool right = TargetKnown && IsRight;
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * 5f);
             Color c = Locked ? Gold : right ? Color.Lerp(Gold, Color.white, 0.25f * beat) : Color.Lerp(PowerColors.Of(Symbols[Current]), Color.white, 0.3f);

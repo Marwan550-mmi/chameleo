@@ -412,7 +412,7 @@ namespace Chameleo.Tests
             return total;
         }
 
-        [UnityTest, Timeout(600000)] public IEnumerator M1_Palier7_reveil_du_gardien_chaque_pouvoir_compte() { yield return GuardianBridge(); }
+        [UnityTest, Timeout(600000)] public IEnumerator M1_Palier7_reveil_du_gardien_memoire_par_les_bots() { yield return GuardianBridge(); }
         [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 7); }
 
         /// <summary>
@@ -616,9 +616,9 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// Réveil du gardien joué par les quatre bots : Caléa trouve le mécanisme, Caléane révèle les symboles, chacun recopie un symbole
-        /// sur sa dalle, Caléo pousse le bloc, le géant se réveille, le dôme de Caléon arrête ses rochers, le géant s'écarte et tout
-        /// le monde passe le pont. Les pouvoirs servent dans cet ordre-là.
+        /// Réveil du gardien (jeu de mémoire, 18/12/2026) joué par les quatre bots : le géant montre sa suite, chaque bot marche sur la
+        /// pierre de sa couleur quand vient son signe, trois manches sans erreur, le géant se réveille apaisé, s'écarte, et tout le
+        /// monde passe le pont. Aucun rocher n'est lancé.
         /// </summary>
         static IEnumerator GuardianBridge()
         {
@@ -628,31 +628,20 @@ namespace Chameleo.Tests
             dir.JumpToZone(6, true);
             var zone = (Chameleo.Level01.Palier5Gardien)dir.zones[6];
             Assert.IsNotNull(zone.giant, "géant devant le pont");
-            Assert.AreEqual(Chameleo.Level01.GuardianMechanism.Stage.Hidden, zone.mechanism.State, "mécanisme caché à l'arrivée");
-            var used = new System.Collections.Generic.List<string>();
-            System.Action<ChameleonCharacter, PowerType, int> log = (c, p, n) => { if (zone.IsStarted && !zone.IsComplete) used.Add($"{p}@{Time.time:0.0}"); };
-            GameEvents.PowerHit += log;
             Time.timeScale = 3f;
             float start = Time.time;
             try { yield return TestKit.WaitUntil(() => zone.IsComplete, 240f); }
-            finally { GameEvents.PowerHit -= log; Time.timeScale = 1f; }
-            string order = string.Join(", ", used);
-            var mech = zone.mechanism;
-            Debug.Log($"M1_GARDIEN {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — étape {mech.State} — géant {zone.giant.State} — rochers arrêtés {zone.guardian.Blocked} — tours de dalles {mech.dials.Sum(d => d.Turns)} — chutes {dir.Falls} — pouvoirs : {order}");
-            Assert.IsTrue(zone.IsComplete, "les bots réveillent le gardien et passent : " + order);
-            Assert.AreEqual(Chameleo.Level01.GuardianMechanism.Stage.Seated, mech.State, "le bloc est dans l'encoche");
+            finally { Time.timeScale = 1f; }
+            var memory = zone.Memory;
+            Assert.IsNotNull(memory, "jeu de mémoire");
+            Debug.Log($"M1_GARDIEN {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — manche {memory.Round} — erreurs {memory.Mistakes} — géant {zone.giant.State} — chutes {dir.Falls}");
+            Assert.IsTrue(zone.IsComplete, "les bots réveillent le gardien et passent");
+            Assert.AreEqual(Chameleo.Level01.GuardianMemory.RoundLengths.Length, memory.Round, "trois manches");
+            Assert.AreEqual(0, memory.Mistakes, "les bots ne se trompent pas");
             Assert.IsTrue(zone.giant.PassageOpen, "le géant s'est écarté");
-            Assert.GreaterOrEqual(zone.guardian.Blocked, Chameleo.Level01.Palier5Gardien.CalmAfter, "le dôme a arrêté ses rochers");
-            Assert.AreEqual(4, mech.dials.SelectMany(d => d.TurnedBy).Distinct().Count(), "les quatre ont joué l'énigme des dalles");
-            Assert.AreEqual(0, mech.Refusals, "les bots ne poussent pas un bloc scellé");
-            Assert.GreaterOrEqual(ObjectiveTracker.RefineCount.TryGetValue("Niveau01_GrandeForet/7", out int refined) ? refined : 0, 4, "l'objectif suit chaque étape");
+            Assert.AreEqual(0, zone.guardian.Volleys, "aucun rocher lancé");
+            Assert.AreEqual(4, memory.stones.SelectMany(d => d.TurnedBy).Distinct().Count(), "les quatre ont joué");
             Assert.IsFalse(TrialTeaser.History.Any(t => t && t.zone == zone), "map 1 : plus de présentation qui fige l'épreuve (retour de la professeure)");
-            int First(string p) => used.FindIndex(u => u.StartsWith(p));
-            foreach (var p in new[] { "Anticipation", "Revelation", "Force", "Bouclier" })
-                Assert.GreaterOrEqual(First(p), 0, $"pouvoir {p} utilisé pendant l'épreuve : {order}");
-            Assert.Less(First("Anticipation"), First("Revelation"), "Caléa avant Caléane : " + order);
-            Assert.Less(First("Revelation"), First("Force"), "Caléane avant Caléo : " + order);
-            Assert.Less(First("Force"), First("Bouclier"), "le dôme quand le gardien se réveille : " + order);
         }
 
         // ------------------------------------------------------------------ map 3 — Les grottes de cristal (reprise Blender)
