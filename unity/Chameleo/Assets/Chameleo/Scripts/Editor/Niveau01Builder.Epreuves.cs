@@ -189,9 +189,10 @@ namespace Chameleo.EditorTools
 
         static readonly float[] FordRows = { 61.95f, 63.5f, 65.05f };
         static readonly float[] FordColumns = { 1.55f, 0f, -1.55f };
-        // de la rive de l'esprit vers les leviers, rangée par rangée : une pierre fragile par rangée, deux pierres sûres
-        // (0 ou 2 → 3 ou 4 → 7 ou 8) ; plus de chemin unique en zigzag, le gué reste une épreuve sans piège à répétition
-        static readonly bool[] FordFragile = { false, true, false, false, false, true, true, false, false };
+        // de la rive de l'esprit vers les leviers, rangée par rangée. Les fissures ne se voient plus : seule la Vigilance de Caléa
+        // montre les pierres fragiles (retour de la classe, décembre 2026). La pierre 2 (coin sans issue, voisines 1 et 5 fragiles)
+        // devient fragile : le chemin sûr 0 → 3 → 4 → 7 (ou 8) reste intact, et aucune pierre fragile n'est jamais le seul passage.
+        static readonly bool[] FordFragile = { false, true, true, false, false, true, true, false, false };
 
         static PuzzleZone Gue()
         {
