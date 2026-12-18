@@ -22,6 +22,21 @@ namespace Chameleo
         public float CountdownLeft => countdownEnd > 0f ? Mathf.Max(0f, countdownEnd - Time.unscaledTime) : 0f;
 
         readonly MenuCharacter[] podiums = new MenuCharacter[4];
+
+        /// <summary>
+        /// Place d'un caméléon à l'écran, en coordonnées de la maquette (refonte du 18/12) : centre horizontal (0–1), hauteur des pieds
+        /// (0 = bas de l'écran), taille apparente (1 = taille d'origine) et recul (m, pour que ceux de derrière passent derrière).
+        /// </summary>
+        public struct Pose
+        {
+            public float x, feet, scale, back;
+            public bool dim;
+            public Pose(float x, float feet, float scale, float back = 0f, bool dim = false) { this.x = x; this.feet = feet; this.scale = scale; this.back = back; this.dim = dim; }
+        }
+
+        readonly Vector3[] podiumTarget = new Vector3[4];
+        readonly float[] podiumDepth = new float[4];
+        bool podiumsPlaced;
         HomePage home;
         WorldsPage worlds;
         TeamPage team;
@@ -41,6 +56,13 @@ namespace Chameleo
             Cam = Camera.main;
             if (Cam) camHome = Cam.transform.position;
             FindPodiums();
+            for (int i = 0; i < 4; i++)
+                if (podiums[i])
+                {
+                    podiumTarget[i] = podiums[i].transform.position;
+                    podiumDepth[i] = Cam ? Cam.WorldToViewportPoint(podiums[i].transform.position).z : 5.6f;
+                    podiums[i].SetPlinth(false);
+                }
             AddAmbience();
             BuildBackdrop();
 
@@ -135,6 +157,35 @@ namespace Chameleo
             amb.preset = AmbientParticles.Preset.Pollen;
         }
 
+        // ------------------------------------------------------------------ mise en scène des caméléons
+
+        /// <summary>Déplace les quatre caméléons vers leurs places de la page (glissement doux, voir <see cref="MovePodiums"/>).</summary>
+        public void ArrangePodiums(Pose[] poses, bool instant = false)
+        {
+            if (!Cam) return;
+            var keep = Cam.transform.position;
+            Cam.transform.position = camHome;                  // places calculées sans la légère dérive de la caméra
+            for (int i = 0; i < 4; i++)
+            {
+                if (!podiums[i]) continue;
+                var p = poses[i];
+                float depth = podiumDepth[i] + p.back;
+                podiumTarget[i] = Cam.ViewportToWorldPoint(new Vector3(p.x, p.feet, depth));
+                podiums[i].layoutScale = p.scale * depth / podiumDepth[i];   // compense le recul : la taille apparente reste celle voulue
+                podiums[i].SetDimmed(p.dim);
+                if (instant || !podiumsPlaced) podiums[i].transform.position = podiumTarget[i];
+            }
+            Cam.transform.position = keep;
+            podiumsPlaced = true;
+        }
+
+        void MovePodiums()
+        {
+            float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime * (UIMotion.Reduced ? 30f : 7f));
+            for (int i = 0; i < 4; i++)
+                if (podiums[i]) podiums[i].transform.position = Vector3.Lerp(podiums[i].transform.position, podiumTarget[i], k);
+        }
+
         // ------------------------------------------------------------------ navigation
 
         public void Go(Page page) => Show(page, false);
@@ -176,6 +227,7 @@ namespace Chameleo
             var session = GameSession.Instance;
             if (!session || starting) return;
             DriftCamera();
+            MovePodiums();
             RefreshBackdrop();
 
             // un joueur qui rejoint depuis l'accueil arrive directement sur l'équipe

@@ -96,8 +96,11 @@ MOCK = r"""<script>
       const pad = screen === 'manette';
       this.onmessage({ data: JSON.stringify({ t:'lobby', token:'demo', assigned: who === 'aucun' ? '' : who, slots, ready: extra === 'pret',
         map:'Map 3 — Les grottes de cristal', mapKey:'Niveau03_GrottesLumiere', palier: pad ? 'Le gouffre de la cascade' : "Salle d'attente" }) });
-      if (pad) this.onmessage({ data: JSON.stringify({ t:'state', c: who, cd: 0.35, lockCamo: extra === 'camo',
-        camo:false, act:false, st: extra === 'eau' ? 'InWater' : 'Normal' }) });
+      const prem = extra === 'appel' || extra === 'actif';
+      if (pad) this.onmessage({ data: JSON.stringify({ t:'state', c: who, cd: prem ? 0 : 0.35, lockCamo: extra === 'camo',
+        camo:false, act:false, call: extra === 'appel', st: extra === 'eau' ? 'InWater' : 'Normal' }) });
+      if (pad && extra === 'appel') setTimeout(() => this.onmessage({ data: JSON.stringify({ t:'fx', v:2, m:'', k:'appel' }) }), 60);
+      if (pad && extra === 'actif') setTimeout(() => this.onmessage({ data: JSON.stringify({ t:'state', c: who, cd: 1, act:true, st:'Normal' }) }), 300);
       if (pad && extra === 'fx') setTimeout(() => this.onmessage({ data: JSON.stringify({ t:'fx', v:3, m:'', k:'ok' }) }), 60);
     }, 30); } send() {} close() {} };
 })();
