@@ -117,7 +117,10 @@ namespace Chameleo.Level01
             if (lever == good) { if (bridge) bridge.Lower(); return; }
             tried.Add(lever);
             FxFactory.Burst(FxKind.Dust, lever.transform.position + Vector3.up, new Color(0.8f, 0.7f, 0.55f));
-            CaleaGuide.Say("levier-faux:" + lever.name, GameText.WrongLever, GuideKind.Tip, ChameleonCharacter.Find(CharacterId.Caleo), 12f);
+            // retour immédiat et explicite : la télé dit quoi chercher, le téléphone de Caléo vibre fort
+            string name = ColorsSeen ? GameText.SymbolName(sign.symbol) : "";
+            NotificationCenter.Post(NoticeKind.Alert, ColorsSeen ? GameText.WrongLeverSeen(name) : GameText.WrongLeverUnseen, null, "levier-faux", 3f);
+            PhoneFeedback.Send(ChameleonCharacter.Find(CharacterId.Caleo), PhoneFeedback.Strength.Strong, GameText.WrongLeverPhone(name), PhoneFeedback.Alert, true);
         }
 
         /// <summary>Leviers dans l'ordre de leur nom (01, 02, 03).</summary>
@@ -137,19 +140,94 @@ namespace Chameleo.Level01
 
         bool bridgeAnnounced;
 
+        // consigne en étapes à la télé (StepChecklist) et coups de pouce sans rien bloquer
+        const float HintAfter = 20f, HintEvery = 25f, LeverNear = 2.4f, BridgeLinger = 3.5f;
+        bool crossed;
+        float lastProgress = -1f, lastCall = -99f, bridgeDownAt = -1f;
+        int progressMark = -1;
+
         protected override void Update()
         {
             base.Update();
-            if (bridgeAnnounced || !IsStarted || IsComplete || !bridge || !bridge.IsDown) return;
+            if (!IsStarted) return;
+            if (IsComplete) StepChecklist.Instance?.Release(this);
+            else Coach();
+            if (bridgeAnnounced || IsComplete || !bridge || !bridge.IsDown) return;
             bridgeAnnounced = true;
             foreach (var c in clues) if (c) c.solved = true;
             Refine(GameText.StepBridgeDown);
+        }
+
+        /// <summary>
+        /// La règle, en trois étapes numérotées dès l'entrée dans la zone : (1) Caléane révèle le symbole du pont, (2) Caléo franchit le
+        /// ravin à la langue, (3) Caléo tire avec sa Force le levier qui porte ce symbole. Après <see cref="HintAfter"/> s sans progrès :
+        /// flèche sur le caméléon qui doit agir, phrase d'appel, onde au sol et vibration de sa manette. Plus, à tout moment : un retour
+        /// quand quelqu'un d'autre que Caléo s'approche d'un levier, ou quand Caléo y va avant d'avoir vu le symbole.
+        /// </summary>
+        void Coach()
+        {
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            bool down = bridge && bridge.IsDown;
+            if (down && bridgeDownAt < 0f) bridgeDownAt = Time.time;
+            if (down && Time.time - bridgeDownAt > BridgeLinger) { StepChecklist.Instance?.Release(this); return; }   // le pont est là : la carte s'efface
+            if (caleo && !caleo.IsRespawning && Across(caleo)) crossed = true;
+            bool seen = ColorsSeen;
+            crossed |= down;
+            int mark = (seen ? 1 : 0) + (crossed ? 2 : 0) + (down ? 4 : 0) + tried.Count * 8;
+            if (mark != progressMark || lastProgress < 0f) { progressMark = mark; lastProgress = Time.time; }
+            string symbol = seen ? sign.symbol : null;
+            var rows = new[]
+            {
+                new StepChecklist.Row { who = CharacterId.Caleane, text = GameText.LeverStep1, glyph = UIIcon.Eye, glyphColor = UITheme.Deep(Revealed, 0.25f), done = seen || down },
+                new StepChecklist.Row { who = CharacterId.Caleo, text = GameText.LeverStep2, glyph = UIIcon.Target, glyphColor = UITheme.Ink, done = crossed },
+                new StepChecklist.Row { who = CharacterId.Caleo, text = GameText.LeverStep3, glyph = symbol ?? UIIcon.HandFist,
+                                        glyphColor = symbol != null ? UITheme.Deep(Revealed, 0.25f) : UITheme.Ink, done = down },
+            };
+            int step = down ? 3 : !rows[0].done ? 0 : !rows[1].done ? 1 : 2;
+            bool stalled = !down && Time.time - lastProgress > HintAfter;
+            CharacterId actor = step == 0 ? CharacterId.Caleane : CharacterId.Caleo;
+            string call = null;
+            if (stalled)
+            {
+                call = step == 0 ? GameText.LeverCall1 : step == 1 ? GameText.LeverCall2
+                     : seen ? GameText.LeverCall3(GameText.SymbolName(symbol)) : GameText.LeverCall3Unseen;
+                if (Time.time - lastCall > HintEvery)
+                {
+                    lastCall = Time.time;
+                    var who = ChameleonCharacter.Find(actor);
+                    if (who) FxFactory.Pulse(who.Feet, 1.4f, who.Definition ? who.Definition.color : Color.white);
+                    PhoneFeedback.Send(who, PhoneFeedback.Strength.Medium, "À toi de jouer !", PhoneFeedback.Help, true);
+                }
+            }
+            StepChecklist.Ensure().Show(this, GameText.LeversTitle, rows, call, stalled && !down ? actor : (CharacterId?)null);
+            LeverProximity(caleo, seen);
+        }
+
+        /// <summary>Retours « pas toi » / « pas encore » quand un joueur s'approche d'un levier ; jamais bloquants.</summary>
+        void LeverProximity(ChameleonCharacter caleo, bool seen)
+        {
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (!c || !c.IsHuman || c.IsRespawning) continue;
+                bool near = false;
+                foreach (var l in colorOf.Keys)
+                    if (l && Flat(c.Feet - l.transform.position) < LeverNear) { near = true; break; }
+                if (!near) continue;
+                if (c.Id != CharacterId.Caleo)
+                {
+                    if (NotificationCenter.Post(NoticeKind.Alert, GameText.OnlyCaleoLever, null, "levier-seul-caleo", 10f))
+                        PhoneFeedback.Send(c, PhoneFeedback.Strength.Light, GameText.OnlyCaleoLeverPhone, PhoneFeedback.Info, true);
+                }
+                else if (!seen && NotificationCenter.Post(NoticeKind.Info, GameText.LeverWaitSign, null, "levier-attendre-symbole", 20f))
+                    PhoneFeedback.Send(c, PhoneFeedback.Strength.Light, GameText.LeverWaitSignPhone, PhoneFeedback.Info, true);
+            }
         }
 
         protected override void OnForceComplete()
         {
             if (bridge) bridge.ForceDown();
             foreach (var c in clues) if (c) c.solved = true;
+            StepChecklist.Instance?.Release(this);
         }
 
         bool Across(ChameleonCharacter c) => c.Feet.z > bridgeEnd.position.z + 0.3f;
