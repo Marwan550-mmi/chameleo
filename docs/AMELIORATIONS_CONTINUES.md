@@ -105,6 +105,22 @@ Tests « éditeur » = tests PlayMode Unity (bots et entrées simulées) ; « Ch
 Problème connu, non corrigé : `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` échoue par intermittence (un saut de
 dégagement de Caléo, sans chute ; le pont s'abaisse) ; déjà en échec le 17/12 à 9 h 39 et 10 h 44, avant ces changements.
 
+## Mission du 18/12 : pont, leviers, buissons de l'esprit, repères au sol et mur de ronces (map 1)
+
+Tests « éditeur » = tests PlayMode Unity (entrées simulées et bots) ; « Chrome » = build WebGL locale ; aucun téléphone réel.
+
+| Date | Changement | Vérification réelle |
+|---|---|---|
+| 18/12 | Pont de la branche (palier 3) : **deux caméléons au plus** de l'autre côté avant que le pont-levis s'abaisse. Dès que deux sont passés ou en route, l'accroche de la branche se ferme pour les autres (elle s'éteint presque) ; personne n'est lâché en plein balancement ; le levier ne répond qu'à ceux de l'autre rive. Corrigé au passage : un caméléon posé juste au bord de l'autre rive n'était compté ni passé ni en route, un troisième pouvait traverser | éditeur : `M1_Pont_deux_au_plus_de_l_autre_cote_avant_l_abaissement` avec 1, 2, 3 et 4 joueurs (entrées simulées, bots pour les autres) : jamais plus de 2 de l'autre côté avant l'abaissement, refus seulement une fois 2 passés, aucune chute, tout le monde finit par passer ; `M1_Palier3_*` passent. Chrome (v=202612180854) : pont abaissé, l'équipe traverse ensemble |
+| 18/12 | Leviers : halo à leur couleur (doré : langue, tout le monde ; orange : Force de Caléo), colonne de lumière, étincelles, cercle au sol d'où on l'actionne ; tout bat de loin et s'intensifie à portée, s'éteint une fois tiré. Levier du premier pont rapproché : 1,4 m après la charnière, côté caméra (il était 6 m plus loin, de l'autre côté) | éditeur : `M1_Leviers_balises_et_levier_du_premier_pont_rapproche` (4 leviers balisés, allumés dès l'arrivée, levier du premier pont 1,1 m après le pont et à l'écran, éteint une fois tiré) ; `M1_Palier6_Caleo_traverse_et_tire_le_bon_levier` passe. Chrome : levier doré, colonne et cercle au sol juste après le pont |
+| 18/12 | Clairière de l'esprit : un vrai buisson de la forêt dans chacun des quatre massifs colorés (orange Caléo, bleu Caléa, vert Caléon, violet Caléane) cache **son** caméléon, sans camouflage ; trois buissons verts cachent quiconque s'y camoufle. Caché, l'esprit ne le vise plus et son piqué l'épargne ; ressorti, il redevient une proie. Buissons fluorescents, pictogramme, frémissement et feuilles à l'entrée | éditeur : `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` : chacun caché dans son buisson, pas dans celui d'un autre, dans un vert seulement camouflé ; tous cachés, 2 piqués sans viser ni toucher personne ; Caléo ressorti est visé puis touché, les autres épargnés (3 passages de suite après correction du test). Chrome : Caléa cachée dans le buisson bleu pendant l'alerte ; lueur adoucie après le contrôle (elle virait au blanc) |
+| 18/12 | Repères au sol à l'arrivée des épreuves qui demandent des pouvoirs (paliers 1, 2, 4, 5, 6, 7) : une pastille lumineuse par pouvoir, couleur et pictogramme du caméléon, numérotées et reliées par des chevrons dans l'ordre ; la pastille en cours bat, les faites se cochent. Étapes lues dans l'épreuve elle-même (aucune fausse indication) ; aucun repère à la branche ni à la finale | éditeur : `M1_Reperes_au_sol_couleurs_des_pouvoirs_attendus` (6 repères, étapes identiques à celles de l'épreuve, aucun ailleurs, allumés et à l'écran dès l'arrivée). Chrome : corrigé après contrôle — les pastilles s'empilaient de haut en bas, pictogrammes couchés, orange viré au doré ; désormais lues de gauche à droite (1 › 2 › 3), orange franc |
+| 18/12 | Porte de ronces (palier 2) : le mur ne tire plus de boules d'épines. Le dôme de Caléon n'y servant plus, l'épreuve demande Caléane (trouver la roue) → Caléa (montrer les pièges autour de la roue) → Caléo (tourner la roue) ; frise, repère au sol, consignes et bots suivent | éditeur : `M1_Palier2_porte_de_ronces_mecanisme_cache` (plus aucune ronce tireuse, Caléo jamais chassé de la roue, Révélation, Vigilance et Force utilisées) et `M1_Frise_des_pouvoirs_suit_le_relais`. Chrome : frise « Caléane ✓ › Caléa ✓ › Caléo », porte ouverte, aucune boule |
+| 18/12 | Série complète (map 1 entière dont partie par quatre bots, interface, couleurs, cadrage, maps 3 et 4) | 67/69 ; échecs : le test des buissons (coup reçu par un caméléon encore en réapparition : test corrigé, 3/3 ensuite) et `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (échec constant depuis le 17/12 à 9 h 39, avant cette mission) |
+
+Problèmes connus, non corrigés : `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (un saut de dégagement de Caléo
+au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la console Chrome, identiques dans la build du 17/12.
+
 ## Terminé
 
 | Date | Mission | Résultat des tests (réels) |
@@ -135,3 +151,15 @@ dégagement de Caléo, sans chute ; le pont s'abaisse) ; déjà en échec le 17/
 | 10/12 | 1280×689, qualité Mobile, paliers 1 à 3 | 60 i/s | 41,7 à 55,6 i/s |
 | 10/12 | 1280×689, qualité Mobile, map 1 complète (paliers 1 à 8) | 60 i/s | 40 à 52,6 i/s ; 12 i/s une fois à l'arrivée dans la finale (chargement) |
 | 10/12 (build b313843) | 1280×689, qualité Mobile, paliers 6 à 8 (tests Unity en cours en parallèle) | 60 i/s | 47,6 à 52,6 i/s, finale comprise (avant : 12 i/s) ; aucun `CHAMELEO_ACCROC` en jeu, seulement aux chargements de scène (361 ms map 1) |
+
+## 18/12/2026 — Map 1, palier 7 : « Le réveil du gardien » (refonte)
+
+- Petite salle devant le pont. Un géant de pierre endormi (bas-poly, fissures et cœur de magma lumineux, yeux, cristaux, mousse, ronflements) ferme le passage. Ses pièces sont créées au lancement, sans fichier de maillage (`StoneGiant`, `LowPolyMeshes`).
+- Déroulé, pouvoir par pouvoir (`GuardianMechanism`, `Palier5Gardien`) :
+  - La Vigilance de Caléa trouve le mécanisme caché : dalles, rainure, encoche et bloc.
+  - La Révélation de Caléane affiche la combinaison au-dessus du géant.
+  - **Mini-jeu à quatre** (`RuneDial`) : chacun monte sur une dalle pour tourner son symbole jusqu'à recopier la combinaison.
+  - La Force de Caléo pousse le bloc dans l'encoche, ce qui réveille le géant : yeux, fissures, redressement, poussière, secousse. Les commandes ne sont jamais bloquées.
+  - Le dôme de Caléon arrête 2 rochers : le géant s'apaise, s'écarte et s'incline.
+- Un rocher non arrêté repousse sans renvoyer au point de contrôle. La Force sur le bloc scellé le fait seulement trembler, avec un conseil.
+- Tests : la map 1 se reconstruit sans erreur. Le test à quatre joueurs (`ReveilGardienTests`) avait échoué : les bots jouaient avant la prise de main ; le test est corrigé mais pas encore relancé. Le test des bots (`M1_Palier7_reveil_du_gardien_chaque_pouvoir_compte`) n'a pas encore été lancé. Pas encore de build WebGL ni de vérification dans Chrome. Aucun test sur téléphone.

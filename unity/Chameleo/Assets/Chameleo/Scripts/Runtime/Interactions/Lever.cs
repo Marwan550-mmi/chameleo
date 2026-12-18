@@ -13,11 +13,13 @@ namespace Chameleo
         public Transform handle;
         public bool IsOn { get; private set; }
         public event Action<bool> Toggled;
+        /// <summary>Facultatif (posé par l'épreuve) : qui peut l'actionner à la langue. Vide : tout le monde.</summary>
+        public Func<ChameleonCharacter, bool> admits;
 
         public Transform TargetTransform => transform;
         public Vector3 AttachPoint => handle ? handle.position : transform.position + Vector3.up;
         public TongueTargetKind TargetKind => TongueTargetKind.Lever;
-        public bool CanBeTargetedBy(ChameleonCharacter c) => !heavy;
+        public bool CanBeTargetedBy(ChameleonCharacter c) => !heavy && (admits == null || admits(c));
         public bool IsForceAvailable => true;
         public Vector3 ClosestPoint(Vector3 from) => AttachPoint;
 

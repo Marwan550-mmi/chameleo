@@ -40,11 +40,16 @@ namespace Chameleo
 
         static void OnLoaded(Scene scene, LoadSceneMode mode)
         {
+            // leviers qui ont déjà leur propre balise lumineuse (map 1) : pas de second anneau ni de seconde lueur
+            var beaconed = new System.Collections.Generic.HashSet<Lever>();
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var b in root.GetComponentsInChildren<Level01.LeverBeacon>(true)) if (b.lever) beaconed.Add(b.lever);
             foreach (var root in scene.GetRootGameObjects())
             {
                 bool tint = scene.name == MapOneScene;
                 foreach (var f in root.GetComponentsInChildren<IForceInteractable>(true))
-                    if (f is Component c && !(f is IDanger) && !(f is Lever l && !l.heavy)) c.gameObject.AddComponent<AffinityCue>().Init(CharacterId.Caleo, f, null, tint);
+                    if (f is Component c && !(f is IDanger) && !(f is Lever l && (!l.heavy || beaconed.Contains(l))))
+                        c.gameObject.AddComponent<AffinityCue>().Init(CharacterId.Caleo, f, null, tint);
                 foreach (var p in root.GetComponentsInChildren<PressurePlate>(true))
                     if (p.requireSpecific) p.gameObject.AddComponent<AffinityCue>().Init(p.requiredCharacter, null, p, tint);
             }

@@ -93,6 +93,9 @@ namespace Chameleo.EditorTools
 
             // deux épreuves coopératives posées sur les passages obligés du parcours : le couloir après le ruisseau, le ruisseau avant les leviers
             var zones = new List<PuzzleZone> { Palier1(interGo), PorteRonces(), Palier2(interGo), Palier3(interGo), Gue(), Palier4(interGo), Palier5(interGo), Final(interGo) };
+            Physics.SyncTransforms();
+            BeaconLevers(zones);                                          // leviers balisés de lumière
+            PlaceFloorSigns(zones);                                       // couleurs des pouvoirs attendus, au sol, à l'entrée des épreuves
             foreach (var v in new[] { "TRIGGER_Z1_Ruisseau", "TRIGGER_Z2_Vide", "TRIGGER_Z3_Ruisseau", "TRIGGER_Z4_Ravin", "TRIGGER_Z5_Gorge" })
                 if (inter.TryGetValue(v, out var tv)) Niveau04Builder.VoidAt(v, tv);
             var floorVoid = Empty("Vide_Sous_La_Foret", gameplay, new Vector3(0f, -4.6f, 58f)).AddComponent<VoidVolume>();
@@ -438,8 +441,9 @@ namespace Chameleo.EditorTools
             };
             var lever = I("INT_Z2_Levier").gameObject.AddComponent<Lever>();
             lever.heavy = false;
+            MoveBranchLever(lever);                                        // décembre 2026 : juste après le pont, côté caméra
             z.lever = lever;
-            z.leverStand = Empty("Place_Levier", z.transform, WG(37.2f, 2.0f)).transform;   // levier à 3,3 m (langue : 6 m), au plus près du groupe : le cadre le tient
+            z.leverStand = Empty("Place_Levier", z.transform, WG(36.4f, -0.8f)).transform;  // levier à 2 m (langue : 6 m), au plus près du groupe : le cadre le tient
             z.bridge = MakeDrawbridge(z, "INT_Z2_Pont", 30f, 34f);
             z.bridgeStart = Empty("Debut_Pont", z.transform, WG(29.6f, 0f)).transform;
             z.bridgeEnd = Empty("Fin_Pont", z.transform, WG(34.3f, 0f)).transform;
@@ -521,6 +525,7 @@ namespace Chameleo.EditorTools
                 shelters.Add(s);
                 Niveau03Builder.PointLight("Lueur_" + color, s, s.position + Vector3.up * 1.4f, tint, 0.9f, 4.5f);
             }
+            AddBushes(z.transform, shelters);                              // un buisson par couleur de caméléon, et des buissons verts
             z.predator = BuildSpirit(z.transform, shelters.ToArray());
             z.predator.activeDuring = z;                                   // l'esprit ne chasse que dans sa clairière : pas au bord du gué
             Transform S(string color) => shelters.First(s => s.name == "Abri_" + color);
@@ -614,94 +619,91 @@ namespace Chameleo.EditorTools
             return z;
         }
 
-        // ------------------------------------------------------------------ palier 5 : le gardien du pont (pont de planches x 99,6 → 111,4)
+        // ------------------------------------------------------------------ palier 7 : le réveil du gardien (salle x 89 → 97, pont x 99,6 → 111,4)
 
         /// <summary>
-        /// Le menhir 07 du cercle (décor Blender, à droite de l'entrée de la clairière) est un gardien de pierre : il tire sur le pont
-        /// de planches. Un barrage de pierres dressées ferme le bout du pont, une rune cachée y est gravée. Caléa repère le gardien,
-        /// Caléon couvre la traversée, Caléane révèle la rune, Caléo la brise ; le gardien s'endort.
+        /// Un géant de pierre endormi ferme l'entrée du pont. Caléa trouve le mécanisme caché, Caléane en révèle les symboles, les
+        /// quatre recopient la combinaison sur les dalles, Caléo pousse le bloc dans l'encoche : le géant se réveille et lance des
+        /// rochers ; le dôme de Caléon les arrête, le géant s'apaise et s'écarte (voir <see cref="Palier5Gardien"/>).
         /// </summary>
         static PuzzleZone Palier5(GameObject interGo)
         {
-            var z = Zone1<Palier5Gardien>("GardienPont", 7, "Le gardien du pont",
-                "Un gardien de pierre tire sur le pont : protégez-vous, trouvez la rune du barrage et brisez-la.", W(105.5f, 0f), interGo, "SPAWN_Z5_");
-            var menhir = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Z5_Menhir_07");
-            var mb = menhir ? Bounds(menhir) : new Bounds(W(113f, -4.9f, 1.3f), new Vector3(1.2f, 2.6f, 1.2f));
-            var stone = menhir ? menhir.GetComponentInChildren<Renderer>().sharedMaterial : Mat("M_Menhir", new Color(0.55f, 0.55f, 0.52f));
-            z.guardian = Guardian(z.transform, mb);
-            // il attaque : il s'allume du vert de Caléon (c'est son dôme qui protège l'équipe), ses graines aussi
-            z.guardian.glow = Vert;
-            z.guardian.threatColor = Vert;
-            z.guardian.body = menhir ? menhir.GetComponentsInChildren<Renderer>() : new Renderer[0];
-            Debug.Log($"NIVEAU01_GARDIEN menhir {(menhir ? "Z5_Menhir_07" : "absent : position de secours")} à {mb.center} (hauteur {mb.size.y:0.0} m)");
+            // refonte de décembre 2026 : une petite salle devant le pont (x 89 → 97), un géant de pierre endormi en ferme le passage
+            var z = Zone1<Palier5Gardien>("ReveilGardien", 7, "Le réveil du gardien",
+                "Un gardien de pierre endormi bloque le passage : trouvez comment le réveiller… et protégez-vous !", W(94.5f, 0.3f), interGo, "SPAWN_Z5_");
+            Object.DestroyImmediate(z.checkpoint.gameObject);                // reprise dans la salle, pas au milieu du pont
+            z.checkpoint = Spawns("Palier7", gameplay, WG(89.6f, -1.8f), WG(89.6f, -0.6f), WG(89.6f, 0.6f), WG(89.6f, 1.8f));
+            z.coopSpreadBonus = 2f;                                          // dalles, bloc et abri : l'équipe s'écarte un peu
 
-            var foot = WG(110.0f, 0f);
-            var root = Empty("Barrage_Du_Gardien", z.transform, foot);
-            root.layer = gameplayLayer;
-            var shards = new List<Renderer>();
-            float[] heights = { 1.7f, 2.3f, 1.9f, 2.6f, 2.0f, 2.4f, 1.8f };
-            for (int i = 0; i < heights.Length; i++)
+            // le géant, face à l'équipe et un peu à la caméra (on voit ses yeux), en travers de l'entrée du pont
+            Vector3 face = new Vector3(0.7f, 0f, -0.7f).normalized;
+            var giantGo = Empty("Gardien_De_Pierre", z.transform, WG(99.3f, 0f));
+            giantGo.transform.rotation = Quaternion.LookRotation(face);
+            giantGo.layer = gameplayLayer;
+            var guardian = giantGo.AddComponent<StoneGuardian>();
+            guardian.volley = 3;
+            guardian.interval = 3.4f;
+            guardian.chargeTime = 1.6f;
+            guardian.wakeDelay = 0.3f;
+            guardian.arcHeight = 2.2f;
+            guardian.shotSize = 0.6f;
+            guardian.sendToCheckpoint = false;                              // un rocher repousse, il ne renvoie pas au point de contrôle
+            guardian.glow = new Color(1f, 0.3f, 0.12f);
+            guardian.watchCenter = W(93.5f, 0.3f, 1f);
+            guardian.watchSize = new Vector3(9f, 6f, 12f);                  // toute la salle
+            guardian.eyes = new Renderer[0];
+            var giant = giantGo.AddComponent<StoneGiant>();
+            giant.guardian = guardian;
+            giant.size = 1.1f;
+            giant.calmSpot = WG(97.9f, 2.9f);                               // à genoux au bord du chemin, côté falaise
+            giant.calmFacing = new Vector3(1f, 0f, -0.3f);
+            giant.blockWall = Wall("Passage_Ferme", z.transform, giantGo.transform.position + Vector3.up * 1.8f, giantGo.transform.rotation, new Vector3(11f, 3.6f, 1.6f));
+            giant.calmBody = Wall("Gardien_Ecarte", z.transform, giant.calmSpot + Vector3.up * 1.6f, Quaternion.LookRotation(giant.calmFacing), new Vector3(2.4f, 3.2f, 1.8f));
+            z.giant = giant;
+            z.guardian = guardian;
+
+            // mécanisme : quatre dalles (énigme à quatre), un bloc dans sa rainure, l'encoche, la combinaison au-dessus du gardien
+            var mech = Empty("Mecanisme_Du_Gardien", z.transform, WG(93.5f, 1.5f)).AddComponent<GuardianMechanism>();
+            mech.giant = giant;
+            mech.dials = new RuneDial[4];
+            for (int i = 0; i < 4; i++)
             {
-                float x = -1.5f + i * 0.5f, h = heights[i];
-                var shard = Niveau03Builder.MeshAt("Pierre_" + (i + 1), root.transform, Niveau03Builder.crystalMesh, stone,
-                    foot + new Vector3(x, h * 0.5f - 0.05f, (i % 2) * 0.18f), new Vector3(0.55f, h, 0.5f), Quaternion.Euler((i % 2 == 0 ? -6f : 5f), i * 37f, (x < 0f ? 8f : -8f)), gameplayLayer);
-                shards.Add(shard.GetComponent<Renderer>());
+                var dial = Empty("Dalle_" + (i + 1), mech.transform, WG(90.9f + 1.6f * i, 0.5f)).AddComponent<RuneDial>();
+                dial.rank = i + 1;
+                dial.radius = 0.65f;
+                mech.dials[i] = dial;
             }
-            var colGo = new GameObject("Collision", typeof(BoxCollider));
-            colGo.layer = gameplayLayer;
-            colGo.transform.SetParent(root.transform, false);
-            var box = colGo.GetComponent<BoxCollider>();
-            box.center = new Vector3(0f, 1.3f, 0.05f);
-            box.size = new Vector3(3.6f, 2.6f, 0.8f);
-            var barrier = root.AddComponent<BreakableCrystal>();
-            barrier.mainCollider = box;
-            barrier.color = Orange;                                       // barrière de pierre à briser : la Force de Caléo (orange)
-            barrier.strength = 1;
-            barrier.locked = true;
-            z.barrier = barrier;
-            var rune = Empty("Rune_Du_Sommeil", root.transform, foot + new Vector3(0f, 1.25f, -0.55f)).AddComponent<SleepRune>();
-            z.rune = rune;
+            var blockGo = Empty("Bloc_Du_Mecanisme", mech.transform, WG(92f, 2.5f));
+            blockGo.layer = gameplayLayer;
+            var box = blockGo.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.5f, 0f);
+            box.size = Vector3.one;
+            mech.block = box;
+            mech.socket = Empty("Encoche", mech.transform, WG(95f, 2.5f)).transform;
+            mech.display = Empty("Combinaison", mech.transform, WG(97.2f, -0.3f) + Vector3.up * 4.4f).transform;
+            z.mechanism = mech;
 
-            z.head = Empty("Tete_Du_Pont", z.transform, WG(98.6f, 0f)).transform;
-            z.domeStand = Empty("Place_Dome", z.transform, WG(100.4f, 0f)).transform;
-            z.revealStand = Empty("Place_Revelation", z.transform, WG(101.9f, 0f)).transform;
-            z.caleonStand = Empty("Place_Caleon", z.transform, WG(108.0f, 0f)).transform;
-            z.caleoStand = Empty("Place_Caleo", z.transform, WG(109.0f, 0f)).transform;
+            z.scoutStand = Empty("Place_Vigilance", z.transform, WG(92.6f, -0.9f)).transform;
+            z.revealStand = Empty("Place_Revelation", z.transform, WG(92.9f, -1.3f)).transform;
+            z.pushStand = Empty("Place_Poussee", z.transform, WG(90.95f, 2.5f)).transform;
+            z.shelter = Empty("Abri_Dome", z.transform, WG(92.2f, -1.2f)).transform;
             Exit(z, 111.9f, WG(114.2f, 0.8f));
+            Debug.Log($"NIVEAU01_GARDIEN géant à {giantGo.transform.position}, dalles x {mech.dials[0].transform.position.z:0.0} → {mech.dials[3].transform.position.z:0.0}, bloc {blockGo.transform.position} → encoche {mech.socket.position}");
 
             // plus de présentation d'épreuve sur la map 1 (retour de la professeure, décembre 2026) : ce qu'il faut actionner prend
             // la couleur du caméléon utile, sans retenir caméra ni commandes.
             return z;
         }
 
-        /// <summary>Gardien posé sur le menhir : yeux sur la face tournée vers le pont, bouche entre les yeux, zone de garde = le pont.</summary>
-        static StoneGuardian Guardian(Transform parent, Bounds menhir)
+        /// <summary>Volume solide invisible (calque gameplay, hors NavMesh).</summary>
+        static BoxCollider Wall(string name, Transform parent, Vector3 center, Quaternion rotation, Vector3 size)
         {
-            var go = Empty("Gardien_De_Pierre", parent, new Vector3(menhir.center.x, menhir.min.y, menhir.center.z));
-            Vector3 toBridge = W(105f, 0f) - go.transform.position;
-            toBridge.y = 0f;
-            toBridge.Normalize();
-            go.transform.rotation = Quaternion.LookRotation(toBridge);
-            float face = Mathf.Min(menhir.extents.x, menhir.extents.z) * 0.9f, eyeY = menhir.max.y - 0.6f;
-            var eyeMat = Niveau03Builder.Glow("M1_Yeux_Gardien", new Color(1f, 0.16f, 0.12f), 0.3f);   // rouge d'ennemi : pas l'orange de Caléo
-            var eyes = new Renderer[2];
-            for (int i = 0; i < 2; i++)
-            {
-                var e = Prim(PrimitiveType.Sphere, "Oeil_" + (i + 1), go.transform, Vector3.zero, new Vector3(0.2f, 0.13f, 0.1f), eyeMat, 0, false);
-                e.transform.localPosition = new Vector3(i == 0 ? -0.2f : 0.2f, eyeY - menhir.min.y, face);
-                e.transform.localRotation = Quaternion.identity;
-                e.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                eyes[i] = e.GetComponent<Renderer>();
-            }
-            var muzzle = Empty("Bouche", go.transform, go.transform.position).transform;
-            muzzle.localPosition = new Vector3(0f, eyeY - menhir.min.y - 0.35f, face + 0.15f);
-            var g = go.AddComponent<StoneGuardian>();
-            g.muzzle = muzzle;
-            g.eyes = eyes;
-            g.sendToCheckpoint = true;
-            g.watchCenter = W(106.1f, 0f, 0.8f);
-            g.watchSize = new Vector3(6f, 6f, 12.6f);                     // le pont seul (x 99,8 → 112,4) : la tête du pont reste sûre
-            return g;
+            var go = Empty(name, parent, center);
+            go.transform.rotation = rotation;
+            go.layer = gameplayLayer;
+            var box = go.AddComponent<BoxCollider>();
+            box.size = size;
+            return box;
         }
 
         // ------------------------------------------------------------------ final : le cœur de la forêt (clairière x 110 → 126)

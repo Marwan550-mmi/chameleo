@@ -156,13 +156,37 @@ namespace Chameleo
             }
         }
 
+        /// <summary>
+        /// Caché : camouflé sous un abri. Map 1 (décembre 2026) : un abri peut être un buisson de camouflage — le buisson de sa couleur
+        /// cache son caméléon sans rien faire, un buisson vert cache qui s'y camoufle (<see cref="Level01.CamouflageBush"/>).
+        /// </summary>
         public bool IsHidden(ChameleonCharacter c)
         {
-            if (!c.IsCamouflaged) return false;
             foreach (var s in shelters)
-                if (s && Flat(c.Feet - s.position) <= shelterRadius) return true;
+            {
+                if (!s) continue;
+                var bush = s.GetComponent<Level01.CamouflageBush>();
+                if (bush ? bush.Hides(c) : c.IsCamouflaged && Flat(c.Feet - s.position) <= shelterRadius) return true;
+            }
             return false;
         }
+
+        /// <summary>Cet abri peut cacher ce caméléon (un buisson de couleur ne cache que le sien).</summary>
+        public bool CanShelter(ChameleonCharacter c, Transform shelter)
+        {
+            var bush = shelter ? shelter.GetComponent<Level01.CamouflageBush>() : null;
+            return shelter && (!bush || bush.Accepts(c));
+        }
+
+        /// <summary>Il faut se camoufler pour être caché sous cet abri (tous, sauf dans le buisson de sa couleur).</summary>
+        public bool NeedsCamouflage(Transform shelter)
+        {
+            var bush = shelter ? shelter.GetComponent<Level01.CamouflageBush>() : null;
+            return !bush || bush.NeedsCamouflage;
+        }
+
+        /// <summary>Caméléon que l'esprit suit pendant l'alerte (tests).</summary>
+        public ChameleonCharacter Prey => prey;
 
         void Update()
         {

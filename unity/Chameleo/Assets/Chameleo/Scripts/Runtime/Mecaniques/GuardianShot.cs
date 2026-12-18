@@ -28,14 +28,15 @@ namespace Chameleo
             Destroy(go.GetComponent<Collider>());
             go.name = "Graine_Du_Gardien";
             go.transform.position = from;
-            go.transform.localScale = Vector3.one * Size;
+            float size = owner ? owner.shotSize : Size;
+            go.transform.localScale = Vector3.one * size;
             var r = go.GetComponent<Renderer>();
             r.sharedMaterial = MaterialLibrary.Lit(new Color(0.35f, 0.25f, 0.2f), 0.2f);
             MaterialLibrary.SetEmission(r, color * 1.4f);
             r.shadowCastingMode = ShadowCastingMode.Off;
             var trail = go.AddComponent<TrailRenderer>();
             trail.time = 0.35f;
-            trail.widthMultiplier = Size * 0.8f;
+            trail.widthMultiplier = size * 0.8f;
             trail.sharedMaterial = MaterialLibrary.Particle(true);
             trail.startColor = new Color(color.r, color.g, color.b, 0.8f);
             trail.endColor = new Color(color.r, color.g, color.b, 0f);
@@ -65,6 +66,7 @@ namespace Chameleo
                 if (pool != null && pool.Covers(p) && !pool.Covers(last))
                 {
                     OnShield++;
+                    if (owner) owner.CountBlocked();
                     AudioManager.Play(Sfx.ShieldBlock, p);
                     pool.Absorb(p);
                     Burst(p, false);

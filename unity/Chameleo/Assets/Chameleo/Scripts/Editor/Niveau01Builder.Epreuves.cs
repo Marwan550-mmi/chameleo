@@ -25,10 +25,10 @@ namespace Chameleo.EditorTools
         static PuzzleZone PorteRonces()
         {
             var z = Zone<PorteDeRonces>("PorteRonces", 2, "La porte de ronces",
-                "Une porte de ronces ferme le couloir : Caléane trouve le mécanisme caché, Caléa les pièges ; Caléo tourne la roue sous le dôme de Caléon.");
+                "Une porte de ronces ferme le couloir : Caléane trouve le mécanisme caché, Caléa les pièges ; Caléo tourne la roue.");
             z.transform.position = W(15.5f, 0f);
             z.checkpoint = Spawns("Palier2", gameplay, WG(11.4f, 2.4f), WG(11.4f, 0.8f), WG(12.8f, 1.6f), WG(12.8f, 0f));
-            var gate = BrambleGate(z.transform, out var gateCollider, out var obstacle, out var buds);
+            var gate = BrambleGate(z.transform, out var gateCollider, out var obstacle, out _);
             z.gate = gate;
             z.gateCollider = gateCollider;
             z.gateObstacle = obstacle;
@@ -43,13 +43,12 @@ namespace Chameleo.EditorTools
             z.snares = new[] { Snare("Piege_1", z.transform, WG(11.5f, -2.7f), 1), Snare("Piege_2", z.transform, WG(12.8f, -4.3f), 2) };
             LeafPile("Feuilles_Leurre_1", z.transform, WG(10.3f, -2.8f));     // tas de feuilles inoffensifs : seule Caléa sait lesquels sont piégés
             LeafPile("Feuilles_Leurre_2", z.transform, WG(13.9f, -4.7f));
-            z.thorns = Thorns(z.transform, buds);
+            // le mur ne tire plus d'épines (décembre 2026) : plus de ronces tireuses, ses bourgeons restent au décor
 
             z.head = Empty("Devant_La_Porte", z.transform, WG(18.0f, 0f)).transform;
             z.revealStand = Empty("Place_Revelation", z.transform, WG(13.2f, -1.2f)).transform;
             z.scoutStand = Empty("Place_Vigilance", z.transform, WG(12.6f, -1.0f)).transform;
             z.caleoStand = Empty("Place_Caleo", z.transform, WG(10.0f, -4.4f)).transform;
-            z.caleonStand = Empty("Place_Caleon", z.transform, WG(9.5f, -3.4f)).transform;
             z.safeApproach = Empty("Passage_Sur", z.transform, WG(9.6f, -1.6f)).transform;
             Exit(z, 21.0f, WG(23.5f, 0f));
 
@@ -184,31 +183,6 @@ namespace Chameleo.EditorTools
             for (int i = 0; i < 5; i++)
                 Prim(PrimitiveType.Sphere, "Feuille_" + (i + 1), pile.transform, at + Quaternion.Euler(0f, i * 72f + name.Length * 11f, 0f) * new Vector3(0f, 0.04f, 0.3f + i * 0.08f),
                      new Vector3(0.34f, 0.05f, 0.22f), mat, 0, false, Quaternion.Euler(0f, i * 50f, 0f)).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-        }
-
-        /// <summary>Ronces tireuses : la porte elle-même crache des épines vers la roue pendant qu'elle s'ouvre (endormies sinon).</summary>
-        static StoneGuardian Thorns(Transform parent, Renderer[] buds)
-        {
-            var go = Empty("Ronces_Tireuses", parent, W(GateBx, 0f));
-            go.transform.rotation = Quaternion.LookRotation(W(11.2f, -4.4f) - W(GateBx, 0f));
-            var muzzle = Empty("Bouche", go.transform, W(GateBx - 0.4f, 0f, 2.5f)).transform;
-            var g = go.AddComponent<StoneGuardian>();
-            g.muzzle = muzzle;
-            g.eyes = buds;
-            g.glow = Vert;                                                // elles attaquent : vert de Caléon, dont le dôme protège Caléo
-
-            g.label = "Ronces tireuses";
-            g.sendToCheckpoint = true;
-            g.volley = 2;
-            g.interval = 1.6f;
-            g.chargeTime = 0.8f;
-            g.wakeDelay = 0.4f;
-            g.shotSpeed = 9f;
-            g.arcHeight = 2.4f;
-            g.watchCenter = W(11.0f, -3.9f, 1.0f);
-            g.watchSize = new Vector3(4.8f, 6f, 4.8f);                    // la roue et ses abords seulement : l'équipe qui attend à la porte est à l'abri
-            g.Silenced = true;
-            return g;
         }
 
         // ------------------------------------------------------------------ palier 5 : le gué invisible (ruisseau x 61,2 → 65,8)

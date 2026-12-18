@@ -20,6 +20,7 @@ namespace Chameleo
         public float interval = 3.4f, chargeTime = 1.1f, shotSpeed = 9f, arcHeight = 1.6f, spread = 1.5f;
         [Tooltip("Délai entre l'entrée d'un caméléon dans la zone et le début de la première charge (s)")] public float wakeDelay = 1.7f;
         public bool sendToCheckpoint = true;
+        [Tooltip("Diamètre des graines (m) : de gros rochers pour le géant du palier 7")] public float shotSize = 0.38f;
         [Tooltip("Nom du danger montré par Caléa")] public string label = "Gardien de pierre";
         [Header("Zone de garde (monde, alignée sur les axes)")]
         public Vector3 watchCenter;
@@ -38,6 +39,11 @@ namespace Chameleo
         public float AnticipatedUntil { get; private set; }
         public bool IsAnticipated => Time.time < AnticipatedUntil;
         public bool Silenced { get; set; }
+        /// <summary>Graines arrêtées par un dôme de Caléon depuis le début.</summary>
+        public int Blocked { get; private set; }
+        /// <summary>Une salve vient de partir (le géant du palier 7 lance son bras à ce moment).</summary>
+        public event System.Action Fired;
+        internal void CountBlocked() => Blocked++;
         /// <summary>Secondes avant le prochain tir (charge comprise).</summary>
         public float TimeToShot => State == Phase.Charging ? chargeTime - phaseTime : State == Phase.Waiting ? interval - phaseTime + chargeTime : 99f;
         public IReadOnlyList<Vector3> Planned => planned;
@@ -131,6 +137,7 @@ namespace Chameleo
             foreach (var target in planned) GuardianShot.Launch(this, Muzzle, target, shotSpeed, arcHeight, glow);
             FxFactory.Burst(FxKind.Dust, Muzzle, new Color(0.7f, 0.6f, 0.5f), 0.8f);
             GroupCamera.Shake(0.05f, 0.12f);
+            Fired?.Invoke();
         }
 
         /// <summary>Le corps s'allume à la couleur de la menace pendant la charge : on voit qu'il attaque, et qui doit protéger.</summary>
