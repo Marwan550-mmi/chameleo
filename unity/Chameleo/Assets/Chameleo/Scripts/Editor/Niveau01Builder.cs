@@ -202,14 +202,7 @@ namespace Chameleo.EditorTools
                     m.SetColor("_BaseColor", new Color(0.66f, 0.82f, 0.8f, 0.035f));    // refonte : l'eau profonde se voit à travers
                     m.SetColor("_EmissionColor", Color.black);
                 }
-                else if (kv.Key == "M_Esprit")
-                {
-                    // l'esprit qui plonge reste lisible sans voiler les caméléons (finition de décembre 2026)
-                    var c = m.GetColor("_BaseColor");
-                    c.a = 0.26f;
-                    m.SetColor("_BaseColor", c);
-                    m.SetColor("_EmissionColor", new Color(0.61f, 0.36f, 1f) * 0.45f);
-                }
+                else if (kv.Key == "M_Esprit") LarvaSkin(m);
                 else if (kv.Key.StartsWith("M_Herbe") || kv.Key == "M_Terre_Chemin" || kv.Key == "M_Mousse") m.SetFloat("_Smoothness", 0.08f);
                 else if (kv.Key.StartsWith("M_Fleur") || kv.Key == "M_Champignon_Rouge") m.SetFloat("_Smoothness", 0.3f);
                 EditorUtility.SetDirty(m);
@@ -534,6 +527,70 @@ namespace Chameleo.EditorTools
             return z;
         }
 
+        const string LarvaTexturePath = ChameleoSetup.Root + "/Art/Niveau01_Foret/Genere/T_Larve_Esprit_A.png";
+
+        /// <summary>
+        /// Peau de la larve volante qui plonge sur les buissons (retour de l'équipe, 18/12/2026) : blanc opaque, texturé, bien visible
+        /// pendant tout son vol et son piqué — avant, un violet transparent à 26 % qu'on distinguait à peine du feuillage.
+        /// </summary>
+        static void LarvaSkin(Material m)
+        {
+            m.SetFloat("_Surface", 0f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", 1f);
+            m.SetFloat("_DstBlend", 0f);
+            if (m.HasProperty("_SrcBlendAlpha")) { m.SetFloat("_SrcBlendAlpha", 1f); m.SetFloat("_DstBlendAlpha", 0f); }
+            m.SetFloat("_ZWrite", 1f);
+            m.SetOverrideTag("RenderType", "Opaque");
+            m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.DisableKeyword("_ALPHAMODULATE_ON");
+            m.renderQueue = (int)RenderQueue.Geometry;
+            m.SetShaderPassEnabled("DepthOnly", true);
+            m.SetShaderPassEnabled("ShadowCaster", true);
+            m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
+            m.SetTexture("_BaseMap", LarvaTexture());
+            m.SetFloat("_Smoothness", 0.42f);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.SetColor("_EmissionColor", new Color(1f, 0.98f, 0.94f) * 0.16f);     // un léger éclat : blanche même à l'ombre des arbres
+        }
+
+        /// <summary>Texture de la larve : blanc nacré, anneaux de segments plus sombres et grain fin (générée, toujours la même).</summary>
+        static Texture2D LarvaTexture()
+        {
+            if (!System.IO.File.Exists(LarvaTexturePath))
+            {
+                const int Size = 256, Segments = 8;
+                var tex = new Texture2D(Size, Size, TextureFormat.RGB24, false);
+                var random = new System.Random(18122026);
+                var pixels = new Color[Size * Size];
+                for (int y = 0; y < Size; y++)
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float v = (float)y / Size, u = (float)x / Size;
+                        float ring = Mathf.Pow(0.5f + 0.5f * Mathf.Cos((v + 0.03f * Mathf.Sin(u * Mathf.PI * 2f)) * Mathf.PI * 2f * Segments), 10f);
+                        float blotch = Mathf.PerlinNoise(u * 6f + 3.1f, v * 6f + 7.7f) - 0.5f;
+                        float grain = (float)random.NextDouble() - 0.5f;
+                        float k = 1f - 0.16f * ring + 0.05f * blotch + 0.025f * grain;
+                        pixels[y * Size + x] = new Color(0.98f * k, 0.97f * k, 0.94f * k);
+                    }
+                tex.SetPixels(pixels);
+                System.IO.File.WriteAllBytes(LarvaTexturePath, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(LarvaTexturePath);
+            }
+            if (AssetImporter.GetAtPath(LarvaTexturePath) is TextureImporter ti && (ti.wrapMode != TextureWrapMode.Repeat || !ti.mipmapEnabled))
+            {
+                ti.wrapMode = TextureWrapMode.Repeat;
+                ti.mipmapEnabled = true;
+                ti.anisoLevel = 4;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(LarvaTexturePath);
+        }
+
         static DivingPredator BuildSpirit(Transform parent, Transform[] shelters)
         {
             var root = Empty("Esprit_De_La_Foret", parent, W(51f, 0f, 9f));
@@ -566,6 +623,7 @@ namespace Chameleo.EditorTools
             // plus gros, se met au-dessus de sa proie et la suit pendant l'alerte, en vert (le dôme de Caléon protège), cercle d'impact
             // au sol ; il plonge plus souvent et la cible n'est verrouillée qu'au dernier moment.
             body.localScale = Vector3.one * 1.6f;
+            p.keepBodyColors = true;                                       // larve blanche opaque : la menace se lit à la lueur, la traînée et le cercle
             p.followTeam = true;
             p.hoverHeight = 4.2f;
             p.orbitRadius = 2.6f;

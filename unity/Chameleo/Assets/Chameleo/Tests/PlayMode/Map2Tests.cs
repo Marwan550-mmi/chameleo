@@ -647,6 +647,73 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
+        /// Plus de carte QR « Rejoindre » en jeu (18/12/2026 : grosse bulle sur la droite de la télé, inutile pendant la partie) :
+        /// téléphones actifs, aucune carte QR visible pendant les 25 premières secondes de la map 1 (elle restait 22 s).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Aucune_carte_QR_en_jeu()
+        {
+            Assert.IsTrue(session.Phones && session.Phones.IsRunning, "serveur des téléphones actif");
+            yield return TestKit.TvScreen();
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Niveau01_GrandeForet");
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            float end = Time.realtimeSinceStartup + 25f;
+            int seen = 0;
+            while (Time.realtimeSinceStartup < end)
+            {
+                foreach (var q in UnityEngine.Object.FindObjectsByType<JoinQrPanel>(FindObjectsSortMode.None))
+                    if (q.isActiveAndEnabled && q.Group && q.Group.alpha > 0.02f) seen++;
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            TestKit.RestoreScreen();
+            Assert.AreEqual(0, seen, "aucune carte QR « Rejoindre » pendant la partie");
+            Assert.IsNotNull(UnityEngine.Object.FindAnyObjectByType<HUD>(), "le reste du HUD est bien là");
+        }
+
+        /// <summary>
+        /// « Passer l'histoire » sur le téléphone (18/12/2026) : le salon du téléphone apprend que l'intro est à l'écran (story),
+        /// l'appui (même double) la termine une seule fois, puis le bouton disparaît (story repasse à faux). Client WebSocket local,
+        /// pas un vrai téléphone.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Le_telephone_passe_l_histoire_une_seule_fois()
+        {
+            bool seenBefore = PlayerPrefs.HasKey(IntroVideo.SeenKey);
+            int port = session.Phones.Port;
+            var ws = new ClientWebSocket();
+            yield return Await(ws.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/ws"), CancellationToken.None));
+            Listen(ws);
+            yield return Await(Send(ws, "{\"t\":\"hello\",\"token\":\"\",\"name\":\"Histoire\"}"));
+            string lobby = null;
+            yield return Expect("\"t\":\"lobby\"", m => lobby = m);
+            Assert.IsFalse(JsonUtility.FromJson<LobbyMessage>(lobby).story, "hors de l'histoire : pas de bouton");
+            var intro = IntroVideo.Open();
+            try
+            {
+                lobby = null;
+                yield return Expect("\"story\":true", m => lobby = m);
+                Assert.IsNotNull(lobby, "l'intro s'ouvre : le téléphone affiche « Passer l'histoire »");
+                Assert.IsTrue(IntroVideo.IsPlaying);
+                yield return Await(Send(ws, "{\"t\":\"skip\"}"));
+                yield return Await(Send(ws, "{\"t\":\"skip\"}"));         // double appui
+                yield return TestKit.WaitUntil(() => intro.Finished, 5f);
+                Assert.IsTrue(intro.Finished, "l'histoire se termine depuis le téléphone");
+                Assert.IsTrue(intro.Skipped || intro.Failed, "passée (ou vidéo absente en mode test)");
+                lobby = null;
+                yield return Expect("\"story\":false", m => lobby = m);
+                Assert.IsNotNull(lobby, "fin de l'histoire : le bouton disparaît du téléphone");
+                yield return Await(Send(ws, "{\"t\":\"skip\"}"));         // appui tardif : sans effet, sans erreur
+                yield return TestKit.Wait(0.3f);
+            }
+            finally
+            {
+                if (intro) UnityEngine.Object.Destroy(intro.gameObject);
+                if (!seenBefore) PlayerPrefs.DeleteKey(IntroVideo.SeenKey);
+            }
+            yield return Await(ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
+        }
+
+        /// <summary>
         /// Boutons simultanés, maintenus puis relâchés ; puis coupure en plein appui : à la reconnexion, rien ne reste enfoncé
         /// (ni saut ni pouvoir déclenché tout seul, ni caméléon qui continue de marcher) tant que le téléphone n'a rien envoyé.
         /// </summary>

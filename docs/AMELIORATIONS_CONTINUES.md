@@ -163,3 +163,18 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - Le dôme de Caléon arrête 2 rochers : le géant s'apaise, s'écarte et s'incline.
 - Un rocher non arrêté repousse sans renvoyer au point de contrôle. La Force sur le bloc scellé le fait seulement trembler, avec un conseil.
 - Tests : la map 1 se reconstruit sans erreur. Le test à quatre joueurs simulés (`ReveilGardienTests`) **réussit** : combinaison recopiée en 6 tours de dalles, 3 rochers arrêtés par le dôme, 1 refus du bloc scellé. Il écrit 8 captures dans `unity/Chameleo/Logs/Palier7/`, non commitées. Le test des bots (`M1_Palier7_reveil_du_gardien_chaque_pouvoir_compte`) n'a pas encore été lancé. Pas encore de build WebGL ni de vérification dans Chrome. Aucun test sur téléphone.
+
+## 18/12/2026 — Dernières corrections WebGL
+
+- **Larve volante (esprit de la forêt, map 1)** : elle était violette et transparente à 26 %. Elle passe en **blanc opaque** avec une vraie texture générée (`Art/Niveau01_Foret/Genere/T_Larve_Esprit_A.png` : blanc nacré, anneaux de segments, grain fin) et un léger éclat. C'est `Niveau01Builder.LarvaSkin` qui règle `M_Esprit`, utilisé uniquement par la map 1. Le corps reste blanc pendant l'alerte (`DivingPredator.keepBodyColors`, réglé seulement sur la map 1) : la menace se lit à la lueur, à la traînée et au cercle verts. Le plongeon et l'attaque ne changent pas.
+- **Grosse bulle à droite** : c'était la carte QR « Rejoindre » du HUD de jeu. Elle s'affichait 22 s au début de chaque map, et 30 s après une déconnexion, quand les téléphones sont actifs. Elle est retirée du HUD de jeu. Les cartes QR de l'accueil et du menu pause restent.
+- **« Passer l'histoire » sur le téléphone** :
+  - Pendant l'intro, le message `lobby` porte `story: true` et la page manette (`Resources/Chameleo/controller.html`, recopiée dans `manette/index.html` au build) affiche un grand bouton « Passer l'histoire », au-dessus du salon comme de la manette.
+  - L'appui envoie `{t:"skip"}` et la TV termine l'intro (`IntroVideo.RequestSkip`). Un double appui ne lance qu'une transition : le bouton est désactivé après le premier envoi, et la TV ignore les appuis suivants. Si le message se perd sur le réseau, le bouton se rouvre au bout de 4 s.
+  - Le bouton disparaît à la fin de l'histoire.
+  - Correctif au passage : un « Passer » demandé avant que la vidéo soit prête est désormais compté comme un passage (`IntroVideo.Skipped`).
+- Tests automatisés (PlayMode), tous réussis :
+  - `ManettesTelephoneTests` (5 tests), dont `Le_telephone_passe_l_histoire_une_seule_fois` (client WebSocket local, double appui) et `Aucune_carte_QR_en_jeu` (téléphones actifs, 25 s de map 1).
+  - `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` et `M1_Palier4_esprit_et_buissons`.
+- Diagnostic conservé : `DiagnosticBulleDroiteTests` relève les grands éléments affichés à droite de la TV pendant la map 1.
+- Aucun test sur un vrai téléphone.

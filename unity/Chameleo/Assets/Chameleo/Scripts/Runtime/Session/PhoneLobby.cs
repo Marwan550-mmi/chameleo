@@ -79,10 +79,13 @@ namespace Chameleo
             if (MapCatalog.Selected != shownMap) { shownMap = MapCatalog.Selected; BroadcastLobby(); }   // map choisie au clavier ou par un téléphone
             string phase = CurrentPalier();
             if (phase != shownPhase) { shownPhase = phase; BroadcastLobby(); }   // début ou fin de partie : le téléphone passe seul en manette ou au salon
+            bool story = IntroVideo.IsPlaying;
+            if (story != shownStory) { shownStory = story; BroadcastLobby(); }  // le bouton « Passer l'histoire » paraît et disparaît avec l'intro
         }
 
         int shownMap = -1;
         string shownPhase;
+        bool shownStory;
 
         void Handle(NetEvent e)
         {
@@ -118,6 +121,9 @@ namespace Chameleo
                     }
                     break;
                 case "start": if (p != null && p.character.HasValue) StartRequested?.Invoke(); break;
+                case "skip":                                                // « Passer l'histoire » du téléphone : un seul passage, même en double appui
+                    if (p != null && IntroVideo.IsPlaying) IntroVideo.Current.RequestSkip();
+                    break;
                 case "map":
                     if (p != null && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Accueil") MapCatalog.Step(m.c == "-1" ? -1 : 1);
                     break;
@@ -220,6 +226,7 @@ namespace Chameleo
                     map = MapCatalog.Current.title,
                     mapKey = MapCatalog.Current.scene,
                     ready = p.ready,
+                    story = IntroVideo.IsPlaying,
                     slots = BuildSlots(p)
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));

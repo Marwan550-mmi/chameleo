@@ -240,6 +240,11 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
 #rotate p { color:var(--papersoft); font-size:15px; }
 body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+/* « Passer l'histoire » : par-dessus le salon ou la manette, seulement pendant l'histoire d'introduction */
+#skipStory { position:fixed; left:16px; right:16px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:60; display:none;
+  justify-content:center; align-items:center; gap:10px; font-size:20px; }
+#skipStory.on { display:flex; }
+#skipStory:disabled { opacity:.6; }
 </style>
 </head>
 <body>
@@ -291,6 +296,8 @@ body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
     <div class="note" id="lobbyNote"></div>
   </div>
 </section>
+
+<button id="skipStory" class="btn primary big" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l8 7-8 7M13 5l8 7-8 7"/></svg><span id="skipStoryLabel">Passer l'histoire</span></button>
 
 <section id="pad" class="screen">
   <div class="padbg"><svg aria-hidden="true"><defs><pattern id="hx" width="52" height="30" patternUnits="userSpaceOnUse"><path d="M13 0h26l13 15-13 15H13L0 15z" fill="none" stroke="#FFF7E6" stroke-width="1.5"/></pattern></defs><rect width="100%" height="100%" fill="url(#hx)"/></svg></div>
@@ -504,7 +511,7 @@ body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
       const wasRunning = running;
       running = !!m.palier && m.palier !== WAITING;
       if (assigned && assigned !== was) { buzz(20); lastCd = 0; lastAct = false; tipOff(); }
-      renderPicks(); renderWorld(m); renderReady();
+      renderPicks(); renderWorld(m); renderReady(); storyButton(!!m.story);
       cur = slots.find(x => x.key === assigned) || null;
       if (cur) {
         const r = document.documentElement.style;
@@ -613,6 +620,21 @@ body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // « Passer l'histoire » : visible tant que la télé montre l'intro ; un seul envoi, même en double appui
+  let skipSent = false;
+  function storyButton(on) {
+    const b = $('skipStory');
+    if (!on) { skipSent = false; $('skipStoryLabel').textContent = "Passer l'histoire"; }
+    b.classList.toggle('on', on);
+    b.disabled = skipSent;
+  }
+  $('skipStory').onclick = () => {
+    if (skipSent || !(ws && ws.readyState === 1)) return;
+    skipSent = true; $('skipStory').disabled = true; $('skipStoryLabel').textContent = 'On commence…';
+    buzz(20); send({ t: 'skip' });
+    // message perdu (réseau) : le bouton se rouvre si l'histoire est toujours là
+    setTimeout(() => { if (skipSent && $('skipStory').classList.contains('on')) { skipSent = false; storyButton(true); } }, 4000);
+  };
   $('ready').onclick = () => { if (!assigned) return; buzz(ready ? 10 : [15, 50, 15]); if (!ready) fullscreen(); send({ t: 'ready', c: ready ? '0' : '1' }); };
   $('toPad').onclick = () => { wantLobby = false; show('pad'); wake(); fullscreen(); };
   // « Changer » répond aussi à un deuxième doigt (le pouce gauche tient le joystick) : le navigateur ne crée de « click » que pour

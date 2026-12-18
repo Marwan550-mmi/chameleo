@@ -21,7 +21,7 @@ namespace Chameleo
         const float CenterMessageY = 190f, ToastWidth = 620f;
         /// <summary>Un message est affiché au milieu de l'écran : les répliques des caméléons attendent (pas de superposition).</summary>
         public static bool CenterBusy => Current && Current.toasts.Count > 0;
-        const float InstructionRepeat = 60f, AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 2.6f, QrIntro = 22f, M = UITheme.SafeMargin;
+        const float InstructionRepeat = 60f, AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 2.6f, M = UITheme.SafeMargin;
 
         public int BannerCount { get; private set; }
         public bool VictoryShown => victory && victory.Shown;
@@ -73,9 +73,6 @@ namespace Chameleo
         CanvasGroup toastVeil;                                               // map 1 : estompe le message central devant l'esprit plongeant
         const float ToastVeiled = 0.3f;
         NotificationCenter.Notice? heldNotice;                             // dernier message arrivé pendant l'annonce d'un palier
-        JoinQrPanel qr;
-        float qrUntil;
-        bool qrShown;
 
         CaleaGuidePanel guide;
         RectTransform arrows;
@@ -125,8 +122,8 @@ namespace Chameleo
             teamGroup = UIFactory.Group(teamBox);
             // messages au milieu de l'écran, au-dessus du groupe (plus rien en haut) : un seul à la fois, sur fond plein
             toastLayer = UIFactory.Node(root, "Notifications", new Vector2(0.5f, 0.5f), new Vector2(0f, CenterMessageY), new Vector2(ToastWidth, 200f));
-            qr = JoinQrPanel.Create(root, new Vector2(1f, 0f), new Vector2(-M, M), 128f, "Rejoindre");
-            qr.Group.alpha = 0f;
+            // plus de carte QR « Rejoindre » en jeu (retour de l'équipe, 18/12/2026) : grosse bulle à droite qui gênait, inutile
+            // pendant la partie. On rejoint depuis l'accueil ou le menu pause (leurs cartes QR restent) ; une place libre est jouée par un bot.
 
             gameObject.AddComponent<PauseMenu>();
             victory = gameObject.AddComponent<VictoryScreen>();
@@ -149,7 +146,6 @@ namespace Chameleo
             GameEvents.AffectionChanged += OnAffection;
             GameEvents.LevelCompleted += OnLevelCompleted;
             CaleaGuide.Spoken += OnCaleaSpoke;
-            qrUntil = Time.unscaledTime + QrIntro;
             if (ObjectiveTracker.Current == ObjectiveTracker.State.Active) OnObjectiveChanged();
         }
 
@@ -490,7 +486,7 @@ namespace Chameleo
                 case NoticeKind.Alert: glyph = UIIcon.Warning; color = UITheme.Alert; sound = Sfx.Alert; break;
                 case NoticeKind.Failure: glyph = UIIcon.ArrowCounterClockwise; color = UITheme.Danger; sound = Sfx.UiBack; break;
                 case NoticeKind.Joined: glyph = UIIcon.DeviceMobile; color = UITheme.Info; sound = Sfx.UiJoin; break;
-                case NoticeKind.Left: glyph = UIIcon.WifiSlash; color = UITheme.Alert; sound = Sfx.UiLeave; qrUntil = Time.unscaledTime + 30f; break;
+                case NoticeKind.Left: glyph = UIIcon.WifiSlash; color = UITheme.Alert; sound = Sfx.UiLeave; break;
                 default: glyph = UIIcon.Info; color = UITheme.Info; sound = Sfx.UiToast; break;
             }
             Push(n.text, glyph, color);
@@ -569,19 +565,6 @@ namespace Chameleo
             UIMotion.Run(icon, "lien", UITheme.Slow, Ease.OutCubic, k => icon.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(fromTurn, toTurn, k)));
         }
 
-        void UpdateQr()
-        {
-            var session = GameSession.Instance;
-            bool phones = session && session.Phones && session.Phones.IsRunning;
-            bool someoneAway = false;
-            if (session) foreach (var s in session.Slots) if (s.IsReserved && !s.IsHuman) someoneAway = true;
-            bool want = phones && !finished && !PauseMenu.Paused && (Time.unscaledTime < qrUntil || someoneAway);
-            if (want == qrShown) return;
-            qrShown = want;
-            if (want) UIMotion.Enter(qr.Group, new Vector2(0f, -30f), UITheme.Base);
-            else UIMotion.Fade(qr.Group, 0f, UITheme.Base);
-        }
-
         // ------------------------------------------------------------------ zone 5 : Caléa
 
         /// <summary>Quand Caléa (danger) ou Caléane (piste) parle, son portrait dans l'équipe s'illumine aussi : on sait qui guide.</summary>
@@ -614,7 +597,6 @@ namespace Chameleo
                 UpdateChips();
                 UpdateArrows();
             }
-            UpdateQr();
             for (int i = toasts.Count - 1; i >= 0; i--)
                 if (Time.unscaledTime > toasts[i].dieAt) Dismiss(toasts[i]);
         }

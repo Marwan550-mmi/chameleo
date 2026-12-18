@@ -27,6 +27,8 @@ namespace Chameleo
         static readonly float[] ChapterFractions = { 0f, 0.2f, 0.4f, 0.6f, 0.8f };
 
         public static IntroVideo Current { get; private set; }
+        /// <summary>L'intro est à l'écran : les téléphones affichent « Passer l'histoire » (<see cref="PhoneLobby"/>).</summary>
+        public static bool IsPlaying => Current && !Current.Finished;
         /// <summary>En mode batch (tests), l'intro ne se joue que si un test le demande.</summary>
         public static bool PlayInBatchMode;
         public static bool Seen => PlayerPrefs.GetInt(SeenKey, 0) == 1;
@@ -128,7 +130,7 @@ namespace Chameleo
             player.Prepare();
             float giveUp = Time.unscaledTime + PrepareTimeout;
             while (!player.isPrepared && error == null && !skipAsked && Time.unscaledTime < giveUp) yield return null;
-            if (skipAsked) { End(true); yield break; }
+            if (skipAsked) { Skipped = true; End(true); yield break; }   // passée avant d'être prête : c'est bien un passage
             if (!player.isPrepared)
             {
                 Failed = true;

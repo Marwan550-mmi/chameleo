@@ -33,6 +33,8 @@ namespace Chameleo
         public float hoverHeight = 4.2f;
         [Tooltip("Couleur de la menace (alpha 0 : aucune) : corps, lueur, traînée et cercle d'impact pendant l'alerte et le piqué")]
         public Color threatColor = Color.clear;
+        [Tooltip("Le corps garde ses couleurs pendant l'alerte (larve blanche de la map 1) : seuls la lueur, la traînée et le cercle prennent la couleur de la menace")]
+        public bool keepBodyColors;
 
         /// <summary>Il chasse encore (pas de palier associé, ou palier pas encore réussi).</summary>
         public bool Hunting => !activeDuring || !activeDuring.IsComplete;
@@ -140,7 +142,7 @@ namespace Chameleo
             threat = Mathf.MoveTowards(threat, k, Time.deltaTime * 4f);
             float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 12f);
             // corps blanc + lueur verte = blanc dans Chrome (17/12) : le corps lui-même vire au vert foncé, la lueur l'éclaire en vert
-            for (int i = 0; i < bodyRenderers.Length; i++)
+            for (int i = 0; !keepBodyColors && i < bodyRenderers.Length; i++)
             {
                 var r = bodyRenderers[i];
                 if (!r) continue;
