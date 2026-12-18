@@ -177,4 +177,11 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - `ManettesTelephoneTests` (5 tests), dont `Le_telephone_passe_l_histoire_une_seule_fois` (client WebSocket local, double appui) et `Aucune_carte_QR_en_jeu` (téléphones actifs, 25 s de map 1).
   - `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` et `M1_Palier4_esprit_et_buissons`.
 - Diagnostic conservé : `DiagnosticBulleDroiteTests` relève les grands éléments affichés à droite de la TV pendant la map 1.
+- **Test WebGL dans Chrome** (build du 18/12, `localhost:8094`, relais local `ws://localhost:8099` passé dans l'URL : `config.js` n'a pas changé), téléphone émulé dans un deuxième onglet :
+  - le bouton est absent hors de l'histoire et apparaît pendant l'intro ;
+  - un double appui ne fait qu'un seul envoi ;
+  - le bouton disparaît, l'intro se termine et le téléphone passe à la manette ;
+  - la partie démarre sans carte QR ;
+  - la larve est blanche et opaque pendant son vol et pendant l'alerte.
+- Correction trouvée pendant ce test : le bouton chevauchait « Prêt » ; la barre du bas du salon est désormais masquée pendant l'histoire.
 - Aucun test sur un vrai téléphone.

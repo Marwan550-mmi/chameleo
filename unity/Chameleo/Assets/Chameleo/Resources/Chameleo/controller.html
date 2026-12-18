@@ -241,10 +241,11 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
 body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 /* « Passer l'histoire » : par-dessus le salon ou la manette, seulement pendant l'histoire d'introduction */
-#skipStory { position:fixed; left:16px; right:16px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:60; display:none;
+#skipStory { position:fixed; left:16px; right:16px; width:auto; box-sizing:border-box; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:60; display:none;
   justify-content:center; align-items:center; gap:10px; font-size:20px; }
 #skipStory.on { display:flex; }
 #skipStory:disabled { opacity:.6; }
+body.story .bar2 { visibility:hidden; }                      /* pendant l'histoire, « Prêt » n'a pas lieu d'être : pas de chevauchement */
 </style>
 </head>
 <body>
@@ -626,6 +627,7 @@ body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
     const b = $('skipStory');
     if (!on) { skipSent = false; $('skipStoryLabel').textContent = "Passer l'histoire"; }
     b.classList.toggle('on', on);
+    document.body.classList.toggle('story', on);
     b.disabled = skipSent;
   }
   $('skipStory').onclick = () => {
