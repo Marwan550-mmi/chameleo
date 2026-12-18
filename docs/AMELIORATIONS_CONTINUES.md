@@ -205,3 +205,10 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - `StepChecklist.cs` reste dans le projet, sans utilisation.
 - **Nom de la map et du palier** : une ligne discrète sous la pilule de progression (« Map 1 — La grande forêt · Palier 6/7 · Les trois leviers »), seulement sur la map 1.
 - **Frise « Pouvoirs à utiliser, dans l'ordre »** : elle n'est plus permanente. Elle se montre 6 s au début de l'épreuve et à chaque pouvoir réussi, puis s'efface ; l'ordre reste au sol.
+- Tests automatisés (PlayMode) :
+  - `GuidageMap1Tests` (2 tests) réussis : esprit opaque en couleurs simples, animations `fly`, `lock_on` et `dive` vues, il plonge toujours ; leviers sans panneau, flèche sur Caléane quand l'équipe est bloquée, frise qui s'efface, nom de la map et du palier affiché.
+  - Réussis aussi : `M1_Palier4_esprit_et_buissons`, `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` (échec isolé de timing au deuxième passage, réussi seul), `M1_Frise_des_pouvoirs_suit_le_relais`, `M1_Leviers_balises_et_levier_du_premier_pont_rapproche`, `M1_Palier5_gue_invisible`, `M1_Palier6_Caleo_traverse_et_tire_le_bon_levier` et `M1_Palier6_chaque_levier_peut_etre_le_bon` (×3), ainsi que 14 tests sur 16 d'`InterfaceTests`.
+  - Échecs qui existaient déjà avant ce travail :
+    - `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (échouait déjà le 17/12 et le 18/12 au matin) ;
+    - `Menus_accueil_mondes_equipe_et_retour` et `Selection_des_personnages_synchronisee_avec_les_cartes` : il manque un `CanvasGroup` sur `Place_Caléo`, dans la refonte de l'accueil (826949a), code non touché ici.
+- Test WebGL dans Chrome (build du 18/12, `localhost:8094`, mode démo avec bots) : l'esprit-lucioche est coloré, opaque et bien visible pendant son piqué ; la lucioche du gué est colorée ; le nom de la map et du palier s'affiche sous la progression ; plus de panneau d'étapes. La flèche des leviers n'a été vue que dans les tests PlayMode (en démo, les bots ne restent pas bloqués). Aucun test sur un vrai téléphone.
