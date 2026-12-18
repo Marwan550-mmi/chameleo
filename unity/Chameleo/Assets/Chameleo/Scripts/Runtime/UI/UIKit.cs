@@ -243,6 +243,7 @@ namespace Chameleo
 
         public static Sprite PortraitSprite(CharacterId id) => CharacterTint.Portrait(id) ? CharacterTint.Portrait(id) : Load("Chameleo/Portraits/" + id.ToString().ToLowerInvariant());
         public static Sprite WorldSprite(string scene) => Load("Chameleo/Mondes/" + scene);
+        public static Sprite ArtSprite(string path) => Load(path);
 
         static Sprite Load(string path)
         {
