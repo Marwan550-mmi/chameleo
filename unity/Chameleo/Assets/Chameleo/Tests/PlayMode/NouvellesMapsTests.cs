@@ -427,7 +427,7 @@ namespace Chameleo.Tests
             dir.autoTransition = false;
             dir.JumpToZone(1, true);
             var gate = (Chameleo.Level01.PorteDeRonces)dir.zones[1];
-            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Caleon, CharacterId.Caleo }, gate.RelaySteps);
+            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Calea, CharacterId.Caleo }, gate.RelaySteps);
             // le titre du palier (bandeau du kit Forêt) et la frise, tous deux en haut au centre, ne s'affichent jamais ensemble
             bool announced = false, together = false;
             for (float t = 0f; t < 6f; t += Time.unscaledDeltaTime)                // l'annonce (3 s) et le retour de la frise
@@ -453,7 +453,7 @@ namespace Chameleo.Tests
             var card = PowerRelay.Instance.Card;
             var texts = card.GetComponentsInChildren<TMPro.TMP_Text>().Where(t => t.gameObject.activeInHierarchy).Select(t => t.text).ToList();
             Assert.IsTrue(texts.Any(t => t.Contains("dans l'ordre")), "titre qui explique la frise : " + string.Join(" / ", texts));
-            foreach (var word in new[] { "Caléane", "Révélation", "Caléon", "Protection", "Caléo", "Force" })
+            foreach (var word in new[] { "Caléane", "Révélation", "Caléa", "Vigilance", "Caléo", "Force" })
                 Assert.Contains(word, texts, $"« {word} » écrit sous sa pastille");
             var pips = card.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Pastille_Pouvoir" && r.gameObject.activeInHierarchy).OrderBy(r => r.position.x).ToList();
             var chevrons = card.GetComponentsInChildren<RectTransform>().Where(r => r.name.StartsWith("Chevron_") && r.gameObject.activeInHierarchy).OrderBy(r => r.position.x).ToList();
@@ -554,7 +554,7 @@ namespace Chameleo.Tests
 
         /// <summary>
         /// Porte de ronces : la roue est cachée et intouchable ; Caléane la révèle (veine de lumière depuis la porte), Caléa montre les
-        /// pièges, Caléon couvre Caléo de son dôme, Caléo tourne la roue ; les ronces tirent pendant l'ouverture, la porte s'ouvre.
+        /// pièges, Caléo tourne la roue, la porte s'ouvre. Le mur ne tire plus d'épines (décembre 2026) : aucune boule renvoyée.
         /// </summary>
         static IEnumerator BrambleGate()
         {
@@ -572,12 +572,12 @@ namespace Chameleo.Tests
             Assert.IsTrue(zone.wheel.Found, "Caléane a trouvé la roue");
             Assert.GreaterOrEqual(zone.wheel.Pushes, 1, "Caléo a tourné la roue");
             Assert.IsTrue(zone.IsOpen && !zone.gateCollider.enabled, "la porte s'est ouverte");
-            Assert.IsTrue(zone.thorns.Silenced, "les ronces se rendorment une fois la porte ouverte");
-            Assert.Greater(zone.thorns.Volleys, 0, "les ronces se sont défendues pendant l'ouverture");
+            Assert.IsEmpty(zone.GetComponentsInChildren<StoneGuardian>(true), "le mur de ronces ne tire plus");
+            Assert.AreEqual(0, zone.Failures, "Caléo n'a jamais été chassé de la roue");
             Assert.IsTrue(zone.TrapsKnown, "les pièges ont été repérés");
             Assert.GreaterOrEqual(ObjectiveTracker.RefineCount.TryGetValue("Niveau01_GrandeForet/2", out int refined) ? refined : 0, 2, "l'objectif suit les étapes de l'épreuve");
             Assert.IsFalse(TrialTeaser.History.Any(t => t && t.zone == zone), "map 1 : plus de présentation qui fige l'épreuve (retour de la professeure)");
-            foreach (var p in new[] { "Revelation", "Anticipation", "Bouclier", "Force" })
+            foreach (var p in new[] { "Revelation", "Anticipation", "Force" })
                 Assert.IsTrue(used.Any(u => u.StartsWith(p)), $"pouvoir {p} utilisé pendant l'épreuve : {string.Join(", ", used)}");
         }
 

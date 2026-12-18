@@ -7,28 +7,27 @@ namespace Chameleo.Level01
     /// Épreuve « La porte de ronces » (map 1, couloir entre les pierres de couleur et la branche) : un mur de ronces ferme le couloir.
     /// Le mécanisme qui l'ouvre est caché : le prisme de Caléane allume la rune de la porte et fait courir une veine de lumière jusqu'à
     /// une roue de pierre invisible. Autour de la roue, des pièges de ronces dorment sous les feuilles : la Vigilance de Caléa les
-    /// montre. Caléo fait tourner la roue avec sa Force ; la porte s'ouvre lentement, mais les ronces se défendent et tirent des
-    /// épines vers la roue : le dôme de Caléon doit protéger Caléo. Touché, Caléo lâche la roue et la porte se referme.
+    /// montre. Caléo fait tourner la roue avec sa Force et la porte s'ouvre lentement ; s'il quitte la roue avant (renvoyé au point
+    /// de contrôle par un piège), elle retombe. Depuis décembre 2026 le mur ne tire plus d'épines : plus aucune boule renvoyée.
     /// </summary>
     public class PorteDeRonces : PuzzleZone, IPowerRelay
     {
         public enum Gate { Closed, Opening, Open }
 
-        const float TrapPatience = 10f, DomePatience = 12f, StandReach = 0.7f, Detour = 0.45f;
+        const float TrapPatience = 10f, StandReach = 0.7f, Detour = 0.45f;
 
         public HiddenWheel wheel;
         public ThornSnare[] snares = new ThornSnare[0];
-        [Tooltip("Ronces tireuses : endormies, elles ne se réveillent que pendant l'ouverture")] public StoneGuardian thorns;
         public Transform gate;
         public Collider gateCollider;
         public NavMeshObstacle gateObstacle;
         public float openTime = 5f, gateDrop = 3.2f;
         [Tooltip("Devant la porte : l'équipe y attend")] public Transform head;
-        public Transform revealStand, scoutStand, caleoStand, caleonStand;
+        public Transform revealStand, scoutStand, caleoStand;
         [Tooltip("Passage sûr entre les pièges pour rejoindre la roue")] public Transform safeApproach;
 
         Gate state = Gate.Closed;
-        float progress, foundAt = -1f, atStandSince = -1f;
+        float progress, foundAt = -1f;
         int stepShown;
         Vector3 gateRest;
         ChameleonCharacter turner;
@@ -39,10 +38,10 @@ namespace Chameleo.Level01
         public bool IsOpen => state == Gate.Open;
         bool Found => wheel && wheel.Found;
 
-        // relais : Caléane trouve la roue, Caléon tient le dôme, Caléo tourne la roue
-        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Caleon, CharacterId.Caleo };
+        // relais : Caléane trouve la roue, Caléa montre les pièges qui l'entourent, Caléo tourne la roue
+        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Calea, CharacterId.Caleo };
         public CharacterId[] RelaySteps => Relay;
-        public int RelayDone => IsOpen ? 3 : state == Gate.Opening ? 2 : Found ? 1 : 0;
+        public int RelayDone => IsOpen ? 3 : Found && (TrapsKnown || state == Gate.Opening) ? 2 : Found ? 1 : 0;
 
         /// <summary>Les pièges sont connus (montrés par Caléa ou déjà déclenchés).</summary>
         public bool TrapsKnown
@@ -57,7 +56,6 @@ namespace Chameleo.Level01
         void Start()
         {
             if (gate) gateRest = gate.localPosition;
-            if (thorns) thorns.Silenced = true;
             if (!wheel) return;
             wheel.Revealed += () => foundAt = Time.time;
             wheel.Pushed += StartOpening;
@@ -69,20 +67,18 @@ namespace Chameleo.Level01
             state = Gate.Opening;
             turner = by;
             wheel.Turning = true;
-            if (thorns) thorns.Silenced = false;                                 // la menace apparaît : les ronces se défendent
             AudioManager.Play(Sfx.Alert, gate ? gate.position : transform.position);
             GroupCamera.Shake(0.06f, 0.3f);
         }
 
-        /// <summary>Caléo a été touché : il lâche la roue, la porte retombe, les ronces se rendorment.</summary>
+        /// <summary>Caléo a quitté la roue avant l'ouverture : la porte retombe.</summary>
         void Fail()
         {
             state = Gate.Closed;
             Failures++;
             wheel.Turning = false;
-            if (thorns) thorns.Silenced = true;
             AudioManager.Play(Sfx.Wrong, wheel.transform.position);
-            CaleaGuide.Say("roue-lachee", GameText.WheelDropped, GuideKind.Tip, ChameleonCharacter.Find(CharacterId.Caleon), 8f);
+            CaleaGuide.Say("roue-lachee", GameText.WheelDropped, GuideKind.Tip, ChameleonCharacter.Find(CharacterId.Caleo), 8f);
         }
 
         void Open()
@@ -90,7 +86,6 @@ namespace Chameleo.Level01
             state = Gate.Open;
             progress = 1f;
             if (wheel) wheel.Turning = false;
-            if (thorns) thorns.Silenced = true;
             if (gateCollider) gateCollider.enabled = false;
             if (gateObstacle) gateObstacle.enabled = false;
             Vector3 at = gate ? gate.position : transform.position;
@@ -126,11 +121,11 @@ namespace Chameleo.Level01
                 gate.localPosition = gateRest + Vector3.down * (gateDrop * e * e) + shake;
             }
             if (!IsStarted || IsComplete) return;
-            int step = IsOpen ? 3 : state == Gate.Opening || Failures > 0 ? 2 : Found ? 1 : 0;
+            int step = RelayDone;
             if (step > stepShown)
             {
                 stepShown = step;
-                Refine(step == 1 ? GameText.StepWheelFound : step == 2 ? GameText.StepThornsDefend : GameText.StepGateOpen);
+                Refine(step == 1 ? GameText.StepWheelFound : step == 2 ? GameText.StepTrapsShown : GameText.StepGateOpen);
             }
             if (IsOpen) FinishWhenAllOut();
         }
@@ -156,26 +151,11 @@ namespace Chameleo.Level01
                 if (bot.Id == CharacterId.Calea) return BotOrder.Stay(scoutStand.position, WheelAt, "observe la roue");
                 return Wait(bot, "attend la Vigilance de Caléa");
             }
-            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
-            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
-            bool caleoReady = caleo && !caleo.IsRespawning && Flat(caleo.Feet - caleoStand.position) < 1.6f;
-            switch (bot.Id)
-            {
-                case CharacterId.Caleo:
-                    if (!At(bot, caleoStand)) { atStandSince = -1f; return Approach(bot, caleoStand.position, "va à la roue"); }
-                    if (atStandSince < 0f) atStandSince = Time.time;
-                    if (state == Gate.Opening) return BotOrder.Stay(caleoStand.position, WheelAt, "tient la roue");
-                    bool covered = caleon && caleon.Power.IsActive && Flat(caleon.Feet - bot.Feet) < 2.4f;
-                    bool alone = !caleon || caleon.IsRespawning || Time.time - atStandSince > DomePatience;
-                    if ((covered || alone) && bot.Power.IsReady && wheel.IsForceAvailable) return BotOrder.Power(caleoStand.position, WheelAt, "tourne la roue");
-                    return BotOrder.Stay(caleoStand.position, WheelAt, "attend le dôme de Caléon");
-                case CharacterId.Caleon:
-                    if (!At(bot, caleonStand)) return Approach(bot, caleonStand.position, "rejoint Caléo");
-                    if (caleoReady && bot.Power.IsReady && !bot.Power.IsActive) return BotOrder.Power(caleonStand.position, WheelAt, "protège Caléo");
-                    return BotOrder.Stay(caleonStand.position, Look, "veille sur Caléo");
-                default:
-                    return Wait(bot, state == Gate.Opening ? "attend que la porte s'ouvre" : "attend Caléo et Caléon");
-            }
+            if (bot.Id != CharacterId.Caleo) return Wait(bot, state == Gate.Opening ? "attend que la porte s'ouvre" : "attend Caléo");
+            if (!At(bot, caleoStand)) return Approach(bot, caleoStand.position, "va à la roue");
+            if (state == Gate.Opening) return BotOrder.Stay(caleoStand.position, WheelAt, "tient la roue");
+            if (bot.Power.IsReady && wheel.IsForceAvailable) return BotOrder.Power(caleoStand.position, WheelAt, "tourne la roue");
+            return BotOrder.Stay(caleoStand.position, WheelAt, "attend sa Force");
         }
 
         BotOrder Wait(ChameleonCharacter bot, string note) => BotOrder.Stay(head.position + Formation(bot) * 0.7f, Look, note);
@@ -216,7 +196,6 @@ namespace Chameleo.Level01
                 case CharacterId.Caleane: return Found ? null : "Caléane : ton prisme peut trouver le mécanisme caché.";
                 case CharacterId.Calea: return !Found || TrapsKnown ? null : "Caléa : des pièges dorment autour de la roue.";
                 case CharacterId.Caleo: return Found ? "Caléo : tourne la roue avec ta Force." : null;
-                case CharacterId.Caleon: return Found ? "Caléon : protège Caléo pendant qu'il tourne la roue." : null;
                 default: return null;
             }
         }

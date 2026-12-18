@@ -14,12 +14,14 @@ namespace Chameleo
         public Transform landingPoint;
         public bool active = true;
         public Renderer highlight;
+        /// <summary>Facultatif (posé par l'épreuve) : qui peut encore s'y accrocher. Vide : tout le monde.</summary>
+        public Func<ChameleonCharacter, bool> admits;
 
         public Transform TargetTransform => transform;
         public Vector3 AttachPoint => transform.position;
         public TongueTargetKind TargetKind => kind;
         public Vector3 SwingDirection => swingDirection.sqrMagnitude > 0.001f ? swingDirection.normalized : Vector3.forward;
-        public bool CanBeTargetedBy(ChameleonCharacter c) => active && isActiveAndEnabled;
+        public bool CanBeTargetedBy(ChameleonCharacter c) => active && isActiveAndEnabled && (admits == null || admits(c));
 
         /// <summary>Toutes les accroches actives (repères à l'écran, estompage du décor qui les cache).</summary>
         public static readonly List<TongueAnchor> All = new List<TongueAnchor>();
@@ -48,9 +50,10 @@ namespace Chameleo
         void Update()
         {
             if (!highlight) return;
-            Nearest(out _, out bool near);
+            Nearest(out var who, out bool near);
+            bool closed = !active || (admits != null && who && !admits(who));   // fermée au plus proche : elle s'éteint presque
             // doré (jamais la couleur des cristaux du décor) : il respire doucement de loin et bat vite à portée de langue
-            float pulse = !active ? 0.1f : near ? 0.8f + 0.5f * Mathf.Sin(Time.time * 5f) : 0.45f + 0.15f * Mathf.Sin(Time.time * 1.6f);
+            float pulse = closed ? 0.1f : near ? 0.8f + 0.5f * Mathf.Sin(Time.time * 5f) : 0.45f + 0.15f * Mathf.Sin(Time.time * 1.6f);
             MaterialLibrary.SetEmission(highlight, new Color(1f, 0.8f, 0.3f) * pulse * 2.4f);
         }
     }

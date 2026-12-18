@@ -36,20 +36,38 @@ namespace Chameleo
             float bestD = float.MaxValue;
             foreach (var s in predator.shelters)
             {
-                if (!s) continue;
+                if (!s || !predator.CanShelter(bot, s)) continue;               // buisson d'une autre couleur : il ne le cacherait pas
                 float d = Flat(s.position - bot.Feet);
                 if (d < bestD) { bestD = d; best = s; }
             }
             // abri trop loin (déjà engagé vers la suite) : on continue de courir — le plongeon vise l'endroit où l'on était au début de l'alerte
             if (best == null || bestD > HideReach) return BotOrder.MoveTo(target, 0.6f, note: "esquive en courant");
             // jauge de camouflage limitée : on se fond dans la niche juste avant l'alerte et pendant le plongeon, pas pendant l'accalmie
+            // (inutile dans le buisson de sa couleur : il cache à lui seul)
             bool threat = predator.IsWarning || predator.IsDiving || predator.TimeToDive < predator.warning + CamouflageLead;
-            return BotOrder.MoveTo(best.position, 0.5f, camouflage: bestD < 2.5f && threat, note: threat ? "se fond dans la niche" : "attend dans la niche");
+            bool camouflage = predator.NeedsCamouflage(best) && bestD < 2.5f && threat;
+            return BotOrder.MoveTo(best.position, 0.5f, camouflage: camouflage, note: threat ? "se fond dans la niche" : "attend dans la niche");
+        }
+
+        /// <summary>Les abris sont des buissons de camouflage (map 1).</summary>
+        bool Bushes
+        {
+            get
+            {
+                foreach (var s in predator.shelters) if (s && s.GetComponent<Level01.CamouflageBush>()) return true;
+                return false;
+            }
         }
 
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c)) return null;
+            if (Bushes)
+            {
+                if (predator.IsHidden(c)) return "Caché ! Reste dans le buisson jusqu'à ce que l'ombre disparaisse.";
+                return predator.IsWarning || predator.IsDiving ? "Une ombre au sol ! Entre dans le buisson de ta couleur, ou camoufle-toi dans un buisson vert."
+                                                               : "Avancez de buisson en buisson : celui de ta couleur te cache, le vert aussi si tu te camoufles.";
+            }
             if (predator.IsHidden(c)) return "Caché ! Reste camouflé jusqu'à ce que l'ombre disparaisse.";
             return predator.IsWarning || predator.IsDiving ? "Une ombre au sol ! Cours vers une niche et camoufle-toi."
                                                            : "Avancez d'abri en abri ; camouflé dans une niche, rien ne vous voit.";

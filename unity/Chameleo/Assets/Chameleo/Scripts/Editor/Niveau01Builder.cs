@@ -93,6 +93,9 @@ namespace Chameleo.EditorTools
 
             // deux épreuves coopératives posées sur les passages obligés du parcours : le couloir après le ruisseau, le ruisseau avant les leviers
             var zones = new List<PuzzleZone> { Palier1(interGo), PorteRonces(), Palier2(interGo), Palier3(interGo), Gue(), Palier4(interGo), Palier5(interGo), Final(interGo) };
+            Physics.SyncTransforms();
+            BeaconLevers(zones);                                          // leviers balisés de lumière
+            PlaceFloorSigns(zones);                                       // couleurs des pouvoirs attendus, au sol, à l'entrée des épreuves
             foreach (var v in new[] { "TRIGGER_Z1_Ruisseau", "TRIGGER_Z2_Vide", "TRIGGER_Z3_Ruisseau", "TRIGGER_Z4_Ravin", "TRIGGER_Z5_Gorge" })
                 if (inter.TryGetValue(v, out var tv)) Niveau04Builder.VoidAt(v, tv);
             var floorVoid = Empty("Vide_Sous_La_Foret", gameplay, new Vector3(0f, -4.6f, 58f)).AddComponent<VoidVolume>();
@@ -438,8 +441,9 @@ namespace Chameleo.EditorTools
             };
             var lever = I("INT_Z2_Levier").gameObject.AddComponent<Lever>();
             lever.heavy = false;
+            MoveBranchLever(lever);                                        // décembre 2026 : juste après le pont, côté caméra
             z.lever = lever;
-            z.leverStand = Empty("Place_Levier", z.transform, WG(37.2f, 2.0f)).transform;   // levier à 3,3 m (langue : 6 m), au plus près du groupe : le cadre le tient
+            z.leverStand = Empty("Place_Levier", z.transform, WG(36.4f, -0.8f)).transform;  // levier à 2 m (langue : 6 m), au plus près du groupe : le cadre le tient
             z.bridge = MakeDrawbridge(z, "INT_Z2_Pont", 30f, 34f);
             z.bridgeStart = Empty("Debut_Pont", z.transform, WG(29.6f, 0f)).transform;
             z.bridgeEnd = Empty("Fin_Pont", z.transform, WG(34.3f, 0f)).transform;
@@ -521,6 +525,7 @@ namespace Chameleo.EditorTools
                 shelters.Add(s);
                 Niveau03Builder.PointLight("Lueur_" + color, s, s.position + Vector3.up * 1.4f, tint, 0.9f, 4.5f);
             }
+            AddBushes(z.transform, shelters);                              // un buisson par couleur de caméléon, et des buissons verts
             z.predator = BuildSpirit(z.transform, shelters.ToArray());
             z.predator.activeDuring = z;                                   // l'esprit ne chasse que dans sa clairière : pas au bord du gué
             Transform S(string color) => shelters.First(s => s.name == "Abri_" + color);
