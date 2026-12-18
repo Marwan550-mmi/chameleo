@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Chameleo
 {
     /// <summary>
-    /// Dalle d'un passage suspendu. Une dalle fragile ressemble aux autres, à quelques fissures près : dès qu'un caméléon s'y pose,
+    /// Dalle d'un passage suspendu. Une dalle fragile est identique aux autres (aucune fissure visible au repos) : dès qu'un caméléon s'y pose,
     /// elle craque et tremble (avertissement sonore et visuel, le temps de sauter ailleurs), puis s'effondre et se reforme plus tard.
-    /// La Vigilance de Caléa (IDanger) fait briller ses fissures en rouge : l'équipe sait où ne pas marcher, personne ne trace le chemin.
+    /// La Vigilance de Caléa (IDanger) fait réapparaître ses fissures et un halo rouge-orangé pulsant, pour toute l'équipe : l'équipe sait où ne pas marcher, personne ne trace le chemin.
     /// </summary>
     public class CollapsingTile : MonoBehaviour, IDanger
     {
@@ -14,18 +14,18 @@ namespace Chameleo
         public bool fragile;
         [Tooltip("Partie visible qui tremble puis tombe (porte le collider)")] public Transform slab;
         public Collider solid;
-        [Tooltip("Fissures : discrètes au repos, rouges quand Caléa les anticipe ou quand la dalle craque")] public Renderer cracks;
+        [Tooltip("Fissures : invisibles au repos, rouges quand Caléa les anticipe ou quand la dalle craque")] public Renderer cracks;
         public Vector2 size = new Vector2(1.8f, 1.8f);
         public float warnTime = 0.75f, downTime = 5f, dropDepth = 7f;
 
-        public static readonly Color CrackRest = new Color(0.09f, 0.06f, 0.04f, 0.85f);   // fissures lisibles de loin : un œil attentif repère la dalle fragile
+        public static readonly Color CrackRest = new Color(0.09f, 0.06f, 0.04f, 0.85f);   // couleur de base du matériau des fissures (jamais affichée au repos)
         public static readonly Color CrackAlert = new Color(1f, 0.22f, 0.12f, 1f);
         const float FallDuration = 0.8f, RiseDuration = 0.6f;
 
         Phase phase = Phase.Solid;
         float phaseTime, anticipatedUntil;
         Vector3 slabRest;
-        MaterialPropertyBlock block;
+        FragileReveal reveal;
 
         /// <summary>Danger connu de l'équipe : anticipé par Caléa ou déjà effondré une fois (les bots ne l'évitent qu'à partir de là).</summary>
         public bool Known { get; private set; }
@@ -44,6 +44,7 @@ namespace Chameleo
         void Start()
         {
             if (slab) slabRest = slab.localPosition;
+            if (fragile && cracks) cracks.enabled = false;   // une dalle fragile ressemble exactement aux autres
             Paint();
         }
 
@@ -140,23 +141,17 @@ namespace Chameleo
             SetPhase(Phase.Solid);
         }
 
+        /// <summary>Aucune fissure au repos : seule la Vigilance de Caléa (ou l'effondrement imminent) les fait apparaître.</summary>
         void Paint()
         {
-            if (!cracks) return;
-            block ??= new MaterialPropertyBlock();
-            bool alert = IsAnticipated || phase == Phase.Cracking;
-            float pulse = alert ? 0.75f + 0.25f * Mathf.Sin(Time.time * 9f) : 1f;
-            Color c = alert ? CrackAlert * pulse : CrackRest;
-            c.a = alert ? 1f : CrackRest.a;
-            block.SetColor("_BaseColor", c);
-            block.SetColor("_EmissionColor", alert ? CrackAlert * (1.6f * pulse) : Color.black);
-            cracks.SetPropertyBlock(block);
-            cracks.enabled = IsSolid || phase == Phase.Rising;
+            if (!fragile || !cracks) return;
+            reveal ??= new FragileReveal(cracks, size);
+            reveal.Update(IsAnticipated || phase == Phase.Cracking, IsSolid || phase == Phase.Rising);
         }
 
         public void Anticipate(float duration, ChameleonCharacter by)
         {
-            anticipatedUntil = Mathf.Max(anticipatedUntil, Time.time + duration * 1.6f);   // le temps de retenir le chemin
+            anticipatedUntil = Mathf.Max(anticipatedUntil, Time.time + duration);   // révélée pendant toute la durée du pouvoir, puis fondu
             Known = true;
         }
 

@@ -346,9 +346,9 @@ namespace Chameleo
             AudioManager.PlayUI(Sfx.UiConfirm);
             yield return ScreenFader.Instance.Fade(1f, 0.7f);
             string scene = MapCatalog.Current.scene;
-            if (StoryBook.ShouldPlay(scene))                   // première partie de la campagne : le livre de conte, une seule fois
+            if (IntroVideo.ShouldPlay(scene))                  // première partie de la campagne : la vidéo d'intro, une seule fois
             {
-                var book = StoryBook.Open();
+                var book = IntroVideo.Open();
                 yield return ScreenFader.Instance.Fade(0f, 0.5f);
                 while (book && !book.Finished) yield return null;
                 yield return ScreenFader.Instance.Fade(1f, 0.8f);

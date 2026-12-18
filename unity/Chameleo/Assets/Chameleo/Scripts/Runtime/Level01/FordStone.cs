@@ -7,7 +7,7 @@ namespace Chameleo.Level01
     /// ne l'a pas fait surgir. Elle monte alors avec sa rune allumée, porte les caméléons quelques secondes, clignote quand elle va
     /// redescendre (jamais sous les pieds de quelqu'un) puis replonge. Une pierre fragile s'effondre dès qu'on y pose le pied, même
     /// en courant (demande de la professeure, décembre 2026 : avec un sursis, on la traversait vite sans tomber) : la Vigilance de
-    /// Caléa (IDanger) fait briller ses fissures en rouge avant qu'on y marche.
+    /// Caléa (IDanger) fait réapparaître ses fissures et un halo rouge-orangé avant qu'on y marche (aucune fissure au repos).
     /// </summary>
     public class FordStone : MonoBehaviour, IDanger
     {
@@ -29,6 +29,7 @@ namespace Chameleo.Level01
         Vector3 slabRest;
         Renderer[] bodies = new Renderer[0];
         MaterialPropertyBlock block;
+        FragileReveal reveal;
 
         public Phase State => phase;
         /// <summary>L'équipe sait que la pierre est fragile (Caléa l'a montrée, ou elle s'est déjà effondrée).</summary>
@@ -120,7 +121,7 @@ namespace Chameleo.Level01
         {
             riseAt = -1f;
             SetPhase(Phase.Rising);
-            foreach (var r in bodies) if (r) r.enabled = true;
+            foreach (var r in bodies) if (r && r != cracks) r.enabled = true;   // les fissures ne s'affichent que révélées
             AudioManager.Play(Sfx.Thud, transform.position);
             FxFactory.Burst(FxKind.Sparkle, transform.position + Vector3.up * 0.2f, runeColor, 0.7f);
         }
@@ -176,6 +177,7 @@ namespace Chameleo.Level01
             if (solid) solid.enabled = false;
             if (slab) slab.localPosition = slabRest + Vector3.down * HiddenDepth;
             foreach (var r in bodies) if (r) r.enabled = false;
+            reveal?.Hide();
         }
 
         /// <summary>Rune : lueur violette pendant la révélation, qui clignote quand la pierre va replonger ; fissures rouges si repérée.</summary>
@@ -192,16 +194,9 @@ namespace Chameleo.Level01
                 block.SetColor("_EmissionColor", runeColor * (1.8f * k * blink));
                 rune.SetPropertyBlock(block);
             }
-            if (!cracks) return;
-            bool alert = IsAnticipated || (fragile && Known && phase == Phase.Sinking);
-            float pulse = alert ? 0.75f + 0.25f * Mathf.Sin(Time.time * 9f) : 1f;
-            Color c = alert ? CollapsingTile.CrackAlert * pulse : CollapsingTile.CrackRest;
-            c.a = alert ? 1f : CollapsingTile.CrackRest.a;
-            block.Clear();
-            block.SetColor("_BaseColor", c);
-            block.SetColor("_EmissionColor", alert ? CollapsingTile.CrackAlert * (1.6f * pulse) : Color.black);
-            cracks.SetPropertyBlock(block);
-            cracks.enabled = phase != Phase.Hidden;
+            if (!fragile || !cracks) return;
+            reveal ??= new FragileReveal(cracks, size);
+            reveal.Update(IsAnticipated || (Known && phase == Phase.Sinking), phase != Phase.Hidden);
         }
 
         /// <summary>Remet la pierre à sa place sans jeu (tests, reprise) : visible et solide pendant <paramref name="hold"/> s.</summary>
@@ -209,7 +204,7 @@ namespace Chameleo.Level01
         {
             visibleUntil = Time.time + hold;
             riseAt = -1f;
-            foreach (var r in bodies) if (r) r.enabled = true;
+            foreach (var r in bodies) if (r && r != cracks) r.enabled = true;   // les fissures ne s'affichent que révélées
             if (slab) slab.localPosition = slabRest;
             if (solid) solid.enabled = true;
             SetPhase(Phase.Solid);
@@ -223,7 +218,7 @@ namespace Chameleo.Level01
 
         public void Anticipate(float duration, ChameleonCharacter by)
         {
-            anticipatedUntil = Mathf.Max(anticipatedUntil, Time.time + duration * 2f);   // le temps de traverser
+            anticipatedUntil = Mathf.Max(anticipatedUntil, Time.time + duration);   // révélée pendant toute la durée du pouvoir, puis fondu
             Known = true;
         }
 

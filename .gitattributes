@@ -31,3 +31,6 @@
 
 # Unity
 *.unitypackage filter=lfs diff=lfs merge=lfs -text
+
+# vidéo d'intro servie par le WebGL : hors LFS (quota LFS épuisé), < 100 Mo
+unity/Chameleo/Assets/StreamingAssets/intro.mp4 -filter -diff -merge binary
