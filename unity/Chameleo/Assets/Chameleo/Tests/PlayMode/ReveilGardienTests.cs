@@ -10,10 +10,10 @@ using UnityEngine.TestTools;
 namespace Chameleo.Tests
 {
     /// <summary>
-    /// Map 1, palier 7 « Le réveil du gardien » (décembre 2026), joué par quatre joueurs simulés : la Vigilance de Caléa trouve le
-    /// mécanisme caché, la Force de Caléo rebondit tant qu'il est scellé, la Révélation de Caléane montre la combinaison, chacun
-    /// recopie un symbole en montant sur une dalle (rester dessus ne la fait pas tourner), Caléo pousse le bloc, le géant se réveille,
-    /// le dôme de Caléon arrête ses rochers et le géant s'écarte du passage. Des captures de la télé sont écrites dans Logs/Palier7.
+    /// Map 1, palier 7 « Le réveil du gardien », version jeu de mémoire (18/12/2026), joué par quatre joueurs simulés : à l'arrivée
+    /// le géant remue et les pierres sortent de la mousse ; il montre une suite de signes ; une erreur fait rejouer la manche ; rester
+    /// sur une pierre ne compte qu'un pas ; trois manches (2, 3, 4 signes) réveillent le géant apaisé, qui s'écarte sans jamais
+    /// tirer. Un second test vérifie qu'avec un joueur humain, les bots ne jouent pas à sa place. Captures dans Logs/Palier7.
     /// </summary>
     public class ReveilGardienTests
     {
@@ -56,128 +56,126 @@ namespace Chameleo.Tests
 
         IEnumerator Power(CharacterId id) => TestKit.Press(b => inputs[id].Power = b);
 
-        [UnityTest, Timeout(300000)]
-        public IEnumerator M1_Palier7_reveil_du_gardien_a_quatre_joueurs()
+        IEnumerator Arrive(bool humans)
         {
             yield return Load();
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(Gardien, true);
             var zone = (Palier5Gardien)dir.zones[Gardien];
-            var mech = zone.mechanism;
-            var giant = zone.giant;
             foreach (var id in DialOrder)                                   // la main aux joueurs tout de suite : sinon les bots jouent déjà
             {
+                if (!humans && id != CharacterId.Calea) continue;
                 var input = new ProgrammableInputSource(ControllerKind.Phone);
                 ChameleonCharacter.Find(id).SetHumanInput(input);
                 inputs[id] = input;
             }
-            yield return TestKit.Wait(1f);
+            yield return TestKit.Wait(0.5f);
             var points = zone.checkpoint.points;
-            for (int i = 0; i < 4; i++) Put(ChameleonCharacter.Find(DialOrder[i]), points[i].position + Vector3.forward * 1.5f, giant.HeadPosition);
-            yield return TestKit.Wait(2f);
-            Film("1_gardien_endormi");
-            Assert.AreEqual(GuardianMechanism.Stage.Hidden, mech.State, "mécanisme caché à l'arrivée");
-            Assert.IsFalse(mech.IsForceAvailable, "la Force ne trouve rien tant que Caléa n'a rien vu");
+            for (int i = 0; i < 4; i++)
+                Put(ChameleonCharacter.Find(DialOrder[i]), points[i].position, zone.giant.HeadPosition);
+        }
+
+        /// <summary>Marche sur une pierre : on se place à côté (côté caméra), puis dessus.</summary>
+        IEnumerator Step(ChameleonCharacter c, RuneDial stone, Vector3 look)
+        {
+            Put(c, stone.transform.position + Vector3.right * 1.6f, look);
+            yield return TestKit.Wait(0.2f);
+            Put(c, stone.transform.position, look);
+            yield return TestKit.Wait(0.25f);
+            Put(c, stone.transform.position + Vector3.right * 1.6f, look);
+            yield return TestKit.Wait(0.1f);
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator M1_Palier7_reveil_du_gardien_a_quatre_joueurs()
+        {
+            yield return Arrive(true);
+            var zone = (Palier5Gardien)LevelDirector.Current.zones[Gardien];
+            var giant = zone.giant;
+            var memory = zone.Memory;
+            Assert.IsNotNull(memory, "le gardien est un jeu de mémoire");
+            Vector3 look = giant.HeadPosition;
+            yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Showing, 6f);
+            Assert.AreEqual(GuardianMemory.Phase.Showing, memory.State, "courte mise en scène, puis le géant montre sa suite");
+            Assert.IsTrue(memory.stones.All(s => s.IsAwake && s.memory), "les quatre pierres sont sorties de la mousse");
+            Assert.AreEqual(4, memory.stones.Select(s => s.Current).Distinct().Count(), "un signe de pouvoir différent par pierre");
             Assert.AreEqual(StoneGiant.Mood.Asleep, giant.State);
             Assert.IsTrue(giant.blockWall.enabled, "le géant ferme le passage");
-            Assert.IsTrue(Physics.Linecast(Above(96f), Above(100.6f), 1 << Layers.Gameplay, QueryTriggerInteraction.Ignore), "rien ne passe tant qu'il dort");
+            Assert.IsFalse(Object.FindObjectsByType<PowerFloorSign>(FindObjectsSortMode.None).Any(f => f.zone == zone), "plus de repère au sol au milieu des pierres");
+            Assert.IsFalse(zone is IPowerRelay, "plus de frise de pouvoirs sur cette épreuve");
+            Assert.IsFalse(zone.mechanism.block.gameObject.activeInHierarchy, "plus de bloc à pousser");
+            yield return TestKit.Wait(0.5f);
+            Film("1_le_gardien_montre");
 
-            // 1. Caléa : sa Vigilance trouve le mécanisme
+            // pendant que le géant montre, marcher sur une pierre ne compte pas
             var calea = ChameleonCharacter.Find(CharacterId.Calea);
-            Put(calea, zone.scoutStand.position, giant.HeadPosition);
-            yield return TestKit.Wait(0.3f);
-            yield return Power(CharacterId.Calea);
-            yield return TestKit.WaitUntil(() => mech.State == GuardianMechanism.Stage.Found, 3f);
-            Assert.AreEqual(GuardianMechanism.Stage.Found, mech.State, "la Vigilance de Caléa trouve le mécanisme caché");
-            Assert.IsTrue(mech.dials.All(d => d.IsAwake), "les quatre dalles sortent de la mousse");
-            yield return TestKit.Wait(1f);
-            Film("2_mecanisme_trouve");
+            yield return Step(calea, memory.stones[memory.Sequence[1]], look);
+            Assert.AreEqual(0, memory.Mistakes, "on ne se trompe pas pendant qu'il montre");
+            yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening, 6f);
+            Film("2_a_vous");
 
-            // Caléo pousse trop tôt : le bloc est scellé
-            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
-            Put(caleo, zone.pushStand.position, mech.block.transform.position);
-            yield return TestKit.Wait(0.4f);
-            yield return Power(CharacterId.Caleo);
-            yield return TestKit.Wait(0.4f);
-            Assert.GreaterOrEqual(mech.Refusals, 1, "la Force fait trembler le bloc scellé");
-            Assert.AreEqual(GuardianMechanism.Stage.Found, mech.State, "le bloc n'a pas bougé");
+            // une erreur : il gronde et rejoue la manche
+            yield return Step(calea, memory.stones[memory.Sequence[1]], look);
+            Assert.AreEqual(1, memory.Mistakes, "mauvaise pierre : erreur");
+            Assert.AreEqual(GuardianMemory.Phase.Wrong, memory.State);
+            Film("3_erreur");
+            yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening, 8f);
+            Assert.AreEqual(0, memory.Round, "même manche rejouée");
 
-            // 2. Caléane révèle la combinaison
-            var caleane = ChameleonCharacter.Find(CharacterId.Caleane);
-            Put(caleane, zone.revealStand.position, mech.RevealPosition);
-            yield return TestKit.Wait(0.3f);
-            yield return Power(CharacterId.Caleane);
-            yield return TestKit.WaitUntil(() => mech.State == GuardianMechanism.Stage.Revealed, 3f);
-            Assert.AreEqual(GuardianMechanism.Stage.Revealed, mech.State, "la Révélation de Caléane montre les symboles");
-            Assert.AreEqual(4, mech.Combination.Distinct().Count(), "quatre symboles différents");
-            Assert.IsFalse(mech.dials.Any(d => d.IsRight), "aucune dalle juste au départ");
-            yield return TestKit.Wait(1.5f);
-            Film("3_symboles_reveles");
-
-            // 3. l'énigme : rester sur une dalle ne la fait pas tourner ; en descendre et remonter, si
-            var first = mech.dials[0];
-            Put(calea, first.transform.position, giant.HeadPosition);
-            yield return TestKit.Wait(0.3f);
-            int turns = first.Turns;
-            Assert.AreEqual(1, turns, "monter sur la dalle la fait tourner d'un cran");
+            // rester sur la pierre ne compte qu'un pas
+            var first = memory.stones[memory.Sequence[0]];
+            Put(calea, first.transform.position, look);
             yield return TestKit.Wait(0.8f);
-            Assert.AreEqual(turns, first.Turns, "rester dessus ne la fait pas tourner");
-            for (int i = 0; i < 4; i++)
-            {
-                var dial = mech.dials[i];
-                var c = ChameleonCharacter.Find(DialOrder[i]);
-                for (int n = 0; n < 6 && !dial.IsRight; n++)
-                {
-                    Put(c, dial.transform.position + Vector3.right * 1.6f, giant.HeadPosition);
-                    yield return TestKit.Wait(0.25f);
-                    Put(c, dial.transform.position, giant.HeadPosition);
-                    yield return TestKit.Wait(0.25f);
-                }
-                Assert.IsTrue(dial.IsRight, $"dalle {i + 1} recopiée par {c.DisplayName}");
-            }
-            yield return TestKit.Wait(0.3f);
-            Assert.AreEqual(GuardianMechanism.Stage.Unlocked, mech.State, "les quatre dalles justes déverrouillent le bloc");
-            Assert.AreEqual(4, mech.dials.SelectMany(d => d.TurnedBy).Distinct().Count(), "les quatre joueurs ont tourné une dalle");
-            Film("4_dalles_justes");
+            Assert.AreEqual(1, memory.Progress, "monter sur la bonne pierre : un bon pas");
+            Assert.AreEqual(1, memory.Mistakes, "rester dessus ne compte pas deux fois");
+            Put(calea, first.transform.position + Vector3.right * 1.6f, look);
+            yield return TestKit.Wait(0.2f);
 
-            // 4. l'équipe s'abrite, Caléo pousse le bloc
-            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
-            Put(caleon, zone.shelter.position, giant.HeadPosition);
-            Put(calea, zone.shelter.position + new Vector3(0.8f, 0f, 0.3f), giant.HeadPosition);
-            Put(caleane, zone.shelter.position + new Vector3(-0.3f, 0f, -0.9f), giant.HeadPosition);
-            Put(caleo, zone.pushStand.position, mech.block.transform.position);
-            yield return TestKit.Wait(0.4f);
-            int refusals = mech.Refusals;
-            yield return Power(CharacterId.Caleo);
-            yield return TestKit.WaitUntil(() => mech.State >= GuardianMechanism.Stage.Sliding, 2f);
-            Assert.AreEqual(refusals, mech.Refusals, "déverrouillé, le bloc obéit à la Force");
-            yield return TestKit.Wait(0.5f);
-            Put(caleo, zone.shelter.position + new Vector3(-0.6f, 0f, 0.8f), giant.HeadPosition);
+            // trois manches, à tour de rôle (chacun joue)
+            int turn = 1;
+            for (int round = 0; round < GuardianMemory.RoundLengths.Length; round++)
+            {
+                if (round > 0) yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening && memory.Round == round, 10f);
+                Assert.AreEqual(round, memory.Round);
+                for (int k = memory.Progress; k < memory.Length; k++)
+                {
+                    var c = ChameleonCharacter.Find(DialOrder[turn++ % 4]);
+                    yield return Step(c, memory.stones[memory.Sequence[k]], look);
+                }
+                if (round == 1) Film("4_deuxieme_manche_gagnee");
+            }
+            Assert.IsTrue(memory.IsSolved, "trois manches gagnées");
+            Assert.AreEqual(1, memory.Mistakes);
             yield return TestKit.WaitUntil(() => giant.State == StoneGiant.Mood.Waking, 4f);
-            Assert.AreEqual(StoneGiant.Mood.Waking, giant.State, "le bloc dans l'encoche réveille le géant");
-            yield return TestKit.Wait(1.1f);
+            Assert.AreEqual(StoneGiant.Mood.Waking, giant.State, "la coulée de lumière réveille le géant");
+            yield return TestKit.Wait(1.2f);
             Film("5_reveil");
-            yield return Power(CharacterId.Caleon);                        // 5. Caléon : le dôme
-            yield return TestKit.WaitUntil(() => giant.State == StoneGiant.Mood.Awake, 4f);
-            Assert.IsFalse(zone.guardian.Silenced, "réveillé, il attaque");
-            Assert.IsTrue(giant.blockWall.enabled, "réveillé, il ferme encore le passage");
-            yield return TestKit.WaitUntil(() => zone.guardian.State == StoneGuardian.Phase.Charging, 4f);
-            yield return TestKit.Wait(0.9f);
-            Film("6_attaque_sous_le_dome");
-            yield return TestKit.WaitUntil(() => giant.State >= StoneGiant.Mood.Calming, 12f);
-            Assert.GreaterOrEqual(giant.State, StoneGiant.Mood.Calming, $"le dôme arrête ses rochers ({zone.guardian.Blocked} arrêtés) : il s'apaise");
-            Assert.GreaterOrEqual(zone.guardian.Blocked, Palier5Gardien.CalmAfter);
-            yield return TestKit.Wait(1.6f);
-            Film("7_il_s_ecarte");
-            yield return TestKit.WaitUntil(() => giant.State == StoneGiant.Mood.Calm, 8f);
-            yield return TestKit.Wait(0.5f);
-            Film("8_passage_libre");
+            yield return TestKit.WaitUntil(() => giant.State == StoneGiant.Mood.Calm, 12f);
+            Film("6_il_s_ecarte");
             Assert.IsTrue(giant.PassageOpen, "le passage est libre");
             Assert.IsFalse(giant.blockWall.enabled);
+            Assert.IsTrue(zone.guardian.Silenced, "réveillé par la mémoire, il ne tire pas");
+            Assert.AreEqual(0, zone.guardian.Volleys, "aucun rocher lancé");
             Assert.IsFalse(Physics.Linecast(Above(96f), Above(100.6f), 1 << Layers.Gameplay, QueryTriggerInteraction.Ignore), "plus rien ne ferme le chemin du pont");
-            Assert.AreEqual(4, zone.RelayDone, "frise : les quatre pouvoirs ont servi");
-            Debug.Log($"M1_REVEIL_GARDIEN combinaison {string.Join("-", mech.Combination)} — tours de dalles {mech.dials.Sum(d => d.Turns)} — rochers arrêtés {zone.guardian.Blocked} — refus {mech.Refusals}");
+            Assert.AreEqual(4, memory.stones.SelectMany(s => s.TurnedBy).Distinct().Count(), "les quatre joueurs ont marché sur les pierres");
+            Debug.Log($"M1_REVEIL_GARDIEN suite {string.Join("-", memory.Sequence)} — erreurs {memory.Mistakes} — pas {memory.stones.Sum(s => s.Turns)}");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Palier7_les_bots_ne_jouent_pas_a_la_place_du_joueur()
+        {
+            yield return Arrive(false);                                     // Caléa humaine, immobile ; trois bots
+            var zone = (Palier5Gardien)LevelDirector.Current.zones[Gardien];
+            var memory = zone.Memory;
+            yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening, 8f);
+            float since = Time.time;
+            yield return TestKit.WaitUntil(() => memory.Replays >= 1, 16f);
+            Assert.GreaterOrEqual(memory.Replays, 1, "personne ne bouge : le géant remontre sa suite");
+            Assert.AreEqual(0, memory.Round, "aucune manche jouée par les bots");
+            Assert.AreEqual(0, memory.Progress + memory.Mistakes, "aucun pas compté");
+            Assert.IsFalse(memory.stones.Any(s => s.TurnedBy.Any(id => id != CharacterId.Calea)), "les bots restent à côté de leur pierre");
+            Debug.Log($"M1_GARDIEN_BOTS_REGARDENT {Time.time - since:0.0} s, remontré {memory.Replays} fois");
         }
 
         /// <summary>Point à 0,6 m au-dessus du sol, sur l'axe du chemin (x Blender = <paramref name="bx"/>).</summary>

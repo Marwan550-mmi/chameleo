@@ -16,7 +16,7 @@ namespace Chameleo
     {
         public const float SeeDistance = 16f;
         const float Small = 46f, Big = 78f, Grow = 8f, ShowSpeed = 5f, FarAlpha = 0.7f;
-        static readonly Color Gold = new Color(1f, 0.8f, 0.28f);
+        static readonly Color Gold = new Color(1f, 0.8f, 0.28f), Shut = new Color(0.72f, 0.72f, 0.76f);
 
         public static AnchorMarkers Instance { get; private set; }
 
@@ -96,7 +96,11 @@ namespace Chameleo
                 if (!a) { Destroy(m.root.gameObject); gone.Add(a); continue; }
                 float d = a.Nearest(out var who, out bool reach);
                 bool usable = a.active && a.isActiveAndEnabled;
-                reach &= usable;
+                // accroche fermée à ce caméléon (la branche du palier 3 une fois deux passés) : cadenas gris, jamais « Langue : E »
+                bool shut = usable && who && !a.CanBeTargetedBy(who);
+                string glyph = shut ? UIIcon.Lock : UIIcon.HandGrabbing;
+                if (m.icon.text != glyph) m.icon.text = glyph;
+                reach &= usable && !shut;
                 bool near = usable && d <= SeeDistance;
                 var sp = cam ? cam.WorldToScreenPoint(a.AttachPoint) : Vector3.back;
                 bool onScreen = sp.z > 0f && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
@@ -109,8 +113,10 @@ namespace Chameleo
                 float s = m.size + beat * (reach ? Grow : 3f);
                 m.root.sizeDelta = new Vector2(s, s);
                 m.icon.fontSize = s * 0.48f;
-                m.halo.color = UITheme.WithAlpha(Gold, reach ? 0.3f + 0.12f * beat : 0.14f);
-                m.ring.color = reach ? Color.Lerp(Gold, UITheme.Paper, 0.25f + 0.25f * beat) : Gold;
+                Color tint = shut ? Shut : Gold;
+                m.halo.color = UITheme.WithAlpha(tint, reach ? 0.3f + 0.12f * beat : 0.14f);
+                m.ring.color = reach ? Color.Lerp(Gold, UITheme.Paper, 0.25f + 0.25f * beat) : tint;
+                m.icon.color = tint;
 
                 bool human = reach && who && who.IsHuman;
                 m.chipGroup.alpha = Mathf.MoveTowards(m.chipGroup.alpha, human ? 1f : 0f, dt * ShowSpeed);

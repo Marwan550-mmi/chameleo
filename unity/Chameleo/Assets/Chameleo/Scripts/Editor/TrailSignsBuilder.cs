@@ -24,10 +24,10 @@ namespace Chameleo.EditorTools
                     case Level02.Palier4Serpents _:
                         TrailSign.Add(z, UIIcon.EyeSlash, "Camoufle-toi", Camouflage, Beside); count++; break;
                     case Level02.Palier3Langues _:
+                    case Level01.Palier2Branche _:                         // la branche : c'est la langue (audit UX du 18/12/2026)
                         TrailSign.Add(z, UIIcon.HandGrabbing, "Utilise ta langue", Tongue, Beside); count++; break;
                     case Level02.Palier6NenupharCirculaire _:
                         TrailSign.Add(z, UIIcon.UsersThree, "Rejoins tes amis", Together, Beside); count++; break;
-                    case Level01.Palier2Branche _:
                     case Level04.Palier2Cimes _:
                         TrailSign.Add(z, UIIcon.GearSix, "Active le mécanisme", Mechanism, Beside); count++; break;
                     case Level03.CrossingCourse c when c.name.Contains("Stalactite"):
