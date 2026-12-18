@@ -623,7 +623,12 @@ namespace Chameleo.EditorTools
             // plus gros, se met au-dessus de sa proie et la suit pendant l'alerte, en vert (le dôme de Caléon protège), cercle d'impact
             // au sol ; il plonge plus souvent et la cible n'est verrouillée qu'au dernier moment.
             body.localScale = Vector3.one * 1.6f;
-            p.keepBodyColors = true;                                       // larve blanche opaque : la menace se lit à la lueur, la traînée et le cercle
+            // décembre 2026 : l'esprit prend l'apparence animée de la lucioche (couleurs, textures et vol d'origine) ; le maillage Blender
+            // reste dans la scène, affiché seulement si le modèle manquait
+            var look = body.gameObject.AddComponent<LuciocheModel>();
+            look.size = 1.3f;                                              // environ 2 m d'envergure à l'écran (corps à l'échelle 1,6)
+            look.fallback = mesh ? mesh.gameObject : null;
+            p.keepBodyColors = true;                                       // couleurs du modèle : la menace se lit à la lueur, la traînée et le cercle
             p.followTeam = true;
             p.hoverHeight = 4.2f;
             p.orbitRadius = 2.6f;

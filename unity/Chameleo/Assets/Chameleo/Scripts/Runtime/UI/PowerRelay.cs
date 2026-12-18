@@ -51,6 +51,10 @@ namespace Chameleo
         CharacterId[] shownSteps;
         float doneSince = -1f;
         bool wanted;
+        const float Glimpse = 6f;
+        float glimpseUntil = -1f;
+        int glimpsedDone = -1;
+        IPowerRelay glimpsed;
         readonly Vector3[] corners = new Vector3[4];
 
         /// <summary>État de la frise (tests) : visible, nombre de pastilles et nombre de pastilles cochées.</summary>
@@ -225,10 +229,15 @@ namespace Chameleo
             if (finished && doneSince < 0f) doneSince = Time.unscaledTime;
             if (!finished) doneSince = -1f;
             bool lingering = finished && Time.unscaledTime - doneSince < Linger;
-            wanted = active && (finished ? lingering : !zone.IsComplete);
             // titre du palier à l'écran (3 s) : rien d'autre au centre, la frise revient ensuite (vu dans Chrome le 17/12 : le bandeau
             // de la map 1 recouvrait le bas de la frise)
             bool announcing = HUD.AnnounceArea.width > 0f;
+            // plus de panneau permanent pendant les épreuves (18/12/2026) : la frise se montre quelques secondes au début et à chaque
+            // pouvoir réussi, puis laisse la place au jeu ; le repère au sol (PowerFloorSign) garde l'ordre des pouvoirs dans le décor
+            float now = Time.unscaledTime;
+            if (active && (done != glimpsedDone || relay != glimpsed)) { glimpsedDone = done; glimpsed = relay; glimpseUntil = now + Glimpse; }
+            if (announcing && glimpseUntil > now) glimpseUntil = now + Glimpse;      // le temps de l'annonce ne compte pas
+            wanted = active && (finished ? lingering : !zone.IsComplete && now < glimpseUntil);
             if (!wanted || announcing)
             {
                 cardGroup.alpha = Mathf.MoveTowards(cardGroup.alpha, 0f, dt * ShowSpeed);   // fondu sur place, sans déplacer la frise

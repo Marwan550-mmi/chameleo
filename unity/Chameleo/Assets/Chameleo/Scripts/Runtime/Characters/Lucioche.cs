@@ -67,6 +67,7 @@ namespace Chameleo
             {
                 var model = Instantiate(prefab, transform);
                 model.name = "Modele_Lucioche";
+                LuciochePaint.Apply(model);                                          // couleurs simples (le modèle s'affichait blanc)
                 visual = model.transform;
                 FitHeight(model);
                 foreach (var c in model.GetComponentsInChildren<Collider>()) Destroy(c);   // il ne bloque personne

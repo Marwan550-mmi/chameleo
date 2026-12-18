@@ -227,6 +227,14 @@ namespace Chameleo
             label.raycastTarget = false;
         }
 
+        TMP_Text placeLabel;                                                 // map 1 : « Map 1 — La grande forêt · Palier 3/7 · … »
+
+        static string MapTitle()
+        {
+            int i = MapCatalog.IndexOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            return i >= 0 ? MapCatalog.Maps[i].title : MapCatalog.Current.title;
+        }
+
         void BuildDots()
         {
             var dir = LevelDirector.Current;
@@ -234,6 +242,14 @@ namespace Chameleo
             if (forest)
             {
                 dots.AddRange(HudForet.BuildProgress(progressBox, dir.zones.Length, ColorShard.CountHere > 0, out shardText));
+                // nom de la map et du palier, discret, sous la pilule de progression (remplace les longues consignes à l'écran)
+                placeLabel = UIFactory.Text(progressBox, "Lieu", "", TextRole.Label, UITheme.Paper, TextAlignmentOptions.Left,
+                    new Vector2(0f, 0.5f), new Vector2(10f, -36f), new Vector2(760f, 34f), TextFx.Shadow);
+                placeLabel.rectTransform.pivot = new Vector2(0f, 1f);
+                placeLabel.rectTransform.anchoredPosition = new Vector2(10f, -36f);
+                placeLabel.fontSize = 24f;
+                placeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                placeLabel.raycastTarget = false;
                 if (shardText)
                 {
                     shardText.text = ShardLabel();
@@ -402,6 +418,8 @@ namespace Chameleo
 
             BuildDots();
             RefreshDots(index);
+            if (placeLabel)
+                placeLabel.text = finale ? $"{MapTitle()} · Finale" : $"{MapTitle()} · Palier {index}/{total} · {step.title}";
             ObjectiveShown = step.title;                       // le titre du palier est à l'écran dès l'annonce
             announceKicker.text = finale ? "Finale" : $"Palier {index} sur {total}";
             announceTitle.text = step.title;

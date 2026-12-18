@@ -185,3 +185,23 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - la larve est blanche et opaque pendant son vol et pendant l'alerte.
 - Correction trouvée pendant ce test : le bouton chevauchait « Prêt » ; la barre du bas du salon est désormais masquée pendant l'histoire.
 - Aucun test sur un vrai téléphone.
+
+## 18/12/2026 — Map 1 : la lucioche remplace la larve, HUD allégé
+
+- **Esprit de la forêt** (la créature qui plonge sur les buissons, palier 4) :
+  - Il prend le modèle de la lucioche (`Resources/Chameleo/Lucioche/lucioche_animkit.fbx`, identique au fichier de Téléchargements), posé par `Level01/LuciocheModel` sous le corps que déplace `DivingPredator`.
+  - Le plongeon, l'alerte, le cercle d'impact, les buissons et les touches ne changent pas.
+  - L'ancien maillage Blender (`INT_Z3_Esprit`) reste dans la scène, masqué, et ne revient que si le modèle manque.
+  - Les vraies animations du modèle suivent le comportement : `fly` en ronde, `lock_on` pendant l'alerte, `dive` pendant le piqué (jouée à la durée du piqué), `bite` quand il touche un caméléon. S'y ajoutent un léger flottement et une inclinaison dans les virages.
+  - Taille ajustée : environ 2 m d'envergure à l'écran (le premier essai faisait 4 m).
+- **Couleurs simples des lucioches** (demande du 18/12) :
+  - Le modèle s'affichait blanc, car la texture intégrée au FBX n'était pas reprise à l'import.
+  - `Characters/LuciochePaint` découpe le maillage selon les os et pose des aplats tirés de la palette du modèle : corps et tête prune, abdomen ambré qui luit, ailes crème, pattes et antennes sombres. Les matériaux sont opaques.
+  - Ces couleurs valent pour l'esprit et pour les lucioches du gué et des dalles (`Lucioche.cs`, map 1 et salle témoin).
+  - Le FBX est importé avec Read/Write (`isReadable: 1`), nécessaire pour lire le maillage dans WebGL.
+- **Grand panneau de gauche supprimé** : c'était la carte d'étapes `StepChecklist` de l'épreuve des trois leviers.
+  - Le guidage passe dans le décor : repère au sol déjà en place (pastilles numérotées violet puis orange), leviers balisés, symbole révélé.
+  - En cas de blocage (20 s sans progrès), une flèche à la couleur du caméléon attendu rebondit au-dessus de lui (`Level01/ActorArrow`), avec une courte bulle d'appel, une onde au sol et une vibration de sa manette. Tout s'efface quand l'action est faite.
+  - `StepChecklist.cs` reste dans le projet, sans utilisation.
+- **Nom de la map et du palier** : une ligne discrète sous la pilule de progression (« Map 1 — La grande forêt · Palier 6/7 · Les trois leviers »), seulement sur la map 1.
+- **Frise « Pouvoirs à utiliser, dans l'ordre »** : elle n'est plus permanente. Elle se montre 6 s au début de l'épreuve et à chaque pouvoir réussi, puis s'efface ; l'ordre reste au sol.

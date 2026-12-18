@@ -140,7 +140,8 @@ namespace Chameleo.Level01
 
         bool bridgeAnnounced;
 
-        // consigne en étapes à la télé (StepChecklist) et coups de pouce sans rien bloquer
+        // plus de carte d'étapes à la télé (retour de l'équipe, 18/12/2026 : grand panneau qui masquait le jeu) : le guidage est dans le
+        // décor (repère au sol, symboles, leviers balisés) ; en cas de blocage, flèche au-dessus de celui qui doit agir et courte bulle
         const float HintAfter = 20f, HintEvery = 25f, LeverNear = 2.4f, BridgeLinger = 3.5f;
         bool crossed;
         float lastProgress = -1f, lastCall = -99f, bridgeDownAt = -1f;
@@ -150,7 +151,7 @@ namespace Chameleo.Level01
         {
             base.Update();
             if (!IsStarted) return;
-            if (IsComplete) StepChecklist.Instance?.Release(this);
+            if (IsComplete) Unguide();
             else Coach();
             if (bridgeAnnounced || IsComplete || !bridge || !bridge.IsDown) return;
             bridgeAnnounced = true;
@@ -159,9 +160,9 @@ namespace Chameleo.Level01
         }
 
         /// <summary>
-        /// La règle, en trois étapes numérotées dès l'entrée dans la zone : (1) Caléane révèle le symbole du pont, (2) Caléo franchit le
-        /// ravin à la langue, (3) Caléo tire avec sa Force le levier qui porte ce symbole. Après <see cref="HintAfter"/> s sans progrès :
-        /// flèche sur le caméléon qui doit agir, phrase d'appel, onde au sol et vibration de sa manette. Plus, à tout moment : un retour
+        /// La règle en trois étapes : (1) Caléane révèle le symbole du pont, (2) Caléo franchit le ravin à la langue, (3) Caléo tire avec
+        /// sa Force le levier qui porte ce symbole. Après <see cref="HintAfter"/> s sans progrès : flèche à sa couleur au-dessus du
+        /// caméléon qui doit agir (<see cref="ActorArrow"/>), courte bulle d'appel, onde au sol et vibration de sa manette. Plus, à tout moment : un retour
         /// quand quelqu'un d'autre que Caléo s'approche d'un levier, ou quand Caléo y va avant d'avoir vu le symbole.
         /// </summary>
         void Coach()
@@ -169,21 +170,14 @@ namespace Chameleo.Level01
             var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
             bool down = bridge && bridge.IsDown;
             if (down && bridgeDownAt < 0f) bridgeDownAt = Time.time;
-            if (down && Time.time - bridgeDownAt > BridgeLinger) { StepChecklist.Instance?.Release(this); return; }   // le pont est là : la carte s'efface
+            if (down && Time.time - bridgeDownAt > BridgeLinger) { Unguide(); return; }   // le pont est là : plus d'indication
             if (caleo && !caleo.IsRespawning && Across(caleo)) crossed = true;
             bool seen = ColorsSeen;
             crossed |= down;
             int mark = (seen ? 1 : 0) + (crossed ? 2 : 0) + (down ? 4 : 0) + tried.Count * 8;
             if (mark != progressMark || lastProgress < 0f) { progressMark = mark; lastProgress = Time.time; }
             string symbol = seen ? sign.symbol : null;
-            var rows = new[]
-            {
-                new StepChecklist.Row { who = CharacterId.Caleane, text = GameText.LeverStep1, glyph = UIIcon.Eye, glyphColor = UITheme.Deep(Revealed, 0.25f), done = seen || down },
-                new StepChecklist.Row { who = CharacterId.Caleo, text = GameText.LeverStep2, glyph = UIIcon.Target, glyphColor = UITheme.Ink, done = crossed },
-                new StepChecklist.Row { who = CharacterId.Caleo, text = GameText.LeverStep3, glyph = symbol ?? UIIcon.HandFist,
-                                        glyphColor = symbol != null ? UITheme.Deep(Revealed, 0.25f) : UITheme.Ink, done = down },
-            };
-            int step = down ? 3 : !rows[0].done ? 0 : !rows[1].done ? 1 : 2;
+            int step = down ? 3 : !(seen || down) ? 0 : !crossed ? 1 : 2;
             bool stalled = !down && Time.time - lastProgress > HintAfter;
             CharacterId actor = step == 0 ? CharacterId.Caleane : CharacterId.Caleo;
             string call = null;
@@ -197,9 +191,11 @@ namespace Chameleo.Level01
                     var who = ChameleonCharacter.Find(actor);
                     if (who) FxFactory.Pulse(who.Feet, 1.4f, who.Definition ? who.Definition.color : Color.white);
                     PhoneFeedback.Send(who, PhoneFeedback.Strength.Medium, "À toi de jouer !", PhoneFeedback.Help, true);
+                    if (who) CaleaGuide.Say("leviers-appel-" + step, call, GuideKind.Tip, who);   // courte bulle, elle s'en va seule
                 }
             }
-            StepChecklist.Ensure().Show(this, GameText.LeversTitle, rows, call, stalled && !down ? actor : (CharacterId?)null);
+            if (!arrow) arrow = ActorArrow.Create(transform);
+            arrow.Point(stalled && !down ? ChameleonCharacter.Find(actor) : null);
             LeverProximity(caleo, seen);
         }
 
@@ -227,8 +223,16 @@ namespace Chameleo.Level01
         {
             if (bridge) bridge.ForceDown();
             foreach (var c in clues) if (c) c.solved = true;
-            StepChecklist.Instance?.Release(this);
+            Unguide();
         }
+
+        ActorArrow arrow;
+
+        /// <summary>Plus rien à indiquer : la flèche s'efface.</summary>
+        void Unguide() { if (arrow) arrow.Point(null); }
+
+        /// <summary>Caméléon montré par la flèche (tests) ; null si elle est éteinte.</summary>
+        public ChameleonCharacter Pointed => arrow ? arrow.Target : null;
 
         bool Across(ChameleonCharacter c) => c.Feet.z > bridgeEnd.position.z + 0.3f;
 
