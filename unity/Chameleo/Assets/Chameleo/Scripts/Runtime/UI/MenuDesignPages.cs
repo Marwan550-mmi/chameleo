@@ -677,7 +677,9 @@ namespace Chameleo
             for (int i = 0; i < 4; i++)
             {
                 slots[i].shown = null;
-                var g = slots[i].box.GetComponent<CanvasGroup>() ?? slots[i].box.gameObject.AddComponent<CanvasGroup>();
+                // pas de « ?? » sur un composant Unity : dans l'éditeur, GetComponent rend un faux null que « ?? » ne voit pas
+                // (MissingComponentException sur Place_Caléo, tests du menu en échec)
+                if (!slots[i].box.TryGetComponent(out CanvasGroup g)) g = slots[i].box.gameObject.AddComponent<CanvasGroup>();
                 g.alpha = 0f;
                 UIMotion.Fade(g, 1f, UITheme.Slow, Ease.OutCubic, 0.08f + i * 0.06f);
             }

@@ -310,11 +310,17 @@ namespace Chameleo.Tests
             var session = GameSession.Ensure();
             session.Assign(CharacterId.Calea, new ProgrammableInputSource(ControllerKind.Scripted), "Léa");
             yield return TestKit.Wait(0.3f);
-            var podiums = Object.FindObjectsByType<MenuCharacter>(FindObjectsSortMode.None);
-            Assert.AreEqual(4, podiums.Length, "quatre caméléons présentés en 3D");
-            Assert.AreEqual(1, podiums.Count(p => p.Selected), "seul le caméléon choisi est mis en avant");
-            var owner = GameObject.Find("Carte_Caléa").GetComponentsInChildren<TMPro.TMP_Text>().First(t => t.name == "Joueur");
-            Assert.AreEqual("Léa", owner.text, "la carte indique le joueur");
+            // refonte de l'équipe du 18/12 : rendus 2D et une place par caméléon (« Place_… ») ; la place dit qui la joue (J1, prêt, appareil)
+            var menu = Object.FindFirstObjectByType<TitleScreen>();
+            menu.Go(TitleScreen.Page.Team);
+            yield return TestKit.Wait(0.8f);
+            var places = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("Place_") && r.gameObject.activeInHierarchy).ToList();
+            Assert.AreEqual(4, places.Count, "une place par caméléon");
+            string Text(string place, string field) => places.First(p => p.name == place).GetComponentsInChildren<TMPro.TMP_Text>(true).First(t => t.name == field).text;
+            StringAssert.Contains("J1", Text("Place_Caléa", "Texte"), "la place de Caléa indique le premier joueur");
+            Assert.AreNotEqual("Bot", Text("Place_Caléa", "Statut"), "Caléa est prise par un joueur");
+            foreach (var other in new[] { "Place_Caléo", "Place_Caléon", "Place_Caléane" })
+                Assert.AreEqual("Bot", Text(other, "Statut"), $"{other} reste aux bots");
             Assert.IsFalse(session.Assign(CharacterId.Calea, new ProgrammableInputSource(ControllerKind.Scripted), "Tom"), "Caléa ne peut pas être prise deux fois");
         }
         [UnityTest]
@@ -337,7 +343,7 @@ namespace Chameleo.Tests
             menu.Go(TitleScreen.Page.Team);
             yield return TestKit.Wait(0.6f);
             Assert.IsNotNull(GameObject.Find("Page_Equipe"), "équipe affichée");
-            Assert.AreEqual(4, Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Carte_") && r.gameObject.activeInHierarchy), "une plaque par caméléon");
+            Assert.AreEqual(4, Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Place_") && r.gameObject.activeInHierarchy), "une place par caméléon");
             menu.Back();
             yield return TestKit.Wait(0.6f);
             Assert.AreEqual(TitleScreen.Page.Worlds, menu.Current, "Échap ramène au choix du monde");

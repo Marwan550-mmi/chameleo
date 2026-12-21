@@ -212,3 +212,8 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
     - `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (échouait déjà le 17/12 et le 18/12 au matin) ;
     - `Menus_accueil_mondes_equipe_et_retour` et `Selection_des_personnages_synchronisee_avec_les_cartes` : il manque un `CanvasGroup` sur `Place_Caléo`, dans la refonte de l'accueil (826949a), code non touché ici.
 - Test WebGL dans Chrome (build du 18/12, `localhost:8094`, mode démo avec bots) : l'esprit-lucioche est coloré, opaque et bien visible pendant son piqué ; la lucioche du gué est colorée ; le nom de la map et du palier s'affiche sous la progression ; plus de panneau d'étapes. La flèche des leviers n'a été vue que dans les tests PlayMode (en démo, les bots ne restent pas bloqués). Aucun test sur un vrai téléphone.
+
+## 21/12/2026 — Menu : sélection des caméléons
+
+- Correction d'un bug dans `TeamPage.Enter` (`MenuDesignPages.cs`) : `GetComponent<CanvasGroup>() ?? AddComponent…` ne marche pas sur un composant Unity, car dans l'éditeur `GetComponent` rend un faux null. Le `CanvasGroup` n'était jamais ajouté et l'écran de sélection levait une `MissingComponentException` sur `Place_Caléo`. Il est maintenant ajouté avec `TryGetComponent`. Dans un build WebGL, `GetComponent` rend un vrai null : le build n'était pas touché.
+- `InterfaceTests` mis à jour pour la refonte de l'accueil du 18/12 (rendus 2D, places `Place_…` avec badge J1 et statut) : `Menus_accueil_mondes_equipe_et_retour` et `Selection_des_personnages_synchronisee_avec_les_cartes` sont **réussis**. Le reste d'`InterfaceTests` est réussi (13 tests), sauf `Ancienne_map3…`, échec déjà connu.
