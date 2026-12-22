@@ -306,6 +306,7 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - Correction (`Palier4Serpents.CoopSpreadBonus`) : le cadre s'élargit tant que le gardien repéré n'est pas assommé, pour les joueurs aussi.
   - Pourquoi les tests ne le voyaient pas : la map 2 était testée en 640 × 480. Les paliers et audits des maps 2 et 3 (nouvelle map 3) passent en 16:9.
   - Tests (éditeur, bots) : nouveau `Palier4_Caleo_atteint_le_gardien_en_16_9`, 0 sur 3 avant, 3 sur 3 après, 27 s sans chute. Ensuite 43 sur 43 (map 2, paliers de la map 3, audits) ; audits complets : map 2 en 177 s, map 3 en 128 s, aucune chute.
+  - Chrome (bots, build `v=202612221815`) : palier 4 en 39 s au lieu de 65 à 74 s ; map 2 complète en 189 s, 8 étapes sur 8, aucune chute, environ 60 images/s, aucun à-coup de plus de 0,25 s pendant le jeu.
   - Reste : une chute isolée à la langue au palier 3 de la map 2 dans un des tests, rattrapée au point de contrôle.
 
 ## 22/12/2026 — Map 3 : préparation (lecture seule, aucune correction faite)
