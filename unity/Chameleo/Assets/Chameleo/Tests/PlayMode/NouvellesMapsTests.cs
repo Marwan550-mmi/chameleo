@@ -361,8 +361,42 @@ namespace Chameleo.Tests
             Assert.IsEmpty(problems, "aucune chute, et Caléo tire le levier qui porte le signe du pont");
         }
 
-        IEnumerator LongWaitRun(int run, System.Collections.Generic.List<string> stuckJumps, System.Collections.Generic.List<string> problems)
+        /// <summary>
+        /// Même épreuve sur une machine lente (le 22/12, une chute n'est apparue que pendant que Chrome ralentissait l'éditeur) :
+        /// images par seconde de jeu imposées ; 0 = cadence irrégulière, comme dans un navigateur chargé.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator M1_Palier6_longue_attente_a_faible_cadence([Values(6, 8, 10, 15, 0)] int imagesParSeconde)
         {
+            const int Runs = 4;
+            var stuckJumps = new System.Collections.Generic.List<string>();
+            var problems = new System.Collections.Generic.List<string>();
+            try
+            {
+                for (int run = 1; run <= Runs; run++)
+                    yield return LongWaitRun(run, stuckJumps, problems, imagesParSeconde);
+            }
+            finally { Time.captureFramerate = 0; }
+            Assert.IsEmpty(stuckJumps, $"{imagesParSeconde} images/s : aucun saut de dégagement au bord du ravin");
+            Assert.IsEmpty(problems, $"{imagesParSeconde} images/s : aucune chute, pont baissé");
+        }
+
+        /// <summary>Impose la cadence vue par le jeu (temps accéléré compris) ; 0 : cadence irrégulière tirée d'une graine fixe.</summary>
+        static IEnumerator ForceCadence(int imagesParSeconde, int seed)
+        {
+            int[] uneven = { 60, 30, 20, 8, 4 };
+            var random = new System.Random(seed);
+            while (true)
+            {
+                int wanted = imagesParSeconde > 0 ? imagesParSeconde : uneven[random.Next(uneven.Length)];
+                Time.captureFramerate = Mathf.Max(1, Mathf.RoundToInt(wanted * Time.timeScale));
+                yield return null;
+            }
+        }
+
+        IEnumerator LongWaitRun(int run, System.Collections.Generic.List<string> stuckJumps, System.Collections.Generic.List<string> problems, int cadence = -1)
+        {
+            Time.captureFramerate = 0;
             yield return Load(Map1);
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
@@ -375,8 +409,15 @@ namespace Chameleo.Tests
             caleane.Teleport(zone.bridgeStart.position - Vector3.forward * 1.2f, caleane.transform.rotation);
             var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
             int falls = dir.Falls;
+            var paths = new System.Collections.Generic.Dictionary<ChameleonCharacter, System.Collections.Generic.Queue<string>>();   // qui tombe, et d'où
+            System.Action<ChameleonCharacter> onFell = c => Debug.Log($"M1_ATTENTE_CHUTE essai {run} : {c.DisplayName}, « {c.LastFallReason} », dernier saut « {c.Bot.LastJump} » — " +
+                (paths.TryGetValue(c, out var q) ? string.Join(" / ", q) : "sans trajectoire"));
+            GameEvents.CharacterFell += onFell;
+            var recorder = dir.StartCoroutine(RecordPaths(paths));
             Time.timeScale = 3f;
+            if (cadence >= 0) dir.StartCoroutine(ForceCadence(cadence, run));   // s'arrête avec la scène
             yield return TestKit.WaitUntil(() => caleo.Bot.Status.StartsWith("attend les signes"), 60f);
+            if (!caleo.Bot.Status.StartsWith("attend les signes")) { GameEvents.CharacterFell -= onFell; dir.StopCoroutine(recorder); }
             if (!caleo.Bot.Status.StartsWith("attend les signes")) { problems.Add($"essai {run} : Caléo n'attend pas de l'autre côté (« {caleo.Bot.Status} »)"); Time.timeScale = 1f; yield break; }
             yield return TestKit.Wait(1.5f);
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -401,9 +442,27 @@ namespace Chameleo.Tests
                 yield return null;
             }
             Time.timeScale = 1f;
+            GameEvents.CharacterFell -= onFell;
+            dir.StopCoroutine(recorder);
             Debug.Log($"M1_ATTENTE essai {run} : pont baissé {zone.bridge.IsDown} en {Time.time - start:0} s, chutes {dir.Falls - falls} — Caléo {caleo.Feet:F1} « {caleo.Bot.Status} »");
             if (dir.Falls - falls != 0) problems.Add($"essai {run} : {dir.Falls - falls} chute(s)");
             if (!zone.bridge.IsDown) problems.Add($"essai {run} : pont non baissé (« {caleo.Bot.Status} »)");
+        }
+
+        /// <summary>Garde les dernières images de chaque caméléon (position, vitesse, ordre).</summary>
+        static IEnumerator RecordPaths(System.Collections.Generic.Dictionary<ChameleonCharacter, System.Collections.Generic.Queue<string>> paths)
+        {
+            const int Kept = 26;
+            while (true)
+            {
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    if (!paths.TryGetValue(c, out var q)) paths[c] = q = new System.Collections.Generic.Queue<string>();
+                    q.Enqueue($"dt {Time.deltaTime:0.000} {c.Feet:F2} v{c.Motor.Velocity:F1} {(c.Motor.IsGrounded ? "sol" : "air")} {c.State} « {c.Bot.Status} »");
+                    if (q.Count > Kept) q.Dequeue();
+                }
+                yield return null;
+            }
         }
 
         /// <summary>

@@ -289,10 +289,13 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
 
 ## 22/12/2026 — Vérifications après la map 2
 
-- **Map 1, palier 6, Caléo : encore ouvert.** `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (4 essais par passage) :
+- **Map 1, palier 6, Caléo : non reproduit, à surveiller.** `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (4 essais par passage) :
   - réussi une fois dans la série des maps 1 et 2 ;
   - lancé pour 10 passages, arrêté au deuxième par un échec : aucun saut de dégagement de Caléo, mais une chute dans l'équipe au quatrième essai. On ne sait pas encore qui est tombé. Le jeu tournait en même temps dans Chrome et ralentissait le test.
-  - Seconde série interrompue avant tout résultat (mémoire du Mac saturée). Les 10 passages restent à faire.
+  - Seconde série interrompue avant tout résultat (mémoire du Mac saturée).
+  - **Soir du 22/12, Mac au calme : 10 passages réussis sur 10** (40 essais, aucune chute, aucun saut de dégagement).
+  - Nouveau test `M1_Palier6_longue_attente_a_faible_cadence` (6, 8, 10, 15 images/s et cadence irrégulière) : 5 sur 5, 20 essais sans chute. À cadence fixe les essais d'une même série se ressemblent beaucoup : la preuve est moins forte que le nombre ne le laisse croire.
+  - La chute vue une fois n'a pas été reproduite, sa cause reste inconnue : aucun code du jeu modifié. Si elle revient, le test écrit maintenant qui tombe, pourquoi, et ses 26 dernières images.
 - **Map 1, palier 3, levier** : vu dans Chrome (build `v=202612221515`, bots) ; le cercle doré, le halo et le rayon se voient bien. Rien à corriger.
 - **Trois shaders « not supported »** : internes à Unity (URP), 21 Ko en tout. Ils contiennent des passes écrites pour un niveau graphique (4.5) que WebGL 2 n'a pas : copie multi-échantillons, débogage HDR, fondu par stencil (mode non choisi dans les réglages du projet). Aucun effet visible trouvé. Les retirer demanderait de modifier le paquet URP ; le message n'est pas masqué.
 - Non fait : plusieurs parties complètes à la suite dans le navigateur.
