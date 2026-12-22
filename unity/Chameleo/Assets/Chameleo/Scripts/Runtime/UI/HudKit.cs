@@ -8,59 +8,123 @@ using UnityEngine.UI;
 namespace Chameleo
 {
     /// <summary>
-    /// Kit HUD « Forêt » de la map 1 (décembre 2026) : les pièces sont découpées telles quelles dans les maquettes fournies
-    /// (docs/hud/kit_foret/hud-foret.svg et jauge-attachement.svg) par docs/hud/kit_foret/decoupe.mjs, rendues par Chrome à deux
-    /// fois leur taille (nettes jusqu'en 4K). Chaque pièce garde la place exacte qu'elle a dans la maquette : on la pose par
-    /// rapport à un point d'origine de la maquette, en unités de la maquette (1 unité = 1 point du canevas 1920 × 1080).
-    /// La map 2 le porte aussi depuis sa refonte coopérative. Les autres maps gardent le HUD d'origine ; le kit Cristal (map 3) n'est pas encore branché.
+    /// Habillage du HUD, choisi par la map : Forêt (maps 1 et 2), Cristal (map 3), Canopée (map 4). Une seule logique (HUD, HudForet),
+    /// trois jeux de pièces qui portent les mêmes noms, découpés tels quels dans les maquettes fournies (docs/hud/kit_foret/*.svg) par
+    /// decoupe.mjs et rendus à deux fois leur taille (nets jusqu'en 4K). Chaque pièce garde la place exacte qu'elle a dans la maquette :
+    /// on la pose par rapport à un point d'origine, en unités de la maquette (1 unité = 1 point du canevas 1920 × 1080).
     /// </summary>
     public static class HudKit
     {
-        public const string ForestScene = "Niveau01_GrandeForet", FallsScene = "Niveau02_ChutesEmeraude";
-        const string Folder = "Chameleo/HUD/Foret/";
         const float Density = 2f;                                         // pixels de l'image par unité de la maquette
 
-        // palette de la maquette (classes CSS du SVG)
-        public static readonly Color Ink = UITheme.Hex("2F5233");          // contours, texte
-        public static readonly Color Cream = UITheme.Hex("FBF6EA");        // surfaces
-        public static readonly Color Line = UITheme.Hex("DDCDB0");         // filet intérieur, fond des portraits
-        public static readonly Color Trough = UITheme.Hex("EADFC7");       // gorge de la jauge
-        public static readonly Color Upcoming = UITheme.Hex("C9B793");     // paliers à venir, étoile vide
-        public static readonly Color Wood = UITheme.Hex("8A6A4E");
+        /// <summary>Ce qui change d'une map à l'autre : dossier des pièces, palette, forme des badges, segments de la jauge.</summary>
+        sealed class Theme
+        {
+            public string folder;
+            public Color ink, shade, cream, line, plateInk;
+            public Color[] characters;                                    // Caléo, Caléa, Caléon, Caléane
+            public bool lightCards = true, hexagonal, drawnBadges;
+            public Rect title = new Rect(86f, 110f, 588f, 62f);           // titre du palier sur la planche
+            public int segments;                                          // 0 : jauge continue
+            public float segmentStep, segmentSlant;
+            public Dictionary<string, Piece> pieces;
+        }
+
+        static readonly Color[] Natural = { UITheme.Hex("E8832A"), UITheme.Hex("4F82B8"), UITheme.Hex("88B63C"), UITheme.Hex("9648A8") };
+
+        static readonly Theme Foret = new Theme
+        {
+            folder = "Chameleo/HUD/Foret/", characters = Natural,
+            ink = UITheme.Hex("2F5233"), shade = UITheme.Hex("2F5233"), plateInk = UITheme.Hex("2F5233"),
+            cream = UITheme.Hex("FBF6EA"), line = UITheme.Hex("DDCDB0"),
+        };
+
+        static readonly Theme Cristal = new Theme
+        {
+            folder = "Chameleo/HUD/Cristal/", lightCards = false, hexagonal = true, drawnBadges = true,
+            characters = new[] { UITheme.Hex("FF9B3F"), UITheme.Hex("6FB1FF"), UITheme.Hex("8BE04F"), UITheme.Hex("B877F0") },
+            ink = UITheme.Hex("F0EAFF"), shade = UITheme.Hex("120F47"), plateInk = UITheme.Hex("F0EAFF"),
+            cream = UITheme.Hex("F0EAFF"), line = UITheme.Hex("2B2670"),
+            title = new Rect(112f, 106f, 536f, 60f), segments = 12, segmentStep = 23.4f, segmentSlant = 7f,
+        };
+
+        static readonly Theme Canopee = new Theme
+        {
+            folder = "Chameleo/HUD/Canopee/", drawnBadges = true, characters = Natural,
+            ink = UITheme.Hex("5A2D12"), shade = UITheme.Hex("3B2314"), plateInk = UITheme.Hex("FFF3E0"),
+            cream = UITheme.Hex("FFF3E0"), line = UITheme.Hex("F1D9B5"),
+            segments = 14, segmentStep = 20f,
+        };
 
         struct Piece { public Rect box; public Vector4 border; }
 
-        static Dictionary<string, Piece> pieces;
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        static Theme theme;
+        static Scene themeScene;
 
-        /// <summary>La map en cours porte-t-elle le kit Forêt (maps 1 et 2, pièces présentes dans le jeu) ?</summary>
-        public static bool Forest
+        /// <summary>Thème de la map en cours ; null hors des quatre maps (salle témoin, scènes de test) : HUD d'origine.</summary>
+        static Theme Current
         {
             get
             {
                 var dir = LevelDirector.Current;
-                string scene = dir ? dir.gameObject.scene.name : SceneManager.GetActiveScene().name;
-                return (scene == ForestScene || scene == FallsScene) && Sprite("pilule");
+                var scene = dir ? dir.gameObject.scene : SceneManager.GetActiveScene();
+                if (scene == themeScene) return theme;
+                themeScene = scene;
+                theme = ThemeOf(scene.name);
+                return theme;
             }
         }
 
-        /// <summary>Couleur d'un caméléon dans la maquette (anneaux des badges, pastilles).</summary>
-        public static Color Of(CharacterId id)
+        static Theme ThemeOf(string scene)
         {
-            switch (id)
+            switch (scene)
             {
-                case CharacterId.Caleo: return UITheme.Hex("E8832A");
-                case CharacterId.Calea: return UITheme.Hex("4F82B8");
-                case CharacterId.Caleon: return UITheme.Hex("88B63C");
-                default: return UITheme.Hex("9648A8");
+                case "Niveau01_GrandeForet":
+                case "Niveau02_ChutesEmeraude": return Foret;
+                case "Niveau03_GrottesLumiere": return Cristal;
+                case "Niveau04_Canopee": return Canopee;
+                default: return null;
             }
         }
+
+        static Theme Skin => Current ?? Foret;
+
+        /// <summary>La map en cours porte-t-elle un habillage (pièces présentes dans le jeu) ?</summary>
+        public static bool Dressed => Current != null && Sprite("pilule");
+        /// <summary>Nom de l'habillage porté : Foret, Cristal, Canopee, ou vide (tests).</summary>
+        public static string SkinName => Dressed ? Current.folder.TrimEnd('/').Substring("Chameleo/HUD/".Length) : "";
+
+        /// <summary>Texte et pictogrammes posés sur les cartes.</summary>
+        public static Color Ink => Skin.ink;
+        /// <summary>Teinte la plus sombre du kit : contours, fonds des pastilles.</summary>
+        public static Color Shade => Skin.shade;
+        /// <summary>Teinte la plus claire : titre du palier, icônes sur une pastille de couleur.</summary>
+        public static Color Cream => Skin.cream;
+        /// <summary>Fond des portraits.</summary>
+        public static Color Line => Skin.line;
+        /// <summary>Prénom sur la plaque du badge.</summary>
+        public static Color PlateInk => Skin.plateInk;
+        /// <summary>Cartes claires (texte foncé) ou sombres (texte clair, cristal) : choisit la teinte des prénoms dans les phrases.</summary>
+        public static bool LightCards => !Dressed || Current.lightCards;
+        /// <summary>Badges et pastilles à six côtés (cristal).</summary>
+        public static bool Hexagonal => Skin.hexagonal;
+        /// <summary>L'anneau du badge est une pièce dessinée (cristal, canopée) et non un anneau uni.</summary>
+        public static bool DrawnBadges => Skin.drawnBadges;
+        public static Rect TitleShape => Skin.title;
+        public static int Segments => Skin.segments;
+        public static float SegmentStep => Skin.segmentStep;
+        public static float SegmentSlant => Skin.segmentSlant;
+
+        /// <summary>Couleur d'un caméléon dans la maquette (anneaux des badges, pastilles).</summary>
+        public static Color Of(CharacterId id) => Skin.characters[(int)id];
 
         public static Sprite Sprite(string name)
         {
-            if (sprites.TryGetValue(name, out var s)) return s;
-            s = Resources.Load<Sprite>(Folder + name);
-            sprites[name] = s;
+            string path = Skin.folder + name;
+            if (sprites.TryGetValue(path, out var s) && s) return s;
+            s = Resources.Load<Sprite>(path);
+            sprites[path] = s;
             return s;
         }
 
@@ -126,9 +190,11 @@ namespace Chameleo
 
         static Dictionary<string, Piece> Pieces()
         {
-            if (pieces != null) return pieces;
-            pieces = new Dictionary<string, Piece>();
-            var manifest = Resources.Load<TextAsset>(Folder + "kit_manifeste");
+            var skin = Skin;
+            if (skin.pieces != null) return skin.pieces;
+            var pieces = new Dictionary<string, Piece>();
+            skin.pieces = pieces;
+            var manifest = Resources.Load<TextAsset>(skin.folder + "kit_manifeste");
             if (!manifest) return pieces;
             // { "nom": { "box": [x, y, l, h], "size": [..], "border": [g, b, d, h] | null, ... }, ... }
             foreach (Match m in Regex.Matches(manifest.text, "\"(\\w+)\"\\s*:\\s*\\{\\s*\"box\"\\s*:\\s*\\[([^\\]]*)\\][^}]*?\"border\"\\s*:\\s*(null|\\[[^\\]]*\\])"))

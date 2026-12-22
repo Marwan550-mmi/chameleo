@@ -6,9 +6,9 @@ using UnityEngine.UI;
 namespace Chameleo
 {
     /// <summary>
-    /// HUD de la map 1 avec les pièces du kit Forêt (<see cref="HudKit"/>) : jauge d'attachement, progression des paliers, bandeau
-    /// de palier, alertes et badges des joueurs. Chaque élément reprend la disposition de la maquette (coordonnées de hud-foret.svg,
-    /// en commentaire) ; le comportement (valeurs, animations, tests) reste celui de <see cref="HUD"/>.
+    /// Éléments du HUD des quatre maps, montés avec les pièces de l'habillage de la map (<see cref="HudKit"/> : forêt, cristal, canopée) :
+    /// jauge d'attachement, progression des paliers, bandeau de palier, alertes et badges des joueurs. Chaque élément reprend la
+    /// disposition de la maquette (coordonnées de hud-foret.svg, en commentaire) ; le comportement reste celui de <see cref="HUD"/>.
     /// </summary>
     public static class HudForet
     {
@@ -41,28 +41,18 @@ namespace Chameleo
 
         static readonly Vector2 GaugeOrigin = new Vector2(1220f, 50.8f);
         // la boîte couvre l'emblème, la gorge et l'étoile jusqu'au bas de la gorge (y 126) : l'étiquette « ATTACHEMENT » est dessous
-        static readonly Vector2 GaugeBox = new Vector2(411f, 75.2f);
-        static readonly Rect FillRect = new Rect(1316f, 88f, 282f, 28f);
+        const float GaugeHeight = 75.2f;
+        static readonly Rect ForestFill = new Rect(1316f, 88f, 282f, 28f);
+        /// <summary>Hauteur, depuis le haut de la jauge, de la ligne sur laquelle s'alignent la jauge, la progression et l'annonce.</summary>
+        public const float GaugeAxis = 51.2f;
 
         public static Gauge BuildGauge(RectTransform root, Vector2 position, float value)
         {
             var g = new Gauge();
-            g.box = UIFactory.Node(root, "Affection", new Vector2(1f, 1f), position, GaugeBox);
+            g.box = UIFactory.Node(root, "Affection", new Vector2(1f, 1f), position, new Vector2(HudKit.Box("etoile").xMax - GaugeOrigin.x, GaugeHeight));
             HudKit.Place(g.box, "embleme", GaugeOrigin);
             HudKit.Place(g.box, "gorge", GaugeOrigin);
-            var track = UIFactory.Rect(g.box, "Piste", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), Local(FillRect.position), FillRect.size);
-            // remplissage : le dégradé de la maquette reste fixe (orange à gauche, violet à droite) ; la jauge en découvre une part,
-            // dans une découpe arrondie (rayon 14)
-            g.fill = UIFactory.Panel(track, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(value), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
-            g.fill.sprite = UISprites.Rounded(14f);
-            g.fill.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var gradient = HudKit.Pose(g.fill.transform, "remplissage", new Vector2(0f, 0.5f), Vector2.zero, FillRect.size);
-            gradient.rectTransform.anchorMin = new Vector2(0f, 0f);
-            gradient.rectTransform.anchorMax = new Vector2(0f, 1f);
-            gradient.rectTransform.sizeDelta = new Vector2(FillRect.width, 0f);
-            foreach (float k in new[] { 0.25f, 0.5f, 0.75f })                 // repères 25, 50, 75 % (trait vert foncé, opacité 0,45)
-                UIFactory.Panel(track, "Repere_" + Mathf.RoundToInt(k * 100f), new Vector2(k, 0.5f), new Vector2(k, 0.5f), new Vector2(0.5f, 0.5f),
-                                Vector2.zero, new Vector2(2f, 20f), UITheme.WithAlpha(HudKit.Ink, 0.45f), false);
+            g.fill = HudKit.Segments > 0 ? SegmentedFill(g.box, value) : SmoothFill(g.box, value);
             var knot = HudKit.Place(g.box, "noeud", GaugeOrigin);
             g.knot = Centered(knot.rectTransform);                              // le nœud tourne sur lui-même quand l'attachement change
             var empty = HudKit.Place(g.box, "etoile", GaugeOrigin);
@@ -71,7 +61,8 @@ namespace Chameleo
             full.rectTransform.anchoredPosition = Centered(empty.rectTransform).anchoredPosition;   // même centre, plus grande
             g.emptyStar = UIFactory.Group(empty);
             g.fullStar = UIFactory.Group(full);
-            var tagShape = new Rect(1312f, 134f, 150f, 22f);
+            var tagBox = HudKit.Box("etiquette_jauge");
+            var tagShape = new Rect(tagBox.x + 4f, tagBox.y + 4f, 150f, 22f);
             HudKit.Place(g.box, "etiquette_jauge", GaugeOrigin).name = "Etiquette";
             g.label = UIFactory.Text(g.box, "Libelle", "ATTACHEMENT", TextRole.Kicker, HudKit.Ink, TextAlignmentOptions.Center,
                                      new Vector2(0f, 1f), Local(tagShape.position), tagShape.size);
@@ -81,6 +72,46 @@ namespace Chameleo
             g.label.raycastTarget = false;
             g.SetFull(value >= 0.999f, false);
             return g;
+        }
+
+        /// <summary>Forêt : dégradé continu, découvert dans une découpe arrondie, avec ses repères.</summary>
+        static Image SmoothFill(RectTransform box, float value)
+        {
+            var track = UIFactory.Rect(box, "Piste", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), Local(ForestFill.position), ForestFill.size);
+            // remplissage : le dégradé de la maquette reste fixe (orange à gauche, violet à droite) ; la jauge en découvre une part,
+            // dans une découpe arrondie (rayon 14)
+            var fill = UIFactory.Panel(track, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(value), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
+            fill.sprite = UISprites.Rounded(14f);
+            fill.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var gradient = HudKit.Pose(fill.transform, "remplissage", new Vector2(0f, 0.5f), Vector2.zero, ForestFill.size);
+            gradient.rectTransform.anchorMin = new Vector2(0f, 0f);
+            gradient.rectTransform.anchorMax = new Vector2(0f, 1f);
+            gradient.rectTransform.sizeDelta = new Vector2(ForestFill.width, 0f);
+            foreach (float k in new[] { 0.25f, 0.5f, 0.75f })                 // repères 25, 50, 75 % (trait vert foncé, opacité 0,45)
+                UIFactory.Panel(track, "Repere_" + Mathf.RoundToInt(k * 100f), new Vector2(k, 0.5f), new Vector2(k, 0.5f), new Vector2(0.5f, 0.5f),
+                                Vector2.zero, new Vector2(2f, 20f), UITheme.WithAlpha(HudKit.Ink, 0.45f), false);
+            return fill;
+        }
+
+        /// <summary>Cristal et canopée : des segments entiers s'allument (<see cref="SegmentFill"/>) ; les segments vides sont dans la gorge.</summary>
+        static Image SegmentedFill(RectTransform box, float value)
+        {
+            var area = HudKit.Box("remplissage");
+            var lit = UIFactory.Rect(box, "Segments", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), Local(area.position), area.size)
+                               .gameObject.AddComponent<SegmentFill>();
+            lit.sprite = HudKit.Sprite("remplissage");
+            lit.segments = HudKit.Segments;
+            lit.step = HudKit.SegmentStep;
+            lit.slant = HudKit.SegmentSlant;
+            lit.raycastTarget = false;
+            // les couleurs de la fusion (FusionGauge) se posent dans la jauge : la piste les découpe à la forme des segments
+            var track = HudKit.Place(box, "remplissage", GaugeOrigin);
+            track.name = "Piste";
+            track.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var fill = UIFactory.Panel(track.transform, "Jauge", Vector2.zero, new Vector2(Mathf.Clamp01(value), 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
+            fill.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            lit.source = fill.rectTransform;
+            return fill;
         }
 
         static Vector2 Local(Vector2 svg) => new Vector2(svg.x - GaugeOrigin.x, -(svg.y - GaugeOrigin.y));
@@ -173,7 +204,7 @@ namespace Chameleo
             kicker.fontSize = 18f;
             kicker.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
             kicker.characterSpacing = 6f;
-            var titleShape = new Rect(86f, 110f, 588f, 62f);                     // le panneau plus sombre au milieu de la planche
+            var titleShape = HudKit.TitleShape;
             title = UIFactory.Text(box, "Titre", "", TextRole.Title, HudKit.Cream, TextAlignmentOptions.Center, new Vector2(0f, 1f),
                                    new Vector2(titleShape.x - BannerOrigin.x, -(titleShape.y - BannerOrigin.y)), titleShape.size, TextFx.Shadow);
             title.fontStyle = FontStyles.Bold;
@@ -248,12 +279,8 @@ namespace Chameleo
             var box = UIFactory.Node(layer, "Notification", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(AlertWidth, AlertHeight));
             HudKit.Fill(box, "alerte", HudKit.Outset("alerte", AlertShape));
             const float BadgeX = 46f;                                            // centre de la pastille : 46 unités du bord gauche
-            var back = HudKit.Pose(box, "alerte_pastille", new Vector2(0f, 0.5f), new Vector2(BadgeX, 0f));
-            back.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            var disc = UIFactory.Disc(box, "Couleur", 50f, color, new Vector2(0f, 0.5f), new Vector2(BadgeX, 0f));
-            disc.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            HudKit.Pose(disc.transform, "alerte_anneau", new Vector2(0.5f, 0.5f), Vector2.zero);
-            UIFactory.Icon(disc.transform, "Icone", glyph, 26f, HudKit.Cream, new Vector2(0.5f, 0.5f), Vector2.zero);
+            var disc = AlertBadge(box, new Vector2(BadgeX, 0f), color);
+            UIFactory.Icon(disc, "Icone", glyph, 26f, HudKit.LightCards ? HudKit.Cream : HudKit.Shade, new Vector2(0.5f, 0.5f), Vector2.zero);
             var label = UIFactory.TextFill(box, "Texte", text, TextRole.Label, HudKit.Ink, TextAlignmentOptions.Left, new Vector4(90f, 8f, 34f, 8f));
             label.fontSize = AlertFont;
             height = Mathf.Max(AlertHeight, label.GetPreferredValues(text, AlertWidth - 124f, 0f).y + 28f);
@@ -261,9 +288,82 @@ namespace Chameleo
             return box;
         }
 
+        /// <summary>Pastille de l'alerte, à sa couleur : disque cerclé (forêt), hexagone (cristal), disque sur bois (canopée).</summary>
+        static Transform AlertBadge(RectTransform box, Vector2 at, Color color)
+        {
+            if (!HudKit.DrawnBadges)
+            {
+                Middle(HudKit.Pose(box, "alerte_pastille", new Vector2(0f, 0.5f), at));
+                var disc = Middle(UIFactory.Disc(box, "Couleur", 50f, color, new Vector2(0f, 0.5f), at));
+                HudKit.Pose(disc, "alerte_anneau", new Vector2(0.5f, 0.5f), Vector2.zero);
+                return disc;
+            }
+            // les deux autres kits ont une pastille blanche, à teinter ; l'anneau de la canopée est un disque plein, dessous
+            var ring = Middle(HudKit.Pose(box, "alerte_anneau", new Vector2(0f, 0.5f), at));
+            var badge = HudKit.Pose(box, "alerte_pastille", new Vector2(0f, 0.5f), at);
+            badge.color = color;
+            if (HudKit.Hexagonal) ring.SetAsLastSibling();
+            return Middle(badge);
+        }
+
+        static Transform Middle(Image img)
+        {
+            img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            return img.transform;
+        }
+
         // ------------------------------------------------------------------ badges des joueurs (maquette : anneau 112, plaque 140 × 36)
 
         public const float BadgeSpacing = 150f, BadgeWidth = 140f, BadgeHeight = 156f, Ring = 112f, RingWidth = 9f;
+
+        static readonly Vector2 BadgeTop = new Vector2(0.5f, 1f);
+
+        /// <summary>
+        /// Anneau dessiné du kit (cristal, canopée) : la pièce entière, assombrie, sert de piste ; la même, découverte en tournant, est
+        /// la recharge du pouvoir ; le cœur du badge est posé dessus. Renvoie la recharge.
+        /// </summary>
+        public static Image DrawnRing(RectTransform chip, CharacterId id)
+        {
+            string piece = "badge_" + id.ToString().ToLowerInvariant();
+            var center = new Vector2(0f, -Ring * 0.5f);
+            var track = HudKit.Pose(chip, piece, BadgeTop, center);
+            track.name = "Piste";
+            track.color = new Color(0.45f, 0.45f, 0.5f, 1f);
+            Middle(track);
+            var gauge = HudKit.Pose(chip, piece, BadgeTop, center);
+            gauge.name = "Pouvoir";
+            gauge.type = Image.Type.Filled;
+            gauge.fillMethod = Image.FillMethod.Radial360;
+            gauge.fillOrigin = (int)Image.Origin360.Top;
+            Middle(gauge);
+            if (HudKit.Hexagonal)
+            {
+                var heart = HudKit.Pose(chip, "alerte_pastille", BadgeTop, center, null, 1.8f);
+                heart.name = "Coeur";
+                heart.color = HudKit.Shade;
+                Middle(heart);
+            }
+            else Middle(UIFactory.Disc(chip, "Coeur", Ring - RingWidth * 2f, HudKit.Cream, BadgeTop, center));
+            return gauge;
+        }
+
+        /// <summary>Portrait à six côtés (cristal) : le fond et la découpe prennent la forme du badge.</summary>
+        public static void HexagonalPortrait(Image portrait)
+        {
+            var size = HudKit.Size("badge_fond");
+            portrait.color = Color.white;
+            portrait.sprite = HudKit.Sprite("badge_fond");
+            portrait.rectTransform.sizeDelta = size;
+            portrait.rectTransform.anchoredPosition = new Vector2(0f, -(Ring - size.y) * 0.5f);
+            var mask = portrait.transform.Find("Masque");
+            if (!mask) return;
+            var shape = mask.GetComponent<Image>();
+            shape.sprite = portrait.sprite;
+            shape.color = Color.white;
+            shape.rectTransform.sizeDelta = size;
+            var picture = mask.Find("Image");
+            if (picture) picture.GetComponent<Image>().preserveAspect = true;
+        }
 
         /// <summary>Disque crème (94) entre l'anneau de couleur (112) et le portrait (86, fond beige).</summary>
         public static void CreamDisc(RectTransform chip)
@@ -272,13 +372,13 @@ namespace Chameleo
             disc.rectTransform.pivot = new Vector2(0.5f, 1f);
         }
 
-        /// <summary>Plaque du nom : pilule crème cerclée de vert foncé, prénom en vert foncé.</summary>
+        /// <summary>Plaque du nom (pilule crème, cristal ou bois), prénom dans la teinte qui s'y lit.</summary>
         public static void NamePlate(RectTransform chip, string name)
         {
             var shape = new Rect(80f, 854f, 140f, 36f);
             var plate = UIFactory.Rect(chip, "Nom_Fond", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, shape.size);
             HudKit.Fill(plate, "plaque", HudKit.Outset("plaque", shape));
-            var label = UIFactory.TextFill(plate, "Nom", name, TextRole.Caption, HudKit.Ink, TextAlignmentOptions.Center);
+            var label = UIFactory.TextFill(plate, "Nom", name, TextRole.Caption, HudKit.PlateInk, TextAlignmentOptions.Center);
             label.fontStyle = FontStyles.Bold;
             plate.sizeDelta = new Vector2(Mathf.Max(shape.width, label.GetPreferredValues(name).x + 32f), shape.height);
         }

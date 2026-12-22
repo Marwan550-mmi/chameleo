@@ -80,6 +80,7 @@ if (mode === 'boxes') {
     for (const piece of sheet.pieces) {
       const r = JSON.parse(await P.eval(`(async () => { const svg = loadSvg(${JSON.stringify(svgText)}); return JSON.stringify(await renderPiece(svg, ${JSON.stringify(piece)}, ${spec.scale})); })()`));
       writeFileSync(`${a2}/${r.name}.png`, Buffer.from(r.png, 'base64'));
+      if (piece.shift) { r.box[0] += piece.shift[0]; r.box[1] += piece.shift[1]; }   // ramenée aux coordonnées de la planche forêt : mêmes positions sur toutes les maps
       manifest[r.name] = { box: r.box.map(v => Math.round(v * 100) / 100), size: r.size, border: r.border, scale: spec.scale };
       console.log(r.name, r.size.join('×'), r.border ? 'bords ' + r.border.join(',') : '', 'boîte', r.box.map(v => v.toFixed(1)).join(' '));
     }

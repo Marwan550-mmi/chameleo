@@ -110,9 +110,7 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(4f);
             var hud = Object.FindAnyObjectByType<HUD>();
             var place = hud ? hud.GetComponentsInChildren<TMPro.TMP_Text>(true).FirstOrDefault(t => t.name == "Lieu") : null;
-            Assert.IsNotNull(place, "nom de la map et du palier sous la progression");
-            StringAssert.Contains("La grande forêt", place.text);
-            StringAssert.Contains(zone.title, place.text);
+            Assert.IsNull(place, "plus de ligne de texte sous la progression");
             Assert.IsNull(zone.Pointed, "pas de flèche tant que l'équipe n'est pas bloquée");
             Time.timeScale = 3f;
             yield return TestKit.WaitUntil(() => zone.Pointed, 40f);

@@ -405,3 +405,16 @@ Demande de l'utilisateur : ne garder que la nouvelle map 3 (`Niveau03_GrottesLum
 - `nextScene` de la map 2 pointe vers `Niveau03_GrottesLumiere` (sans effet en jeu : le catalogue décidait déjà).
 - Bande-annonce : la vidéo et les rushes déjà tournés ne changent pas. Sept plans `m3_*` décrivent encore l'ancienne scène ; un nouveau tournage les saute et le note. Pour les refaire, reprendre la scène dans la copie ou les recadrer dans la nouvelle map.
 - Contrôle : aucun fichier du projet ne référence un identifiant retiré.
+
+## HUD des maps 3 et 4, alignement et ligne sous les paliers (22/12/2026)
+
+Demandes de l'utilisateur : un habillage propre à la map 3 (cristal) et à la map 4 (canopée), « aligner les HUD », « relever en hauteur l'annonce de palier et l'avancement », « supprime le texte en dessous des paliers sur toutes les maps ».
+
+- Une seule logique de HUD, trois habillages choisis par la map (`HudKit`) : forêt (maps 1 et 2, inchangé), cristal (map 3), canopée (map 4). Pièces découpées telles quelles dans les maquettes fournies (`docs/hud/kit_foret/*.svg`, `pieces-cristal.json`, `pieces-canopee.json`). Habillés : bandeau de palier, progression, jauge, alerte et indice, encart du guide, badges, fond des jauges au-dessus des caméléons.
+- Jauge d'attachement par segments entiers sur les maps 3 (12 cristaux) et 4 (14 planches) : `SegmentFill`. Le dernier segment et l'étoile ne s'allument qu'à 100 %. Les couleurs de la fusion suivent la forme des segments.
+- Alignement identique sur les quatre maps : progression (marge gauche), annonce (centrée) et jauge (marge droite) ont leur milieu sur la même ligne, en haut ; badges centrés en bas ; messages à droite, sous la jauge.
+- Ligne « Map · Palier · titre » sous la progression supprimée du code sur toutes les maps, finale comprise. Cela règle le doublon avec l'annonce. **À dire à Marwan** : cette ligne et la frise des pouvoirs ont été retirées à la demande de l'utilisateur.
+- Non habillés, car absents pendant une partie : carte « Rejoindre » (retirée du jeu le 18/12) et bandeau de sous-titre. Les cartes de présentation d'épreuve gardent leur carte crème.
+- Musique de victoire : vue une fois vide (0 s) dans une longue série de tests, cause non prouvée. Elle est maintenant recalculée si elle a été vidée.
+- Tests dans l'éditeur : `HudMapsTests` (nouveau : habillage, alignement, marges, aucun chevauchement, aucun texte sous la progression, segments à 0, 35, 70 et 100 %), `InterfaceTests`, `FusionTests`, `GuidageMap1Tests` réussis. Test adapté : `M1_Leviers_sans_panneau_fleche_au_dessus_de_qui_doit_agir` lisait la ligne supprimée ; il vérifie maintenant son absence.
+

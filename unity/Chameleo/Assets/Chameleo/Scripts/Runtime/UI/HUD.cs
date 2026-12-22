@@ -39,7 +39,13 @@ namespace Chameleo
         TMP_Text objectiveIcon, objectiveText, announceKicker, announceTitle;
         Coroutine sequence;
         bool celebrating, pendingObjective, objectiveVisible;
-        static readonly Vector2 ObjectiveHome = new Vector2(M, -M), AnnounceHome = new Vector2(0f, -150f);
+        static readonly Vector2 ObjectiveHome = new Vector2(M, -M), 
+            AnnounceHome = new Vector2(0f, -(TopAxis - HudForet.BannerSize.y * 0.5f));
+        /// <summary>
+        /// Ligne commune du haut de l'écran, identique sur les quatre maps : progression (bord gauche à la marge), annonce du palier
+        /// (centrée) et jauge d'attachement (bord droit à la marge) ont leur milieu à cette hauteur.
+        /// </summary>
+        const float TopAxis = M + HudForet.GaugeAxis, ProgressHeight = 28f;
 
         // zone 2 — groupe
         RectTransform progressBox;
@@ -49,8 +55,8 @@ namespace Chameleo
         Image affectionFill;
         RectTransform affectionIcon;
         float affectionTurn;
-        bool forest;                                                       // map 1 : pièces du kit HUD Forêt (HudKit, HudForet)
-        HudForet.Gauge forestGauge;
+        bool dressed;                                                       // l'une des quatre maps : pièces de son habillage (HudKit, HudForet)
+        HudForet.Gauge kitGauge;
         const float AffectionLabelGap = 6f, AffectionLabelHeight = 22f, AffectionBlock = 98f;          // libellé « ATTACHEMENT » sous la jauge ; place réservée aux notifications
 
         // zone 3 — équipe
@@ -117,11 +123,11 @@ namespace Chameleo
             var canvas = UIFactory.ScreenCanvas("HUD", 10, transform);
             root = (RectTransform)canvas.transform;
             UIFactory.EnsureEventSystem();
-            forest = HudKit.Forest;
+            dressed = HudKit.Dressed;
             BuildObjective();
             BuildGroup();
             teamBox = UIFactory.Node(root, "Equipe", new Vector2(0.5f, 0f), new Vector2(0f, M - 14f),
-                                     forest ? new Vector2(HudForet.BadgeSpacing * 4f, HudForet.BadgeHeight) : new Vector2(560f, 150f));
+                                     dressed ? new Vector2(HudForet.BadgeSpacing * 4f, HudForet.BadgeHeight) : new Vector2(560f, 150f));
             teamGroup = UIFactory.Group(teamBox);
             // messages sur le côté droit, sous la jauge d'attachement : jamais au milieu ni en haut, un seul à la fois
             toastLayer = UIFactory.Node(root, "Notifications", new Vector2(1f, 1f), ToastHome, new Vector2(ToastWidth, 200f));
@@ -181,7 +187,7 @@ namespace Chameleo
             objectiveText.textWrappingMode = TextWrappingModes.NoWrap;
             objectiveBox.gameObject.SetActive(false);
 
-            if (forest)                                                    // planche de bois du kit Forêt, étiquette crème posée dessus
+            if (dressed)                                                    // bandeau de l'habillage, étiquette posée dessus
             {
                 announceBox = HudForet.BuildBanner(root, AnnounceHome, out announceKicker, out announceTitle);
                 announceGroup = UIFactory.Group(announceBox);
@@ -199,17 +205,18 @@ namespace Chameleo
 
         void BuildGroup()
         {
-            progressBox = UIFactory.Node(root, "Progression", new Vector2(0f, 1f), new Vector2(M + 22f, -M - 100f), new Vector2(420f, 28f));
+            progressBox = UIFactory.Node(root, "Progression", new Vector2(0f, 1f), dressed ? new Vector2(M, -(TopAxis - ProgressHeight * 0.5f)) : new Vector2(M + 22f, -M - 100f),
+                                           new Vector2(420f, ProgressHeight));
             progressGroup = UIFactory.Group(progressBox);
             progressGroup.alpha = 0f;
 
-            if (forest)                                                    // jauge du kit Forêt : emblème, nœud, dégradé, repères, étoile
+            if (dressed)                                                    // jauge de l'habillage : emblème, nœud, remplissage, étoile
             {
-                forestGauge = HudForet.BuildGauge(root, new Vector2(-M, -M), AffectionGauge.Value / AffectionGauge.Max);
-                affectionGroup = UIFactory.Group(forestGauge.box);
+                kitGauge = HudForet.BuildGauge(root, new Vector2(-M, -M), AffectionGauge.Value / AffectionGauge.Max);
+                affectionGroup = UIFactory.Group(kitGauge.box);
                 affectionGroup.alpha = 1f;
-                affectionFill = forestGauge.fill;
-                affectionIcon = forestGauge.knot;
+                affectionFill = kitGauge.fill;
+                affectionIcon = kitGauge.knot;
                 return;
             }
             var aff = UIFactory.Surface(root, "Affection", new Vector2(1f, 1f), new Vector2(-M, -M), new Vector2(250f, 54f), UITheme.WithAlpha(UITheme.Jungle, 0.85f), 27f, false);
@@ -229,29 +236,13 @@ namespace Chameleo
             label.raycastTarget = false;
         }
 
-        TMP_Text placeLabel;                                                 // map 1 : « Map 1 — La grande forêt · Palier 3/7 · … »
-
-        static string MapTitle()
-        {
-            int i = MapCatalog.IndexOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
-            return i >= 0 ? MapCatalog.Maps[i].title : MapCatalog.Current.title;
-        }
-
         void BuildDots()
         {
             var dir = LevelDirector.Current;
             if (!dir || dots.Count > 0 || dir.zones == null || dir.zones.Length == 0) return;
-            if (forest)
+            if (dressed)
             {
                 dots.AddRange(HudForet.BuildProgress(progressBox, dir.zones.Length, ColorShard.CountHere > 0, out shardText));
-                // nom de la map et du palier, discret, sous la pilule de progression (remplace les longues consignes à l'écran)
-                placeLabel = UIFactory.Text(progressBox, "Lieu", "", TextRole.Label, UITheme.Paper, TextAlignmentOptions.Left,
-                    new Vector2(0f, 0.5f), new Vector2(10f, -36f), new Vector2(760f, 34f), TextFx.Shadow);
-                placeLabel.rectTransform.pivot = new Vector2(0f, 1f);
-                placeLabel.rectTransform.anchoredPosition = new Vector2(10f, -36f);
-                placeLabel.fontSize = 24f;
-                placeLabel.textWrappingMode = TextWrappingModes.NoWrap;
-                placeLabel.raycastTarget = false;
                 if (shardText)
                 {
                     shardText.text = ShardLabel();
@@ -294,7 +285,7 @@ namespace Chameleo
 
         void RefreshDots(int index)
         {
-            if (forest) { HudForet.RefreshProgress(dots, index); return; }
+            if (dressed) { HudForet.RefreshProgress(dots, index); return; }
             for (int i = 0; i < dots.Count; i++)
             {
                 var g = dots[i];
@@ -316,7 +307,7 @@ namespace Chameleo
 
         Chip BuildChip(ChameleonCharacter c, int i, int count)
         {
-            if (forest) return BuildForestChip(c, i, count);
+            if (dressed) return BuildKitChip(c, i, count);
             var def = c.Definition;
             var chip = new Chip { c = c };
             chip.box = UIFactory.Node(teamBox, "Joueur_" + c.DisplayName, new Vector2(0.5f, 0f), new Vector2((i - (count - 1) * 0.5f) * 136f, 0f), new Vector2(128f, 150f));
@@ -353,10 +344,10 @@ namespace Chameleo
         }
 
         /// <summary>
-        /// Badge du kit Forêt : anneau à la couleur du caméléon (sa jauge de pouvoir, 112), disque crème (94), portrait sur fond beige
-        /// (86), point vert foncé cerclé de crème (manette) en bas à droite, plaque crème du prénom dessous.
+        /// Badge de l'habillage : anneau à la couleur du caméléon (sa jauge de pouvoir, 112), portrait (86), point cerclé (manette) en bas
+        /// à droite, plaque du prénom dessous. Uni sur les maps 1 et 2, dessiné sur la 3 (hexagone de cristal) et la 4 (rondin).
         /// </summary>
-        Chip BuildForestChip(ChameleonCharacter c, int i, int count)
+        Chip BuildKitChip(ChameleonCharacter c, int i, int count)
         {
             var def = c.Definition;
             var color = HudKit.Of(c.Id);
@@ -369,25 +360,30 @@ namespace Chameleo
             chip.glow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             chip.glow.rectTransform.anchoredPosition = new Vector2(0f, centerY);
             chip.glow.color = UITheme.WithAlpha(color, 0f);
-            var track = UIFactory.RadialGauge(chip.box, "Piste", ring, thickness, UITheme.WithAlpha(color, 0.3f), new Vector2(0.5f, 1f), Vector2.zero);
-            track.rectTransform.pivot = new Vector2(0.5f, 1f);
-            chip.gauge = UIFactory.RadialGauge(chip.box, "Pouvoir", ring, thickness, color, new Vector2(0.5f, 1f), Vector2.zero);
-            chip.gauge.rectTransform.pivot = new Vector2(0.5f, 1f);
-            HudForet.CreamDisc(chip.box);
+            if (HudKit.DrawnBadges) chip.gauge = HudForet.DrawnRing(chip.box, c.Id);
+            else
+            {
+                var track = UIFactory.RadialGauge(chip.box, "Piste", ring, thickness, UITheme.WithAlpha(color, 0.3f), new Vector2(0.5f, 1f), Vector2.zero);
+                track.rectTransform.pivot = new Vector2(0.5f, 1f);
+                chip.gauge = UIFactory.RadialGauge(chip.box, "Pouvoir", ring, thickness, color, new Vector2(0.5f, 1f), Vector2.zero);
+                chip.gauge.rectTransform.pivot = new Vector2(0.5f, 1f);
+                HudForet.CreamDisc(chip.box);
+            }
             chip.portrait = UIFactory.Portrait(chip.box, "Portrait", def, 86f, new Vector2(0.5f, 1f), new Vector2(0f, -(ring - 86f) * 0.5f), 0f);
             chip.portrait.rectTransform.pivot = new Vector2(0.5f, 1f);
             chip.portrait.color = HudKit.Line;
-            var under = chip.portrait.transform.Find("Masque");                // fond beige du portrait, comme dans la maquette
+            var under = chip.portrait.transform.Find("Masque");                // fond du portrait, comme dans la maquette
             if (under) under.GetComponent<Image>().color = HudKit.Line;
+            if (HudKit.Hexagonal) HudForet.HexagonalPortrait(chip.portrait);
             var dot = UIFactory.Disc(chip.portrait.transform, "Manette_Contour", 33f, HudKit.Cream, new Vector2(0.5f, 0.5f), new Vector2(38f, -40f));
-            chip.device = UIFactory.Disc(dot.transform, "Manette", 27f, HudKit.Ink, new Vector2(0.5f, 0.5f), Vector2.zero);
+            chip.device = UIFactory.Disc(dot.transform, "Manette", 27f, HudKit.Shade, new Vector2(0.5f, 0.5f), Vector2.zero);
             chip.deviceIcon = UIFactory.Icon(chip.device.transform, "Icone", UIIcon.Robot, 16f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
             chip.state = UIFactory.Disc(chip.portrait.transform, "Etat", 40f, UITheme.Info, new Vector2(1f, 1f), new Vector2(10f, 8f));
             chip.stateIcon = UIFactory.Icon(chip.state.transform, "Icone", UIIcon.Drop, 22f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
             chip.state.gameObject.SetActive(false);
             HudForet.NamePlate(chip.box, c.DisplayName);
             // jauge du camouflage, entre l'anneau et la plaque : visible seulement quand elle sert (camouflé, ou en recharge)
-            chip.camoTrack = UIFactory.Panel(chip.box, "Camouflage", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(84f, 8f), UITheme.WithAlpha(HudKit.Ink, 0.8f));
+            chip.camoTrack = UIFactory.Panel(chip.box, "Camouflage", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(84f, 8f), UITheme.WithAlpha(HudKit.Shade, 0.8f));
             chip.camoTrack.sprite = UISprites.Rounded(4f);
             chip.camoFill = UIFactory.Panel(chip.camoTrack.transform, "Energie", Vector2.zero, new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Paper);
             chip.camoFill.sprite = UISprites.Rounded(4f);
@@ -420,8 +416,6 @@ namespace Chameleo
 
             BuildDots();
             RefreshDots(index);
-            if (placeLabel)
-                placeLabel.text = finale ? $"{MapTitle()} · Finale" : $"{MapTitle()} · Palier {index}/{total} · {step.title}";
             ObjectiveShown = step.title;                       // le titre du palier est à l'écran dès l'annonce
             announceKicker.text = finale ? "Finale" : $"Palier {index} sur {total}";
             announceTitle.text = step.title;
@@ -524,9 +518,9 @@ namespace Chameleo
 
         void Push(string text, string glyph, Color color)
         {
-            text = GameText.TintNames(text, true);                         // carte claire : prénoms en gras à la couleur de leur caméléon
+            text = GameText.TintNames(text, HudKit.LightCards);            // prénoms en gras à la couleur de leur caméléon
             while (toasts.Count >= 1) Dismiss(toasts[0]);                     // un seul message à la fois : le nouveau remplace l'ancien
-            if (forest)                                                    // alerte du kit Forêt : pilule crème, pastille d'icône
+            if (dressed)                                                    // alerte de l'habillage : carte, pastille d'icône
             {
                 var alert = HudForet.BuildAlert(toastLayer, text, glyph, color, out float tall);
                 var a = new Toast { box = alert, group = UIFactory.Group(alert), dieAt = Time.unscaledTime + ToastLife + (tall > 80f ? 1f : 0f), height = tall };
@@ -579,7 +573,7 @@ namespace Chameleo
             float from = fill.anchorMax.x, to = Mathf.Clamp01(value / AffectionGauge.Max);
             UIMotion.Run(fill, "jauge", UITheme.Slow, Ease.OutCubic, k => fill.anchorMax = new Vector2(Mathf.Lerp(from, to, k), 1f));
             UIMotion.Punch(affectionGroup.transform, 0.06f);
-            forestGauge?.SetFull(to >= 0.999f);
+            kitGauge?.SetFull(to >= 0.999f);
             if (!affectionIcon) return;
             // le lien tourne d'un quart de tour quand l'attachement change (chaque queue passe à la place de la suivante)
             float fromTurn = affectionTurn, toTurn = affectionTurn + (to >= from ? -90f : 90f);
@@ -648,7 +642,7 @@ namespace Chameleo
         /// </summary>
         void VeilToastsOverPredator()
         {
-            if (!forest || !toastLayer) return;
+            if (!dressed || !toastLayer) return;
             if (!toastVeil) toastVeil = toastLayer.gameObject.AddComponent<CanvasGroup>();
             bool hides = toasts.Exists(t => t.box && (HudForet.SpiritBehind(t.box) || HudForet.KeptBehind(HudForet.ScreenArea(t.box, 0f, 20f))));
             toastVeil.alpha = Mathf.MoveTowards(toastVeil.alpha, hides ? ToastVeiled : 1f, Time.unscaledDeltaTime * 4f);
@@ -699,8 +693,10 @@ namespace Chameleo
                 if (Mathf.Abs(chip.gauge.fillAmount - fill) > 0.004f) chip.gauge.fillAmount = fill;
                 bool ready = !p || p.IsReady;
                 bool active = p && p.IsActive;
-                var col = forest ? HudKit.Of(c.Id) : c.Definition.color;          // map 1 : anneau aux couleurs de la maquette
-                chip.gauge.color = active ? Color.Lerp(col, UITheme.Paper, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : ready ? col : UITheme.WithAlpha(col, 0.55f);
+                var col = dressed ? HudKit.Of(c.Id) : c.Definition.color;          // anneau aux couleurs de la maquette
+                // anneau dessiné : la pièce porte déjà sa couleur, on ne fait que l'éclaircir ou l'atténuer
+                if (dressed && HudKit.DrawnBadges) chip.gauge.color = active ? Color.Lerp(Color.white, col, 0.3f + 0.3f * Mathf.Sin(Time.unscaledTime * 10f)) : ready ? Color.white : UITheme.WithAlpha(Color.white, 0.7f);
+                else chip.gauge.color = active ? Color.Lerp(col, UITheme.Paper, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : ready ? col : UITheme.WithAlpha(col, 0.55f);
                 if (ready && !chip.wasReady && c.IsHuman)
                 {
                     UIMotion.Punch(chip.portrait.transform, 0.12f);
@@ -724,7 +720,7 @@ namespace Chameleo
                 {
                     chip.shownKind = kind;
                     chip.deviceIcon.text = GameText.DeviceIcon(kind);
-                    chip.device.color = kind == ControllerKind.Bot ? (forest ? HudKit.Ink : UITheme.JungleDeep) : UITheme.Sun;
+                    chip.device.color = kind == ControllerKind.Bot ? (dressed ? HudKit.Shade : UITheme.JungleDeep) : UITheme.Sun;
                     chip.deviceIcon.color = kind == ControllerKind.Bot ? UITheme.PaperSoft : UITheme.Ink;
                     UIMotion.Pop(chip.device.transform, 0.5f);
                 }
