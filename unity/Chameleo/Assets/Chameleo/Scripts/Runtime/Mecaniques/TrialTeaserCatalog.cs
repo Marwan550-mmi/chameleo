@@ -42,14 +42,7 @@ namespace Chameleo
                 [5] = new Entry(CharacterId.Caleon, TrialTeaser.Style.Lueur, "Une plaque, une longue langue…"),
                 [7] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "L'eau bouge : choisissez le bon moment."),
             },
-            ["Niveau03_GrottesLumiere"] = new Dictionary<int, Entry>
-            {
-                [1] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Un seul cristal porte le pont."),
-                [2] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Lueur, "Écoutez le cristal : à chacun sa dalle !"),
-                [4] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "Le chemin dort dans le noir. Réveille-le !"),
-                [5] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "Le noir respire. Repérez les niches !"),
-                [6] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Un pont dort au fond de l'abîme."),
-            },
+            // Map 3 : même choix que la map 1 (décembre 2026) — les repères au sol montrent les pouvoirs, sans retenir personne.
             ["Niveau04_Canopee"] = new Dictionary<int, Entry>
             {
                 [1] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Une seule feuille tient par rangée."),

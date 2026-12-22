@@ -140,7 +140,7 @@ namespace Chameleo.Tests
         public IEnumerator Trailer_revient_au_cadrage_et_se_passe([Values(false, true)] bool skip)
         {
             TestKit.Setup();
-            yield return Load("Niveau03_GrottesLumiere");
+            yield return Load("Niveau02_ChutesEmeraude");
             var dir = LevelDirector.Current;
             ProgrammableInputSource pad = null;
             for (int i = 0; i < 4; i++) { var p = Play((CharacterId)i, ControllerKind.Gamepad, out _); if (i == 0) pad = p; }
@@ -221,9 +221,8 @@ namespace Chameleo.Tests
             for (int i = 0; i < 4; i++) { var p = Play((CharacterId)i, ControllerKind.Gamepad, out _); if (i == (int)CharacterId.Calea) pad = p; }
             dir.JumpToZone(3, true);
             var zone = (Level03.SentierObscur)dir.zones[3];
-            var intro = Intro();
-            yield return TestKit.WaitUntil(() => intro.Playing, 12f);
-            yield return TestKit.WaitUntil(() => !intro.Playing, 10f);
+            Assert.IsNull(Intro(), "map 3 : plus de présentation qui retient les commandes");
+            yield return TestKit.Wait(1.5f);
             Assert.IsFalse(zone.IsLit, "sombre tant que personne ne l'éveille");
             Assert.IsTrue(ChameleonCharacter.Find(CharacterId.Calea).Power.Senses, "Caléa le pressent");
             pad.Power = true;

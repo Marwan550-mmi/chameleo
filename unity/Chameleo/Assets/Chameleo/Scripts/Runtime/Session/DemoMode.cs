@@ -278,6 +278,17 @@ namespace Chameleo
     {
         float next;
 
+        void OnEnable() => GameEvents.CharacterFell += OnFell;
+        void OnDisable() => GameEvents.CharacterFell -= OnFell;
+
+        /// <summary>Chaque chute avec sa cause : une remise en place de 0,2 s passe entre deux relevés de position.</summary>
+        static void OnFell(ChameleonCharacter c)
+        {
+            var d = LevelDirector.Current;
+            Debug.Log($"CHAMELEO_CHUTE {c.Id} « {c.LastFallReason} » en {c.Feet}, palier {(d ? d.CurrentIndex + 1 : 0)}, {Time.timeSinceLevelLoad:0.0} s après le chargement" +
+                      (!c.IsHuman && c.Bot ? $" « {c.Bot.Status} »" : ""));
+        }
+
         void Update()
         {
             if (Time.unscaledTime < next || ChameleonCharacter.All.Count == 0) return;

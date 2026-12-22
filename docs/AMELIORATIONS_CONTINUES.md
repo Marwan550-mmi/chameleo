@@ -327,3 +327,16 @@ Scène de la campagne : `Niveau03_GrottesLumiere`, construite par `Niveau03Lumie
 
 - Déjà acquis, car commun à toutes les maps : le saut toujours accepté au sol, même sur une image longue.
 - À ne pas toucher sans accord : `M_Pont_Cristal`, `M_Predateur`, matériaux d'eau et de cascade de la map 3 (liste des fichiers interdits). Le constructeur les modifie : ils resteront hors commit après une reconstruction.
+
+## 22/12/2026 — Map 3 : lisibilité et coopération (première étape)
+
+- **Image** : lumière d'ambiance et soleil plus forts, halo réduit ; cristaux et veines ramenés sous le blanc dans le navigateur (`KeepCrystalColours`). Les cristaux éteints de la finale ne changent pas.
+- **Pouvoirs** : repères au sol et frise aux paliers 1 (Caléane), 2 (Caléo), 4 (Caléa) et 6 (Caléane puis Caléo).
+- **Commandes** : les cinq présentations qui les bloquaient sont retirées, comme sur la map 1.
+- **Palier 6** : le levier est caché ; Caléane le révèle, Caléo le tire. Sans action de Caléane, il apparaît après 45 s.
+- **Défaut trouvé dans Chrome, corrigé** : la créature du palier 5 chassait encore au palier 6 et frappait l'équipe devant le levier (4 chutes dans chacune de trois parties). Elle ne chasse plus que pendant son palier (`activeDuring`). Test sur six moments d'arrivée : 1 échec avant, 0 après.
+- **Parois rouges** : une reconstruction a produit une carte de reflets saturée (pic 3364, normal 6,8). Un nouveau calcul ne reprend plus les reflets du précédent, jusqu'à quatre essais puis une erreur. L'origine de la saturation n'est pas connue et ce rattrapage n'a pas encore servi.
+- **Diagnostic** : `?journal` écrit aussi chaque chute avec sa cause (`CHAMELEO_CHUTE`).
+- Tests (éditeur, bots) : 26 sur 26. Chrome (bots, build `v=202612221851`, une partie) : 7 étapes sur 7 en 85 s, aucune chute, environ 60 images/s après le chargement, aucun à-coup de plus de 0,25 s.
+- Non commités (liste interdite) : sept matériaux de cristaux et deux profils `PP_Niveau03_Lumiere*`. Le build contient les nouvelles couleurs ; le projet Unity ne les a qu'après une reconstruction de la scène.
+- Reste : coopération des paliers 3 et 5, bords du palier 3 et du sentier, joueur inactif aux paliers 1 et 2, `M_Cristal_Sur_Violet`, HUD, caméra. Map 4 : son rapace n'a pas non plus de limite de palier, à tester.

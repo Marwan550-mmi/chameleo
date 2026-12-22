@@ -16,6 +16,7 @@ namespace Chameleo.Level03
     public class ColorLock : MonoBehaviour
     {
         public const float PadRadius = 0.75f;
+        const float LitGlow = 0.75f;                                        // au-delà, la couleur vire au blanc dans le navigateur
         const float FlashTime = 0.6f, FlashGap = 0.2f, ReplayAfter = 9f, WrongPause = 0.9f, WakeDistance = 12f, HelpAfterMistakes = 2;
 
         class Pad
@@ -93,9 +94,9 @@ namespace Chameleo.Level03
             foreach (var p in pads)
             {
                 bool help = Listening && Mistakes >= HelpAfterMistakes && Sequence[Step] == p.id;
-                float glow = Solved || p.lit ? 1.6f : help ? 0.7f + 0.6f * Mathf.Sin(Time.time * 5f) : 0.12f;
+                float glow = Solved || p.lit ? LitGlow : help ? 0.7f + 0.6f * Mathf.Sin(Time.time * 5f) : 0.12f;
                 MaterialLibrary.SetEmission(p.stone, p.color * glow);
-                MaterialLibrary.SetEmission(p.gem, p.color * (p.lit || Solved ? 2f : 0.25f));
+                MaterialLibrary.SetEmission(p.gem, p.color * (p.lit || Solved ? 1.2f : 0.25f));
                 p.gem.transform.position = p.at + Vector3.up * (1.9f + 0.06f * Mathf.Sin(Time.time * 2f + p.at.x));
             }
             if (Solved || !zone.IsStarted || showing || TrialTeaser.AnyPlaying) return;

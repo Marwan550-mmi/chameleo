@@ -75,6 +75,7 @@ namespace Chameleo.EditorTools
             TuneCave();
             GraphicsBuilder.Surfaces(mats.Values, cave: true);        // refonte : roche de grotte stratifiée, cristaux facettés
             GraphicsBuilder.Water(env.transform, 4f, 0.45f);
+            KeepCrystalColours();
             inter = interGo.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             cols = col.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             foreach (var t in inter.Values)
@@ -124,6 +125,7 @@ namespace Chameleo.EditorTools
             director.ambience = Ambience.Cave;
             new GameObject("HUD").AddComponent<HUD>();
             TrailSignsBuilder.Place(director.zones);
+            PlacePowerSigns(director.zones);
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             Niveau04Builder.SnapPointsToNavMesh();
@@ -185,16 +187,49 @@ namespace Chameleo.EditorTools
             }
         }
 
+        /// <summary>
+        /// Les cristaux et veines gardent leur couleur : leur lueur (jusqu'à 2,2) dépassait le blanc dans le navigateur. Les cristaux
+        /// éteints (M_Cristal_Eteint_*) ne sont pas touchés : ils ne s'éveillent qu'à la finale.
+        /// </summary>
+        static void KeepCrystalColours()
+        {
+            const float Strongest = 0.85f;
+            foreach (var kv in mats)
+            {
+                var m = kv.Value;
+                if (!m || !m.HasProperty("_EmissionColor") || kv.Key.StartsWith("M_Cristal_Eteint")) continue;
+                if (!kv.Key.StartsWith("M_Cristal_") && !kv.Key.StartsWith("M_Lumineux_") && kv.Key != "M_Lumiere_Guide") continue;
+                var c = m.GetColor("_EmissionColor");
+                if (c.maxColorComponent <= Strongest) continue;
+                m.SetColor("_EmissionColor", c * (Strongest / c.maxColorComponent));
+                EditorUtility.SetDirty(m);
+            }
+        }
+
+        /// <summary>Repères au sol à l'entrée des épreuves : les pouvoirs attendus, dans l'ordre (mêmes pastilles que les maps 1 et 2).</summary>
+        static void PlacePowerSigns(IEnumerable<PuzzleZone> zones)
+        {
+            var at = new Dictionary<int, Vector3> { [1] = WG(0f, 5.6f, 0f), [2] = WG(0f, 31f, 0f), [4] = WG(0f, 82.6f, 3.2f), [6] = WG(0.6f, 143.4f, 4f) };
+            foreach (var zone in zones)
+            {
+                if (!(zone is IPowerRelay relay) || !at.TryGetValue(zone.index, out var p)) continue;
+                var sign = Empty("Repere_Pouvoirs_" + zone.index, zone.transform, p + Vector3.up * 0.02f).AddComponent<Level01.PowerFloorSign>();
+                sign.zone = zone;
+                sign.steps = relay.RelaySteps;
+                Debug.Log($"NIVEAU03L_REPERE palier {zone.index} : {string.Join(" → ", relay.RelaySteps)} à {sign.transform.position}");
+            }
+        }
+
         static void SetupLighting3L()
         {
-            var moon = ChameleoSetup.CreateSun(new Vector3(60f, -28f, 0f), 0.5f);
+            var moon = ChameleoSetup.CreateSun(new Vector3(60f, -28f, 0f), 0.85f);
             moon.color = new Color(0.6f, 0.68f, 1f);
             moon.transform.SetParent(level);
             RenderSettings.sun = moon;
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.25f, 0.27f, 0.46f);
-            RenderSettings.ambientEquatorColor = new Color(0.17f, 0.18f, 0.32f);
+            RenderSettings.ambientSkyColor = new Color(0.42f, 0.44f, 0.66f);
+            RenderSettings.ambientEquatorColor = new Color(0.26f, 0.27f, 0.44f);
             RenderSettings.ambientGroundColor = new Color(0.06f, 0.06f, 0.1f);
             GraphicsBuilder.Fog(new Color(0.05f, 0.05f, 0.12f), 0.009f);    // l'abîme s'enfonce dans le noir bleuté
             var root = Empty("Lumieres_Grotte", level, Vector3.zero).transform;
@@ -211,7 +246,7 @@ namespace Chameleo.EditorTools
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
-            volume.sharedProfile = Profile("PP_Niveau03_Lumiere", 1.25f, 14f, 6f, 0.28f, -3f, 0.15f);   // nuit de cristal, lueurs franches
+            volume.sharedProfile = Profile("PP_Niveau03_Lumiere", 0.7f, 14f, 6f, 0.28f, -3f, 0.15f);   // nuit de cristal, lueurs franches
             GraphicsBuilder.Atmosphere(volume.sharedProfile, GraphicsBuilder.Cave);               // ombres indigo, lueurs lavande
             var colors = new GameObject("PostTraitement_Couleurs", typeof(Volume)).GetComponent<Volume>();
             colors.transform.SetParent(level);
@@ -420,6 +455,7 @@ namespace Chameleo.EditorTools
                 shelters.Add(s);
             }
             z.predator = BuildCreature(z.transform, shelters.ToArray());
+            z.predator.activeDuring = z;                                   // elle ne chasse que dans son palier : pas l'équipe qui attend au pont vivant
             Transform S(string n) => shelters.First(s => s.name == n);
             z.route = new[] { S("Abri_1"), S("Abri_2"), S("Abri_3"), S("Abri_4"), Empty("Sortie_Caverne", z.transform, WG(0f, 147.2f, 4f)).transform };
             Exit(z, 146.4f, WG(0f, 148.3f, 4f), 4f);
@@ -493,6 +529,7 @@ namespace Chameleo.EditorTools
             h.director = Hints(z);
             h.color = new Color(0.8f, 0.55f, 1f);
             h.glowRenderers = leverT.GetComponentsInChildren<Renderer>();
+            z.leverHint = h;
             Exit(z, 165.8f, WG(0f, 170.5f, 4f), 4f);
             return z;
         }

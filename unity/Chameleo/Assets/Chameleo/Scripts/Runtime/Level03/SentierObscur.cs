@@ -8,8 +8,13 @@ namespace Chameleo.Level03
     /// vide. Les lumières-guides dorment : seule la Vigilance de Caléa les éveille, en une vague qui court le long du bon chemin, pour
     /// quelques secondes. Elle doit donc avancer avec ses frères et rallumer la suite. Les bots avancent en file, au centre du sentier.
     /// </summary>
-    public class SentierObscur : PuzzleZone, IHiddenPath
+    public class SentierObscur : PuzzleZone, IHiddenPath, IPowerRelay
     {
+        static readonly CharacterId[] Relay = { CharacterId.Calea };
+        public CharacterId[] RelaySteps => Relay;
+        /// <summary>Fait tant que le chemin est éveillé : quand il se rendort, la pastille de Caléa bat de nouveau.</summary>
+        public int RelayDone => IsLit || IsComplete ? 1 : 0;
+
         const float Reached = 1.3f, LightEvery = 1.6f, WaveSpeed = 14f, ExtraTime = 5f, FadeTime = 2f, LightSize = 0.2f;
         public Transform[] route = new Transform[0];
         readonly Dictionary<ChameleonCharacter, int> progress = new Dictionary<ChameleonCharacter, int>();

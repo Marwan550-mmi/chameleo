@@ -12,11 +12,13 @@ namespace Chameleo
         public Collider[] deck = new Collider[0];
         public Vector3 slack = new Vector3(0f, -2.8f, 0f);
         public float riseTime = 1.4f;
+        /// <summary>Treuil encore caché : personne ne peut le tirer (map 3, levier de cristal).</summary>
+        public bool Hidden { get; set; }
         public bool IsTight { get; private set; }
         bool moving;
         Vector3 rest;
 
-        public bool IsForceAvailable => !IsTight && !moving;
+        public bool IsForceAvailable => !IsTight && !moving && !Hidden;
         public Vector3 ClosestPoint(Vector3 from) => winch ? winch.ClosestPoint(from) : transform.position;
         void OnEnable() => Registry<IForceInteractable>.Add(this);
         void OnDisable() => Registry<IForceInteractable>.Remove(this);

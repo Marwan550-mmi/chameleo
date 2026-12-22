@@ -6,8 +6,12 @@ namespace Chameleo.Level03
     /// Palier 2 — Le cristal bloquant : un amas de cristal ferme le couloir. Il joue une suite de couleurs : chaque frère répond sur
     /// sa dalle, dans l'ordre (<see cref="ColorLock"/>) ; le cristal se fissure, et Caléo le brise (Force, au contact).
     /// </summary>
-    public class Palier2CristalBloquant : PuzzleZone
+    public class Palier2CristalBloquant : PuzzleZone, IPowerRelay
     {
+        static readonly CharacterId[] Relay = { CharacterId.Caleo };
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone => WallUp ? 0 : 1;
+
         const float PadsBeforeWall = 3.6f, WaitBehind = 1.5f;
         public BreakableCrystal wall;
         public Transform caleoStand, waitPoint;

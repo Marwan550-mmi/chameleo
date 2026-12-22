@@ -5,8 +5,23 @@ namespace Chameleo.Level03
     /// <summary>Palier 1 — Le pont de cristal : un seul des quatre cristaux (le violet, que Caléane peut révéler) fait apparaître le pont
     /// tant qu'on le tient. Un caméléon le tient pendant que les autres passent ; de l'autre côté, un frère tient le cristal relais
     /// pour que le dernier traverse à son tour.</summary>
-    public class Palier1PontCristal : PuzzleZone
+    public class Palier1PontCristal : PuzzleZone, IPowerRelay
     {
+        static readonly CharacterId[] Relay_ = { CharacterId.Caleane };
+        RevealHint hint;
+        public CharacterId[] RelaySteps => Relay_;
+        /// <summary>Le prisme a montré le bon cristal, ou l'équipe l'a trouvé seule.</summary>
+        public int RelayDone => found ? 1 : 0;
+        bool found;
+
+        protected override void Update()
+        {
+            base.Update();
+            if (found) return;
+            if (!hint) hint = GetComponentInChildren<RevealHint>();
+            found = IsComplete || bridge && bridge.IsActive || hint && hint.RevealCount > 0;
+        }
+
         public HeldBridge bridge;
         public PressurePlate nearPlate, farPlate;
         public PressurePlate[] decoys = new PressurePlate[0];
