@@ -36,7 +36,7 @@ namespace Chameleo.Tests
 
         static IEnumerator Load(string scene, int width = 1280, int height = 720)
         {
-            if (scene == Map1) yield return TestKit.TvScreen(width, height);    // map 1 : format du navigateur (16:9 par défaut)
+            yield return TestKit.TvScreen(width, height);                       // format du navigateur (16:9 par défaut)
             SceneManager.LoadScene(scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);

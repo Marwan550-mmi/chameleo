@@ -22,6 +22,7 @@ namespace Chameleo.Tests
         public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
+            TestKit.RestoreScreen();
             if (GameSession.Instance) Object.Destroy(GameSession.Instance.gameObject);
             var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
             SceneManager.SetActiveScene(empty);
@@ -61,6 +62,7 @@ namespace Chameleo.Tests
 
         static IEnumerator Run(string scene, string label, float gameSeconds, bool idleHuman)
         {
+            yield return TestKit.TvScreen();                             // format du navigateur
             SceneManager.LoadScene(scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);

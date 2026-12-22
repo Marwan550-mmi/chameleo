@@ -298,7 +298,15 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - La chute vue une fois n'a pas été reproduite, sa cause reste inconnue : aucun code du jeu modifié. Si elle revient, le test écrit maintenant qui tombe, pourquoi, et ses 26 dernières images.
 - **Map 1, palier 3, levier** : vu dans Chrome (build `v=202612221515`, bots) ; le cercle doré, le halo et le rayon se voient bien. Rien à corriger.
 - **Trois shaders « not supported »** : internes à Unity (URP), 21 Ko en tout. Ils contiennent des passes écrites pour un niveau graphique (4.5) que WebGL 2 n'a pas : copie multi-échantillons, débogage HDR, fondu par stencil (mode non choisi dans les réglages du projet). Aucun effet visible trouvé. Les retirer demanderait de modifier le paquet URP ; le message n'est pas masqué.
-- Non fait : plusieurs parties complètes à la suite dans le navigateur.
+- **Parties à la suite dans Chrome** (bots, build `v=202612221515`, deux séries dans la même page) :
+  - maps 1 puis 2 : 0 chute, environ 60 images/s, mémoire de la page de 367 à 398 Mo ;
+  - maps 1, 2 puis 3 : toutes terminées, 421 Mo à la fin ; map 1 sans chute mais un à-coup de 1,9 s au palier 3 (des recherches sur le disque tournaient en même temps), map 2 avec 2 chutes, map 3 sans chute ;
+  - pause, retour à l'accueil, choix du caméléon, nouvelle partie et « Recommencer le monde » : progression remise à zéro. Le compteur d'éclats, lui, est conservé exprès.
+- **Map 2, palier 4 : Caléo n'atteignait jamais le serpent caché dans le navigateur.** L'équipe attend à l'abri, Caléo part 12 m plus loin et le bord de l'image l'arrêtait 3 m trop tôt : camouflage vidé, repéré, renvoyé. Les bots finissaient par passer sans l'assommer, en 55 à 71 s.
+  - Correction (`Palier4Serpents.CoopSpreadBonus`) : le cadre s'élargit tant que le gardien repéré n'est pas assommé, pour les joueurs aussi.
+  - Pourquoi les tests ne le voyaient pas : la map 2 était testée en 640 × 480. Les paliers et audits des maps 2 et 3 (nouvelle map 3) passent en 16:9.
+  - Tests (éditeur, bots) : nouveau `Palier4_Caleo_atteint_le_gardien_en_16_9`, 0 sur 3 avant, 3 sur 3 après, 27 s sans chute. Ensuite 43 sur 43 (map 2, paliers de la map 3, audits) ; audits complets : map 2 en 177 s, map 3 en 128 s, aucune chute.
+  - Reste : une chute isolée à la langue au palier 3 de la map 2 dans un des tests, rattrapée au point de contrôle.
 
 ## 22/12/2026 — Map 3 : préparation (lecture seule, aucune correction faite)
 

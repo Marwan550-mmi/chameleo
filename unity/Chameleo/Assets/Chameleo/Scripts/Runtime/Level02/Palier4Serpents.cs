@@ -25,6 +25,13 @@ namespace Chameleo.Level02
             get { foreach (var s in snakes) if (s && s.hidden) return s; return null; }
         }
 
+        const float GuardSpreadBonus = 8f;
+        /// <summary>
+        /// L'équipe attend à l'abri pendant que Caléo va assommer le gardien, 12 m plus loin : le cadre s'élargit le temps du coup.
+        /// En 16:9, le bord de l'image l'arrêtait 3 m trop tôt, sous les yeux du serpent (vu dans Chrome le 22/12).
+        /// </summary>
+        public override float CoopSpreadBonus => IsStarted && !IsComplete && spotted && Guard && Guard.Stuns == 0 ? coopSpreadBonus + GuardSpreadBonus : coopSpreadBonus;
+
         protected override void Update()
         {
             base.Update();

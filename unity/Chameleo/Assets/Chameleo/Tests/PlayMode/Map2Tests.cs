@@ -444,6 +444,7 @@ namespace Chameleo.Tests
         {
             Time.captureFramerate = 0;
             Time.timeScale = 1f;
+            TestKit.RestoreScreen();
             if (GameSession.Instance) UnityEngine.Object.Destroy(GameSession.Instance.gameObject);
             var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
             SceneManager.SetActiveScene(empty);
@@ -457,6 +458,7 @@ namespace Chameleo.Tests
 
         static IEnumerator LoadLevel()
         {
+            yield return TestKit.TvScreen();                                 // format du navigateur : le cadrage retient les caméléons comme en vrai
             SceneManager.LoadScene(Scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
@@ -502,6 +504,39 @@ namespace Chameleo.Tests
         [UnityTest] public IEnumerator Palier2_Caleo_bot_pousse_les_rondins() { yield return PlayZone(1, 120f); }
         [UnityTest] public IEnumerator Palier3_bots_traversent_avec_les_langues() { yield return PlayZone(2, 240f); }
         [UnityTest] public IEnumerator Palier4_bots_se_camouflent_devant_les_serpents() { yield return PlayZone(3, 150f); }
+        /// <summary>
+        /// Au format du navigateur (16:9), le bord de l'image retenait Caléo à 3 m du serpent caché pendant que l'équipe attendait à
+        /// l'abri (Chrome, 22/12) : camouflage vidé, repéré, renvoyé en arrière. Il doit l'atteindre et l'assommer du premier coup.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Palier4_Caleo_atteint_le_gardien_en_16_9([Values(1, 2, 3)] int essai)
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(3, true);
+            var zone = (Palier4Serpents)dir.zones[3];
+            var guard = zone.Guard;
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            int falls = 0;
+            System.Action<ChameleonCharacter> fell = c => falls++;
+            GameEvents.CharacterFell += fell;
+            float held = 0f, start = Time.time;
+            Time.timeScale = 3f;
+            while (!zone.IsComplete && Time.time - start < 120f)
+            {
+                if (guard.Stuns == 0 && zone.RelayDone == 1 && CameraFrameLimit.IsHeld(caleo)) held += Time.deltaTime;
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            GameEvents.CharacterFell -= fell;
+            Debug.Log($"M2_GARDIEN essai {essai} : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s, assommé {guard.Stuns}, Caléo retenu {held:0.0} s, chutes {dir.Falls}/{falls}");
+            Assert.IsTrue(zone.IsComplete, "palier terminé");
+            Assert.Greater(guard.Stuns, 0, "le gardien est assommé par Caléo");
+            Assert.Less(held, 0.5f, "le bord de l'image ne retient pas Caléo devant le gardien");
+            Assert.AreEqual(0, dir.Falls, "personne n'est renvoyé en arrière");
+        }
+
         [UnityTest] public IEnumerator Palier5_Caleon_bot_tient_la_tyrolienne() { yield return PlayZone(4, 180f); }
         [UnityTest] public IEnumerator Palier6_bots_reussissent_le_nenuphar_collectif() { yield return PlayZone(5, 240f); }
         [UnityTest] public IEnumerator Palier7_bots_traversent_le_fleuve_aux_poissons() { yield return PlayZone(6, 240f); }
