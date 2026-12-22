@@ -10,6 +10,8 @@ namespace Chameleo.Level02
     public class Palier1Nenuphars : PuzzleZone, IPowerRelay
     {
         const float RevealReach = 9f;
+        /// <summary>Caléane ne fait rien depuis IdleReveal secondes et l'épreuve dure depuis RevealPatience : le pont se montre seul.</summary>
+        const float RevealPatience = 45f, IdleReveal = 20f;
 
         public WaterVolume current;
         public SunkenBridge sunken;
@@ -42,9 +44,20 @@ namespace Chameleo.Level02
         protected override void Update()
         {
             base.Update();
+            if (IsStarted && !IsComplete && sunken && !sunken.Found && Elapsed > RevealPatience && CaleaneIdle) sunken.Reveal(0f, null);
             if (toldFlowers || !IsStarted || IsComplete || !sunken || !sunken.Found) return;
             toldFlowers = true;
             Refine("Deux caméléons sur les deux fleurs, en même temps !");
+        }
+
+        /// <summary>Une joueuse Caléane active garde son rôle, même si elle cherche longtemps.</summary>
+        static bool CaleaneIdle
+        {
+            get
+            {
+                var c = ChameleonCharacter.Find(CharacterId.Caleane);
+                return c && c.IsHuman && c.IdleTime > IdleReveal;
+            }
         }
 
         public override bool WantsReveal => sunken && !sunken.Found;

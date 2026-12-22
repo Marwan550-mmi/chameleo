@@ -350,3 +350,13 @@ Scène de la campagne : `Niveau03_GrottesLumiere`, construite par `Niveau03Lumie
 - Tests (éditeur) : 10 sur 10, dont le nouveau `M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent`. Chrome (bots, build `v=202612221925`, une partie) : map 1 en 103 s, 8 étapes sur 8, aucune chute, aucun à-coup de plus de 0,25 s.
 - Position inchangée : dans le sens de la marche, la première bonne pierre est à gauche et la première à droite est un piège. À confirmer par l'utilisateur, comme la règle de la seconde pierre qui vacille jusqu'à Caléo.
 - À surveiller : `SinkingPlatform.ClosestPoint` interroge une collision que Unity n'accepte pas (message répété dans le journal) ; la portée de la Force de Caléo sur la pierre qui vacille est à vérifier.
+
+## 22/12/2026 — Map 2 : points restés ouverts
+
+- **Palier 1, Caléane inactive** : si la joueuse ne touche à rien depuis 20 s et que l'épreuve dure depuis plus de 45 s, le pont se montre seul. Active, son pouvoir reste nécessaire (`Palier1_Caleane_inactive_ne_bloque_pas_l_equipe`, les deux cas).
+- **Pieds qui glissent** : camouflés, les caméléons avancent à 2,4 m/s, mais le clip accroupi était plafonné à 1,4 m/s pour Caléon et Caléane. Plafond relevé pour ce clip (`MaxSneakRate`). Audit de la map 2 : 11 % du mouvement avant, 0 % après.
+- **À-coups** : aucun de plus de 0,25 s dans trois parties complètes dans Chrome. Ceux relevés plus tôt (jusqu'à 1,8 s) ne se sont pas reproduits ; leur cause n'est pas connue et rien n'a été changé pour eux.
+- **Texte** : la carte de la map 1, dans le choix du monde, ne parle plus de pierres de couleur.
+- Tests (éditeur) : 26 sur 26, map 2 complète en 178 s sans chute.
+- Chrome (bots, build `v=202612221943`), même page : partie en 188 s, retour au menu, nouvelle partie en environ 180 s ; 8 étapes sur 8 et aucune chute à chaque fois, palier 4 en 35 à 40 s, environ 60 images/s après le chargement.
+- Non fait : partie au clavier et test sur un vrai téléphone.

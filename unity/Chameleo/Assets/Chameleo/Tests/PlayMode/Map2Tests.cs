@@ -500,6 +500,53 @@ namespace Chameleo.Tests
             Assert.IsTrue(zone.IsComplete, $"palier {zone.index} « {zone.title} » non terminé par les bots. État : {status}");
         }
 
+        /// <summary>Camouflé en marche, les pas suivent le sol pour les quatre caméléons (Caléon et Caléane glissaient).</summary>
+        [UnityTest]
+        public IEnumerator Camoufles_en_marche_leurs_pieds_ne_glissent_pas()
+        {
+            yield return LoadLevel();
+            var inputs = ChameleonCharacter.All.ToDictionary(c => c, c => new ProgrammableInputSource(ControllerKind.Gamepad));
+            foreach (var kv in inputs) { kv.Key.SetHumanInput(kv.Value); kv.Value.Camouflage = true; }
+            yield return TestKit.Wait(0.6f);
+            var worst = inputs.Keys.ToDictionary(c => c, c => 0f);
+            for (float t = 0f; t < 1.6f; t += Time.deltaTime)
+            {
+                foreach (var kv in inputs) kv.Value.Move = t < 0.8f ? Vector2.right : Vector2.left;
+                yield return null;
+                foreach (var c in inputs.Keys)
+                {
+                    float speed = c.Motor.HorizontalVelocity.magnitude;
+                    if (c.Visual.CurrentClip != "Hide" || speed < 1.5f || t < 0.3f) continue;
+                    worst[c] = Mathf.Max(worst[c], speed / (c.Definition.sneakClipSpeed * c.Visual.CurrentClipSpeed));
+                }
+            }
+            Debug.Log("M2_PIEDS " + string.Join(", ", worst.Select(kv => $"{kv.Key.Id} {kv.Value:0.00}")));
+            foreach (var kv in worst) Assert.That(kv.Value, Is.InRange(0.8f, 1.2f), $"{kv.Key.Id} : vitesse au sol / vitesse des pas");
+        }
+
+        /// <summary>Joueuse Caléane seule : inactive, le pont finit par se montrer et les bots avancent ; active, il attend son prisme.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Palier1_Caleane_inactive_ne_bloque_pas_l_equipe([Values(false, true)] bool plays)
+        {
+            yield return LoadLevel();
+            var input = new ProgrammableInputSource(ControllerKind.Gamepad);
+            ChameleonCharacter.Find(CharacterId.Caleane).SetHumanInput(input);
+            LevelDirector.Current.JumpToZone(0, true);
+            var zone = (Palier1Nenuphars)LevelDirector.Current.zones[0];
+            Time.timeScale = 3f;
+            float start = Time.time, found = -1f;
+            while (Time.time - start < 75f && !zone.sunken.Raised)
+            {
+                float t = Mathf.Repeat(Time.time - start, 6f);
+                input.Move = !plays ? Vector2.zero : t < 0.3f ? Vector2.right * 0.3f : t < 0.6f ? Vector2.left * 0.3f : Vector2.zero;
+                if (found < 0f && zone.sunken.Found) found = Time.time - start;
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Debug.Log($"M2_CALEANE active {plays} : pont montré à {found:0} s, levé {zone.sunken.Raised} à {Time.time - start:0} s");
+            Assert.AreEqual(!plays, zone.sunken.Raised, plays ? "le pont attend une joueuse active" : "le pont remonte sans elle");
+        }
+
         [UnityTest] public IEnumerator Palier1_bots_passent_par_le_pont() { yield return PlayZone(0, 90f); }
         [UnityTest] public IEnumerator Palier2_Caleo_bot_pousse_les_rondins() { yield return PlayZone(1, 120f); }
         [UnityTest] public IEnumerator Palier3_bots_traversent_avec_les_langues() { yield return PlayZone(2, 240f); }

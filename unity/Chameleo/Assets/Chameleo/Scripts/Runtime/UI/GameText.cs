@@ -83,7 +83,7 @@ namespace Chameleo
 
         static readonly Dictionary<string, World> worlds = new Dictionary<string, World>
         {
-            ["Niveau01_GrandeForet"] = new World("La grande forêt", "Pierres de couleur, branches et un esprit invisible.", UIIcon.TreeEvergreen),
+            ["Niveau01_GrandeForet"] = new World("La grande forêt", "Pierres piégées, branches et un esprit invisible.", UIIcon.TreeEvergreen),
             ["Niveau02_ChutesEmeraude"] = new World("Les chutes d'émeraude", "Rivières colorées, nénuphars et serpents.", UIIcon.Waves),
             ["Niveau03_GrottesCristal"] = new World("Les grottes de cristal", "Cristaux, gouffres et une ombre qui rôde.", UIIcon.Diamond),
             ["Niveau03_GrottesLumiere"] = new World("Les grottes de cristal", "Dans le noir, les cristaux montrent le chemin.", UIIcon.Diamond),
