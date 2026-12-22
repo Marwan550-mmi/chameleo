@@ -35,13 +35,13 @@ namespace Chameleo
             },
             ["Niveau02_ChutesEmeraude"] = new[]
             {
-                new Step("Le courant coloré", "Passez par le pont, pas par les nénuphars !", "Le courant est derrière vous !"),
-                new Step("Les rondins de bois", "Caléo, pousse les rondins !", "Le chemin est ouvert !"),
+                new Step("Le pont englouti", "Trouvez le pont qui dort sous l'eau !", "Le pont est remonté !"),
+                new Step("La cascade du pont", "Caléo, pousse les rondins !", "La cascade n'a mouillé personne !"),
                 new Step("La rivière des langues", "Balancez-vous jusqu'à l'autre rive !", "Quelle voltige !"),
-                new Step("Les serpents", "Camouflez-vous devant les serpents !", "Les serpents n'ont rien vu !"),
-                new Step("La tyrolienne", "Glissez sur la langue de Caléon !", "Tout le monde a traversé !"),
-                new Step("Le nénuphar circulaire", "Sautez tous ensemble !", "Synchronisés à la perfection !"),
-                new Step("Le fleuve aux poissons", "Occupez les rochers !", "Les poissons n'ont rien pu faire !"),
+                new Step("Les serpents", "Passez camouflés et trouvez le serpent caché !", "Les serpents n'ont rien vu !"),
+                new Step("La tyrolienne", "Trouvez l'anneau, puis glissez sur la langue de Caléon !", "Tout le monde a traversé !"),
+                new Step("Le lotus des quatre pouvoirs", "Réunissez-vous sur le lotus, puis suivez ses couleurs !", "Quatre pouvoirs, une seule équipe !"),
+                new Step("Le fleuve aux poissons", "De rocher en rocher, serrés sous le dôme !", "Les poissons n'ont rien pu faire !"),
                 new Step("La Source des couleurs", "Rejoignez la Source tous les quatre !", ""),
             },
             ["Niveau03_GrottesCristal"] = new[]

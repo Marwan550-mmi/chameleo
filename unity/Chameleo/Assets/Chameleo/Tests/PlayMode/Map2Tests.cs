@@ -442,6 +442,7 @@ namespace Chameleo.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            Time.captureFramerate = 0;
             Time.timeScale = 1f;
             if (GameSession.Instance) UnityEngine.Object.Destroy(GameSession.Instance.gameObject);
             var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
@@ -504,6 +505,90 @@ namespace Chameleo.Tests
         [UnityTest] public IEnumerator Palier5_Caleon_bot_tient_la_tyrolienne() { yield return PlayZone(4, 180f); }
         [UnityTest] public IEnumerator Palier6_bots_reussissent_le_nenuphar_collectif() { yield return PlayZone(5, 240f); }
         [UnityTest] public IEnumerator Palier7_bots_traversent_le_fleuve_aux_poissons() { yield return PlayZone(6, 240f); }
+
+        /// <summary>Navigateur lent (vu dans Chrome le 22/12) : le lotus doit rester réussi par les bots, sans chute collective, quelle que soit la cadence.</summary>
+        [UnityTest]
+        public IEnumerator Palier6_lotus_reussi_a_faible_cadence([Values(8, 10, 14, 25, 60, 0)] int imagesParSeconde)
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var hasard = new System.Random(6);
+            int[] aCoups = { 60, 30, 20, 8, 4 };                       // 0 : cadence irrégulière, comme dans un navigateur chargé
+            Time.captureFramerate = imagesParSeconde;
+            dir.JumpToZone(5, true);
+            var zone = (Palier6NenupharCirculaire)dir.zones[5];
+            var steps = new System.Collections.Generic.Queue<string>();
+            int falls = 0;
+            float start = Time.time;
+            while (!zone.IsComplete && Time.time - start < 90f)
+            {
+                steps.Enqueue(string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {(c.Motor.IsGrounded ? "sol" : "air")} {c.Feet:F2} v{c.Motor.Velocity:F1} « {c.Bot.Status} »")));
+                if (steps.Count > 14) steps.Dequeue();
+                if (imagesParSeconde == 0) Time.captureFramerate = aCoups[hasard.Next(aCoups.Length)];
+                if (zone.GroupFalls > falls)
+                {
+                    falls = zone.GroupFalls;
+                    Debug.Log($"LOTUS {imagesParSeconde} i/s, chute {falls} à {Time.time - start:0.0} s ; A {zone.padA.position:F2}, centre {zone.center.position:F2}, B {zone.padB.position:F2}\n{string.Join("\n", steps)}");
+                }
+                yield return null;
+            }
+            Debug.Log($"LOTUS {imagesParSeconde} i/s : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s, {falls} chute(s) collective(s)");
+            Assert.IsTrue(zone.IsComplete, $"lotus non terminé à {imagesParSeconde} i/s ({falls} chutes collectives)");
+            Assert.AreEqual(0, falls, $"chutes collectives à {imagesParSeconde} i/s");
+        }
+
+        /// <summary>Caléo est déjà sur l'autre rive quand le groupe tombe : le lotus ne doit pas attendre son pouvoir pour toujours.</summary>
+        [UnityTest]
+        public IEnumerator Palier6_lotus_repart_apres_une_chute_si_Caleo_est_deja_passe()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            Time.captureFramerate = 30;
+            dir.JumpToZone(5, true);
+            var zone = (Palier6NenupharCirculaire)dir.zones[5];
+            var caleo = ChameleonCharacter.All.First(c => c.Id == CharacterId.Caleo);
+            float start = Time.time;
+            while (!zone.IsPastExit(caleo) && Time.time - start < 60f) yield return null;
+            Assert.IsTrue(zone.IsPastExit(caleo), "Caléo n'est pas passé");
+            Assert.IsFalse(zone.IsComplete);
+            zone.GroupFall("essai");
+            start = Time.time;
+            while (!zone.IsComplete && Time.time - start < 60f) yield return null;
+            Assert.IsTrue(zone.IsComplete, "le lotus attend encore un caméléon déjà passé");
+            Assert.AreEqual(1, zone.GroupFalls, "seule la chute provoquée est attendue");
+        }
+
+        /// <summary>De la cascade (palier 2) à la rivière des langues (palier 3) d'une traite : personne ne reste coincé au bord du ravin.</summary>
+        [UnityTest]
+        public IEnumerator Palier2_puis_3_personne_ne_reste_coince_au_bord_du_ravin([Values(1, 2, 3)] int essai)
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            Time.captureFramerate = 20 + essai * 10;
+            dir.JumpToZone(1, true);
+            float start = Time.time, reached = -1f, nextLog = 0f;
+            var trace = new System.Text.StringBuilder();
+            var replaced = new System.Collections.Generic.HashSet<string>();
+            while (!dir.zones[2].IsComplete && Time.time - start < 120f)
+            {
+                if (reached < 0f && dir.zones[1].IsComplete) reached = Time.time;
+                foreach (var c in ChameleonCharacter.All)
+                    if (reached > 0f && c.IsRespawning) replaced.Add($"{c.DisplayName} {c.Bot.Status}");
+                if (reached > 0f && Time.time >= nextLog)
+                {
+                    nextLog = Time.time + 1f;
+                    trace.AppendLine($"{Time.time - reached:00} s : " + string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.Feet:F1} {c.State} « {c.Bot.Status} »")));
+                }
+                yield return null;
+            }
+            Debug.Log($"RAVIN essai {essai} : palier 3 en {Time.time - reached:0} s, replacés : {string.Join(", ", replaced)}\n{trace}");
+            Assert.IsTrue(dir.zones[2].IsComplete, "rivière des langues non terminée");
+            Assert.IsEmpty(replaced, "caméléon replacé au point de contrôle");
+            Assert.Less(Time.time - reached, 40f, "palier 3 trop long");
+        }
 
         [UnityTest]
         public IEnumerator Finale_arc_en_ciel_puis_transition_vers_la_map3()

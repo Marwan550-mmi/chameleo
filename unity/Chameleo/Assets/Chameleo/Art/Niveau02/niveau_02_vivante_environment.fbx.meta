@@ -1,0 +1,431 @@
+fileFormatVersion: 2
+guid: 2f2f3088248294e0c915b9f75041524f
+ModelImporter:
+  serializedVersion: 24300
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ArcEnCiel
+    second: {fileID: 2100000, guid: 478435ae15edc47c58143d60bd5ea176, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bois
+    second: {fileID: 2100000, guid: 3b0f301baa1b847018a168b300f73649, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bois_Sombre
+    second: {fileID: 2100000, guid: e4e8fa9e637ed4423947bf26afb88fb9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Brume
+    second: {fileID: 2100000, guid: a62c0e57896ef4bfcb90c1dd1a4d698e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Brume_Vallee
+    second: {fileID: 2100000, guid: 548ac422264b34282a3d53f5dce5ac54, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cascade
+    second: {fileID: 2100000, guid: 744795766c789444ca244a218826e78f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cascade_Bleue
+    second: {fileID: 2100000, guid: 13a97f5f086c44105a1c5b24bd8d090a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cascade_Emeraude
+    second: {fileID: 2100000, guid: faa89a76a5ad14b85af5cabb44655832, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cascade_Verte
+    second: {fileID: 2100000, guid: 0eb3c4e6346f5487791e30da70599245, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cascade_Violette
+    second: {fileID: 2100000, guid: 1df61898aa13d4b6d8b5d3b8100bd177, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Champignon_Pied
+    second: {fileID: 2100000, guid: 019d0ca3150b74a629f14a1842e9c3ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Corde
+    second: {fileID: 2100000, guid: 903c85ad3939b4e07b8a7d0cdb16349b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Bleu
+    second: {fileID: 2100000, guid: cedc009f2b3394ab2afc42c5e3db444e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Orange
+    second: {fileID: 2100000, guid: 5086f4fc35d414692811417b22777550, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Vert
+    second: {fileID: 2100000, guid: 9bc06caf064bf4f608d70467efcc8954, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Cristal_Violet
+    second: {fileID: 2100000, guid: 1f58feff349944f759e1ffe88f5a3e69, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Dalle
+    second: {fileID: 2100000, guid: 7b4018b0cf78042869478ea4b0127c88, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Eau_Bassin
+    second: {fileID: 2100000, guid: 70aaa0aab3b6a4edca002d8ea7e40d54, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Eau_Bleue
+    second: {fileID: 2100000, guid: 4a13afe1032bf422792668d5f5b502bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Eau_Rapide
+    second: {fileID: 2100000, guid: 4d6532f2571de422f894e88df04128cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Eau_Riviere
+    second: {fileID: 2100000, guid: 58e3cf351f47c4062a05bc2daf79b538, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Eau_Vallee
+    second: {fileID: 2100000, guid: a4d2529e6689a41a5ba3ef000235a14a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Eau_Verte
+    second: {fileID: 2100000, guid: 78fb900df42b94fadabb78d223bfce96, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Eau_Violette
+    second: {fileID: 2100000, guid: a1468355b64914db89d62a2fde8c7d7f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Ecume
+    second: {fileID: 2100000, guid: 2fa7e1ff79ed54c14941dab5e1c7fa81, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Etincelles
+    second: {fileID: 2100000, guid: 5d60d22c0d63c4a5f97eb9282bd641a5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_A
+    second: {fileID: 2100000, guid: 2eccbc16961fc4ff3a0cf452fc584cb4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_B
+    second: {fileID: 2100000, guid: b8d4b2bb322fe43328c68e24cc746c6c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Feuillage_C
+    second: {fileID: 2100000, guid: f0ce5ea8cf74c48e1b326fcc1e07cb03, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Filets_Ecume
+    second: {fileID: 2100000, guid: 9474fa7bdac8145059053fc3f823699d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fleur_Blanche
+    second: {fileID: 2100000, guid: b187b05bfc8d84685a934dc2d63e3a4d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fleur_Coeur
+    second: {fileID: 2100000, guid: b7fc3815524d541ad87bce78d56d3fc4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fleur_Jaune
+    second: {fileID: 2100000, guid: acf73efe5c11f47e0be4c95b7072f19e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fleur_Rose
+    second: {fileID: 2100000, guid: 0ef11a2f1eeec45ecad88acbcc1e03cd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fond_Bassin
+    second: {fileID: 2100000, guid: ab51fe76da4d3442aac126f77472c6d5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fond_Ombre
+    second: {fileID: 2100000, guid: 229210f7c64134953bba1fcc17c2fdd5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Fougere
+    second: {fileID: 2100000, guid: 8805388cddf8e4a3db5eebe1d2026abd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Herbe
+    second: {fileID: 2100000, guid: e1db4b29eb9624e3194c4d747b4ed8c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Herbe_Touffe
+    second: {fileID: 2100000, guid: 85e5be0407ffd410da87a1bd03fc706b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lanterne
+    second: {fileID: 2100000, guid: 96788bd01fc69415f9a4c7bcaa5a7091, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Liane
+    second: {fileID: 2100000, guid: 0017b817a8c32417898bd9f8462598d8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lit_Riviere
+    second: {fileID: 2100000, guid: 0a2f3e413c6cb4fcda9e9428460dcece, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lumineux_Cyan
+    second: {fileID: 2100000, guid: cb97e169b10ce4d3f8e0fb989a7d39a2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lumineux_Or
+    second: {fileID: 2100000, guid: 781addfcfb62d48eabda852c29b93b40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lumineux_Orange
+    second: {fileID: 2100000, guid: d1c6ca26ffa694fcf85b000ba257ed3a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lumineux_Violet
+    second: {fileID: 2100000, guid: 760138e496ff24f5f8037c7b75ac5a6b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Massette
+    second: {fileID: 2100000, guid: 5efac21cc68664a70848c4283326dcbf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Menhir
+    second: {fileID: 2100000, guid: c1f049a8ff0ec418192bea5b404be657, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Metal
+    second: {fileID: 2100000, guid: 4b1afcc9a6f28419db96e6ae94a83558, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Montagne
+    second: {fileID: 2100000, guid: 0c9fca7e7e5ac4810af3f495e32b3375, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Mousse
+    second: {fileID: 2100000, guid: 8f93984fb8d7a48f2926a7e9d09cc22e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Neige
+    second: {fileID: 2100000, guid: a7992a4f4165b45b99159f012db94bea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Nenuphar
+    second: {fileID: 2100000, guid: fae87456856ee4a338a00816cd09a4f4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Nenuphar_Dessous
+    second: {fileID: 2100000, guid: 82ad2bbb816bd43d6ac78d85e82f8dea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Pierre_Ruine
+    second: {fileID: 2100000, guid: c2835536c421c467382347e65c37a33a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Pin
+    second: {fileID: 2100000, guid: 1063ba3bdc9774c4d95380bbd5b4901a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Racine
+    second: {fileID: 2100000, guid: 08f878f81801c4cdd86691c687de4fc9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Rayon_Lumiere
+    second: {fileID: 2100000, guid: 8fc3b74d0d6a54d009dba54b17200bac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roche
+    second: {fileID: 2100000, guid: 05fd027835a064c27b09d20b5af4a234, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roche_Mouillee
+    second: {fileID: 2100000, guid: 425ad234fc1d7478299fd90dd246cb7f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roseau
+    second: {fileID: 2100000, guid: 8f575a3aeb8e04db4995f746a736bfb9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Rune
+    second: {fileID: 2100000, guid: 8f5c0d93e17d64706a12da1012382b7c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Tige
+    second: {fileID: 2100000, guid: 25574110213e24acfa450fcc147c6bba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Tronc
+    second: {fileID: 2100000, guid: df0f1e406dff04199a0b452d1e023ad3, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

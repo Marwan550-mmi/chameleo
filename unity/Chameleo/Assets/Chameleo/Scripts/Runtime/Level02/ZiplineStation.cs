@@ -15,6 +15,7 @@ namespace Chameleo.Level02
         public PressurePlate plate;
         public Transform ring, arrival;
         public Renderer ringRenderer;
+        [Tooltip("Anneau caché par les embruns tant que Caléane ne l'a pas révélé")] public bool veiled;
         public float rideSpeed = 4.5f, sag = 0.35f, boardRadius = 1.9f, hang = 0.95f;
 
         TongueAbility holder;
@@ -25,7 +26,7 @@ namespace Chameleo.Level02
         public TongueAbility Holder => holder;
         public ChameleonCharacter Rider => rider;
         public bool LineReady => holder != null && holder.IsAttached && !holderCrossing;
-        public bool RingActive => (plate && plate.IsPressed) || holderCrossing || holder != null;
+        public bool RingActive => !veiled && (plate && plate.IsPressed) || holderCrossing || holder != null;
         public Vector3 BoardPoint
         {
             get
@@ -40,7 +41,7 @@ namespace Chameleo.Level02
         public Transform TargetTransform => ring;
         public Vector3 AttachPoint => ring.position;
         public TongueTargetKind TargetKind => TongueTargetKind.Ring;
-        public bool CanBeTargetedBy(ChameleonCharacter c) => holder == null && plate && plate.IsPressed && plate.Presser == c;
+        public bool CanBeTargetedBy(ChameleonCharacter c) => !veiled && holder == null && plate && plate.IsPressed && plate.Presser == c;
 
         void OnEnable() => Registry<ITongueTarget>.Add(this);
         void OnDisable() => Registry<ITongueTarget>.Remove(this);

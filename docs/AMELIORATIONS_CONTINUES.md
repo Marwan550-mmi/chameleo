@@ -254,3 +254,35 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - `M1_Esprit_buissons_de_couleur…` échouait par intermittence pendant sa mise en place : un piqué lancé contre un caméléon encore à découvert pouvait l'atteindre pendant que le test plaçait les autres. Le test replace alors l'équipe avant de commencer ses vérifications, qui n'ont pas changé.
 - Test WebGL dans Chrome : build `v=202612221036`, déployé dans `WebGL/site`, servi en local, mode démo avec bots : au palier 5, pierres révélées, pièges signalés, traversée en cours sans chute vue et sans luciole ; au palier 4, l'esprit-luciole des buissons plonge toujours.
 - Non fait : partie au clavier dans Chrome et test sur un vrai téléphone.
+
+## 22/12/2026 — Map 2 : refonte coopérative des chutes d'émeraude
+
+- **Épreuves** : chaque palier demande plusieurs caméléons.
+  - Palier 1 : Caléane révèle un pont englouti, deux caméléons sur les fleurs le font remonter.
+  - Palier 2 : Caléo pousse les rondins, puis l'équipe passe la cascade sous le dôme de Caléon.
+  - Palier 3 : traversée à la langue ; le bord du ravin est protégé.
+  - Palier 4 : Caléa démasque le serpent caché, Caléo l'assomme, tout le monde passe camouflé.
+  - Palier 5 : Caléane révèle l'anneau voilé par les embruns, Caléon tend la tyrolienne.
+  - Palier 6 : réunis sur le lotus, les quatre donnent leur pouvoir dans l'ordre Caléo, Caléa, Caléon, Caléane.
+  - Palier 7 : Caléa repère les poissons, Caléon protège. La finale ne change pas.
+- **Décor** (`blender/levels/niveau_02_vivante.blend`, script `blender/scripts/refonte/n2_vivante.py`) : lotus, pontons, carpes, arche, rondins, branche ; cascades colorées, brumes opaques retirées ; HUD et signes de pouvoir au sol comme sur la map 1.
+- **Palier 6 bloqué dans Chrome** : trois causes trouvées avec une trace image par image, à cadence imposée.
+  - Sur une image longue (10 images/s ou un à-coup), le délai de grâce du saut (0,1 s) expirait alors que le caméléon était au sol : le saut était refusé et il courait dans l'eau. Au sol, le saut est maintenant toujours accepté (`CharacterMotor`). Un joueur humain était concerné aussi, sur toutes les maps.
+  - Trois bots pouvaient sauter ensemble vers le même petit nénuphar : la place était dite libre alors qu'un autre arrivait.
+  - Si un caméléon était déjà passé quand le groupe tombait, le lotus l'attendait pour toujours. Il ne compte plus ceux qui sont sur l'autre rive.
+- **Palier 3** : un creux entre la rampe et le ravin, fermé par la corniche invisible, piégeait un bot. La corniche suit maintenant le bord de la rampe.
+- Tests automatisés (PlayMode, éditeur Unity, bots) :
+  - 41 réussis sur 41 (maps 1 et 2) après la correction du saut ; puis 6 sur 6 après celle de la corniche.
+  - Nouveaux : `Palier6_lotus_reussi_a_faible_cadence` (8, 10, 14, 25, 60 images/s et cadence irrégulière ; à 10 images/s il échouait avant), `Palier6_lotus_repart_apres_une_chute_si_Caleo_est_deja_passe`, `Palier2_puis_3_personne_ne_reste_coince_au_bord_du_ravin` (échouait 3 fois sur 3 avant), `CooperationMap2Tests` (4 tests).
+  - Audit à quatre bots : 180 s, 8 étapes sur 8, aucune chute.
+- Test WebGL dans Chrome (bots, mode démo, servi en local) :
+  - Palier 6 réussi 3 fois sur 3 (build `v=202612221505`).
+  - Partie complète sur le build final `v=202612221515` : 212 s, 8 étapes sur 8, aucune chute.
+- **Fluidité** (Chrome, Mac M3, 1280 × 720) : 60 images/s en moyenne sur les paliers des maps 1 et 2 qui ont été mesurés. Les 13 images/s relevées plus tôt n'ont pas été retrouvées après le redémarrage du Mac et la libération du disque : aucun réglage graphique n'a été changé.
+- Reste ouvert :
+  - Quelques à-coups isolés pendant la partie : jusqu'à 1,8 s au palier 3, 0,7 s au palier 2, 0,5 s à la finale.
+  - Palier 4 plus long dans Chrome (70 s) que dans l'éditeur (38 s).
+  - Pieds qui glissent environ 10 % du temps de marche pour Caléon et Caléane.
+  - Si un joueur prend Caléane et ne fait rien, le palier 1 n'avance pas.
+  - Les matériaux d'eau, d'écume et de cascade modifiés ne sont pas commités (liste des fichiers interdits) : les couleurs des cascades viennent de `Niveau02Builder.Cooperation.cs` et sont dans le build WebGL.
+- Non fait : partie au clavier dans Chrome et test sur un vrai téléphone.

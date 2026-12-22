@@ -83,7 +83,8 @@ namespace Chameleo
             else hv = Vector3.MoveTowards(current, wish, stats.airAcceleration * dt);
             float now = Time.time;
             if (jumpPressed) lastJumpPress = now;
-            bool canJump = !jumpedSinceGround && now - lastGroundedTime <= stats.coyoteTime;
+            // au sol, on saute toujours : sur une image longue (navigateur lent), le délai de grâce seul refusait le saut
+            bool canJump = !jumpedSinceGround && (IsGrounded || now - lastGroundedTime <= stats.coyoteTime);
             bool jumped = false;
             float vy = Velocity.y, vy1, dy;
             if (now - lastJumpPress <= stats.jumpBuffer && canJump)
@@ -183,7 +184,7 @@ namespace Chameleo
             d.y = 0f;
             float dist = d.magnitude;
             if (dist < 0.05f) return Vector2.zero;
-            float t = IsGrounded ? 1f : Mathf.Max(0.15f, TimeToHeight(target.y));
+            float t = IsGrounded ? 1f : Mathf.Max(0.15f, TimeToHeight(target.y), Time.deltaTime);   // jamais plus loin que la cible en une seule image longue
             float needed = Mathf.Clamp01(dist / (stats.walkSpeed * t));
             return WorldToInput(d.normalized * Mathf.Max(needed, 0.2f));
         }

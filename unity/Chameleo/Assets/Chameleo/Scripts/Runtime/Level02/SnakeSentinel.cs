@@ -12,7 +12,7 @@ namespace Chameleo.Level02
     /// camouflé, Caléo l'assomme d'un coup de force (4 s), le dôme de Caléon repousse son attaque.
     public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener, IRevealable, IForceInteractable
     {
-        const float ForceStun = 4f, BounceStun = 2f, RevealHint = 2.5f;
+        const float BounceStun = 2f, RevealHint = 2.5f;
         enum Mode { Watching, Alerted, Striking, Returning, Stunned, Investigating }
 
         public float viewDistance = 7f, viewAngle = 70f, sweepAngle = 70f, sweepPeriod = 4f;
@@ -22,6 +22,7 @@ namespace Chameleo.Level02
         public float patrolSpeed = 1.5f, patrolPause = 1.6f;
         [Tooltip("Entend les bruits (souche creuse frappée par Caléo) et va voir d'où ils viennent")] public bool hearsNoise;
         public float investigateTime = 5.5f;
+        [Tooltip("Durée de l'étourdissement après un coup de Force de Caléo (s)")] public float forceStun = 4f;
         public Transform head;
         public MeshRenderer cone;
         public Renderer[] body = new Renderer[0];
@@ -68,12 +69,18 @@ namespace Chameleo.Level02
 
         // Caléo : un coup de force l'assomme (il oublie sa cible et rentre ensuite chez lui)
         public bool IsForceAvailable => isActiveAndEnabled && mode != Mode.Stunned;
-        public Vector3 ClosestPoint(Vector3 from) => transform.position + Vector3.up * 0.3f;
+        const float BodyRadius = 1f;
+        /// <summary>Le bord de ses anneaux, pas son centre : son corps arrête Caléo avant.</summary>
+        public Vector3 ClosestPoint(Vector3 from)
+        {
+            Vector3 body = transform.position + Vector3.up * 0.3f;
+            return body + Vector3.ClampMagnitude(from - body, BodyRadius);
+        }
         public bool ApplyForce(ChameleonCharacter by, Vector3 direction)
         {
             target = null;
             seen.Clear();
-            stunFor = ForceStun;
+            stunFor = forceStun;
             Stuns++;
             SetMode(Mode.Stunned);
             WorldBubble.Show(transform, "Assommé !", BubbleKind.Success, UITheme.Success, 1.6f, 1.4f);

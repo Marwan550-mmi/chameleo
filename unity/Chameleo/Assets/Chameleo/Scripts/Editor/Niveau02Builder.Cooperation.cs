@@ -1,0 +1,190 @@
+using System.Collections.Generic;
+using System.Linq;
+using Chameleo.Level01;
+using Chameleo.Level02;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+
+namespace Chameleo.EditorTools
+{
+    /// <summary>
+    /// Refonte coopérative de la map 2 (décembre 2026) : kit de modèles Blender (niveau_02_vivante_kit.fbx), pont englouti, rideau de
+    /// cascade, lotus des quatre pouvoirs, embruns et repères au sol des pouvoirs.
+    /// </summary>
+    public static partial class Niveau02Builder
+    {
+        const float NappeInset = 1.95f, SignLift = 0.02f, FallAlpha = 0.85f, FallGlow = 0.2f;
+        static GameObject kit;
+
+        static void LoadKit()
+        {
+            kit = AssetDatabase.LoadAssetAtPath<GameObject>($"{ArtDir}/{RefontePrefix}_kit.fbx");
+            if (!kit) Debug.LogError("NIVEAU02_KIT kit coopératif introuvable");
+        }
+
+        /// <summary>Pose une pièce du kit. Les maillages Blender arrivent tournés de 180° : un demi-tour les remet dans l'axe du niveau.</summary>
+        internal static GameObject Kit(string name, Transform parent, Vector3 pos, float yaw = 0f, float scale = 1f)
+        {
+            var source = kit ? kit.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(m => m.name == name) : null;
+            if (!source)
+            {
+                Debug.LogError($"NIVEAU02_KIT pièce absente : {name}");
+                return Empty(name, parent, pos);
+            }
+            var go = new GameObject("Modele_" + name.Substring(4), typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent);
+            go.transform.SetPositionAndRotation(pos, parent.rotation * Quaternion.Euler(0f, yaw + 180f, 0f));
+            go.transform.localScale = Vector3.one * scale;
+            go.layer = parent.gameObject.layer;
+            go.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterials = source.GetComponent<MeshRenderer>().sharedMaterials;
+            r.shadowCastingMode = r.sharedMaterials.Any(m => m && m.name.StartsWith("M_Cascade")) ? ShadowCastingMode.Off : ShadowCastingMode.On;
+            return go;
+        }
+
+        /// <summary>Ponton : collision en boîte (dessus plat, sans accroc) et modèle de planches posé au ras.</summary>
+        static void Dock(string name, string piece, Transform parent, Vector3 center, Vector3 size, Quaternion? rot = null)
+        {
+            var box = Box(name, parent, center, size, null, ground, true, rot);
+            Object.DestroyImmediate(box.GetComponent<MeshRenderer>());
+            var model = Kit(piece, parent, center + (rot ?? Quaternion.identity) * (Vector3.up * (size.y * 0.5f + 0.01f)));
+            model.transform.rotation = (rot ?? Quaternion.identity) * Quaternion.Euler(0f, 180f, 0f);
+        }
+
+        /// <summary>Filets d'écume : blanc léger, sans texture, sans ombre.</summary>
+        static void FoamThreads()
+        {
+            if (!mats.TryGetValue("M_Filets_Ecume", out var m) || !m) return;
+            MaterialLibrary.MakeTransparent(m, false);
+            m.SetColor("_BaseColor", new Color(0.93f, 1f, 0.98f, 0.5f));
+            EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>Les cascades retrouvent leur couleur : leur lueur blanche à 90 % effaçait le bleu, le vert et le violet.</summary>
+        static void ColouredFalls()
+        {
+            var falls = new Dictionary<string, Color>
+            {
+                ["M_Cascade"] = new Color(0.4f, 0.85f, 0.81f), ["M_Cascade_Bleue"] = new Color(0.41f, 0.6f, 1f), ["M_Cascade_Verte"] = new Color(0.36f, 0.87f, 0.55f),
+                ["M_Cascade_Emeraude"] = new Color(0.32f, 0.76f, 0.59f), ["M_Cascade_Violette"] = new Color(0.69f, 0.5f, 1f),
+            };
+            foreach (var kv in falls)
+            {
+                if (!mats.TryGetValue(kv.Key, out var m) || !m) continue;
+                m.SetColor("_BaseColor", new Color(kv.Value.r, kv.Value.g, kv.Value.b, FallAlpha));
+                m.SetColor("_EmissionColor", kv.Value * FallGlow);
+                EditorUtility.SetDirty(m);
+            }
+        }
+
+        // ------------------------------------------------------------------ palier 1 : pont englouti
+
+        static void SinkBridge(Palier1Nenuphars z, Transform pont)
+        {
+            var sunken = Empty("Pont_Englouti", z.transform, new Vector3(9f, -0.4f, 13.5f)).AddComponent<SunkenBridge>();
+            sunken.bridge = pont;
+            sunken.block = Empty("Passage_Ferme", sunken.transform, new Vector3(9f, 0.3f, 13.5f)).AddComponent<NavMeshObstacle>();
+            sunken.block.shape = NavMeshObstacleShape.Box;
+            sunken.block.size = new Vector3(3.4f, 2f, 7.4f);
+            sunken.block.carving = true;
+            sunken.flowers = new[] { new Vector2(4.2f, 6.9f), new Vector2(9.4f, 5.4f) }.Select((p, i) =>
+            {
+                var f = Empty("Fleur_Du_Pont_" + (i + 1), sunken.transform, OnGround(p.x, p.y, 0f) + Vector3.up * SignLift).AddComponent<PressureFlower>();
+                f.color = PowerColors.Violet;
+                return f;
+            }).ToArray();
+            z.sunken = sunken;
+            z.revealStand = Empty("Place_Du_Prisme", z.transform, OnGround(6.6f, 6.2f, 0f)).transform;
+        }
+
+        // ------------------------------------------------------------------ palier 2 : rideau de cascade
+
+        static SprayCurtain Curtain(Transform parent, Vector3 foot)
+        {
+            var root = Empty("Rideau_Cascade", parent, foot + Vector3.up * 1.9f);
+            Kit("KIT_Arche", root.transform, foot);
+            var c = root.AddComponent<SprayCurtain>();
+            c.left = Kit("KIT_Nappe_G", root.transform, foot + Vector3.left * NappeInset).transform;
+            c.right = Kit("KIT_Nappe_D", root.transform, foot + Vector3.right * NappeInset).transform;
+            return c;
+        }
+
+        // ------------------------------------------------------------------ palier 3 : bord du ravin
+
+        /// <summary>Le garde-corps de corde du bord ouest devient solide et suit la corniche jusqu'en bas de la montée : on n'y tombe plus en
+        /// coupant le virage. L'élan vers les lianes reste ouvert.</summary>
+        static void EdgeRail(Transform parent)
+        {
+            var rim = new[] { new Vector2(-3.4f, 57.2f), new Vector2(-5f, 57.8f), new Vector2(-6.8f, 57.9f),
+                              // bord du pré, puis bord de la rampe : le sommet de colonne entre les deux, 1 m plus bas, piégeait qui y glissait
+                              new Vector2(-6.6f, 55.1f), new Vector2(-7.2f, 56f), new Vector2(-7.7f, 56.8f), new Vector2(-8.2f, 57.5f),
+                              new Vector2(-8.3f, 58.6f), new Vector2(-9.7f, 59.5f),
+                              new Vector2(-9.4f, 61f), new Vector2(-7.6f, 61.5f), new Vector2(-6.5f, 62.4f), new Vector2(-6.2f, 65.8f) };
+            var root = Empty("Garde_Corps_Solide", parent, Vector3.zero).transform;
+            for (int i = 0; i + 1 < rim.Length; i++)
+            {
+                Vector3 a = new Vector3(rim[i].x, 2.2f, rim[i].y), b = new Vector3(rim[i + 1].x, 2.2f, rim[i + 1].y);
+                var wall = Box("Corniche_" + i, root, (a + b) * 0.5f, new Vector3(0.2f, 6f, Vector3.Distance(a, b) + 0.15f), null, ground, true, Quaternion.LookRotation(b - a));
+                Object.DestroyImmediate(wall.GetComponent<MeshRenderer>());
+            }
+        }
+
+        // ------------------------------------------------------------------ palier 6 : lotus
+
+        static void DressLotus(Palier6NenupharCirculaire z)
+        {
+            foreach (var pad in new[] { z.padA, z.padB })
+            {
+                Object.DestroyImmediate(pad.Find("Feuille").gameObject);
+                Kit("KIT_Nenuphar", pad, pad.position + Vector3.up * 0.04f, pad == z.padA ? 200f : 20f, z.padRadius);
+            }
+            // la feuille d'origine reste sous le lotus : son liseré rougit quand le temps presse
+            var rim = z.center.Find("Feuille");
+            rim.localScale = new Vector3(rim.localScale.x * 1.07f, rim.localScale.y, rim.localScale.z * 1.07f);
+            rim.position += Vector3.down * 0.05f;
+            Kit("KIT_Lotus", z.center, z.center.position + Vector3.up * 0.04f);
+            z.heart = Empty("Coeur_Du_Lotus", z.center, z.center.position + Vector3.up * 0.05f).AddComponent<LotusHeart>();
+            var heart = Kit("KIT_Lotus_Coeur", z.heart.transform, z.heart.transform.position);
+            z.heart.heart = heart.GetComponent<Renderer>();
+            z.window = 28f;                                                        // quatre passages un par un sur le petit nénuphar
+            z.powerSteps = new[] { CharacterId.Caleo, CharacterId.Calea, CharacterId.Caleon, CharacterId.Caleane };
+        }
+
+        // ------------------------------------------------------------------ embruns et repères
+
+        static void PlaceSprays()
+        {
+            var root = Empty("Embruns", level, Vector3.zero).transform;
+            void Spray(string name, Vector3 at, Vector3 area, float scale)
+            {
+                var s = Empty(name, root, at).AddComponent<WaterfallSpray>();
+                s.area = area;
+                s.scale = scale;
+            }
+            foreach (float z in new[] { 13.6f, 27.3f, 40.3f }) Spray("Embruns_Source_" + z, new Vector3(-12.7f, 0f, z), new Vector3(1.6f, 0.4f, 3.4f), 0.5f);
+            Spray("Embruns_Grande_Chute", new Vector3(-0.9f, -8f, 77f), new Vector3(13f, 2f, 3f), 1.6f);
+            Spray("Embruns_Bassin", new Vector3(-3.9f, 6.6f, 127.2f), new Vector3(2.4f, 0.3f, 1.4f), 0.4f);
+        }
+
+        /// <summary>Repères au sol à l'entrée des épreuves : les pouvoirs attendus, dans l'ordre (mêmes pastilles que la map 1).</summary>
+        static void PlacePowerSigns(IEnumerable<PuzzleZone> zones)
+        {
+            var at = new Dictionary<int, Vector2>
+            {
+                [1] = new Vector2(2.2f, 2.6f), [2] = new Vector2(3.6f, 19.2f), [4] = new Vector2(1.6f, 102.4f),
+                [5] = new Vector2(-13.8f, 121.2f), [6] = new Vector2(4.6f, 149.6f), [7] = new Vector2(28f, 157.4f),
+            };
+            foreach (var zone in zones)
+            {
+                if (!(zone is IPowerRelay relay) || !at.TryGetValue(zone.index, out var p)) continue;
+                var sign = Empty("Repere_Pouvoirs_" + zone.index, zone.transform, OnGround(p.x, p.y, zone.checkpoint.points[0].position.y)).AddComponent<PowerFloorSign>();
+                sign.zone = zone;
+                sign.steps = relay.RelaySteps;
+                Debug.Log($"NIVEAU02_REPERE palier {zone.index} : {string.Join(" → ", relay.RelaySteps)} à {sign.transform.position}");
+            }
+        }
+    }
+}

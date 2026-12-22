@@ -1,0 +1,2 @@
+# Niveau 02, refonte 3D : stocké directement dans Git (quota Git LFS du dépôt dépassé).
+*.fbx -filter -diff -merge -text

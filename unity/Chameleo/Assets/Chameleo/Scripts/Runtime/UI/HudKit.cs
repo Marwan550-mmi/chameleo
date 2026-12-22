@@ -12,11 +12,11 @@ namespace Chameleo
     /// (docs/hud/kit_foret/hud-foret.svg et jauge-attachement.svg) par docs/hud/kit_foret/decoupe.mjs, rendues par Chrome à deux
     /// fois leur taille (nettes jusqu'en 4K). Chaque pièce garde la place exacte qu'elle a dans la maquette : on la pose par
     /// rapport à un point d'origine de la maquette, en unités de la maquette (1 unité = 1 point du canevas 1920 × 1080).
-    /// Les autres maps gardent le HUD d'origine ; le kit Cristal (map 3) n'est pas encore branché.
+    /// La map 2 le porte aussi depuis sa refonte coopérative. Les autres maps gardent le HUD d'origine ; le kit Cristal (map 3) n'est pas encore branché.
     /// </summary>
     public static class HudKit
     {
-        public const string ForestScene = "Niveau01_GrandeForet";
+        public const string ForestScene = "Niveau01_GrandeForet", FallsScene = "Niveau02_ChutesEmeraude";
         const string Folder = "Chameleo/HUD/Foret/";
         const float Density = 2f;                                         // pixels de l'image par unité de la maquette
 
@@ -33,14 +33,14 @@ namespace Chameleo
         static Dictionary<string, Piece> pieces;
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
 
-        /// <summary>La map en cours porte-t-elle le kit Forêt (map 1, pièces présentes dans le jeu) ?</summary>
+        /// <summary>La map en cours porte-t-elle le kit Forêt (maps 1 et 2, pièces présentes dans le jeu) ?</summary>
         public static bool Forest
         {
             get
             {
                 var dir = LevelDirector.Current;
                 string scene = dir ? dir.gameObject.scene.name : SceneManager.GetActiveScene().name;
-                return scene == ForestScene && Sprite("pilule");
+                return (scene == ForestScene || scene == FallsScene) && Sprite("pilule");
             }
         }
 

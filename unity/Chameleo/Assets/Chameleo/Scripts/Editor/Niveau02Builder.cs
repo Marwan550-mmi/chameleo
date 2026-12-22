@@ -17,11 +17,11 @@ namespace Chameleo.EditorTools
     /// Coordonnées : un point Blender (x, y, z) arrive dans Unity en (x, z, y) une fois le niveau tourné de 180° ;
     /// la progression va vers +Z. Les altitudes des objets posés au sol sont lues par lancer de rayon sur les collisions.
     /// </summary>
-    public static class Niveau02Builder
+    public static partial class Niveau02Builder
     {
         public const string ScenePath = ChameleoSetup.ScenesDir + "/Niveau02_ChutesEmeraude.unity";
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau02";
-        const string RefontePrefix = "niveau_02_refonte";                  // exports de la refonte 3D (blender/exports/niveau_02_refonte)
+        const string RefontePrefix = "niveau_02_vivante";                  // refonte coopérative (blender/exports/niveau_02_vivante)
         const string GenDir = ArtDir + "/Genere";
 
         internal static Transform level, gameplay;
@@ -43,17 +43,21 @@ namespace Chameleo.EditorTools
             ChameleoSetup.EnsureFolder(GenDir);
             PrepareImporters();
             PrepareImportersAt(ArtDir, RefontePrefix);
+            PrepareImporter(ArtDir, RefontePrefix + "_kit");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject("Niveau02_ChutesEmeraude").transform;
             var env = Place(RefontePrefix + "_environment");              // décor de la refonte 3D (texturé, parois habillées)
             var col = Place("niveau_02_collisions");                      // collisions validées, inchangées
             var inter = Place(RefontePrefix + "_interactive");
             SetupCollisions(col);
-            CollectMaterials(env, inter);
+            LoadKit();
+            CollectMaterials(env, inter, kit);
             SetupEnvironment(env, inter);
             FallsPalette();
             GraphicsBuilder.Surfaces(mats.Values);
+            FoamThreads();
             GraphicsBuilder.Water(env.transform, 5f);
+            ColouredFalls();
             Physics.SyncTransforms();
             SetupLighting();
             GraphicsBuilder.ReflectionProbe(level, B(5f, 120f, 6f), new Vector3(110f, 60f, 300f), GenDir + "/Reflets_Niveau02.exr", 0.6f, env, inter);
@@ -73,6 +77,8 @@ namespace Chameleo.EditorTools
             director.startSpawn = SpawnFromFbx(inter, "SPAWN_0", "Depart");
             new GameObject("HUD").AddComponent<HUD>();
             TrailSignsBuilder.Place(director.zones);
+            PlacePowerSigns(director.zones);
+            PlaceSprays();
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -94,27 +100,31 @@ namespace Chameleo.EditorTools
             string matDir = artDir + "/Materials";
             ChameleoSetup.EnsureFolder(matDir);
             foreach (var name in new[] { prefix + "_environment", prefix + "_interactive", prefix + "_collisions" })
+                if (name.EndsWith("_collisions") && !File.Exists($"{artDir}/{name}.fbx")) Debug.Log($"IMPORT {name} absent : collisions d'origine conservées");
+                else PrepareImporter(artDir, name);
+        }
+
+        internal static void PrepareImporter(string artDir, string name)
+        {
+            string path = $"{artDir}/{name}.fbx", matDir = artDir + "/Materials";
+            var mi = (ModelImporter)AssetImporter.GetAtPath(path);
+            bool readable = name.Contains("collisions");
+            bool dirty = mi.importLights || mi.importCameras || mi.importAnimation || mi.isReadable != readable;
+            mi.importLights = false;
+            mi.importCameras = false;
+            mi.importAnimation = false;
+            mi.isReadable = readable;
+            if (dirty) mi.SaveAndReimport();
+            if (readable) return;
+            bool extracted = false;
+            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().ToArray())
             {
-                string path = $"{artDir}/{name}.fbx";
-                var mi = (ModelImporter)AssetImporter.GetAtPath(path);
-                bool readable = name.Contains("collisions");
-                bool dirty = mi.importLights || mi.importCameras || mi.importAnimation || mi.isReadable != readable;
-                mi.importLights = false;
-                mi.importCameras = false;
-                mi.importAnimation = false;
-                mi.isReadable = readable;
-                if (dirty) mi.SaveAndReimport();
-                if (readable) continue;
-                bool extracted = false;
-                foreach (var m in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().ToArray())
-                {
-                    string target = $"{matDir}/{m.name}.mat";
-                    if (File.Exists(target)) mi.AddRemap(new AssetImporter.SourceAssetIdentifier(m), AssetDatabase.LoadAssetAtPath<Material>(target));
-                    else AssetDatabase.ExtractAsset(m, target);
-                    extracted = true;
-                }
-                if (extracted) mi.SaveAndReimport();
+                string target = $"{matDir}/{m.name}.mat";
+                if (File.Exists(target)) mi.AddRemap(new AssetImporter.SourceAssetIdentifier(m), AssetDatabase.LoadAssetAtPath<Material>(target));
+                else AssetDatabase.ExtractAsset(m, target);
+                extracted = true;
             }
+            if (extracted) mi.SaveAndReimport();
         }
 
         internal static GameObject Place(string name) => PlaceAt($"{ArtDir}/{name}.fbx");
@@ -653,8 +663,8 @@ namespace Chameleo.EditorTools
 
         internal static PuzzleZone BuildPalier1(GameObject inter)
         {
-            var z = Zone<Palier1Nenuphars>("Nenuphars", 1, "Le courant coloré",
-                "Traversez le courant violet. Attention : un caléo emporté par le courant ne peut revenir seul.");
+            var z = Zone<Palier1Nenuphars>("Nenuphars", 1, "Le pont englouti",
+                "Un pont dort sous le courant violet. Caléane le révèle, deux caméléons sur les fleurs le font remonter.");
             z.checkpoint = SpawnFromFbx(inter, "SPAWN_0", "Palier1");
             z.current = Water("Courant_Violet", z.transform, new Vector3(1.9f, -0.9f, 13.5f), new Vector3(33.8f, 2f, 5f), -0.45f, new Vector3(1.6f, 0f, 0f), WaterVolume.Mode.Current);
             z.current.bankMargin = 0.9f;
@@ -686,35 +696,10 @@ namespace Chameleo.EditorTools
                 traps.Add(trap);
             }
             z.pads = traps.ToArray();
-            Bridge("Pont_Courant_Violet", new Vector3(9f, 0f, 9.5f), new Vector3(9f, 0f, 17.5f), 3f, out var planks);
+            var pont = Bridge("Pont_Courant_Violet", new Vector3(9f, 0f, 9.5f), new Vector3(9f, 0f, 17.5f), 3f, out _);
             z.bridgeStart = Empty("Entree_Pont", z.transform, new Vector3(9f, 0f, 9.2f)).transform;
             z.bridgeEnd = Empty("Sortie_Pont", z.transform, new Vector3(9f, 0f, 18.2f)).transform;
-            z.hints = z.gameObject.AddComponent<HintDirector>();
-            z.hints.levelTimes = new[] { 0f, 35f, 70f };
-            z.hints.levelFailures = new[] { 0, 1, 3 };
-            var violet = new Color(0.75f, 0.5f, 1f);
-            var h1 = Empty("Indice_1_Discret", z.transform, new Vector3(9f, 0.4f, 9.8f)).AddComponent<RevealHint>();
-            h1.requiredLevel = 1; h1.director = z.hints; h1.color = violet; h1.glowRenderers = planks.Take(4).ToArray();
-            var h2 = Empty("Indice_2_Clair", z.transform, new Vector3(9f, 0.4f, 9.8f)).AddComponent<RevealHint>();
-            h2.requiredLevel = 2; h2.director = z.hints; h2.color = violet; h2.glowRenderers = planks.ToArray(); h2.caption = "Ce pont tient bon";
-            var light2 = Empty("Lumiere_Indice", h2.transform, new Vector3(9f, 3f, 13.5f)).AddComponent<Light>();
-            light2.type = LightType.Point; light2.color = violet; light2.intensity = 6f; light2.range = 9f;
-            light2.gameObject.SetActive(false);
-            h2.showWhileRevealed = new[] { light2.gameObject };
-            var h3 = Empty("Indice_3_Explicite", z.transform, new Vector3(9f, 0.4f, 9.8f)).AddComponent<RevealHint>();
-            h3.requiredLevel = 3; h3.director = z.hints; h3.color = violet; h3.glowRenderers = planks.ToArray(); h3.caption = "Passez par le pont, pas par les nénuphars !";
-            var arrows = new List<GameObject>();
-            var arrowMat = ChameleoSetup.SaveMaterial("M_Fleche_Indice", violet, 0.3f);
-            arrowMat.EnableKeyword("_EMISSION");
-            arrowMat.SetColor("_EmissionColor", violet * 2f);
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 p = Vector3.Lerp(new Vector3(1.5f, 0f, 5f), new Vector3(8.2f, 0f, 8.6f), i / 3f);
-                p.y = GroundY(p.x, p.z, 0f) + 0.06f;
-                arrows.Add(Box($"Fleche_{i}", h3.transform, p, new Vector3(0.5f, 0.05f, 1.1f), arrowMat, 0, false, Quaternion.LookRotation(new Vector3(6.7f, 0f, 3.6f))));
-                arrows[i].SetActive(false);
-            }
-            h3.showWhileRevealed = arrows.ToArray();
+            SinkBridge(z, pont);
             z.exitLine = Line("Sortie", z.transform, new Vector3(0f, 0f, 16.4f), Vector3.forward);
             z.exitPoint = Empty("Rassemblement", z.transform, new Vector3(9f, 0f, 19.5f)).transform;
             return z;
@@ -724,13 +709,11 @@ namespace Chameleo.EditorTools
 
         internal static PuzzleZone BuildPalier2()
         {
-            var z = Zone<Palier2Rondins>("Rondins", 2, "Les rondins de bois",
-                "Des rondins bloquent le passage. Seul Caléo, le plus fort, peut les pousser.");
+            var z = Zone<Palier2Rondins>("Rondins", 2, "La cascade du pont",
+                "Caléo pousse les rondins, puis toute l'équipe passe la cascade sous le dôme de Caléon.");
             z.checkpoint = Spawns("Palier2", z.transform, new Vector3(7.5f, 0f, 18.6f), new Vector3(9f, 0f, 18.6f), new Vector3(10.5f, 0f, 18.6f), new Vector3(9f, 0f, 19.8f));
             RockWall("Barrage_Ouest", gameplay, new Vector3(-16f, 0f, 21.2f), new Vector3(-3.3f, 0f, 21.2f));
             RockWall("Barrage_Est", gameplay, new Vector3(3.3f, 0f, 21.2f), new Vector3(18.5f, 0f, 21.2f));
-            var bark = Mat("M_Tronc", new Color(0.42f, 0.28f, 0.16f));
-            var wood = Mat("M_Bois", new Color(0.62f, 0.45f, 0.28f));
             var logs = new List<PushableLog>();
             for (int i = 0; i < 2; i++)
             {
@@ -738,9 +721,7 @@ namespace Chameleo.EditorTools
                 var pos = new Vector3(x, GroundY(x, 21.2f, 0f) + 0.85f, 21.2f);
                 var root = Empty($"Rondin_{i + 1}", z.transform, pos);
                 root.layer = gameplayLayer;
-                Prim(PrimitiveType.Cylinder, "Tronc", root.transform, pos, new Vector3(1.7f, 1.6f, 1.7f), bark, gameplayLayer, false, Quaternion.Euler(0f, 0f, 90f));
-                for (int side = -1; side <= 1; side += 2)
-                    Prim(PrimitiveType.Cylinder, "Coupe", root.transform, pos + Vector3.right * 1.61f * side, new Vector3(1.55f, 0.02f, 1.55f), wood, gameplayLayer, false, Quaternion.Euler(0f, 0f, 90f));
+                Kit("KIT_Rondin", root.transform, pos, i == 0 ? 0f : 180f);
                 var cap = root.AddComponent<CapsuleCollider>();
                 cap.direction = 0;
                 cap.radius = 0.85f;
@@ -763,6 +744,7 @@ namespace Chameleo.EditorTools
             z.waitPoint = Empty("Attente", z.transform, new Vector3(0f, 0f, 19.2f)).transform;
             Bridge("Pont_Courant_Bleu", new Vector3(-7f, 0f, 23.3f), new Vector3(-7f, 0f, 30.7f), 3f, out _);
             Bridge("Pont_Courant_Vert", new Vector3(0f, 0f, 37.4f), new Vector3(0f, 0f, 43.6f), 3f, out _);
+            z.curtain = Curtain(z.transform, new Vector3(-7f, 0f, 27f));
             z.bridgeStart = Empty("Entree_Pont", z.transform, new Vector3(-7f, 0f, 23.0f)).transform;
             z.bridgeEnd = Empty("Sortie_Pont", z.transform, new Vector3(-7f, 0f, 31.4f)).transform;
             z.exitLine = Line("Sortie", z.transform, new Vector3(0f, 0f, 30.9f), Vector3.forward);
@@ -778,10 +760,9 @@ namespace Chameleo.EditorTools
                 "Lancez la langue vers les accroches dorées, balancez-vous et lâchez au-dessus de l'autre rive.");
             z.checkpoint = SpawnFromFbx(inter, "SPAWN_Z2_", "Palier3");
             var gold = Mat("M_Lumiere_Doree", new Color(1f, 0.8f, 0.35f));
-            var bark = Mat("M_Tronc", new Color(0.42f, 0.28f, 0.16f));
             var rope = Mat("M_Corde", new Color(0.75f, 0.65f, 0.45f));
             var ringMesh = SaveMesh(Torus(0.32f, 0.07f), "Anneau_Accroche");
-            Prim(PrimitiveType.Cylinder, "Branche_Au_Dessus_De_La_Chute", z.transform, new Vector3(-0.75f, 11.4f, 68.5f), new Vector3(0.8f, 9f, 0.8f), bark, ground, false, Quaternion.Euler(0f, 0f, 90f));
+            Kit("KIT_Branche", z.transform, new Vector3(-0.75f, 11.4f, 68.5f));
             var anchors = new List<TongueAnchor>();
             foreach (var x in new[] { -3.0f, 1.4f })
             {
@@ -798,6 +779,7 @@ namespace Chameleo.EditorTools
                 anchor.highlight = ring.GetComponent<MeshRenderer>();
                 anchors.Add(anchor);
             }
+            EdgeRail(z.transform);
             z.anchors = anchors.ToArray();
             z.takeoff = Line("Elan", z.transform, new Vector3(-6.7f, GroundY(-6.7f, 68.5f, 4f), 68.5f), Vector3.right);
             z.landing = Empty("Reception", z.transform, new Vector3(6.6f, GroundY(6.6f, 68.5f, 4f), 68.5f)).transform;
@@ -826,7 +808,7 @@ namespace Chameleo.EditorTools
             {
                 Snake(z.transform, new Vector3(-4f, 0f, 101.2f), 0f, false),
                 Snake(z.transform, new Vector3(-16.5f, 0f, 116.5f), 90f, false),
-                Snake(z.transform, new Vector3(-12f, 0f, 122.0f), 180f, true),
+                Snake(z.transform, new Vector3(-12f, 0f, 122.0f), 180f, true, s => s.forceStun = 14f),      // assommé, il laisse passer toute l'équipe
             };
             RockWall("Barrage_Berge_Est", gameplay, new Vector3(12.5f, 7f, 107.8f), new Vector3(27.5f, 7f, 107.8f));
             z.exitLine = Line("Sortie", z.transform, new Vector3(-12.5f, 7f, 122.2f), Vector3.forward);
@@ -911,16 +893,12 @@ namespace Chameleo.EditorTools
 
         internal static PuzzleZone BuildPalier5()
         {
-            var z = Zone<Palier5Tyrolienne>("Tyrolienne", 5, "Plaque de pression et tyrolienne",
-                "Caléon active la plaque, sa langue devient une tyrolienne : traversez un par un.");
+            var z = Zone<Palier5Tyrolienne>("Tyrolienne", 5, "La tyrolienne",
+                "Caléane révèle l'anneau caché dans les embruns, Caléon y tend sa langue : traversez un par un.");
             z.checkpoint = Spawns("Palier5", z.transform, new Vector3(-13.6f, 7f, 123.0f), new Vector3(-13.6f, 7f, 124.4f), new Vector3(-14.8f, 7f, 123.0f), new Vector3(-14.8f, 7f, 124.4f));
-            var wood = Mat("M_Bois", new Color(0.55f, 0.38f, 0.22f));
             var dark = Mat("M_Bois_Sombre", new Color(0.35f, 0.24f, 0.14f));
-            Box("Ponton_Plaque", z.transform, new Vector3(-9.9f, 7.25f, 124.0f), new Vector3(5.0f, 0.2f, 2.6f), wood, ground);
-            Box("Ponton_Arrivee", z.transform, new Vector3(-2.3f, 6.9f, 125.9f), new Vector3(2.6f, 0.2f, 6.8f), wood, ground);
-            foreach (var p in new[] { new Vector3(-12f, 0, 122.8f), new Vector3(-12f, 0, 125.2f), new Vector3(-7.6f, 0, 122.8f), new Vector3(-7.6f, 0, 125.2f),
-                                      new Vector3(-3.5f, 0, 122.8f), new Vector3(-1.1f, 0, 122.8f), new Vector3(-3.5f, 0, 126f), new Vector3(-1.1f, 0, 126f) })
-                Prim(PrimitiveType.Cylinder, "Pilier", z.transform, new Vector3(p.x, 6.0f, p.z), new Vector3(0.25f, 1.3f, 0.25f), dark, 0, false);
+            Dock("Ponton_Plaque", "KIT_Ponton_Plaque", z.transform, new Vector3(-9.9f, 7.25f, 124.0f), new Vector3(5.0f, 0.2f, 2.6f));
+            Dock("Ponton_Arrivee", "KIT_Ponton_Quai", z.transform, new Vector3(-2.3f, 6.9f, 125.9f), new Vector3(2.6f, 0.2f, 6.8f));
             RockWall("Barrage_Berge_Ouest", gameplay, new Vector3(-19.5f, 7f, 126.4f), new Vector3(-3.8f, 7f, 126.4f));
             var plateRoot = Empty("Plaque_Caleon", z.transform, new Vector3(-8.2f, 7.35f, 124.0f));
             var plate = plateRoot.AddComponent<PressurePlate>();
@@ -946,6 +924,8 @@ namespace Chameleo.EditorTools
             station.ringRenderer = ring.GetComponent<MeshRenderer>();
             station.arrival = Empty("Arrivee", z.transform, new Vector3(-2.3f, 7.0f, 125.4f)).transform;
             z.station = station;
+            z.veil = Empty("Embruns_Anneau", z.transform, ring.transform.position).AddComponent<VeiledRing>();
+            z.veil.station = station;
             z.queuePoint = Empty("File_Attente", z.transform, new Vector3(-11.2f, 7.35f, 124.0f)).transform;
             z.arrivalWait = Empty("Attente_Arrivee", z.transform, new Vector3(-2.3f, 7.0f, 128.0f)).transform;
             // Surface « de capture » un peu au-dessus de l'eau visible (6,3 m) : les rives immergées en pente comptent comme de l'eau,
@@ -960,8 +940,8 @@ namespace Chameleo.EditorTools
 
         internal static PuzzleZone BuildPalier6()
         {
-            var z = Zone<Palier6NenupharCirculaire>("NenupharCirculaire", 6, "La source et le nénuphar circulaire",
-                "Si un seul tombe, tout le groupe tombe. Réunissez-vous sur le nénuphar du cercle.");
+            var z = Zone<Palier6NenupharCirculaire>("NenupharCirculaire", 6, "Le lotus des quatre pouvoirs",
+                "Réunissez-vous sur le lotus et donnez-lui vos quatre pouvoirs. Si un seul tombe, tout le groupe tombe.");
             Vector3 o = OnGround(19f, 152.5f, 10.5f);
             float g = o.y;
             z.checkpoint = Spawns("Palier6", z.transform, new Vector3(5.0f, g, 151.6f), new Vector3(5.0f, g, 153.4f), new Vector3(3.8f, g, 151.6f), new Vector3(3.8f, g, 153.4f));
@@ -985,17 +965,17 @@ namespace Chameleo.EditorTools
             disc.GetComponent<MeshRenderer>().sharedMaterial = waterMat;
             z.pond = Water("Eau_Cercle", z.transform, o + Vector3.up * 0.4f, new Vector3(12.4f, 1.6f, 12.4f), g + 0.65f, Vector3.zero, WaterVolume.Mode.Still, 2f);
             z.pond.circular = true;
-            var wood = Mat("M_Bois", new Color(0.55f, 0.38f, 0.22f));
-            Box("Ponton_Depart", z.transform, new Vector3(11.6f, g + 0.82f, 152.5f), new Vector3(4.8f, 0.2f, 2.4f), wood, ground);
-            Box("Rampe_Depart", z.transform, new Vector3(8.0f, g + 0.42f, 152.5f), new Vector3(2.6f, 0.2f, 2.4f), wood, ground, true, Quaternion.Euler(0f, 0f, 17f));
-            Box("Ponton_Arrivee", z.transform, new Vector3(26.4f, g + 0.82f, 152.5f), new Vector3(4.8f, 0.2f, 2.4f), wood, ground);
-            Box("Rampe_Arrivee", z.transform, new Vector3(30.0f, g + 0.42f, 152.5f), new Vector3(2.6f, 0.2f, 2.4f), wood, ground, true, Quaternion.Euler(0f, 0f, -17f));
+            Dock("Ponton_Depart", "KIT_Ponton_Source", z.transform, new Vector3(11.6f, g + 0.82f, 152.5f), new Vector3(4.8f, 0.2f, 2.4f));
+            Dock("Rampe_Depart", "KIT_Rampe", z.transform, new Vector3(8.0f, g + 0.42f, 152.5f), new Vector3(2.6f, 0.2f, 2.4f), Quaternion.Euler(0f, 0f, 17f));
+            Dock("Ponton_Arrivee", "KIT_Ponton_Source", z.transform, new Vector3(26.4f, g + 0.82f, 152.5f), new Vector3(4.8f, 0.2f, 2.4f));
+            Dock("Rampe_Arrivee", "KIT_Rampe", z.transform, new Vector3(30.0f, g + 0.42f, 152.5f), new Vector3(2.6f, 0.2f, 2.4f), Quaternion.Euler(0f, 0f, -17f));
             var lily = Mat("M_Nenuphar", new Color(0.3f, 0.65f, 0.3f));
             z.padA = Pad(z.transform, "Petit_Nenuphar_A", new Vector3(16f, g + 0.72f, 152.5f), 0.7f, lily).transform;
             var center = Pad(z.transform, "Nenuphar_Du_Cercle", new Vector3(19f, g + 0.72f, 152.5f), 1.6f, lily);
             z.center = center.transform;
             z.centerRenderer = center.GetComponentInChildren<Renderer>();
             z.padB = Pad(z.transform, "Petit_Nenuphar_B", new Vector3(22f, g + 0.72f, 152.5f), 0.7f, lily).transform;
+            DressLotus(z);
             var slots = new List<Renderer>();
             for (int i = 0; i < 4; i++)
             {
@@ -1031,9 +1011,6 @@ namespace Chameleo.EditorTools
             float g = GroundY(28f, 157f, 10.5f);
             z.checkpoint = Spawns("Palier7", z.transform, new Vector3(27f, g, 156.8f), new Vector3(29f, g, 156.8f), new Vector3(27f, g, 155.4f), new Vector3(29f, g, 155.4f));
             z.southTakeoff = Line("Elan_Rive_Sud", z.transform, new Vector3(28f, g, 159.0f), Vector3.forward);
-            var rockMat = Mat("M_Roche_Mouillee", new Color(0.4f, 0.42f, 0.42f));
-            var fishMat = ChameleoSetup.SaveMaterial("M_Poisson", new Color(1f, 0.55f, 0.2f), 0.7f);
-            var finMat = ChameleoSetup.SaveMaterial("M_Poisson_Nageoire", new Color(1f, 0.85f, 0.5f), 0.6f);
             var rocks = new List<FishRock>();
             var fish = new List<JumpingFish>();
             for (int i = 0; i < 8; i++)
@@ -1043,28 +1020,15 @@ namespace Chameleo.EditorTools
                 float top = 9.9f + i * 0.1f;
                 var r = Empty($"Rocher_{i + 1}", z.transform, new Vector3(x, top, zc));
                 r.layer = gameplayLayer;
-                Prim(PrimitiveType.Cylinder, "Pierre", r.transform, new Vector3(x, (top + 6f) * 0.5f, zc), new Vector3(1.8f, (top - 6f) * 0.5f, 1.8f), rockMat, gameplayLayer, false);
-                Prim(PrimitiveType.Cylinder, "Mousse", r.transform, new Vector3(x, top + 0.01f, zc), new Vector3(1.6f, 0.02f, 1.6f), Mat("M_Mousse", new Color(0.35f, 0.6f, 0.25f)), gameplayLayer, false);
-                if (rockMesh)
-                {
-                    var skirt = new GameObject("Roche", typeof(MeshFilter), typeof(MeshRenderer));
-                    skirt.transform.SetParent(r.transform);
-                    skirt.GetComponent<MeshFilter>().sharedMesh = rockMesh;
-                    skirt.GetComponent<MeshRenderer>().sharedMaterial = Mat("M_Roche", new Color(0.45f, 0.45f, 0.42f));
-                    skirt.transform.SetPositionAndRotation(new Vector3(x, 6.2f, zc), Quaternion.Euler(0f, i * 47f, 0f));
-                    FitTo(skirt, new Vector3(2.5f, top - 6.25f, 2.5f));
-                }
+                Kit("KIT_Rocher_Gue_" + i % 3, r.transform, r.transform.position, i * 47f);
                 var col = r.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, -0.3f, 0f);
                 col.size = new Vector3(1.6f, 0.6f, 1.6f);
                 r.AddComponent<UnsafeGround>();
                 rocks.Add(r.AddComponent<FishRock>());
                 var f = Empty($"Poisson_{i + 1}", z.transform, new Vector3(x, 8.3f, zc)).AddComponent<JumpingFish>();
-                var body = Prim(PrimitiveType.Sphere, "Corps", f.transform, new Vector3(x, 8.0f, zc), new Vector3(0.36f, 0.32f, 0.75f), fishMat, 0, false);
-                Prim(PrimitiveType.Cube, "Queue", body.transform, body.transform.position + Vector3.back * 0.42f, new Vector3(0.05f, 0.3f, 0.25f), finMat, 0, false);
-                Prim(PrimitiveType.Cube, "Nageoire", body.transform, body.transform.position + Vector3.up * 0.17f, new Vector3(0.04f, 0.14f, 0.3f), finMat, 0, false, Quaternion.Euler(-20f, 0f, 0f));
-                for (int side = -1; side <= 1; side += 2)
-                    Prim(PrimitiveType.Sphere, "Oeil", body.transform, body.transform.position + new Vector3(0.14f * side, 0.06f, 0.26f), Vector3.one * 0.07f, ChameleoSetup.SaveMaterial("M_Poisson_Oeil", new Color(0.05f, 0.05f, 0.08f), 0.9f), 0, false);
+                var body = Empty("Corps", f.transform, new Vector3(x, 8.0f, zc));
+                Kit("KIT_Koi", body.transform, body.transform.position, 0f, 1.1f);
                 f.body = body.transform;
                 f.rock = rocks[i];
                 f.axis = Vector3.right;

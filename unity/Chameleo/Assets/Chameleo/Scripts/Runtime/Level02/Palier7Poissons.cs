@@ -6,8 +6,23 @@ using UnityEngine.Rendering;
 namespace Chameleo.Level02
 {
     /// <summary>Palier 7 — La montée et le fleuve aux poissons : avancer de rocher en rocher en sécurisant les rochers.</summary>
-    public class Palier7Poissons : PuzzleZone
+    public class Palier7Poissons : PuzzleZone, IPowerRelay
     {
+        bool sensed, shielded;
+        static readonly CharacterId[] Steps = { CharacterId.Calea, CharacterId.Caleon };
+        public CharacterId[] RelaySteps => Steps;
+        public int RelayDone => !sensed ? 0 : shielded ? 2 : 1;
+
+        void OnEnable() => GameEvents.PowerHit += OnPower;
+        void OnDisable() => GameEvents.PowerHit -= OnPower;
+
+        void OnPower(ChameleonCharacter c, PowerType type, int targets)
+        {
+            if (!IsStarted || IsComplete) return;
+            if (type == PowerType.Anticipation && targets > 0) sensed = true;
+            if (type == PowerType.Bouclier) shielded = true;
+        }
+
         public override bool WaitingOnUnsafeGroundExpected => true;
         public FishRock[] rocks = new FishRock[0];
         public JumpingFish[] fish = new JumpingFish[0];
@@ -41,6 +56,8 @@ namespace Chameleo.Level02
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c)) return null;
+            if (!sensed && c.Id == CharacterId.Calea) return "Caléa : ta Vigilance montre d'où les poissons vont sauter.";
+            if (c.Id == CharacterId.Caleon) return "Caléon : ton dôme arrête les poissons, reste près des autres.";
             return "Un rocher occupé est sûr : les poissons ne sautent plus au-dessus. Guettez les bulles !";
         }
     }

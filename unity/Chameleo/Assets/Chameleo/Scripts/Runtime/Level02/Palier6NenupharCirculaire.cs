@@ -9,9 +9,34 @@ namespace Chameleo.Level02
     /// Palier 6 — Le nénuphar circulaire : règle collective. Si un seul tombe, tout le groupe tombe. Les petits
     /// nénuphars ne portent qu'un caméléon ; quand les quatre sont sur le nénuphar du cercle, le dernier nénuphar
     /// remonte. Le cercle s'enfonce si le groupe n'est pas réuni à temps.
+    /// Refonte (décembre 2026) : réunis sur le lotus, les quatre lui donnent chacun leur pouvoir, dans l'ordre que montre son cœur
+    /// (<see cref="powerSteps"/>) ; le chronomètre s'arrête tant qu'ils sont tous là. Sans étape de pouvoir, l'ancienne règle suffit.
     /// </summary>
-    public class Palier6NenupharCirculaire : PuzzleZone
+    public class Palier6NenupharCirculaire : PuzzleZone, IPowerRelay
     {
+        [Tooltip("Pouvoirs attendus par le cœur du lotus, dans l'ordre (vide : être réunis suffit)")] public CharacterId[] powerSteps = new CharacterId[0];
+        public LotusHeart heart;
+        int given;
+        bool gathered;
+
+        public CharacterId[] RelaySteps => powerSteps;
+        public int RelayDone => given;
+        /// <summary>Le caméléon dont le lotus attend le pouvoir (aucun si l'équipe n'est pas réunie).</summary>
+        CharacterId? Wanted => gathered && !falling && !bRaised && given < powerSteps.Length ? powerSteps[given] : (CharacterId?)null;
+        public override bool WantsReveal => Wanted == CharacterId.Caleane;
+
+        void OnEnable() => GameEvents.PowerUsed += OnPower;
+        void OnDisable() => GameEvents.PowerUsed -= OnPower;
+
+        void OnPower(ChameleonCharacter c, PowerType type)
+        {
+            if (!IsStarted || IsComplete || Wanted != c.Id || !On(c, center, centerRadius)) return;
+            given++;
+            FxFactory.Burst(FxKind.Sparkle, center.position + Vector3.up * 0.6f, c.Definition.color, 1.6f);
+            FxFactory.Pulse(center.position + Vector3.up * 0.1f, 2.6f, c.Definition.color);
+            AudioManager.Play(Sfx.Ring, center.position);
+        }
+
         public override bool WaitingOnUnsafeGroundExpected => true;
         public override bool KeepsProgressOnFall => false;
         public WaterVolume pond;
@@ -50,7 +75,7 @@ namespace Chameleo.Level02
             int onA = 0, onB = 0, onCenter = 0, active = 0;
             foreach (var c in ChameleonCharacter.All)
             {
-                if (c.IsRespawning) continue;
+                if (c.IsRespawning || IsPastExit(c)) continue;     // déjà sur l'autre rive : le lotus ne l'attend plus
                 active++;
                 if (On(c, padA, padRadius)) onA++;
                 if (On(c, padB, padRadius)) onB++;
@@ -60,7 +85,11 @@ namespace Chameleo.Level02
             }
             if (onA > 1 || onB > 1) { GroupFall("deux caméléons sur le même petit nénuphar"); return; }
             if (onCenter > 0 && firstOnCenter < 0f) firstOnCenter = Time.time;
-            if (!bRaised && active > 0 && onCenter == active)
+            gathered = active > 0 && onCenter == active;
+            if (gathered && !bRaised && powerSteps.Length > 0) firstOnCenter = Time.time;             // réunis : plus rien ne presse
+            while (gathered && given < powerSteps.Length && HasCrossed(powerSteps[given])) given++;   // il a donné son pouvoir avant de passer
+            if (heart) heart.Wanted = Wanted;
+            if (!bRaised && gathered && given >= powerSteps.Length)
             {
                 SetPadB(true, false);
                 FxFactory.Opened(center.position, UITheme.Success);
@@ -101,6 +130,7 @@ namespace Chameleo.Level02
             yield return new WaitForSeconds(delay);
             SetPadB(false, false);
             firstOnCenter = -1f;
+            given = 0;
             falling = false;
         }
 
@@ -136,6 +166,7 @@ namespace Chameleo.Level02
             if (On(bot, padB, padRadius + 0.2f)) return BotOrder.Jump(bot.Feet, farStand.position, "dernier saut");
             if (On(bot, center, centerRadius + 0.2f))
             {
+                if (Wanted == bot.Id) return BotOrder.Power(Slot(bot), center.position, "donne son pouvoir au lotus");
                 if (!bRaised) return BotOrder.Stay(Slot(bot), center.position, "tient sa place dans le cercle");
                 return IsNextToLeave(bot) && Free(padB) ? BotOrder.Jump(Slot(bot), padB.position, "saute sur le nénuphar remonté") : BotOrder.Stay(Slot(bot), padB.position, "attend");
             }
@@ -145,10 +176,20 @@ namespace Chameleo.Level02
             return BotOrder.Stay(queue, center.position, "attend son tour");
         }
 
+        bool HasCrossed(CharacterId id)
+        {
+            foreach (var c in ChameleonCharacter.All)
+                if (c.Id == id) return IsPastExit(c);
+            return false;
+        }
+
+        /// <summary>Portée d'un saut entre deux nénuphars : un caméléon en l'air à cette distance peut encore y atterrir.</summary>
+        const float JumpReach = 4.6f;
+
         bool Free(Transform pad)
         {
             foreach (var c in ChameleonCharacter.All)
-                if (On(c, pad, padRadius + 0.3f) || (!c.Motor.IsGrounded && c.State == CharacterState.Normal && Vector3.Distance(c.Feet, pad.position) < 3.2f)) return false;
+                if (On(c, pad, padRadius + 0.3f) || (!c.Motor.IsGrounded && c.State == CharacterState.Normal && Vector3.Distance(c.Feet, pad.position) < JumpReach)) return false;
             return true;
         }
 
@@ -176,7 +217,9 @@ namespace Chameleo.Level02
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c)) return null;
-            if (On(c, center, centerRadius) && !bRaised) return "Restez tous les quatre sur le cercle !";
+            if (On(c, center, centerRadius) && !bRaised) 
+                return Wanted == null ? "Restez tous les quatre sur le lotus !"
+                     : Wanted == c.Id ? "C'est ton tour : donne ton pouvoir au lotus !" : "Le lotus attend le pouvoir de sa couleur.";
             return "Un petit nénuphar = un seul caméléon. Si l'un tombe, tout le groupe recommence.";
         }
     }
