@@ -58,9 +58,9 @@ namespace Chameleo
             {
                 new Step("Le pont de cristal", "Tenez le cristal violet : le pont apparaît !", "Le pont de cristal a tenu bon !"),
                 new Step("Le cristal bloquant", "Caléo, brise le cristal !", "Le passage est libre !"),
-                new Step("Les stalactites", "Hissez-vous à la langue, de stalactite en stalactite !", "Le gouffre est franchi !"),
+                new Step("Les stalactites", "Hissez-vous à la langue : Caléane révèle le dernier anneau !", "Le gouffre est franchi !"),
                 new Step("Le sentier obscur", "Suivez les cristaux-guides, sans tomber !", "Le sentier est derrière vous !"),
-                new Step("La chose du noir", "Cachez-vous dans les niches quand l'ombre surgit !", "La chose du noir vous a perdus de vue !"),
+                new Step("La chose du noir", "Cachez-vous dans les niches ou sous le dôme de Caléon !", "La chose du noir vous a perdus de vue !"),
                 new Step("Le pont vivant", "Trouvez le levier de cristal : Caléo le tire !", "Le pont de pierre est remonté !"),
                 new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
             },

@@ -56,6 +56,8 @@ namespace Chameleo
                                float cooldown = DefaultCooldown, string concept = null)
         {
             if (!Enabled || string.IsNullOrEmpty(text) || string.IsNullOrEmpty(key)) return false;
+            // en jeu (HUD présent), aucun conseil d'office : l'équipe n'a qu'un indice par palier, si elle est bloquée (CaleaTutor)
+            if (HUD.Current && kind != GuideKind.Warning) return false;
             if (concept != null && understood.Contains(concept)) return false;
             float now = Time.unscaledTime;
             if (lastByKey.TryGetValue(key, out float t) && now - t < cooldown) return false;

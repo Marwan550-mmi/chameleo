@@ -212,11 +212,18 @@ namespace Chameleo.EditorTools
             var at = new Dictionary<int, Vector3> { [1] = WG(0f, 5.6f, 0f), [2] = WG(0f, 31f, 0f), [4] = WG(0f, 82.6f, 3.2f), [6] = WG(0.6f, 143.4f, 4f) };
             foreach (var zone in zones)
             {
-                if (!(zone is IPowerRelay relay) || !at.TryGetValue(zone.index, out var p)) continue;
+                var steps = zone is IPowerRelay relay ? relay.RelaySteps : zone is ShelterCrossing ? new[] { CharacterId.Caleon } : null;
+                if (steps == null) continue;
+                if (!at.TryGetValue(zone.index, out var p))                // paliers 3 et 5 : juste devant l'arrivée de l'équipe
+                {
+                    var points = zone.checkpoint.points.Where(t => t).Select(t => t.position).ToList();
+                    p = points.Aggregate(Vector3.zero, (a, b) => a + b) / points.Count;
+                    p = WG(p.x, p.z + 1.6f, p.y);
+                }
                 var sign = Empty("Repere_Pouvoirs_" + zone.index, zone.transform, p + Vector3.up * 0.02f).AddComponent<Level01.PowerFloorSign>();
                 sign.zone = zone;
-                sign.steps = relay.RelaySteps;
-                Debug.Log($"NIVEAU03L_REPERE palier {zone.index} : {string.Join(" → ", relay.RelaySteps)} à {sign.transform.position}");
+                sign.steps = steps;
+                Debug.Log($"NIVEAU03L_REPERE palier {zone.index} : {string.Join(" → ", steps)} à {sign.transform.position}");
             }
         }
 
@@ -380,8 +387,8 @@ namespace Chameleo.EditorTools
 
         static PuzzleZone Palier3(GameObject interGo)
         {
-            var z = Zone3<CrossingCourse>("Stalactite", 3, "La stalactite",
-                "Hissez-vous à la langue de stalactite en stalactite au-dessus du gouffre, puis jusqu'à la corniche haute.",
+            var z = Zone3<Palier3Stalactites>("Stalactite", 3, "La stalactite",
+                "Hissez-vous à la langue de stalactite en stalactite au-dessus du gouffre. Le dernier anneau est caché dans le noir : Caléane le révèle.",
                 W(0f, 63f), SpawnFromFbx(interGo, "SPAWN_Z2_", "Palier3"));
             // Gouffre de 11 m : un pilier de roche au milieu et deux tractions à la langue sous les stalactites (fiables pour tous,
             // bots compris) ; le balancement depuis ce bord butait contre l'arête de la corniche.
@@ -411,6 +418,12 @@ namespace Chameleo.EditorTools
                 anchors = new[] { Niveau03Builder.Anchor("Anneau_Corniche", z.transform, W(0f, 72.2f, 4.5f), TongueTargetKind.Grapple, Vector3.forward, top, 1.2f) },
             };
             z.crossings = new[] { toPillar, fromPillar, hoist };
+            z.ring = hoist.anchors[0];
+            z.ringRenderers = new[] { "Anneau", "Cristal_Pointe" }.Select(n => z.ring.transform.Find(n).GetComponent<Renderer>()).ToArray();
+            z.waitPoint = Empty("Attente_Anneau", z.transform, WG(0f, 69.4f, -0.6f)).transform;
+            z.ringHint = Empty("Indice_Anneau", z.transform, z.ring.transform.position).AddComponent<RevealHint>();
+            z.ringHint.director = Hints(z);
+            z.ringHint.color = new Color(0.8f, 0.55f, 1f);
             Exit(z, 75.8f, WG(0f, 80f, 3.2f), 3.2f);
             return z;
         }

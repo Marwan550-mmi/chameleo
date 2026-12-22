@@ -18,10 +18,10 @@ namespace Chameleo
     /// </summary>
     public class HUD : MonoBehaviour
     {
-        const float CenterMessageY = 190f, LowMessageY = -190f, ToastSlide = 2400f, ToastWidth = 620f;
-        /// <summary>Un message est affiché au milieu de l'écran : les répliques des caméléons attendent (pas de superposition).</summary>
+        const float ToastWidth = HudForet.AlertWidth, HintLife = 8f;                 // messages : petite carte sur le côté droit, sous la jauge
+        /// <summary>Un message est affiché : les répliques des caméléons attendent (pas de superposition).</summary>
         public static bool CenterBusy => Current && Current.toasts.Count > 0;
-        const float InstructionRepeat = 60f, AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 2.6f, M = UITheme.SafeMargin;
+        const float AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 2.6f, M = UITheme.SafeMargin;
 
         public int BannerCount { get; private set; }
         public bool VictoryShown => victory && victory.Shown;
@@ -71,7 +71,9 @@ namespace Chameleo
         RectTransform toastLayer;
         readonly List<Toast> toasts = new List<Toast>();
         CanvasGroup toastVeil;                                               // map 1 : estompe le message central devant l'esprit plongeant
-        const float ToastVeiled = 0.3f;
+        const float ToastVeiled = 0.3f, KeepMargin = 24f, ToastDropStep = 40f, MaxToastDrop = 480f;
+        static readonly Vector2 ToastHome = new Vector2(-M, -(M + AffectionBlock + 24f));
+        float toastDrop;                                                     // descente en cours (unités du calque)
         NotificationCenter.Notice? heldNotice;                             // dernier message arrivé pendant l'annonce d'un palier
 
         CaleaGuidePanel guide;
@@ -97,6 +99,7 @@ namespace Chameleo
             public CanvasGroup group;
             public float dieAt;
             public float height;
+            public bool hint;
         }
 
         // ------------------------------------------------------------------ construction
@@ -120,8 +123,8 @@ namespace Chameleo
             teamBox = UIFactory.Node(root, "Equipe", new Vector2(0.5f, 0f), new Vector2(0f, M - 14f),
                                      forest ? new Vector2(HudForet.BadgeSpacing * 4f, HudForet.BadgeHeight) : new Vector2(560f, 150f));
             teamGroup = UIFactory.Group(teamBox);
-            // messages au milieu de l'écran, au-dessus du groupe (plus rien en haut) : un seul à la fois, sur fond plein
-            toastLayer = UIFactory.Node(root, "Notifications", new Vector2(0.5f, 0.5f), new Vector2(0f, CenterMessageY), new Vector2(ToastWidth, 200f));
+            // messages sur le côté droit, sous la jauge d'attachement : jamais au milieu ni en haut, un seul à la fois
+            toastLayer = UIFactory.Node(root, "Notifications", new Vector2(1f, 1f), ToastHome, new Vector2(ToastWidth, 200f));
             // plus de carte QR « Rejoindre » en jeu (retour de l'équipe, 18/12/2026) : grosse bulle à droite qui gênait, inutile
             // pendant la partie. On rejoint depuis l'accueil ou le menu pause (leurs cartes QR restent) ; une place libre est jouée par un bot.
 
@@ -130,8 +133,9 @@ namespace Chameleo
             gameObject.AddComponent<DialogueDirector>();
             guide = CaleaGuidePanel.Create(root);
             CharacterGauges.Ensure();                                      // jauges au-dessus des caméléons (camouflage, pouvoir)
+            TonguePrompt.Ensure();
             AnchorMarkers.Ensure();                                        // repères dorés des points d'accroche de la langue
-            PowerRelay.Ensure();                                           // frise des pouvoirs, dans l'ordre, des épreuves coopératives
+            PowerSigns.EnsureAll();                                        // l'ordre des pouvoirs ne se lit qu'au sol (plus de panneau en haut)
             gameObject.AddComponent<CaleaTutor>();
             gameObject.AddComponent<CoopFeedback>();
             Teaser = gameObject.AddComponent<TrialTeaserCard>();
@@ -140,7 +144,6 @@ namespace Chameleo
 
             ObjectiveTracker.Changed += OnObjectiveChanged;
             ObjectiveTracker.Celebrated += OnCelebrated;
-            ObjectiveTracker.Refined += OnObjectiveRefined;
             NotificationCenter.Posted += OnNotice;
             GameEvents.CharacterRescued += OnRescued;
             GameEvents.AffectionChanged += OnAffection;
@@ -155,7 +158,6 @@ namespace Chameleo
             TeamArea = Rect.zero;
             ObjectiveTracker.Changed -= OnObjectiveChanged;
             ObjectiveTracker.Celebrated -= OnCelebrated;
-            ObjectiveTracker.Refined -= OnObjectiveRefined;
             NotificationCenter.Posted -= OnNotice;
             ColorShard.Collected -= OnShardFound;
             GameEvents.CharacterRescued -= OnRescued;
@@ -429,25 +431,8 @@ namespace Chameleo
             yield return new WaitForSecondsRealtime(UIMotion.Reduced ? 1.3f : AnnounceHold);
             UIMotion.Exit(announceGroup, new Vector2(0f, 16f), AnnounceHome, UITheme.Base, () => announceBox.gameObject.SetActive(false));
 
-            // plus de bulle d'objectif en haut de l'écran : la consigne s'affiche une fois au milieu, après le titre du palier
-            if (!TrialTeaserCatalog.Presents(LevelDirector.Current ? LevelDirector.Current.CurrentZone : null))   // l'épreuve est déjà présentée en images
-                PostInstruction(ObjectiveTracker.Text);                     // consigne à jour si une étape a été franchie pendant l'annonce
+            // le titre suffit : plus de consigne écrite à l'entrée d'une épreuve (indice sur le côté si l'équipe bloque, CaleaTutor)
             sequence = null;
-        }
-
-        /// <summary>Étape franchie : la bulle d'objectif change de consigne avec un petit rebond (pas de nouvelle annonce).
-        /// Pendant l'annonce ou une réussite, la consigne à jour sera reprise par la séquence en cours.</summary>
-        void OnObjectiveRefined()
-        {
-            if (finished || celebrating || sequence != null) return;
-            PostInstruction(ObjectiveTracker.Text);
-        }
-
-        /// <summary>Consigne du palier (comment progresser), au milieu de l'écran, une seule fois par consigne.</summary>
-        static void PostInstruction(GameText.Step step)
-        {
-            string text = string.IsNullOrEmpty(step.instruction) ? null : step.instruction;
-            if (text != null) NotificationCenter.Post(NoticeKind.Info, text, UITheme.Sun, "consigne:" + text, InstructionRepeat);
         }
 
         void SetObjectiveText(string text)
@@ -495,7 +480,7 @@ namespace Chameleo
 
         void OnNotice(NotificationCenter.Notice n)
         {
-            if (finished || n.kind == NoticeKind.Dialogue) return;
+            if (finished || n.kind == NoticeKind.Dialogue || n.kind == NoticeKind.Advice) return;
             if (AnnounceShowing) { heldNotice = n; return; }               // titre du palier à l'écran : le message attend (un texte à la fois)
             string glyph; Color color; Sfx sound;
             switch (n.kind)
@@ -509,6 +494,25 @@ namespace Chameleo
             }
             Push(n.text, glyph, color);
             AudioManager.PlayUI(sound, 0.7f);
+        }
+
+        /// <summary>L'indice du palier (équipe bloquée) : petite carte « i » sur le côté. Faux si l'écran est pris : à redemander.</summary>
+        public bool ShowHint(string text)
+        {
+            if (finished || string.IsNullOrEmpty(text) || AnnounceShowing || toasts.Count > 0) return false;
+            Push(text, UIIcon.Info, UITheme.Info);
+            toasts[0].hint = true;
+            toasts[0].dieAt = Time.unscaledTime + HintLife;
+            AudioManager.PlayUI(Sfx.UiToast, 0.5f);
+            return true;
+        }
+
+        public bool HintShown => toasts.Exists(t => t.hint);
+
+        /// <summary>L'équipe avance : l'indice s'en va tout de suite.</summary>
+        public void HideHint()
+        {
+            for (int i = toasts.Count - 1; i >= 0; i--) if (toasts[i].hint) Dismiss(toasts[i]);
         }
 
         void OnRescued(ChameleonCharacter saved, ChameleonCharacter rescuer)
@@ -534,6 +538,7 @@ namespace Chameleo
             var box = (RectTransform)body.transform.parent;
             UIFactory.IconBadge(body.transform, "Pastille", glyph, 50f, color, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(13f, 0f));
             var label = UIFactory.TextFill(body.transform, "Texte", text, TextRole.Label, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(78f, 8f, 22f, 8f));
+            label.fontSize = HudForet.AlertFont;
             float h = Mathf.Max(76f, label.GetPreferredValues(text, ToastWidth - 100f, 0f).y + 26f);
             box.sizeDelta = new Vector2(ToastWidth, h);
             var t = new Toast { box = box, group = UIFactory.Group(box), dieAt = Time.unscaledTime + ToastLife + (h > 80f ? 1f : 0f), height = h };
@@ -607,6 +612,7 @@ namespace Chameleo
             BuildChips();
             TrackTeamArea();
             TrackAnnounceArea();
+            ClearViewForToasts();
             TrackToastArea();
             VeilToastsOverPredator();
             if (dots.Count == 0) BuildDots();
@@ -637,21 +643,33 @@ namespace Chameleo
         }
 
         /// <summary>
-        /// Map 1 : le message central s'estompe tant que l'esprit plongeant passe derrière lui (voir HudForet.SpiritBehind). Devant un
-        /// repère à garder visible (cases du jeu de mémoire du gardien), il descend sous l'équipe, et s'estompe s'il le cache encore.
+        /// Map 1 : le message s'estompe tant que l'esprit plongeant passe derrière lui (voir HudForet.SpiritBehind), ou devant un repère
+        /// à garder visible (cases du jeu de mémoire du gardien).
         /// </summary>
         void VeilToastsOverPredator()
         {
             if (!forest || !toastLayer) return;
             if (!toastVeil) toastVeil = toastLayer.gameObject.AddComponent<CanvasGroup>();
-            float y = toastLayer.anchoredPosition.y;
-            float toHome = (CenterMessageY - y) * root.lossyScale.y;                       // décalage, en pixels d'écran, jusqu'à sa place habituelle
-            bool lower = HudForet.KeptBehind(HudForet.ScreenArea(toastLayer, toHome, 20f));        // déjà en bas quand un message arrive : il n'y glisse pas
-            float target = lower ? LowMessageY : CenterMessageY;
-            if (!Mathf.Approximately(y, target))
-                toastLayer.anchoredPosition = new Vector2(0f, Mathf.MoveTowards(y, target, Time.unscaledDeltaTime * ToastSlide));
             bool hides = toasts.Exists(t => t.box && (HudForet.SpiritBehind(t.box) || HudForet.KeptBehind(HudForet.ScreenArea(t.box, 0f, 20f))));
             toastVeil.alpha = Mathf.MoveTowards(toastVeil.alpha, hides ? ToastVeiled : 1f, Time.unscaledDeltaTime * 4f);
+        }
+
+        /// <summary>
+        /// Cases du jeu de mémoire du gardien derrière la place habituelle des messages : ils descendent le long du bord, juste assez pour
+        /// les laisser visibles (ils remontent quand il n'y a plus de message).
+        /// </summary>
+        void ClearViewForToasts()
+        {
+            if (!toastLayer) return;
+            if (toasts.Count == 0) { toastDrop = 0f; toastLayer.anchoredPosition = ToastHome; return; }
+            if (!toasts[0].box || !HudForet.KeptBehind(HudForet.ScreenArea(toasts[0].box, 0f, KeepMargin))) return;
+            for (float drop = 0f; drop <= MaxToastDrop; drop += ToastDropStep)
+            {
+                if (HudForet.KeptBehind(HudForet.ScreenArea(toasts[0].box, (toastDrop - drop) * toastLayer.lossyScale.y, KeepMargin))) continue;
+                toastDrop = drop;
+                toastLayer.anchoredPosition = ToastHome + Vector2.down * drop;
+                return;
+            }
         }
 
         void TrackToastArea()

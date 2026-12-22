@@ -372,3 +372,21 @@ Décision de l'utilisateur : Caléo n'a plus à passer le premier sur la deuxiè
 - Reflets : le premier calcul de la carte était saturé (pic 1866) ; le nouvel essai automatique l'a corrigé (pic 11,1). Première fois que cette reprise sert vraiment.
 - Tests (éditeur) : 15 sur 15 ; chacun passe le premier en 5 à 6 s ; les quatre bots en 14,6 s, jamais deux sur la même pierre ; map complète en 109 s sans chute.
 - Chrome (bots, build `v=202612222024`) : 101 s, 8 étapes sur 8, aucune chute, aucun à-coup de plus de 0,25 s.
+
+## 22/12/2026 — Écran dégagé : plus de bulles en haut, un seul indice sur le côté (quatre maps)
+
+Demande de l'utilisateur : trop de bulles de texte ; l'ordre des pouvoirs est déjà au sol ; l'indice « i » seulement sur le côté, un par palier, si l'équipe ne comprend vraiment pas.
+
+- **Panneau des pouvoirs** (`PowerRelay`) : plus jamais affiché. La logique `IPowerRelay` reste, elle sert aux repères au sol.
+- **Repères au sol** (`PowerSigns`) : seul rappel de l'ordre. Ceux des scènes sont gardés ; il en est posé un au lancement là où il manque (map 4, paliers 1 à 4), sur un sol qui porte toutes les pastilles.
+- **Indice** (`CaleaTutor`) : à droite sous la jauge, après **45 s** sans progrès (avancer de 2 m, franchir une étape, consigne qui change). Un seul par palier, 8 s au plus, retiré dès que l'équipe avance. Après 75 s, les pistes du décor brillent, sans texte.
+- **Retirés** : consigne au milieu de l'écran, accueil, explication des commandes, conseils de Caléa et Caléane, conseils des leviers, phrases des bots qui donnent la solution.
+- **Gardés, à confirmer** : titre du palier (1,9 s), sauvetage, éclat trouvé, mauvais levier, danger repéré par Caléa, chute de l'équipe, connexion d'une manette (tous à droite) ; alerte du courant ; répliques courtes au-dessus des personnages ; cartes de présentation d'épreuve.
+- **Langue** (`TonguePrompt`) : « Utiliser la langue » et le logo du bouton du téléphone, seulement quand elle est indispensable et qu'un joueur est à portée. Au clavier et à la manette, la touche est écrite en plus. Un anneau au-dessus de l'image garde son repère au bord de l'écran.
+- **Tests** : nouveaux `IndicesTests`. Adaptés, aucun désactivé : les deux tests de la frise deviennent `M1_Ordre_des_pouvoirs_au_sol_suit_le_relais_sans_panneau` ; `Guide_Calea_…`, `M1_Palier7_la_consigne_…` et `Map1_encart_du_guide_…` suivent la nouvelle règle.
+
+## 22/12/2026 — Map 3 : coopération des paliers 3 et 5, pont de cristal
+
+- **Palier 3** : le dernier anneau attend la révélation de Caléane (il se montre seul si elle est inactive). **Palier 5** : le dôme de Caléon protège de la chose du noir.
+- **Palier 1, blocage corrigé** : le porteur du cristal relais pouvait être arrêté par le bord de l'image, et le dernier restait seul de l'autre côté. L'équipe attend maintenant près de la sortie du pont et la caméra recule un peu plus (`Joueur_absent_relaye_…`, 8 cas sur 8).
+- Tests (éditeur) : grande série de 82, 80 réussis. Un échec venait de l'ancienne règle du guide (test adapté, réussi ensuite). L'autre est sur la map 4 : bots coincés sur la rampe finale ; il passe une fois sur deux, défaut antérieur, laissé à la refonte complète de la map 4.

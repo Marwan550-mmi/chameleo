@@ -10,12 +10,12 @@ namespace Chameleo
     /// cristaux et derrière les pics). Dessinés par-dessus le décor, donc jamais cachés :
     /// - de loin (un caméléon à moins de <see cref="SeeDistance"/> m) : petit anneau doré qui respire, « ici on peut s'accrocher » ;
     /// - à portée de langue : grand anneau qui bat, main qui agrippe, et pour un joueur humain l'étiquette de sa commande
-    ///   (« Langue : E », « Langue : X », « Bouton Langue ») ; rien pour un bot.
+    ///   (« Utiliser la langue », discret), seulement là où elle est indispensable pour avancer ; rien pour un bot.
     /// </summary>
     public class AnchorMarkers : MonoBehaviour
     {
         public const float SeeDistance = 16f;
-        const float Small = 46f, Big = 78f, Grow = 8f, ShowSpeed = 5f, FarAlpha = 0.7f;
+        const float EdgeSide = 0.1f, EdgeLow = 0.25f, EdgeHigh = 0.9f, Small = 46f, Big = 78f, Grow = 8f, ShowSpeed = 5f, FarAlpha = 0.7f;
         static readonly Color Gold = new Color(1f, 0.8f, 0.28f), Shut = new Color(0.72f, 0.72f, 0.76f);
 
         public static AnchorMarkers Instance { get; private set; }
@@ -25,7 +25,7 @@ namespace Chameleo
             public TongueAnchor anchor;
             public RectTransform root, chip;
             public CanvasGroup group, chipGroup;
-            public Image ring, halo;
+            public Image ring, halo, logo;
             public TMP_Text icon, chipText;
             public float size = Small;
         }
@@ -79,7 +79,8 @@ namespace Chameleo
             m.chipGroup = UIFactory.Group(m.chip);
             m.chipGroup.alpha = 0f;
             m.chipText = UIFactory.TextFill(m.chip, "Texte", "", TextRole.Caption, Gold, TextAlignmentOptions.Center, new Vector4(12f, 0f, 12f, 0f));
-            m.chipText.fontSize = 24f;
+            m.chipText.fontSize = TonguePrompt.FontSize;
+            m.logo = TonguePrompt.AddLogo(m.chip);
             m.chipText.font = UITheme.DisplayFont;
             markers[a] = m;
         }
@@ -99,7 +100,7 @@ namespace Chameleo
                 if (!a) { Destroy(m.root.gameObject); gone.Add(a); continue; }
                 float d = a.Nearest(out var who, out bool reach);
                 bool usable = a.active && a.isActiveAndEnabled;
-                // accroche fermée à ce caméléon (la branche du palier 3 une fois deux passés) : cadenas gris, jamais « Langue : E »
+                // accroche fermée à ce caméléon (la branche du palier 3 une fois deux passés) : cadenas gris, jamais « Utiliser la langue »
                 bool shut = usable && who && !a.CanBeTargetedBy(who);
                 string glyph = shut ? UIIcon.Lock : UIIcon.HandGrabbing;
                 if (m.icon.text != glyph) m.icon.text = glyph;
@@ -109,6 +110,12 @@ namespace Chameleo
                 bool near = usable && d <= SeeDistance;
                 var sp = cam ? cam.WorldToScreenPoint(a.AttachPoint) : Vector3.back;
                 bool onScreen = sp.z > 0f && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
+                // au bord du passage mais l'anneau est au-dessus de l'image : son repère reste au bord de l'écran, sinon rien ne dirait quoi faire
+                if (!onScreen && sp.z > 0f && reach && who.IsHuman && TonguePrompt.NeededToPass(who, a.AttachPoint))
+                {
+                    sp = new Vector3(Mathf.Clamp(sp.x, Screen.width * EdgeSide, Screen.width * (1f - EdgeSide)), Mathf.Clamp(sp.y, Screen.height * EdgeLow, Screen.height * EdgeHigh), sp.z);
+                    onScreen = true;
+                }
                 float target = hidden || !near || !onScreen ? 0f : reach ? 1f : FarAlpha;
                 m.group.alpha = Mathf.MoveTowards(m.group.alpha, target, dt * ShowSpeed);
                 if (m.group.alpha <= 0f) continue;
@@ -123,31 +130,22 @@ namespace Chameleo
                 m.ring.color = reach ? Color.Lerp(Gold, UITheme.Paper, 0.25f + 0.25f * beat) : tint;
                 m.icon.color = tint;
 
-                bool human = (reach || note != null) && who && who.IsHuman;
+                bool human = who && who.IsHuman && (note != null || reach && TonguePrompt.NeededToPass(who, a.AttachPoint));
                 m.chipGroup.alpha = Mathf.MoveTowards(m.chipGroup.alpha, human ? 1f : 0f, dt * ShowSpeed);
                 if (human)
                 {
-                    string label = note ?? Label(who);
+                    string label = note ?? TonguePrompt.Label(who);
                     m.chipText.color = note != null ? Shut : Gold;
                     if (m.chipText.text != label)
                     {
                         m.chipText.text = label;
-                        m.chip.sizeDelta = new Vector2(m.chipText.GetPreferredValues(label).x + 30f, 40f);
+                        TonguePrompt.Fit(m.chip, m.chipText, m.logo, label, note == null);
                     }
                 }
                 float scale = layer.lossyScale.x > 0f ? 1f / layer.lossyScale.x : 1f;
                 m.root.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale);
             }
             foreach (var a in gone) markers.Remove(a);
-        }
-
-        /// <summary>« Langue : E » au clavier, « Langue : X » à la manette, « Bouton Langue » sur un téléphone.</summary>
-        static string Label(ChameleonCharacter c)
-        {
-            var kind = c.ActiveKind;
-            if (kind == ControllerKind.Keyboard || kind == ControllerKind.Gamepad)
-                return "Langue : " + CaleaGuide.ControlName(c, CaleaGuide.Control.Tongue);
-            return "Bouton Langue";
         }
     }
 }

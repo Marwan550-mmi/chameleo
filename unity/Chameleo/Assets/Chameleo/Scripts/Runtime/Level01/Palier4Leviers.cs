@@ -211,10 +211,10 @@ namespace Chameleo.Level01
                 if (!near) continue;
                 if (c.Id != CharacterId.Caleo)
                 {
-                    if (NotificationCenter.Post(NoticeKind.Alert, GameText.OnlyCaleoLever, null, "levier-seul-caleo", 10f))
+                    if (NotificationCenter.Post(NoticeKind.Advice, GameText.OnlyCaleoLever, null, "levier-seul-caleo", 10f))
                         PhoneFeedback.Send(c, PhoneFeedback.Strength.Light, GameText.OnlyCaleoLeverPhone, PhoneFeedback.Info, true);
                 }
-                else if (!seen && NotificationCenter.Post(NoticeKind.Info, GameText.LeverWaitSign, null, "levier-attendre-symbole", 20f))
+                else if (!seen && NotificationCenter.Post(NoticeKind.Advice, GameText.LeverWaitSign, null, "levier-attendre-symbole", 20f))
                     PhoneFeedback.Send(c, PhoneFeedback.Strength.Light, GameText.LeverWaitSignPhone, PhoneFeedback.Info, true);
             }
         }

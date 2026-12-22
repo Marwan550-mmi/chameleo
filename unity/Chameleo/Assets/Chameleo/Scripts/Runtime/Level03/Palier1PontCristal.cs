@@ -39,6 +39,13 @@ namespace Chameleo.Level03
         bool After(ChameleonCharacter c) => c.Feet.z > bridgeEnd.position.z - 0.3f;
         bool OnBridge(ChameleonCharacter c) => !Before(c) && !After(c);
         Vector3 Across => bridgeEnd.position + Vector3.forward * 1.6f;
+        /// <summary>Où patientent ceux qui sont passés : à côté de la sortie du pont, jamais plus loin que le cristal relais. Plus loin, ils
+        /// tiraient l'image vers l'avant et le bord arrêtait le porteur du relais avant sa plaque : le dernier restait seul derrière.</summary>
+        Vector3 Beside => Across + Vector3.left * 1.8f;
+
+        /// <summary>Un caméléon tient un cristal de chaque côté du gouffre : la caméra recule un peu plus, le temps de l'épreuve.</summary>
+        const float BothBanksBonus = 4f;
+        public override float CoopSpreadBonus => IsStarted && !IsComplete ? coopSpreadBonus + BothBanksBonus : coopSpreadBonus;
 
         /// <summary>Le bot qui tient le cristal violet : Caléo de préférence (comme sur la fiche), sinon le dernier bot de ce côté.</summary>
         ChameleonCharacter Keeper()
@@ -86,7 +93,7 @@ namespace Chameleo.Level03
             {
                 if (CountBefore() == 0 && !SomeoneOnBridge()) return DefaultOrder(bot);
                 return bot == Relay() ? BotOrder.Stay(farPlate.transform.position, bridgeStart.position, "tient le cristal relais")
-                                      : BotOrder.Stay(Across + Vector3.forward * 1.5f + Formation(bot) * 0.6f, bridgeStart.position, "attend les autres");
+                                      : BotOrder.Stay(Beside + Formation(bot) * 0.4f, bridgeStart.position, "attend les autres");
             }
             bool keeper = bot == Keeper();
             if (keeper && CountBefore() > 1) return BotOrder.Stay(nearPlate.transform.position, bridgeEnd.position, "tient le cristal violet");

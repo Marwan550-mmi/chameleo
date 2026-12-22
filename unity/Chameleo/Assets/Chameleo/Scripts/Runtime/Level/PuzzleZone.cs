@@ -65,6 +65,9 @@ namespace Chameleo
         protected virtual void OnForceComplete() { }
         protected virtual void OnCompleted() { }
 
+        /// <summary>Essais réussis à l'intérieur de l'épreuve (manche gagnée, couleur juste…) : un de plus, l'équipe n'est pas bloquée.</summary>
+        public virtual int StepsDone => 0;
+
         /// <summary>Ordre pour un bot pendant ce palier.</summary>
         public virtual BotOrder GetOrder(ChameleonCharacter bot) => DefaultOrder(bot);
 

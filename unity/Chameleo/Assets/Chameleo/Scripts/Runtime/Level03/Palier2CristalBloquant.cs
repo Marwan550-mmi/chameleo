@@ -16,6 +16,7 @@ namespace Chameleo.Level03
         public BreakableCrystal wall;
         public Transform caleoStand, waitPoint;
         public ColorLock Lock { get; private set; }
+        public override int StepsDone => Lock ? Lock.Step : 0;
 
         Vector3 Forward => exitLine ? exitLine.forward : Vector3.forward;
 

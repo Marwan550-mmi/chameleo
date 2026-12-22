@@ -15,7 +15,8 @@ namespace Chameleo.Level01
     /// </summary>
     public class PowerFloorSign : MonoBehaviour
     {
-        const float Pip = 0.6f, Gap = 1.75f, TeamRange = 18f, Lift = 0.05f;
+        public const float Pip = 0.6f, Gap = 1.75f;
+        const float TeamRange = 18f, Lift = 0.05f;
 
         public PuzzleZone zone;
         [Tooltip("Pouvoirs attendus, dans l'ordre (repris de l'épreuve quand elle les donne elle-même)")] public CharacterId[] steps = new CharacterId[0];
@@ -66,7 +67,7 @@ namespace Chameleo.Level01
             }
         }
 
-        static Vector3 ViewAway()
+        public static Vector3 ViewAway()
         {
             Vector3 v = GroupCamera.Main ? -GroupCamera.Main.offset : Camera.main ? Camera.main.transform.forward : Vector3.left;
             v.y = 0f;

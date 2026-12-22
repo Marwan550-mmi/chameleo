@@ -224,9 +224,12 @@ namespace Chameleo.Tests
             SceneManager.LoadScene("Niveau01_GrandeForet");
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            // l'encart ne sert plus qu'aux avertissements (22/12/2026) : le guide ne parle plus d'office au début de la map
+            yield return TestKit.Wait(3f);
+            Assert.IsTrue(CaleaGuide.Say("essai-courant", "Le courant emporte un ami !", GuideKind.Warning), "un avertissement s'affiche toujours");
             yield return TestKit.WaitUntil(() => Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Any(r => r.name == "Guide_Calea" && r.gameObject.activeInHierarchy), 20f);
             var guide = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Guide_Calea" && r.gameObject.activeInHierarchy);
-            Assert.IsNotNull(guide, "le guide parle au début de la map 1");
+            Assert.IsNotNull(guide, "encart affiché");
             yield return TestKit.Wait(1f);
             var bubble = (RectTransform)guide.Find("Bulle");
             Assert.IsNotNull(guide.Find("Bulle/encart"), "encart du kit Forêt");

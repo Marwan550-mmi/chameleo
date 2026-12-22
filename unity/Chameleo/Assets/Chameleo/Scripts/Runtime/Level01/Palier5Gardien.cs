@@ -27,6 +27,7 @@ namespace Chameleo.Level01
 
         public bool IsOpen => !giant || giant.PassageOpen;
         public GuardianMemory Memory => mechanism ? mechanism.Memory : null;
+        public override int StepsDone => Memory ? Memory.Round : 0;
 
         void Start()
         {

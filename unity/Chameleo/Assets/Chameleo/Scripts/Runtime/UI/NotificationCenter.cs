@@ -4,8 +4,9 @@ using UnityEngine;
 
 namespace Chameleo
 {
-    public enum NoticeKind { Info, Success, Alert, Failure, Dialogue, Joined, Left }
+    public enum NoticeKind { Info, Success, Alert, Failure, Dialogue, Joined, Left, Advice }
 
+    // Advice : conseil, jamais écrit sur la télé (téléphone et tests seulement)
     /// <summary>
     /// Point d'entrée unique des messages affichés en jeu. Anti-doublon : un même message (ou une même clé) n'est pas reposté
     /// avant la fin de son délai. Le HUD est le seul abonné qui affiche ; les tests lisent les compteurs.

@@ -5,8 +5,12 @@ namespace Chameleo.Level04
 {
     /// <summary>Palier 4 — Le pont dans le vent : Caléo tend le pont au treuil ; on traverse pendant l'accalmie (Caléa l'annonce)
     /// ou sous le bouclier de Caléon.</summary>
-    public class Palier4PontVent : PuzzleZone
+    public class Palier4PontVent : PuzzleZone, IPowerRelay
     {
+        static readonly CharacterId[] Relay = { CharacterId.Caleo, CharacterId.Caleon };
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone => IsComplete ? 2 : bridge && bridge.IsTight ? 1 : 0;
+
         public WinchBridge bridge;
         public WindGust gust;
         public Transform caleoStand, bridgeStart;

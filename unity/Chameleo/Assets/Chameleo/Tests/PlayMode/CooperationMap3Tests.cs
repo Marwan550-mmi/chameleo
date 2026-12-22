@@ -54,8 +54,10 @@ namespace Chameleo.Tests
             yield return Load();
             Assert.AreEqual(0, TrialTeaserCatalog.CountFor(Scene), "aucune présentation qui retient les commandes");
             var signs = Object.FindObjectsByType<PowerFloorSign>(FindObjectsSortMode.None).OrderBy(s => s.zone.index).ToArray();
-            Assert.AreEqual(new[] { 1, 2, 4, 6 }, signs.Select(s => s.zone.index).ToArray(), "un repère par épreuve à pouvoir");
-            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Caleo }, signs[3].Steps, "pont vivant : Caléane puis Caléo");
+            Assert.AreEqual(new[] { 1, 2, 3, 4, 5, 6 }, signs.Select(s => s.zone.index).ToArray(), "un repère par épreuve à pouvoir");
+            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Caleo }, signs[5].Steps, "pont vivant : Caléane puis Caléo");
+            Assert.AreEqual(new[] { CharacterId.Caleane }, signs[2].Steps, "stalactites : Caléane");
+            Assert.AreEqual(new[] { CharacterId.Caleon }, signs[4].Steps, "chose du noir : Caléon");
             foreach (var s in signs)
                 Assert.IsTrue(Physics.Raycast(s.transform.position + Vector3.up, Vector3.down, 1.3f, Layers.SolidMask, QueryTriggerInteraction.Ignore),
                               $"repère du palier {s.zone.index} posé sur le sol ({s.transform.position})");
@@ -96,6 +98,79 @@ namespace Chameleo.Tests
             Time.timeScale = 1f;
             Debug.Log($"M3L_PONT Caléane inactive : pont levé {zone.bridge.IsTight} en {Time.time - start:0} s");
             Assert.IsTrue(zone.bridge.IsTight, "le levier finit par apparaître, Caléo le tire");
+        }
+
+        /// <summary>Palier 3 : le dernier anneau n'existe pour personne avant le prisme ; une Caléane inactive ne bloque pas l'équipe.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Stalactites_le_dernier_anneau_attend_Caleane([Values(false, true)] bool idle)
+        {
+            yield return Load();
+            for (int i = 0; i < 4; i++) Human((CharacterId)i);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(2, true);
+            var zone = (Palier3Stalactites)dir.zones[2];
+            yield return TestKit.Wait(1f);
+            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
+            Assert.IsFalse(zone.RingFound || zone.ring.CanBeTargetedBy(caleon), "anneau caché au départ");
+            Assert.IsTrue(zone.ringRenderers.Length == 2 && zone.ringRenderers.All(r => !r.enabled), "rien ne se voit");
+            if (idle)
+            {
+                Human(CharacterId.Caleane).Move = Vector2.right * 0.4f;        // elle a joué, puis pose sa manette
+                yield return TestKit.Wait(0.3f);
+                Human(CharacterId.Caleane);
+                Time.timeScale = 4f;
+                yield return TestKit.WaitUntil(() => zone.RingFound, 60f);
+                Time.timeScale = 1f;
+                Debug.Log($"M3L_ANNEAU Caléane inactive : trouvé {zone.RingFound} à {zone.Elapsed:0} s");
+                Assert.IsTrue(zone.RingFound && zone.Elapsed > 40f, "il finit par apparaître, pas avant 45 s");
+            }
+            else
+            {
+                var caleane = ChameleonCharacter.Find(CharacterId.Caleane);
+                caleane.Teleport(zone.waitPoint.position + Vector3.up * 0.05f, Quaternion.identity);
+                yield return TestKit.Wait(0.3f);
+                var input = Human(CharacterId.Caleane);
+                input.Power = true;
+                yield return TestKit.WaitUntil(() => zone.RingFound, 3f);
+                Assert.IsTrue(zone.RingFound, "son prisme, depuis la corniche basse, montre l'anneau");
+            }
+            yield return TestKit.Wait(0.2f);
+            Assert.IsTrue(zone.ring.CanBeTargetedBy(caleon) && zone.ringRenderers.All(r => r.enabled), "visible et utilisable par tous");
+            Assert.AreEqual(1, zone.RelayDone);
+        }
+
+        /// <summary>Palier 5 : hors d'une niche, le plongeon renvoie au point de contrôle, sauf sous le dôme de Caléon.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Chose_du_noir_le_dome_de_Caleon_protege([Values(false, true)] bool dome)
+        {
+            yield return Load();
+            var inputs = Enumerable.Range(0, 4).ToDictionary(i => (CharacterId)i, i => Human((CharacterId)i));
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(4, true);
+            var zone = (ShelterCrossing)dir.zones[4];
+            var predator = zone.predator;
+            var open = predator.areaCenter;
+            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            caleo.Teleport(open + Vector3.up * 0.1f, Quaternion.identity);
+            caleon.Teleport(open + new Vector3(1.1f, 0.1f, 0f), Quaternion.identity);
+            predator.phase = Mathf.Repeat(3f - Time.time, predator.period);     // plongeon dans moins de 5 s
+            int falls = 0;
+            void OnFell(ChameleonCharacter c) => falls++;
+            GameEvents.CharacterFell += OnFell;
+            yield return TestKit.WaitUntil(() => predator.IsWarning, 8f);
+            yield return TestKit.Wait(0.6f);
+            inputs[CharacterId.Caleon].Power = dome;
+            int before = predator.Dives;
+            yield return TestKit.WaitUntil(() => predator.Dives > before, 6f);
+            yield return TestKit.Wait(0.8f);
+            GameEvents.CharacterFell -= OnFell;
+            Debug.Log($"M3L_DOME dôme {dome} : plongeons {predator.Dives}, touchés {predator.Hits}, chutes {falls}, Caléo {caleo.Feet}");
+            Assert.Greater(predator.Dives, before, "la chose a plongé");
+            Assert.Greater(predator.Hits, 0, "sur eux");
+            if (dome) Assert.AreEqual(0, falls, "le dôme les garde en place"); else Assert.Greater(falls, 0, "sans dôme, ils repartent du point de contrôle");
         }
 
         /// <summary>La créature plonge à heure fixe : ni la traversée ni l'attente au pont vivant ne doivent être frappées (Chrome, 22/12 : 4 chutes au palier 6).</summary>

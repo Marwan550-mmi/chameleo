@@ -4,8 +4,20 @@ namespace Chameleo.Level04
 {
     /// <summary>Palier 2 — Saut de cime en cime : Caléo propulse ses frères à la catapulte, puis se balance seul à l'accroche
     /// pendant une accalmie entre deux rafales.</summary>
-    public class Palier2Cimes : PuzzleZone
+    public class Palier2Cimes : PuzzleZone, IPowerRelay
     {
+        static readonly CharacterId[] Relay = { CharacterId.Caleo };
+        public CharacterId[] RelaySteps => Relay;
+        /// <summary>Sa Force a servi quand tous ses frères sont de l'autre côté.</summary>
+        public int RelayDone
+        {
+            get
+            {
+                foreach (var c in ChameleonCharacter.All) if (c.Id != CharacterId.Caleo && !IsPastExit(c)) return 0;
+                return 1;
+            }
+        }
+
         public Catapult catapult;
         public Transform caleoStand, bedPoint, takeoff, landing;
         public TongueAnchor[] anchors = new TongueAnchor[0];

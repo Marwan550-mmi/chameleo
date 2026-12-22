@@ -108,11 +108,12 @@ namespace Chameleo.Tests
 
             string all = string.Join(" | ", spoken.Select(l => $"{l.kind}:{l.text}"));
             Debug.Log("CALEA_GUIDE " + all);
-            Assert.GreaterOrEqual(spoken.Count, 3, "Caléa accueille, explique et guide le joueur : " + all);
-            Assert.IsTrue(spoken.Any(l => l.kind == GuideKind.Tutorial), "premières explications données par Caléa");
-            Assert.IsTrue(spoken.Any(l => l.text.StartsWith("Caléo, ")), "Caléa s'adresse au joueur par le prénom de son caméléon");
-            for (int i = 1; i < spoken.Count; i++)
-                Assert.AreNotEqual(spoken[i - 1].text, spoken[i].text, "jamais deux fois la même indication de suite");
+            Assert.IsEmpty(spoken.Where(l => l.kind != GuideKind.Warning), "aucun conseil d'office à l'entrée du palier : " + all);
+            var tutor = Object.FindFirstObjectByType<CaleaTutor>();
+            Assert.AreEqual(0, tutor.Given, "30 s sans avancer : pas encore d'indice");
+            yield return TestKit.WaitUntil(() => tutor.Given > 0, CaleaTutor.StuckDelay);
+            Assert.AreEqual(1, tutor.Given, "vraiment bloqué : un seul indice");
+            Assert.IsTrue(HUD.Current.HintShown, "affiché sur le côté");
 
             // aucune autre source d'indication : pas de bulle « indice » dans le décor, pas de consigne dans les répliques des autres
             Assert.IsFalse(WorldBubble.History.Any(b => b.kind == BubbleKind.Hint), "plus aucune bulle d'indice anonyme : " +
@@ -744,50 +745,11 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// La frise des pouvoirs ne devance jamais le titre de son palier (audit UX du 18/12/2026 : « Caléane › Caléo » des trois leviers
-        /// déjà à l'écran sous « Palier 5/7 · Le gué invisible »). Les bots jouent le gué puis entrent aux trois leviers : tant que le
-        /// HUD montre encore un autre titre que celui du palier en cours, la frise reste cachée ; celle des leviers se montre ensuite.
-        /// </summary>
-        [UnityTest, Timeout(400000)]
-        public IEnumerator M1_Frise_jamais_avant_le_titre_de_son_palier()
-        {
-            yield return Load(Map1);
-            var dir = LevelDirector.Current;
-            dir.JumpToZone(4, true);
-            var levers = dir.zones[5];
-            var hud = Object.FindFirstObjectByType<HUD>();
-            var early = new System.Collections.Generic.List<string>();
-            int shownAfter = 0;
-            float start = Time.time, stop = -1f;
-            Time.timeScale = 3f;
-            try
-            {
-                while (Time.time - start < 240f && (stop < 0f || Time.unscaledTime < stop))
-                {
-                    // aux leviers : vitesse normale et 12 s réelles (le HUD compte en temps réel : annonce, puis frise pendant 6 s)
-                    if (stop < 0f && levers.IsStarted) { stop = Time.unscaledTime + 12f; Time.timeScale = 1f; }
-                    if (PowerRelay.Instance && PowerRelay.Instance.Showing(out _, out _))
-                    {
-                        string label = hud ? hud.ObjectiveShown : "", title = ObjectiveTracker.Text.title;
-                        if (label != title) { if (early.Count < 6) early.Add($"frise sous « {label} » (palier en cours « {title} ») à {Time.time - start:0.0} s"); }
-                        else if (dir.CurrentZone == levers) shownAfter++;
-                    }
-                    yield return null;
-                }
-            }
-            finally { Time.timeScale = 1f; }
-            Debug.Log($"M1_FRISE_TITRE leviers commencés {stop > 0f}, frise trop tôt {early.Count}, frise des leviers sous son titre {shownAfter} images — {string.Join(" | ", early)}");
-            Assert.Greater(stop, 0f, "les bots passent le gué et arrivent aux trois leviers");
-            Assert.IsEmpty(early, "la frise attend le titre de son palier");
-            Assert.Greater(shownAfter, 0, "la frise des leviers se montre une fois son titre affiché");
-        }
-
-        /// <summary>
-        /// Frise des relais de pouvoirs (code couleur de la map 1) : pendant la porte de ronces, trois pastilles dans l'ordre
-        /// (Caléane, Caléon, Caléo) ; la roue trouvée coche la première.
+        /// Plus aucun panneau de pouvoirs en haut (décision du 22/12/2026) : le repère au sol de la porte de ronces porte l'ordre, seul,
+        /// et suit l'épreuve (remplace les deux tests de l'ancienne frise : titre avant la frise, pastilles et coches).
         /// </summary>
         [UnityTest]
-        public IEnumerator M1_Frise_des_pouvoirs_suit_le_relais()
+        public IEnumerator M1_Ordre_des_pouvoirs_au_sol_suit_le_relais_sans_panneau()
         {
             yield return Load(Map1);
             var dir = LevelDirector.Current;
@@ -795,54 +757,15 @@ namespace Chameleo.Tests
             dir.JumpToZone(1, true);
             var gate = (Chameleo.Level01.PorteDeRonces)dir.zones[1];
             Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Calea, CharacterId.Caleo }, gate.RelaySteps);
-            // le titre du palier (bandeau du kit Forêt) et la frise, tous deux en haut au centre, ne s'affichent jamais ensemble
-            bool announced = false, together = false;
-            for (float t = 0f; t < 6f; t += Time.unscaledDeltaTime)                // l'annonce (3 s) et le retour de la frise
+            var sign = Object.FindObjectsByType<Chameleo.Level01.PowerFloorSign>(FindObjectsSortMode.None).Single(p => p.zone == gate);
+            Assert.AreEqual(gate.RelaySteps, sign.Steps, "au sol : les mêmes pouvoirs, dans le même ordre");
+            gate.wheel.MarkFound();
+            for (float t = 0f; t < 6f; t += Time.unscaledDeltaTime)
             {
-                bool announcing = HUD.AnnounceArea.width > 0f;
-                announced |= announcing;
-                var group = PowerRelay.Instance ? PowerRelay.Instance.Card.GetComponent<CanvasGroup>() : null;
-                together |= announcing && group && group.alpha > 0.5f;
+                Assert.IsNull(PowerRelay.Instance, "aucun panneau de pouvoirs, ni au début ni après une étape");
                 yield return null;
             }
-            Assert.IsTrue(announced, "le titre du palier s'affiche au début de la porte de ronces");
-            Assert.IsFalse(together, "la frise s'efface pendant le titre du palier (le bandeau la recouvrait dans Chrome)");
-            yield return TestKit.WaitUntil(() => PowerRelay.Instance && PowerRelay.Instance.Showing(out _, out _), 20f);
-            Assert.IsTrue(PowerRelay.Instance.Showing(out int count, out _), "la frise apparaît pendant la porte de ronces");
-            Assert.AreEqual(3, count, "une pastille par pouvoir");
-            gate.wheel.MarkFound();
-            yield return TestKit.Wait(1.5f);
-            PowerRelay.Instance.Showing(out _, out int done);
-            Assert.GreaterOrEqual(done, 1, "la roue trouvée coche Caléane");
-            Assert.LessOrEqual(Mathf.Abs(gate.RelayDone - done), 1, "la frise suit l'épreuve");
-            // retour de la professeure : la frise dit à quoi elle sert et chaque pastille est nommée, sans rien qui se chevauche
-            yield return TestKit.Wait(0.5f);
-            var card = PowerRelay.Instance.Card;
-            var texts = card.GetComponentsInChildren<TMPro.TMP_Text>().Where(t => t.gameObject.activeInHierarchy).Select(t => t.text).ToList();
-            Assert.IsTrue(texts.Any(t => t.Contains("dans l'ordre")), "titre qui explique la frise : " + string.Join(" / ", texts));
-            foreach (var word in new[] { "Caléane", "Révélation", "Caléa", "Vigilance", "Caléo", "Force" })
-                Assert.Contains(word, texts, $"« {word} » écrit sous sa pastille");
-            var pips = card.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Pastille_Pouvoir" && r.gameObject.activeInHierarchy).OrderBy(r => r.position.x).ToList();
-            var chevrons = card.GetComponentsInChildren<RectTransform>().Where(r => r.name.StartsWith("Chevron_") && r.gameObject.activeInHierarchy).OrderBy(r => r.position.x).ToList();
-            var checks = card.GetComponentsInChildren<RectTransform>(true).Where(r => r.name == "Coche").ToList();
-            Assert.AreEqual(3, pips.Count, "trois pastilles");
-            Assert.AreEqual(2, chevrons.Count, "deux chevrons");
-            Rect cardRect = ScreenRect(card);
-            for (int i = 0; i < pips.Count; i++)
-            {
-                Assert.IsTrue(Inside(ScreenRect(pips[i]), cardRect), $"pastille {i + 1} dans la carte");
-                if (i < chevrons.Count)
-                {
-                    var a = ScreenRect(pips[i]); var b = ScreenRect(pips[i + 1]); var c = ScreenRect(chevrons[i]);
-                    Assert.IsFalse(a.Overlaps(c) || b.Overlaps(c), $"chevron {i + 1} entre deux pastilles, sans les toucher");
-                    Assert.AreEqual((a.center.x + b.center.x) * 0.5f, c.center.x, 1.5f, $"chevron {i + 1} centré entre ses deux pastilles");
-                }
-            }
-            foreach (var check in checks)
-            {
-                Assert.IsTrue(Inside(ScreenRect(check), cardRect), "coche dans la carte");
-                foreach (var chevron in chevrons) Assert.IsFalse(ScreenRect(check).Overlaps(ScreenRect(chevron)), "coche à l'écart des chevrons");
-            }
+            Assert.GreaterOrEqual(gate.RelayDone, 1, "la roue trouvée compte toujours pour Caléane");
         }
 
         static Rect ScreenRect(RectTransform r)

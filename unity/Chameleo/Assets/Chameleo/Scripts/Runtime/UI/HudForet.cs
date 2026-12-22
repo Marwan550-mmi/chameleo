@@ -239,7 +239,7 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ alerte (maquette : x 60 → 760, y 270 → 346)
 
-        public const float AlertWidth = 700f, AlertHeight = 76f;
+        public const float AlertWidth = 440f, AlertHeight = 76f, AlertFont = 23f;
         static readonly Rect AlertShape = new Rect(60f, 270f, 700f, 76f);
 
         /// <summary>Longue pilule crème cerclée de vert, pastille d'icône à gauche (disque vert foncé, couleur de l'alerte, anneau crème).</summary>
@@ -255,6 +255,7 @@ namespace Chameleo
             HudKit.Pose(disc.transform, "alerte_anneau", new Vector2(0.5f, 0.5f), Vector2.zero);
             UIFactory.Icon(disc.transform, "Icone", glyph, 26f, HudKit.Cream, new Vector2(0.5f, 0.5f), Vector2.zero);
             var label = UIFactory.TextFill(box, "Texte", text, TextRole.Label, HudKit.Ink, TextAlignmentOptions.Left, new Vector4(90f, 8f, 34f, 8f));
+            label.fontSize = AlertFont;
             height = Mathf.Max(AlertHeight, label.GetPreferredValues(text, AlertWidth - 124f, 0f).y + 28f);
             box.sizeDelta = new Vector2(AlertWidth, height);
             return box;
