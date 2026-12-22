@@ -51,9 +51,9 @@
     var buildUrl = "Build";
     var config = {
       arguments: [],
-      dataUrl: buildUrl + "/0bb49b4a17d62f652a6b40f57c213491.data.unityweb?v=202612221851",
-      frameworkUrl: buildUrl + "/a999256b4aa3e656061697ec80fe296b.framework.js.unityweb?v=202612221851",
-      codeUrl: buildUrl + "/7bd06bdf105ca68c30b7ed245a56afc5.wasm.unityweb?v=202612221851",
+      dataUrl: buildUrl + "/e23e37e593bd6e28af162f27a16d6d6b.data.unityweb?v=202612221925",
+      frameworkUrl: buildUrl + "/a999256b4aa3e656061697ec80fe296b.framework.js.unityweb?v=202612221925",
+      codeUrl: buildUrl + "/5228c457f8caee1a812a18bd832a6bff.wasm.unityweb?v=202612221925",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Chameleo",
       productName: "Chaméléo",
@@ -65,7 +65,7 @@
       autoSyncPersistentDataPath: true
     };
     var script = document.createElement("script");
-    script.src = buildUrl + "/a59a240663eb09c10bbacfee2aad1133.loader.js?v=202612221851";
+    script.src = buildUrl + "/e568c6d05f013bb9d2c91cd478a2912e.loader.js?v=202612221925";
     script.onload = function () {
       createUnityInstance(canvas, config, function (p) { bar.style.width = (100 * p) + "%"; })
         .then(function () { loading.style.display = "none"; canvas.focus(); })
