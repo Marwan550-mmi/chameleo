@@ -284,7 +284,7 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - Palier 4 plus long dans Chrome (70 s) que dans l'éditeur (38 s).
   - Pieds qui glissent environ 10 % du temps de marche pour Caléon et Caléane.
   - Si un joueur prend Caléane et ne fait rien, le palier 1 n'avance pas.
-  - Les matériaux d'eau, d'écume et de cascade modifiés ne sont pas commités (liste des fichiers interdits) : les couleurs des cascades viennent de `Niveau02Builder.Cooperation.cs` et sont dans le build WebGL.
+  - Les matériaux d'eau, d'écume et de cascade de la map 2, d'abord laissés hors commit (liste des fichiers interdits), ont été publiés ensuite avec l'accord du responsable (`99232d3`).
 - Non fait : partie au clavier dans Chrome et test sur un vrai téléphone.
 
 ## 22/12/2026 — Vérifications après la map 2
@@ -296,3 +296,22 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
 - **Map 1, palier 3, levier** : vu dans Chrome (build `v=202612221515`, bots) ; le cercle doré, le halo et le rayon se voient bien. Rien à corriger.
 - **Trois shaders « not supported »** : internes à Unity (URP), 21 Ko en tout. Ils contiennent des passes écrites pour un niveau graphique (4.5) que WebGL 2 n'a pas : copie multi-échantillons, débogage HDR, fondu par stencil (mode non choisi dans les réglages du projet). Aucun effet visible trouvé. Les retirer demanderait de modifier le paquet URP ; le message n'est pas masqué.
 - Non fait : plusieurs parties complètes à la suite dans le navigateur.
+
+## 22/12/2026 — Map 3 : préparation (lecture seule, aucune correction faite)
+
+Scène de la campagne : `Niveau03_GrottesLumiere`, construite par `Niveau03LumiereBuilder.cs`. L'ancienne map 3 (`Niveau03_GrottesCristal`) n'est pas concernée. Relevé fait dans le code et les matériaux, sans lancer le jeu : les lignes « à confirmer » doivent être vues en jeu avant toute correction. Début du travail seulement quand la map 1 est stable (palier 6 : 10 passages sur 10).
+
+| Ordre | Écart avec les maps 1 et 2 | Constat | Fichiers |
+|---|---|---|---|
+| 1 | État de départ | À mesurer d'abord : tests `M3L_*`, `Audit_map3_quatre_bots`, puis une partie dans Chrome (chutes, attentes, images/s) | `NouvellesMapsTests.cs`, `AuditGameplayTests.cs` |
+| 2 | Pauses | Établi : cinq présentations d'épreuve (paliers 1, 2, 4, 5, 6) bloquent les commandes ; retirées de la map 1 à la demande de la professeure. La map 2 en garde quatre au catalogue | `TrialTeaserCatalog.cs` |
+| 3 | Repères au sol | Établi : aucun signe de pouvoir au sol (`PowerFloorSign`), présent sur les maps 1 et 2. Utile surtout au cristal bloquant, au sentier et au levier | `Niveau03LumiereBuilder.cs`, modèle : `Niveau02Builder.Cooperation.cs` |
+| 4 | Coopération | Établi : le palier 3 se franchit chacun pour soi à la langue ; au palier 5, le bouclier de Caléon prévu par la fiche n'est pas demandé ; au palier 6, les bots tirent le levier sans attendre que Caléane le révèle | `CrossingCourse.cs`, `ShelterCrossing`, `Palier6PontPierre.cs` |
+| 5 | Chutes | À confirmer : pas de bord protégé au palier 3 ni sur le sentier (2,6 m de large), alors que la map 2 a une corniche invisible | `Niveau03LumiereBuilder.cs` |
+| 6 | Joueur inactif | À confirmer : la serrure de couleurs (palier 2) attend les quatre caméléons ; un joueur qui ne fait rien peut bloquer l'équipe. Même question au cristal violet | `ColorLock.cs`, `Palier1PontCristal.cs` |
+| 7 | HUD | Établi : kit illustré actif sur les maps 1 et 2 seulement ; la map 3 garde l'ancien HUD (kit Cristal non activé) | `HudKit.cs` |
+| 8 | Lueurs | Établi : `M_Cristal_Sur_Violet` a une couleur de lueur mais pas le mot-clé `_EMISSION`. Les quatre `M_Cristal_Eteint_*` sont dans le même cas, mais ils doivent paraître éteints avant la finale : ne pas les rallumer par une passe globale | `Niveau03LumiereBuilder.cs` |
+| 9 | Caméra | À confirmer : décalage plus haut (16 m) et grandes stalactites devant l'équipe ; l'estompage existe déjà et a un test (`Map3_palier3_aucune_paroi_ne_cache_l_equipe`) | `Niveau03LumiereBuilder.cs`, `ComprehensionTests.cs` |
+
+- Déjà acquis, car commun à toutes les maps : le saut toujours accepté au sol, même sur une image longue.
+- À ne pas toucher sans accord : `M_Pont_Cristal`, `M_Predateur`, matériaux d'eau et de cascade de la map 3 (liste des fichiers interdits). Le constructeur les modifie : ils resteront hors commit après une reconstruction.
