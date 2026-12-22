@@ -143,7 +143,7 @@ namespace Chameleo.EditorTools
         // ------------------------------------------------------------------ fissures et symboles
 
         /// <summary>Fissures d'une dalle : lignes brisées qui rayonnent d'un point, posées à plat (face vers le haut).</summary>
-        internal static Mesh Cracks(int seed, float half)
+        internal static Mesh Cracks(int seed, float half, float widest = 0.06f, float reach = 1f, string prefix = "Fissures_")
         {
             var rng = new System.Random(seed);
             float R() => (float)rng.NextDouble();
@@ -154,11 +154,11 @@ namespace Chameleo.EditorTools
             {
                 float a = k * Mathf.PI / 3f + R() * 0.6f;
                 Vector3 p = origin, dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                float width = 0.06f;
+                float width = widest;
                 for (int s = 0; s < 4; s++)
                 {
                     dir = Quaternion.Euler(0f, (R() - 0.5f) * 60f, 0f) * dir;
-                    Vector3 q = p + dir * Mathf.Lerp(0.15f, 0.28f, R());
+                    Vector3 q = p + dir * (Mathf.Lerp(0.15f, 0.28f, R()) * reach);
                     q.x = Mathf.Clamp(q.x, -half, half);
                     q.z = Mathf.Clamp(q.z, -half, half);
                     Vector3 side = Vector3.Cross(Vector3.up, (q - p).normalized) * width * 0.5f;
@@ -170,7 +170,7 @@ namespace Chameleo.EditorTools
                     width *= 0.7f;
                 }
             }
-            return SaveMesh(Finish(new Mesh { name = "Fissures_" + seed }, v, t), "Fissures_" + seed);
+            return SaveMesh(Finish(new Mesh { name = prefix + seed }, v, t), prefix + seed);
         }
 
         /// <summary>Symbole plat (plan XY, face vers -Z), environ un mètre : 0 feuille, 1 goutte, 2 soleil, 3 lune.</summary>

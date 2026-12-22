@@ -24,7 +24,7 @@ namespace Chameleo
         {
             ["Niveau01_GrandeForet"] = new[]
             {
-                new Step("Les pierres de couleur", "Traversez le ruisseau sur les pierres qui tiennent !", "Le ruisseau est franchi !"),
+                new Step("Les pierres du ruisseau", "Traversez le ruisseau sur les pierres intactes !", "Le ruisseau est franchi !"),
                 new Step("La porte de ronces", "Trouvez le mécanisme caché qui ouvre la porte de ronces !", "La porte de ronces s'est ouverte !"),
                 new Step("La branche", "Balancez-vous à la branche, puis tirez le levier !", "Le pont-levis est baissé !"),
                 new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),

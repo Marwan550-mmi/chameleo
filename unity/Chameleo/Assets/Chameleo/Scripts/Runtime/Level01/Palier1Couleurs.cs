@@ -3,17 +3,17 @@ using UnityEngine;
 namespace Chameleo.Level01
 {
     /// <summary>
-    /// Palier 1 de la grande forêt — Les pierres de couleur : quatre pierres hexagonales au-dessus du ruisseau ; seules la violette
-    /// puis l'orange tiennent (Caléane les révèle, Caléa signale les deux pierres nues et fissurées, piégées). L'orange vacille : Caléo
-    /// s'y pose le premier et la stabilise. Premier palier du jeu : on y apprend à sauter, que chaque frère a un rôle et que chaque
-    /// couleur dit quel pouvoir sert (violet : révéler, orange : la force, bleu : les dangers).
+    /// Palier 1 de la grande forêt — Les pierres du ruisseau : quatre pierres hexagonales de la même roche au-dessus de l'eau. Les deux
+    /// intactes tiennent (Caléane les révèle) ; les deux fissurées sont des pièges qui cèdent aussitôt (Caléa les signale). La seconde
+    /// bonne pierre vacille : Caléo s'y pose le premier et la stabilise. Premier palier du jeu : on y apprend à sauter, à observer et que
+    /// chaque frère a un rôle. Les pierres ne portent la couleur d'aucun caméléon : elle laissait croire à un ordre entre eux.
     /// </summary>
     public class Palier1Couleurs : PuzzleZone, IPowerRelay
     {
-        public SinkingPlatform[] path = new SinkingPlatform[0];       // bonnes pierres, dans l'ordre (violette, orange)
+        public SinkingPlatform[] path = new SinkingPlatform[0];       // bonnes pierres, dans l'ordre
         public Transform startTakeoff, landing;
 
-        SinkingPlatform Orange => path.Length > 1 ? path[1] : null;
+        SinkingPlatform Second => path.Length > 1 ? path[1] : null;
 
         // ------------------------------------------------------------------ relais : Caléane révèle, Caléo stabilise
         static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Caleo };
@@ -25,8 +25,8 @@ namespace Chameleo.Level01
         {
             get
             {
-                var orange = Orange;
-                if (orange && orange.Stable) return 2;
+                var second = Second;
+                if (second && second.Stable) return 2;
                 hints ??= GetComponentsInChildren<RevealHint>(true);
                 foreach (var h in hints) if (h && h.RevealCount > 0) return 1;
                 if (!firstReached) foreach (var c in ChameleonCharacter.All) if (StoneIndex(c) >= 0) { firstReached = true; break; }
@@ -50,8 +50,8 @@ namespace Chameleo.Level01
             if (IsPastExit(bot)) return DefaultOrder(bot);
             if (!bot.Motor.IsGrounded) return BotOrder.Idle();
             int i = StoneIndex(bot);
-            var orange = Orange;
-            bool orangeOk = !orange || orange.Stable;
+            var second = Second;
+            bool secondOk = !second || second.Stable;
             if (i < 0)
             {
                 if (bot.Feet.z > Center(path[path.Length - 1]).z) return DefaultOrder(bot);   // déjà sur l'autre rive
@@ -59,16 +59,16 @@ namespace Chameleo.Level01
                 if (path[0].IsDown) return BotOrder.Idle("attend que la pierre remonte");
                 Vector3 d0 = Center(path[0]) - startTakeoff.position;
                 d0.y = 0f;
-                return BotOrder.Jump(startTakeoff.position, Center(path[0]) - d0.normalized * 0.75f + Vector3.up * 0.1f, "saute sur la pierre violette");
+                return BotOrder.Jump(startTakeoff.position, Center(path[0]) - d0.normalized * 0.75f + Vector3.up * 0.1f, "saute sur la première pierre");
             }
             if (i == 0)
             {
-                if (!orangeOk && bot.Id != CharacterId.Caleo)
-                    return BotOrder.Stay(Center(path[0]) + Formation(bot) * 0.45f, Center(orange), "attend que Caléo stabilise la pierre orange");
-                if (orange.IsDown) return BotOrder.Idle("attend que la pierre remonte");
-                return Jump(Center(path[0]), Center(orange), "saute sur la pierre orange");
+                if (!secondOk && bot.Id != CharacterId.Caleo)
+                    return BotOrder.Stay(Center(path[0]) + Formation(bot) * 0.45f, Center(second), "attend que Caléo stabilise la seconde pierre");
+                if (second.IsDown) return BotOrder.Idle("attend que la pierre remonte");
+                return Jump(Center(path[0]), Center(second), "saute sur la seconde pierre");
             }
-            if (!orangeOk) return BotOrder.Idle("stabilise la pierre");
+            if (!secondOk) return BotOrder.Idle("stabilise la pierre");
             return Jump(Center(path[i]), landing.position, "saute sur l'autre rive");
         }
 
@@ -92,15 +92,15 @@ namespace Chameleo.Level01
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c)) return null;
-            var orange = Orange;
-            if (orange && !orange.Stable)
+            var second = Second;
+            if (second && !second.Stable)
             {
-                if (c.Id == CharacterId.Caleo) return "Caléo : pose-toi le premier sur la pierre orange, ton poids la stabilise !";
-                if (StoneIndex(c) == 0) return "La pierre orange vacille : laisse Caléo y aller d'abord.";
+                if (c.Id == CharacterId.Caleo) return "Caléo : pose-toi le premier sur la seconde pierre intacte, ton poids la stabilise !";
+                if (StoneIndex(c) == 0) return "La pierre suivante vacille : laisse Caléo y aller d'abord.";
             }
             if (c.Id == CharacterId.Caleane) return "Caléane : ton prisme montre les pierres qui tiennent.";
-            if (c.Id == CharacterId.Calea) return "Caléa : ton sixième sens repère les pierres piégées.";
-            return "Caléa sent les pierres piégées, Caléane révèle celles qui tiennent.";
+            if (c.Id == CharacterId.Calea) return "Caléa : ton sixième sens repère les pièges. Regarde les fissures !";
+            return "Les pierres fissurées cèdent tout de suite : passez par les pierres intactes.";
         }
     }
 }

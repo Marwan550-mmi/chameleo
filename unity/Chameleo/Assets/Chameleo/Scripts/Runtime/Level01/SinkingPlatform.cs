@@ -69,7 +69,7 @@ namespace Chameleo.Level01
             if (!who) { pressedSince = -1f; if (trap && visual) visual.rotation = restRot; return; }
             if (pressedSince < 0f) pressedSince = Time.time;
             float wait = trap ? delay : caleoGrace, held = Time.time - pressedSince;
-            if (visual)                                                   // elle tremble de plus en plus : il est encore temps d'en repartir
+            if (visual && wait > 0f)                                      // (sans délai, 0 / 0 donnait une rotation invalide) elle tremble de plus en plus : il est encore temps d'en repartir
             {
                 float k = Mathf.Clamp01(held / wait) * 4f;
                 visual.rotation = restRot * Quaternion.Euler(Mathf.Sin(Time.time * 31f) * k, 0f, Mathf.Cos(Time.time * 27f) * k);

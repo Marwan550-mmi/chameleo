@@ -272,7 +272,7 @@ namespace Chameleo.Tests
 
         /// <summary>
         /// Map 1 (retour de la professeure, décembre 2026) : aucune présentation d'épreuve ne fige le jeu ; ce qu'il faut actionner porte
-        /// la couleur du caméléon dont le pouvoir sert, et les pierres pièges du palier 1 sont colorées elles aussi et cèdent aussitôt.
+        /// la couleur du caméléon dont le pouvoir sert. Palier 1 : quatre pierres de la même roche, seuls les deux pièges sont fissurés.
         /// </summary>
         [UnityTest]
         public IEnumerator M1_Couleurs_dans_le_decor_sans_presentation()
@@ -290,15 +290,54 @@ namespace Chameleo.Tests
             var stones = Object.FindObjectsByType<Chameleo.Level01.SinkingPlatform>(FindObjectsInactive.Include, FindObjectsSortMode.None);   // posées sur le décor importé
             var traps = stones.Where(s => s.trap).ToArray();
             Assert.AreEqual(2, traps.Length, "deux pierres pièges au palier 1");
-            foreach (var t in traps)
+            var tops = stones.Select(StoneTop).ToArray();
+            Assert.AreEqual(4, tops.Length);
+            Assert.AreEqual(1, tops.Select(m => m.GetColor("_BaseColor")).Distinct().Count(), "les quatre pierres ont la même roche");
+            Color.RGBToHSV(tops[0].GetColor("_BaseColor"), out _, out float sat, out _);
+            Assert.Less(sat, 0.3f, "une teinte de roche, pas la couleur vive d'un caméléon");
+            foreach (var s in stones)
             {
-                Assert.AreEqual(0f, t.delay, $"{t.name} cède dès qu'on s'y pose");
-                Color.RGBToHSV(t.color, out _, out float sat, out _);
-                Assert.Greater(sat, 0.5f, $"{t.name} est colorée comme une vraie pierre (réflexion)");
-                Assert.IsTrue(stones.Any(s => !s.trap && s.color == t.color), $"{t.name} a la même couleur qu'une bonne pierre");
+                bool cracked = s.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Fissures");
+                Assert.AreEqual(s.trap, cracked, $"{s.name} : fissures sur les pièges seulement");
+                if (s.trap) Assert.AreEqual(0f, s.delay, $"{s.name} cède dès qu'on s'y pose");
             }
             var cues = Object.FindObjectsByType<AffinityCue>(FindObjectsSortMode.None);
             Assert.IsNotEmpty(cues, "repères de couleur posés sur ce qu'il faut actionner");
+        }
+
+        /// <summary>Matériau du dessus d'une pierre du ruisseau (celui qui portait la couleur d'un caméléon).</summary>
+        static Material StoneTop(Chameleo.Level01.SinkingPlatform s) =>
+            s.GetComponentsInChildren<Renderer>(true).Where(r => r.name != "Fissures").SelectMany(r => r.sharedMaterials)
+             .First(m => m && m.name.StartsWith("M1_Pierre_Ruisseau"));
+
+        /// <summary>Un caméléon posé sur une pierre fissurée tombe aussitôt ; posé sur la première pierre intacte, il y reste.</summary>
+        [UnityTest]
+        public IEnumerator M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent()
+        {
+            yield return Load(Map1);
+            LevelDirector.Current.autoTransition = false;
+            var zone = (Chameleo.Level01.Palier1Couleurs)LevelDirector.Current.zones[0];
+            var stones = Object.FindObjectsByType<Chameleo.Level01.SinkingPlatform>(FindObjectsSortMode.None);
+            foreach (var c in ChameleonCharacter.All) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Gamepad));
+            var calea = ChameleonCharacter.Find(CharacterId.Calea);
+            foreach (var s in stones.Where(s => s.trap).Append(zone.path[0]))
+            {
+                yield return TestKit.WaitUntil(() => !calea.IsRespawning, 5f);
+                float touched = -1f, sank = -1f;
+                void OnSank(Chameleo.Level01.SinkingPlatform p, ChameleonCharacter c) => sank = Time.time;
+                s.Sank += OnSank;
+                var top = s.surface.bounds;
+                calea.Teleport(new Vector3(top.center.x, top.max.y + 0.5f, top.center.z), Quaternion.identity);
+                for (float t = 0f; t < 2.5f && sank < 0f; t += Time.deltaTime)
+                {
+                    if (touched < 0f && calea.Motor.IsGrounded && calea.Motor.GroundCollider == s.surface) touched = Time.time;
+                    yield return null;
+                }
+                s.Sank -= OnSank;
+                Debug.Log($"M1_PIERRE {s.name} piège {s.trap} : posée {touched:0.00}, cède {sank:0.00}");
+                if (s.trap) { Assert.Greater(sank, 0f, $"{s.name} cède"); if (touched > 0f) Assert.Less(sank - touched, 0.1f, $"{s.name} cède au contact"); }
+                else { Assert.Greater(touched, 0f, "Caléa est posée dessus"); Assert.Less(sank, 0f, $"{s.name} tient"); }
+            }
         }
 
         [UnityTest] public IEnumerator M1_Palier6_Caleo_traverse_et_tire_le_bon_levier() { yield return PlayZone(Map1, 5, 200f); }

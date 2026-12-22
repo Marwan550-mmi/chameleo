@@ -341,3 +341,12 @@ Scène de la campagne : `Niveau03_GrottesLumiere`, construite par `Niveau03Lumie
 - Non commités (liste interdite) : sept matériaux de cristaux et deux profils `PP_Niveau03_Lumiere*`. Le build contient les nouvelles couleurs ; le projet Unity ne les a qu'après une reconstruction de la scène.
 - Reste : coopération des paliers 3 et 5, bords du palier 3 et du sentier, `M_Cristal_Sur_Violet`, HUD, caméra. Map 4 : son rapace n'a pas non plus de limite de palier, à tester.
 - **Joueur absent, paliers 1 et 2 : pas de défaut.** Si un autre joueur est actif, un bot relaie l'absent après 60 s et l'épreuve se termine (`Joueur_absent_relaye_l_epreuve_se_termine`, 8 cas sur 8, éditeur). Un joueur seul qui s'arrête est attendu par les bots : règle existante, conservée. Ce relais est commun à toutes les maps ; la remarque sur Caléane au palier 1 de la map 2 est donc à revérifier avec un second joueur actif.
+
+## 22/12/2026 — Map 1, palier 1 : pierres neutres et pièges fissurés
+
+- Demande : des pierres qui ne rappellent aucun caméléon (leurs couleurs faisaient croire à un ordre) et des fissures sur les pièges seulement. Remplace le choix précédent des pièges colorés comme les bonnes pierres.
+- Quatre pierres de la même roche beige (`M1_Pierre_Ruisseau`), larges fissures rouge sombre sur les deux pièges (`M1_Fissure_Piege`), lueur crème à la révélation. Palier renommé « Les pierres du ruisseau » ; consignes et indices réécrits.
+- Défaut corrigé : un piège sans délai calculait 0 / 0 pour son tremblement (rotation invalide sur une image).
+- Tests (éditeur) : 10 sur 10, dont le nouveau `M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent`. Chrome (bots, build `v=202612221925`, une partie) : map 1 en 103 s, 8 étapes sur 8, aucune chute, aucun à-coup de plus de 0,25 s.
+- Position inchangée : dans le sens de la marche, la première bonne pierre est à gauche et la première à droite est un piège. À confirmer par l'utilisateur, comme la règle de la seconde pierre qui vacille jusqu'à Caléo.
+- À surveiller : `SinkingPlatform.ClosestPoint` interroge une collision que Unity n'accepte pas (message répété dans le journal) ; la portée de la Force de Caléo sur la pierre qui vacille est à vérifier.
