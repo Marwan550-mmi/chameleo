@@ -393,3 +393,15 @@ Demande de l'utilisateur : trop de bulles de texte ; l'ordre des pouvoirs est d�
 - Chrome (bots, build `v=202612222126`), à la suite dans la même page : map 1 en 101 s, map 2 puis map 3 terminées, aucune chute, environ 60 images/s, aucun à-coup de plus de 0,25 s. La fenêtre a été fermée au début de la map 4, rejouée à part : paliers 1 à 4 réussis, puis bots bloqués sur la rampe finale (partie non terminée en 200 s), laissé à la refonte de la map 4 comme décidé par l’utilisateur.
 - Chrome, joueur immobile au clavier : l'indice « Posez-vous à deux sur les fleurs violettes. » apparaît à droite après le blocage, disparaît seul et ne revient pas. Captures avant et après prises sur les quatre maps.
 - Non fait : téléphone réel, partie complète au clavier.
+
+## Retrait de l'ancienne map 3 (22/12/2026)
+
+Demande de l'utilisateur : ne garder que la nouvelle map 3 (`Niveau03_GrottesLumiere`). Aucun menu ni enchaînement du jeu ne menait à l'ancienne ; elle restait visible dans l'éditeur et pesait dans le projet.
+
+- Copie complète faite et vérifiée fichier par fichier avant le retrait : `~/Documents/Chameleo_Jeu/Ancienne_map3_2026-12-22`.
+- Retirés (70 fichiers, 16 Mo, plus leurs `.meta`) : la scène, `niveau_03_cristal.fbx`, 22 matériaux `M3_*`, le dossier `Art/Niveau03/Materials`, les fichiers générés de la grotte (NavMesh, post-traitement, arc-en-ciel, anneau, stalactite), l'image du monde, l'outil `Niveau03Probe`.
+- Gardés, car utilisés ailleurs : `Cristal_Prisme.asset`, `CrossingCourse`, les mécaniques `Level03/*` et les pièces partagées de `Niveau03Builder` (lueur, lumière, cristal, accroche).
+- Tests retirés, car ils ne portaient que sur cette map : `Map3BotsTests`, `Audit_ancienne_map3_quatre_bots`, `Diag_map3_palier4_vers_5`, `Ancienne_map3_objectifs_uniques_et_reussites`. Le test de la campagne vérifie maintenant que l'ancienne scène et son image sont introuvables.
+- `nextScene` de la map 2 pointe vers `Niveau03_GrottesLumiere` (sans effet en jeu : le catalogue décidait déjà).
+- Bande-annonce : la vidéo et les rushes déjà tournés ne changent pas. Sept plans `m3_*` décrivent encore l'ancienne scène ; un nouveau tournage les saute et le note. Pour les refaire, reprendre la scène dans la copie ou les recadrer dans la nouvelle map.
+- Contrôle : aucun fichier du projet ne référence un identifiant retiré.

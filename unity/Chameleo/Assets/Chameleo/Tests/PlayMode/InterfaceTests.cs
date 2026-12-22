@@ -82,7 +82,6 @@ namespace Chameleo.Tests
         [UnityTest, Timeout(1200000)] public IEnumerator Map2_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau02_ChutesEmeraude", 600f); }
         [UnityTest, Timeout(1200000)] public IEnumerator Map3_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau03_GrottesLumiere", 600f); }
         [UnityTest, Timeout(1200000)] public IEnumerator Map1_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau01_GrandeForet", 500f); }
-        [UnityTest, Timeout(1200000)] public IEnumerator Ancienne_map3_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau03_GrottesCristal", 500f); }
         [UnityTest, Timeout(1200000)] public IEnumerator Map4_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau04_Canopee", 500f); }
 
         [UnityTest]

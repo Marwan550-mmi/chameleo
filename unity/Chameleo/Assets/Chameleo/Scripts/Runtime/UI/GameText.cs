@@ -44,16 +44,6 @@ namespace Chameleo
                 new Step("Le fleuve aux poissons", "De rocher en rocher, serrés sous le dôme !", "Les poissons n'ont rien pu faire !"),
                 new Step("La Source des couleurs", "Rejoignez la Source tous les quatre !", ""),
             },
-            ["Niveau03_GrottesCristal"] = new[]
-            {
-                new Step("Le pont de cristal", "Tenez le cristal, le pont apparaît !", "Le pont de cristal a tenu bon !"),
-                new Step("Le cristal bloquant", "Caléo, brise le cristal !", "Le passage est libre !"),
-                new Step("Le gouffre de la cascade", "Balancez-vous au-dessus du gouffre !", "Vous avez franchi le gouffre !"),
-                new Step("Le pont effondré", "Passez de stalactite en stalactite !", "Plus aucun gouffre ne vous arrête !"),
-                new Step("La chose du noir", "Cachez-vous quand l'ombre surgit !", "La chose du noir vous a perdus de vue !"),
-                new Step("Le pont de pierre", "Trouvez le levier de cristal !", "Le pont de pierre est remonté !"),
-                new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
-            },
             ["Niveau03_GrottesLumiere"] = new[]
             {
                 new Step("Le pont de cristal", "Tenez le cristal violet : le pont apparaît !", "Le pont de cristal a tenu bon !"),
@@ -85,7 +75,6 @@ namespace Chameleo
         {
             ["Niveau01_GrandeForet"] = new World("La grande forêt", "Pierres piégées, branches et un esprit invisible.", UIIcon.TreeEvergreen),
             ["Niveau02_ChutesEmeraude"] = new World("Les chutes d'émeraude", "Rivières colorées, nénuphars et serpents.", UIIcon.Waves),
-            ["Niveau03_GrottesCristal"] = new World("Les grottes de cristal", "Cristaux, gouffres et une ombre qui rôde.", UIIcon.Diamond),
             ["Niveau03_GrottesLumiere"] = new World("Les grottes de cristal", "Dans le noir, les cristaux montrent le chemin.", UIIcon.Diamond),
             ["Niveau04_Canopee"] = new World("La canopée", "De cime en cime, au-dessus des nuages.", UIIcon.Tree),
             ["Salle_Temoin"] = new World("La clairière du gardien", "Un pont fragile, un serpent, une porte scellée.", UIIcon.Tree),
@@ -95,7 +84,6 @@ namespace Chameleo
         {
             ["Niveau01_GrandeForet"] = "Les couleurs de la forêt se rallument !",
             ["Niveau02_ChutesEmeraude"] = "L'arc-en-ciel est de retour !",
-            ["Niveau03_GrottesCristal"] = "Le cœur de cristal brille à nouveau !",
             ["Niveau03_GrottesLumiere"] = "Tous les cristaux de la grotte se rallument !",
             ["Niveau04_Canopee"] = "La canopée s'illumine de toutes ses couleurs !",
             ["Salle_Temoin"] = "Le cœur de la clairière brille à nouveau !",

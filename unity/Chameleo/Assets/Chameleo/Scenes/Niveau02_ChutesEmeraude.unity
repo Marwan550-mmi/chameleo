@@ -24877,7 +24877,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Chameleo.Runtime::Chameleo.LevelDirector
   levelTitle: "Map 2 \u2014 Les chutes d'\xE9meraude"
-  nextScene: Niveau03_GrottesCristal
+  nextScene: Niveau03_GrottesLumiere
   zones:
   - {fileID: 1605814592}
   - {fileID: 459380713}
