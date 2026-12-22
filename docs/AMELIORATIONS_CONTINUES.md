@@ -15,7 +15,7 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 1. **Gué invisible (palier 5)** : corrigé le 22/12 (voir « Map 1 : gué invisible et luciole »). À surveiller sur de vraies parties.
 2. **Plusieurs parties à la suite** dans le navigateur : mémoire, retour au menu, rejouer la map 1.
 3. **Console WebGL** : trois shaders cachés d'URP signalés « not supported » au démarrage (CoreCopy, StencilDitherMaskSeed,
-   HDRDebugView) — vérifier s'ils peuvent être retirés du build sans effet visuel.
+   HDRDebugView) — analysé le 22/12, sans correction : voir « Vérifications après la map 2 ».
 4. **Hébergement** : servir les `.unityweb` avec `Content-Encoding: gzip` (à vérifier sur l'hébergeur réel).
 5. **Autres maps (non autorisé pour l'instant)** : 53 autres matériaux du projet (maps 2 à 4, salle témoin, anciens matériaux) ont le même défaut
    d'émission que la map 1 (couleur de lueur sans mot-clé `_EMISSION`) ; la même passe que `Niveau01Builder.KeepGlowing`
@@ -286,3 +286,13 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - Si un joueur prend Caléane et ne fait rien, le palier 1 n'avance pas.
   - Les matériaux d'eau, d'écume et de cascade modifiés ne sont pas commités (liste des fichiers interdits) : les couleurs des cascades viennent de `Niveau02Builder.Cooperation.cs` et sont dans le build WebGL.
 - Non fait : partie au clavier dans Chrome et test sur un vrai téléphone.
+
+## 22/12/2026 — Vérifications après la map 2
+
+- **Map 1, palier 6, Caléo : encore ouvert.** `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (4 essais par passage) :
+  - réussi une fois dans la série des maps 1 et 2 ;
+  - lancé pour 10 passages, arrêté au deuxième par un échec : aucun saut de dégagement de Caléo, mais une chute dans l'équipe au quatrième essai. On ne sait pas encore qui est tombé. Le jeu tournait en même temps dans Chrome et ralentissait le test.
+  - Seconde série interrompue avant tout résultat (mémoire du Mac saturée). Les 10 passages restent à faire.
+- **Map 1, palier 3, levier** : vu dans Chrome (build `v=202612221515`, bots) ; le cercle doré, le halo et le rayon se voient bien. Rien à corriger.
+- **Trois shaders « not supported »** : internes à Unity (URP), 21 Ko en tout. Ils contiennent des passes écrites pour un niveau graphique (4.5) que WebGL 2 n'a pas : copie multi-échantillons, débogage HDR, fondu par stencil (mode non choisi dans les réglages du projet). Aucun effet visible trouvé. Les retirer demanderait de modifier le paquet URP ; le message n'est pas masqué.
+- Non fait : plusieurs parties complètes à la suite dans le navigateur.
