@@ -360,3 +360,15 @@ Scène de la campagne : `Niveau03_GrottesLumiere`, construite par `Niveau03Lumie
 - Tests (éditeur) : 26 sur 26, map 2 complète en 178 s sans chute.
 - Chrome (bots, build `v=202612221943`), même page : partie en 188 s, retour au menu, nouvelle partie en environ 180 s ; 8 étapes sur 8 et aucune chute à chaque fois, palier 4 en 35 à 40 s, environ 60 images/s après le chargement.
 - Non fait : partie au clavier et test sur un vrai téléphone.
+
+## 22/12/2026 — Map 1, palier 1 : ordre libre
+
+Décision de l'utilisateur : Caléo n'a plus à passer le premier sur la deuxième bonne pierre. La disposition des quatre pierres reste la même (la première à droite est un piège).
+
+- Les deux pierres intactes tiennent pour les quatre caméléons, sans vaciller. Caléane (révèle) et Caléa (repère les pièges) sont des aides.
+- Les bots passent un par un sur chaque pierre ; un joueur immobile sur une pierre ne les bloque pas.
+- Objectif, indices, repère au sol et frise ne demandent plus Caléo.
+- Tests adaptés à la nouvelle règle, aucun désactivé : `M1_Palier1_pierres_de_couleur_Caleo_stabilise_l_orange` devient `M1_Palier1_les_quatre_bots_traversent_sans_ordre` ; `M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent` vérifie aussi la deuxième pierre, sans Caléo. Nouveaux : `M1_Palier1_chacun_peut_passer_le_premier` (quatre cas) et `M1_Palier1_un_seul_bot_par_pierre`.
+- Reflets : le premier calcul de la carte était saturé (pic 1866) ; le nouvel essai automatique l'a corrigé (pic 11,1). Première fois que cette reprise sert vraiment.
+- Tests (éditeur) : 15 sur 15 ; chacun passe le premier en 5 à 6 s ; les quatre bots en 14,6 s, jamais deux sur la même pierre ; map complète en 109 s sans chute.
+- Chrome (bots, build `v=202612222024`) : 101 s, 8 étapes sur 8, aucune chute, aucun à-coup de plus de 0,25 s.

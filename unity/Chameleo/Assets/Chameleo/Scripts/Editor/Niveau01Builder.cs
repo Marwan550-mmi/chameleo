@@ -376,14 +376,14 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier1(GameObject interGo)
         {
             var z = Zone1<Palier1Couleurs>("Pierres", 1, "Les pierres du ruisseau",
-                "Deux pierres sont intactes : elles tiennent, et Caléane les révèle. La seconde vacille : Caléo la stabilise. Les deux pierres fissurées sont des pièges, que Caléa repère.",
+                "Deux pierres sont intactes : elles tiennent pour tout le monde, et Caléane les révèle. Les deux pierres fissurées sont des pièges, que Caléa repère.",
                 W(3f, 0f), interGo, "SPAWN_Z1_");
             var hints = Hints(z);
             var crackMat = ChameleoSetup.SaveMaterial("M1_Fissure_Piege", TrapCrack, 0.1f);
             var rock = RockTop();
             // demande de décembre 2026 : les quatre pierres ont la même teinte de roche, qui n'est la couleur d'aucun caméléon (une couleur
             // laissait croire à un ordre entre eux). Seules les deux pierres pièges sont fissurées ; elles cèdent dès qu'on s'y pose.
-            SinkingPlatform Stone(string name, bool trap, bool needsCaleo, int seed)
+            SinkingPlatform Stone(string name, bool trap, int seed)
             {
                 var vis = I("INT_Z1_Plateforme_" + name);
                 var surface = C("COL_INT_Z1_Plateforme_" + name);
@@ -394,7 +394,6 @@ namespace Chameleo.EditorTools
                 p.surface = surface ? surface.GetComponent<Collider>() : null;
                 p.visual = vis;
                 p.trap = trap;
-                p.needsCaleo = needsCaleo;
                 p.color = RockGlow;
                 if (trap)
                 {
@@ -413,10 +412,10 @@ namespace Chameleo.EditorTools
                 else Reveal(z, hints, vis, RockGlow, vis.GetComponentsInChildren<Renderer>());
                 return p;
             }
-            var first = Stone("Bleu", false, false, 0);
-            var second = Stone("Orange", false, true, 0);
-            Stone("Vert", true, false, 5).delay = 0f;
-            Stone("Violet", true, false, 11).delay = 0f;
+            var first = Stone("Bleu", false, 0);
+            var second = Stone("Orange", false, 0);
+            Stone("Vert", true, 5).delay = 0f;
+            Stone("Violet", true, 11).delay = 0f;
             z.path = new[] { first, second };
             z.startTakeoff = Empty("Elan_Pierres", z.transform, WG(-2.45f, 1.8f)).transform;
             z.landing = Empty("Rive_Arrivee", z.transform, WG(8.75f, 1.8f)).transform;

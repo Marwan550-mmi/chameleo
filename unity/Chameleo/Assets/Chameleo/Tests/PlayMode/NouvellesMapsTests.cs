@@ -127,7 +127,7 @@ namespace Chameleo.Tests
         // ------------------------------------------------------------------ map 1 — La grande forêt
 
         [UnityTest] public IEnumerator M1_Scene_huit_paliers_et_cameleons_au_sol() { yield return Scene(Map1, 8); }
-        [UnityTest] public IEnumerator M1_Palier1_pierres_de_couleur_Caleo_stabilise_l_orange() { yield return PlayZone(Map1, 0, 160f); }
+        [UnityTest] public IEnumerator M1_Palier1_les_quatre_bots_traversent_sans_ordre() { yield return PlayZone(Map1, 0, 160f); }
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier2_porte_de_ronces_mecanisme_cache() { yield return BrambleGate(); }
         [UnityTest] public IEnumerator M1_Palier3_branche_levier_et_pont_levis() { yield return PlayZone(Map1, 2, 160f); }
 
@@ -310,7 +310,57 @@ namespace Chameleo.Tests
             s.GetComponentsInChildren<Renderer>(true).Where(r => r.name != "Fissures").SelectMany(r => r.sharedMaterials)
              .First(m => m && m.name.StartsWith("M1_Pierre_Ruisseau"));
 
-        /// <summary>Un caméléon posé sur une pierre fissurée tombe aussitôt ; posé sur la première pierre intacte, il y reste.</summary>
+        /// <summary>Ordre libre : n'importe lequel des quatre passe le premier, seul, sans qu'une pierre cède ni vacille.</summary>
+        [UnityTest]
+        public IEnumerator M1_Palier1_chacun_peut_passer_le_premier([Values] CharacterId first)
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var zone = (Chameleo.Level01.Palier1Couleurs)dir.zones[0];
+            foreach (var c in ChameleonCharacter.All) if (c.Id != first) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Gamepad));
+            var runner = ChameleonCharacter.Find(first);
+            Assert.IsTrue(zone.path.All(p => p.Stable), "les deux pierres intactes tiennent dès le départ");
+            int sunk = 0;
+            foreach (var p in zone.path) p.Sank += (_, __) => sunk++;
+            var visited = new System.Collections.Generic.HashSet<Collider>();
+            float start = Time.time, tilt = 0f;
+            var rest = zone.path.Select(p => p.visual.rotation).ToArray();
+            while (Time.time - start < 40f && !(runner.Motor.IsGrounded && runner.Feet.z > zone.landing.position.z - 1f))
+            {
+                if (runner.Motor.IsGrounded) visited.Add(runner.Motor.GroundCollider);
+                for (int i = 0; i < rest.Length; i++) tilt = Mathf.Max(tilt, Quaternion.Angle(rest[i], zone.path[i].visual.rotation));
+                yield return null;
+            }
+            Debug.Log($"M1_PIERRE premier {first} : autre rive en {Time.time - start:0.0} s, chutes {dir.Falls}, inclinaison {tilt:0.0}°");
+            Assert.Greater(runner.Feet.z, zone.landing.position.z - 1f, $"{first} atteint l'autre rive ({runner.Bot.Status})");
+            Assert.IsTrue(zone.path.All(p => visited.Contains(p.surface)), "il est passé par les deux pierres intactes");
+            Assert.AreEqual(0, sunk + dir.Falls, "aucune pierre ne cède");
+            Assert.Less(tilt, 0.1f, "aucune pierre ne vacille");
+        }
+
+        /// <summary>Les bots ne se gênent pas : jamais deux ensemble sur la même pierre, et personne ne tombe.</summary>
+        [UnityTest]
+        public IEnumerator M1_Palier1_un_seul_bot_par_pierre()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var zone = (Chameleo.Level01.Palier1Couleurs)dir.zones[0];
+            float together = 0f, start = Time.time;
+            while (Time.time - start < 60f && !zone.IsComplete)
+            {
+                foreach (var p in zone.path)
+                    if (ChameleonCharacter.All.Count(c => c.Motor.IsGrounded && c.Motor.GroundCollider == p.surface) > 1) together += Time.deltaTime;
+                yield return null;
+            }
+            Debug.Log($"M1_PIERRE quatre bots : {Time.time - start:0.0} s, chutes {dir.Falls}, deux sur une pierre {together:0.00} s");
+            Assert.IsTrue(zone.IsComplete, "les quatre passent : " + string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.Id} {c.Feet} {c.Bot.Status}")));
+            Assert.AreEqual(0, dir.Falls, "aucune chute");
+            Assert.Less(together, 0.2f, "jamais deux bots sur la même pierre");
+        }
+
+        /// <summary>Un caméléon posé sur une pierre fissurée tombe aussitôt ; posé sur une pierre intacte, il y reste (Caléa seule : personne n'attend Caléo).</summary>
         [UnityTest]
         public IEnumerator M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent()
         {
@@ -320,7 +370,7 @@ namespace Chameleo.Tests
             var stones = Object.FindObjectsByType<Chameleo.Level01.SinkingPlatform>(FindObjectsSortMode.None);
             foreach (var c in ChameleonCharacter.All) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Gamepad));
             var calea = ChameleonCharacter.Find(CharacterId.Calea);
-            foreach (var s in stones.Where(s => s.trap).Append(zone.path[0]))
+            foreach (var s in stones.Where(s => s.trap).Concat(zone.path))
             {
                 yield return TestKit.WaitUntil(() => !calea.IsRespawning, 5f);
                 float touched = -1f, sank = -1f;
