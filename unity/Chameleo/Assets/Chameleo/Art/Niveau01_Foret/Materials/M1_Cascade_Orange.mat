@@ -88,7 +88,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
-    - _Alpha: 0.82
+    - _Alpha: 0.92
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
@@ -132,8 +132,8 @@ Material:
     - _ZWrite: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 0.5411764, b: 0.16470587, a: 0.75}
-    - _Color: {r: 1.15, g: 0.51830983, b: 0, a: 1.15}
-    - _DeepColor: {r: 0.16, g: 0.07211267, b: 0, a: 0.16}
+    - _Color: {r: 1.15, g: 0.378355, b: 0, a: 1.15}
+    - _DeepColor: {r: 0.16, g: 0.052641, b: 0, a: 0.16}
     - _EmissionColor: {r: 1.2, g: 0.3049825, b: 0.02778404, a: 1.2}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []

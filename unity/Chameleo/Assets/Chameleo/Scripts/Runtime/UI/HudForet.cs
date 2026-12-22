@@ -196,8 +196,7 @@ namespace Chameleo
         {
             var cam = Camera.main;
             if (!cam) return false;
-            box.GetWorldCorners(boxCorners);                                  // calque en surimpression : coins en pixels d'écran
-            var area = Rect.MinMaxRect(boxCorners[0].x - 40f, boxCorners[0].y - 40f, boxCorners[2].x + 40f, boxCorners[2].y + 40f);
+            var area = ScreenArea(box, 0f, 40f);
             foreach (var danger in Registry<IDanger>.All)
             {
                 if (!(danger is DivingPredator spirit) || !spirit.body || !spirit.IsDangerActive) continue;
@@ -205,6 +204,37 @@ namespace Chameleo
                 if (p.z > 0f && area.Contains(new Vector2(p.x, p.y))) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Repères du décor que le message central ne doit pas cacher : leurs enfants actifs comptent (cases et gemmes du jeu de mémoire
+        /// du gardien, palier 7 ; vu dans Chrome le 22/12 : la consigne cachait les signes de la toute première démonstration).
+        /// </summary>
+        public static readonly HashSet<Transform> KeepInView = new HashSet<Transform>();
+
+        /// <summary>Un enfant actif d'un repère de <see cref="KeepInView"/> est-il à l'écran dans cette zone (pixels d'écran) ?</summary>
+        public static bool KeptBehind(Rect area)
+        {
+            var cam = Camera.main;
+            if (!cam || KeepInView.Count == 0) return false;
+            foreach (var keeper in KeepInView)
+            {
+                if (!keeper || !keeper.gameObject.activeInHierarchy) continue;
+                foreach (Transform child in keeper)
+                {
+                    if (!child.gameObject.activeInHierarchy) continue;
+                    var p = cam.WorldToScreenPoint(child.position);
+                    if (p.z > 0f && area.Contains(new Vector2(p.x, p.y))) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Emprise d'un élément en pixels d'écran (calque en surimpression), décalée de <paramref name="dy"/> px et élargie d'une marge.</summary>
+        public static Rect ScreenArea(RectTransform box, float dy, float margin)
+        {
+            box.GetWorldCorners(boxCorners);
+            return Rect.MinMaxRect(boxCorners[0].x - margin, boxCorners[0].y + dy - margin, boxCorners[2].x + margin, boxCorners[2].y + dy + margin);
         }
 
         // ------------------------------------------------------------------ alerte (maquette : x 60 → 760, y 270 → 346)

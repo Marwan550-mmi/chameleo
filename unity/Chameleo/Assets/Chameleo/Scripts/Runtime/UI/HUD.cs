@@ -18,7 +18,7 @@ namespace Chameleo
     /// </summary>
     public class HUD : MonoBehaviour
     {
-        const float CenterMessageY = 190f, ToastWidth = 620f;
+        const float CenterMessageY = 190f, LowMessageY = -190f, ToastSlide = 2400f, ToastWidth = 620f;
         /// <summary>Un message est affiché au milieu de l'écran : les répliques des caméléons attendent (pas de superposition).</summary>
         public static bool CenterBusy => Current && Current.toasts.Count > 0;
         const float InstructionRepeat = 60f, AnnounceHold = 1.9f, CelebrateHold = 1.7f, ToastLife = 2.6f, M = UITheme.SafeMargin;
@@ -636,12 +636,21 @@ namespace Chameleo
                                            Mathf.Max(kicker.xMax, title.xMax), Mathf.Max(kicker.yMax, title.yMax));
         }
 
-        /// <summary>Map 1 : le message central s'estompe tant que l'esprit plongeant passe derrière lui (voir HudForet.SpiritBehind).</summary>
+        /// <summary>
+        /// Map 1 : le message central s'estompe tant que l'esprit plongeant passe derrière lui (voir HudForet.SpiritBehind). Devant un
+        /// repère à garder visible (cases du jeu de mémoire du gardien), il descend sous l'équipe, et s'estompe s'il le cache encore.
+        /// </summary>
         void VeilToastsOverPredator()
         {
             if (!forest || !toastLayer) return;
             if (!toastVeil) toastVeil = toastLayer.gameObject.AddComponent<CanvasGroup>();
-            bool hides = toasts.Exists(t => t.box && HudForet.SpiritBehind(t.box));
+            float y = toastLayer.anchoredPosition.y;
+            float toHome = (CenterMessageY - y) * root.lossyScale.y;                       // décalage, en pixels d'écran, jusqu'à sa place habituelle
+            bool lower = HudForet.KeptBehind(HudForet.ScreenArea(toastLayer, toHome, 20f));        // déjà en bas quand un message arrive : il n'y glisse pas
+            float target = lower ? LowMessageY : CenterMessageY;
+            if (!Mathf.Approximately(y, target))
+                toastLayer.anchoredPosition = new Vector2(0f, Mathf.MoveTowards(y, target, Time.unscaledDeltaTime * ToastSlide));
+            bool hides = toasts.Exists(t => t.box && (HudForet.SpiritBehind(t.box) || HudForet.KeptBehind(HudForet.ScreenArea(t.box, 0f, 20f))));
             toastVeil.alpha = Mathf.MoveTowards(toastVeil.alpha, hides ? ToastVeiled : 1f, Time.unscaledDeltaTime * 4f);
         }
 

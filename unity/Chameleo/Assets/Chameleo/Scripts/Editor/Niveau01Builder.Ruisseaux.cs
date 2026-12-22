@@ -16,9 +16,12 @@ namespace Chameleo.EditorTools
     {
         const string StreamsFbx = "niveau_01_ruisseaux";
         const string StreamShader = "Chameleo/Ruisseau";
+        // orange plus rouge que celui de Caléo (#FF8A2A jusqu'au 22/12) : les reflets blancs de l'eau le tiraient vers le doré des
+        // accroches de la langue (vu dans Chrome) ; ainsi il se lit orange
+        const float OrangeAlpha = 0.9f, OrangeFallAlpha = 0.92f;
         static readonly (string name, string hex)[] StreamColors =
         {
-            ("Bleu", "#3E8BFF"), ("Orange", "#FF8A2A"), ("Vert", "#45D45A"), ("Violet", "#A766FF"),
+            ("Bleu", "#3E8BFF"), ("Orange", "#FF6418"), ("Vert", "#45D45A"), ("Violet", "#A766FF"),
         };
 
         static GameObject PlaceStreams()
@@ -85,7 +88,9 @@ namespace Chameleo.EditorTools
                     m.SetColor("_Color", Saturate(c, 1.25f) * (fall ? 1.15f : 0.8f));
                     m.SetColor("_DeepColor", Saturate(c, 1.4f) * (fall ? 0.16f : 0.1f));
                     m.SetFloat("_Glow", fall ? 1.15f : 0.9f);
-                    m.SetFloat("_Alpha", fall ? 0.82f : 0.7f);
+                    // l'orange, transparent sur l'herbe verte, se mélangeait en doré (vu dans Chrome le 22/12) : il est plus opaque
+                    bool orange = n.EndsWith("_Orange");
+                    m.SetFloat("_Alpha", fall ? (orange ? OrangeFallAlpha : 0.82f) : (orange ? OrangeAlpha : 0.7f));
                     m.SetFloat("_Speed", fall ? 2.4f : 0.6f);
                     m.SetFloat("_Streaks", fall ? 7f : 5f);
                     m.SetFloat("_StreakLength", fall ? 0.9f : 0.55f);

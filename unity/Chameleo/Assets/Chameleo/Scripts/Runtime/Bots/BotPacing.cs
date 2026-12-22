@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Chameleo
 {
@@ -43,7 +44,7 @@ namespace Chameleo
             }
         }
 
-        public static void ResetLevel() { zone = null; HeldBack = 0; helpAnnounced.Clear(); holdAnnounced = false; engagedSince.Clear(); }
+        public static void ResetLevel() { zone = null; HeldBack = 0; helpAnnounced.Clear(); holdAnnounced = false; engagedSince.Clear(); reach.Clear(); }
 
         /// <summary>L'ordre résout-il l'énigme (à laisser au joueur), ou n'est-ce qu'un déplacement / une protection ?</summary>
         public static bool Solves(ChameleonCharacter bot, BotOrder o)
@@ -119,9 +120,56 @@ namespace Chameleo
             }
             if (!human) return BotOrder.Idle(why);
             if ((bot.Feet - human.Feet).magnitude <= Companion + 1.2f) return BotOrder.Stay(bot.Feet, human.Center, why);
+            // joueur hors d'atteinte (de l'autre côté d'un ravin, pont levé) : le bot l'attend sur place, tourné vers lui ; sinon il
+            // marchait jusqu'au bord, s'y croyait bloqué et sautait pour se dégager (test M1_Palier6_apres_une_longue_attente…)
+            if (!Reachable(bot, human)) return BotOrder.Stay(bot.Feet, human.Center, why);
             float angle = 150f + 40f * (int)bot.Id;                         // chacun sa place autour du joueur
             Vector3 offset = Quaternion.Euler(0f, angle, 0f) * human.transform.forward * Companion;
             return BotOrder.MoveTo(human.Feet + offset, 1.2f, note: why);
+        }
+
+        const float ReachCheckEvery = 1f;
+        /// <summary>Écart toléré entre un caméléon et le NavMesh le plus proche ; pas d'échantillonnage du sol le long du chemin ;
+        /// marche plus haute qu'un pas (au-delà, c'est un vide ou un mur) ; profondeur cherchée sous le chemin.</summary>
+        const float SnapTolerance = 1.2f, GroundStep = 0.5f, MaxStepHeight = 0.8f, GroundProbe = 1.6f;
+        static readonly Dictionary<ChameleonCharacter, (float until, bool ok)> reach = new Dictionary<ChameleonCharacter, (float, bool)>();
+        static NavMeshPath reachPath;
+
+        /// <summary>
+        /// Le bot peut-il marcher jusqu'au joueur ? Un chemin complet du NavMesh ne suffit pas : le NavMesh garde le passage d'un
+        /// pont levé (ou se raccroche de l'autre côté d'un ravin). Le sol doit exister tout du long, sans marche plus haute qu'un pas.
+        /// Recalculé au plus une fois par seconde et par bot.
+        /// </summary>
+        static bool Reachable(ChameleonCharacter bot, ChameleonCharacter human)
+        {
+            if (reach.TryGetValue(bot, out var known) && Time.time < known.until) return known.ok;
+            reachPath ??= new NavMeshPath();
+            bool ok = NavMesh.SamplePosition(bot.Feet, out var a, SnapTolerance, NavMesh.AllAreas)
+                      && NavMesh.SamplePosition(human.Feet, out var b, SnapTolerance, NavMesh.AllAreas)
+                      && NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, reachPath)
+                      && reachPath.status == NavMeshPathStatus.PathComplete
+                      && GroundAlong(reachPath.corners);
+            reach[bot] = (Time.time + ReachCheckEvery, ok);
+            return ok;
+        }
+
+        /// <summary>Sol solide sous chaque point du chemin (tous les 50 cm), sans saut de hauteur d'un point au suivant.</summary>
+        static bool GroundAlong(Vector3[] corners)
+        {
+            float? previous = null;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                float length = Vector3.Distance(corners[i - 1], corners[i]);
+                for (float d = 0f; d <= length; d += GroundStep)
+                {
+                    Vector3 p = Vector3.Lerp(corners[i - 1], corners[i], length > 0f ? d / length : 0f);
+                    if (!Physics.Raycast(p + Vector3.up * MaxStepHeight, Vector3.down, out var hit, MaxStepHeight + GroundProbe,
+                                         Layers.SolidMask, QueryTriggerInteraction.Ignore)) return false;
+                    if (previous.HasValue && Mathf.Abs(hit.point.y - previous.Value) > MaxStepHeight) return false;
+                    previous = hit.point.y;
+                }
+            }
+            return true;
         }
     }
 }

@@ -8,13 +8,15 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 
 | Mission | Problème | Vérification prévue |
 |---|---|---|
-| Map 1 : ruisseaux colorés — reste à regarder le rendu dans Unity et Chrome, puis régler couleurs et vitesse si besoin (fait le 11/12 : quatre ruisseaux bleu, orange, vert, violet sur `niveau_01_vivante.blend`, copie de la refonte ; tracés relevés sur la carte réelle du sol, hors chemin, arbres et mécanismes ; source avec cristaux, cascade en escalier sur les colonnes jusqu'à la rivière ; shader `Chameleo/Ruisseau` ; placés par `Niveau01Builder.Ruisseaux.cs`, sans collision ; test `Map1_ruisseaux_colores_sources_et_cascades`) | demande du 10/12 (mission intensive) | captures Logs/Ruisseaux, Chrome |
+| Map 1 : ruisseaux colorés — rendu vu dans Unity et Chrome ; orange réglé le 22/12 (il paraissait doré) ; reste à faire valider couleurs et vitesse par l'équipe (fait le 11/12 : quatre ruisseaux bleu, orange, vert, violet sur `niveau_01_vivante.blend`, copie de la refonte ; tracés relevés sur la carte réelle du sol, hors chemin, arbres et mécanismes ; source avec cristaux, cascade en escalier sur les colonnes jusqu'à la rivière ; shader `Chameleo/Ruisseau` ; placés par `Niveau01Builder.Ruisseaux.cs`, sans collision ; test `Map1_ruisseaux_colores_sources_et_cascades`) | demande du 10/12 (mission intensive) | captures Logs/Ruisseaux, Chrome |
 
 ## Prochaines priorités
 
-1. **Gué invisible (palier 5)** : un bot (Caléon) hésite entre « attend son tour » et « pierre sûre » à chaque décision et
-   peut poser le pied dans le vide (vu une fois en 16:9). Piste : garder la pierre réservée tant qu'elle reste praticable.
-   Test prêt : `M1_Palier5_gue_les_bots_ne_zigzaguent_pas` (4 essais, mesure des changements d'avis en moins de 0,5 s).
+1. **Gué invisible (palier 5)**, toujours ouvert (diagnostic du 22/12) :
+   - Hésitation : à chaque essai, Caléa change d'avis en 0,3 s sur la rive. Elle passe de « attend son tour » (1,0 ; 59,8) à « se place face » (-1,6 ; 60,5), puis revient : deux bots se reprennent la même pierre réservée à chaque image. Mesuré 8 fois sur 8 par `M1_Palier5_gue_les_bots_ne_zigzaguent_pas`, test de diagnostic marqué `Explicit`, à lancer à la main.
+   - Une réservation tenue par celui qui y va supprimait l'hésitation, mais Caléa tombait une fois sur 8 : correction retirée.
+   - Chute : en se plaçant face à la pierre 0, Caléa passe sur la pierre fragile 2 (1,6 ; 62,0), qui s'enfonce. Vue dans `M1_Attente_les_bots_rejoignent_une_joueuse_retenue_au_bord`, qui échoue par intermittence, aussi avec le code de GitHub (vérifié le 22/12).
+   - Piste : un trajet « se place face » qui contourne les pierres fragiles déjà repérées.
 2. **Plusieurs parties à la suite** dans le navigateur : mémoire, retour au menu, rejouer la map 1.
 3. **Console WebGL** : trois shaders cachés d'URP signalés « not supported » au démarrage (CoreCopy, StencilDitherMaskSeed,
    HDRDebugView) — vérifier s'ils peuvent être retirés du build sans effet visuel.
@@ -31,15 +33,13 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 - `Anticipation_de_Calea_signale_les_dangers_a_8_metres_pendant_5_secondes` échoue depuis le changement du pouvoir de Caléa du
   11/12 (un danger à 9 m est maintenant signalé) : le test attend encore l'ancienne portée de 8 m. Vérifié le 17/12 sur le code
   GitHub. À trancher : portée voulue, puis test à mettre à jour.
-- Collisions restantes (audits du 17/12) : 0,1 s dans la passerelle de branches de la map 4 pendant un saut normal (le
-  CharacterController lui-même) ; un départ coincé contre le socle bleu de la map 1 n'a aucun trajet libre et garde la ligne droite.
+- Collision restante (audits du 17/12) : 0,1 s dans la passerelle de branches de la map 4 pendant un saut normal (le
+  CharacterController lui-même). Le départ coincé contre le socle bleu de la map 1 est corrigé le 22/12.
 - Aucun test sur un vrai téléphone n'a été fait. La chaîne complète a été vérifiée dans Chrome avec un relais local
   (`relay/README.md`, « Tester avec de vrais téléphones ») ; limite vue : pendant une coupure silencieuse, la page manette garde
   l'écran de jeu tant que le navigateur n'a pas fermé la connexion (la télé, elle, rend la main à un bot).
 - `M_Coeur_Lumiere_Colore`, `M_Salle_Coeur_Colore`, `M_Source_Coloree_Unity` (autres maps) : Unity leur a retiré le mot-clé
   `_EMISSION` dans la copie de travail pendant les tests ; non commités (la version GitHub garde la lueur).
-- `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` échoue par intermittence (un « saut de dégagement » de Caléo au
-  bord du ravin) : 2 échecs sur les 6 dernières séries, dont un le 17/12 à 05 h 20, avant les changements de caméra et de couleurs.
 - Tests d'autres maps instables, échecs présents sans les changements de la map 1 (vérifié par exécution de référence) :
   `Map2_objectifs_uniques_et_reussites` (bloque au palier 3 ou 7 selon les parties) ; `M3_Palier1_bots_tiennent_le_cristal…`
   (ancienne map 3, hors campagne : 1 réussite sur 3 sans la correction des bots, 0 sur 3 avec — même blocage au « pont de
@@ -217,3 +217,30 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
 
 - Correction d'un bug dans `TeamPage.Enter` (`MenuDesignPages.cs`) : `GetComponent<CanvasGroup>() ?? AddComponent…` ne marche pas sur un composant Unity, car dans l'éditeur `GetComponent` rend un faux null. Le `CanvasGroup` n'était jamais ajouté et l'écran de sélection levait une `MissingComponentException` sur `Place_Caléo`. Il est maintenant ajouté avec `TryGetComponent`. Dans un build WebGL, `GetComponent` rend un vrai null : le build n'était pas touché.
 - `InterfaceTests` mis à jour pour la refonte de l'accueil du 18/12 (rendus 2D, places `Place_…` avec badge J1 et statut) : `Menus_accueil_mondes_equipe_et_retour` et `Selection_des_personnages_synchronisee_avec_les_cartes` sont **réussis**. Le reste d'`InterfaceTests` est réussi (13 tests), sauf `Ancienne_map3…`, échec déjà connu.
+
+## 22/12/2026 — Map 1 : restes corrigés
+
+- **Palier 6, les trois leviers** : Caléo ne saute plus au bord du ravin après une longue attente.
+  - Cause trouvée avec une trace image par image. Caléo est de l'autre côté du ravin, pont levé, et la joueuse sur la rive d'en face. La règle « laisse chercher » (`BotPacing`) l'envoyait vers elle, donc vers le bord. Le palier le renvoyait vers l'avant dès qu'il repassait la ligne du ravin. Il oscillait au bord, se croyait bloqué et faisait un saut de dégagement.
+  - Le NavMesh trouvait un chemin complet malgré le pont levé. Le bot ne rejoint plus un joueur que si le sol existe tout le long du chemin, sans marche plus haute qu'un pas. Sinon, il l'attend sur place, tourné vers lui.
+  - `BotBrain` : jamais de saut de dégagement pour un bot qui accompagne seulement (« laisse chercher ») ou qui est retenu par le bord de l'image ; il contourne. Le minuteur de blocage repart de zéro quand un bot quitte une attente pour un nouveau but.
+- **Palier 3, pont de branches** : quand les deux passages sont faits, les anneaux de la branche affichent « 2/2 passés » au lieu de disparaître sans explication. Un anneau (copie de celui de la branche) est posé sur la poignée du levier tant qu'il n'est pas tiré.
+- **Palier 7, le réveil du gardien** : les cases de la combinaison sont 25 % plus grandes, à la même hauteur. Si la consigne cacherait les cases, elle descend sous l'équipe ; si elle les cache encore, elle s'estompe.
+- **Frise des pouvoirs** (palier 6) : elle ne s'affiche plus avant que le titre de son palier soit à l'écran.
+- **Finale** : un caméléon collé contre le socle bleu fait un petit pas pour s'en écarter, puis le contourne. Avant, faute de trajet libre, son corps traversait le socle en ligne droite.
+- **Ruisseau orange** : dans Chrome, il paraissait doré. Il passe à un orange plus rouge (`#FF6418`) et devient plus opaque (0,9 au lieu de 0,7 ; cascade 0,92), car transparent sur l'herbe verte, il se mélangeait en jaune. Seuls l'orange et sa cascade changent (`M1_Ruisseau_Orange`, `M1_Cascade_Orange`, `Niveau01Builder.Ruisseaux.cs`).
+- **Non corrigé** : le gué invisible (hésitation et chute, voir « Prochaines priorités »).
+- Tests automatisés (PlayMode, éditeur Unity) :
+  - Nouveaux tests réussis :
+    - `M1_Pont_branche_fermee_2_sur_2_et_anneau_sur_la_poignee` ;
+    - `M1_Palier7_la_consigne_ne_cache_pas_les_cases` (aucune case cachée pendant la démonstration) ;
+    - `M1_Frise_jamais_avant_le_titre_de_son_palier` ;
+    - `M1_Finale_depart_colle_au_socle_bleu_sans_traverser`. Il contient un bloc d'essai et 15 départs collés au socle : aucun trajet ne fait passer le corps dans un objet. Échoue avec le code de GitHub.
+  - `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` joue maintenant 4 essais par série : 0 saut. Avant la correction, 4 sauts sur 4, avec une trace de l'oscillation.
+  - Série large (map 1, interface, compréhension, audits à quatre bots des maps 1 à 4) : 77 réussis, 4 échecs. Elle a tourné avec un garde-fou de plus sur les pas de côté des bots. Ce garde-fou a fait échouer `Map4_objectifs_uniques_et_reussites` et `Carte_d_epreuve_ne_cache_pas_l_equipe` ; il a été retiré. Ensuite, ces deux tests, `Map2_objectifs…`, `Map3_objectifs…` et `M1_Palier6_apres_une_longue_attente…` sont réussis (5 sur 5).
+  - Échecs qui existaient déjà : `M1_Attente_les_bots_rejoignent_une_joueuse_retenue_au_bord` (chute au gué, aussi avec le code de GitHub) et le diagnostic d'hésitation au gué. `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` a échoué une fois, puis réussi seul (déjà vu instable le 18/12).
+- Test WebGL dans Chrome : build du 22/12 (`v=202612220914`), déployé dans `WebGL/site`, servi en local (`localhost:8094`), mode démo avec bots uniquement :
+  - Palier 7 : la consigne « Retenez les signes du gardien… » s'affiche sous l'équipe et ne cache plus les cases (avant : posée dessus).
+  - Palier 3 : le ruisseau orange se lit orange ambré, avec encore des reflets dorés (avant : jaune doré).
+  - L'anneau sur la poignée du levier ne se distingue pas à cette échelle : vérifié seulement par le test PlayMode (position sur la poignée).
+- Non fait : une partie au clavier dans Chrome (le mode démo ne laisse jouer que les bots) et tout test sur un vrai téléphone.

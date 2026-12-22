@@ -152,6 +152,50 @@ namespace Chameleo.Tests
             Assert.AreEqual(0, dir.Falls, "aucune chute dans le trou");
         }
 
+        /// <summary>
+        /// Pont de la branche (restes de l'audit UX du 18/12/2026) : la poignée du levier porte l'anneau doré de la branche (il se
+        /// tire à la langue, pas à la Force) tant qu'il n'a pas servi ; deux déjà passés, une joueuse au bord du trou voit sous le
+        /// cadenas « 2/2 passés » au lieu de croire à une panne.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Pont_branche_fermee_2_sur_2_et_anneau_sur_la_poignee()
+        {
+            yield return Load();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(Branche, true);
+            var zone = (Palier2Branche)dir.zones[Branche];
+            var caleane = ChameleonCharacter.Find(CharacterId.Caleane);
+            caleane.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            caleo.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));      // immobile, en retrait : la joueuse reste la plus proche
+            yield return TestKit.Wait(1f);
+
+            var grip = zone.transform.Find("Anneau_Poignee");
+            Assert.IsNotNull(grip, "anneau d'accroche sur la poignée du levier");
+            Assert.IsTrue(grip.gameObject.activeInHierarchy, "visible tant que le levier n'a pas servi");
+            Assert.Less(Vector3.Distance(grip.position, zone.lever.AttachPoint), 0.05f, "au bout de la poignée");
+            var anchor = zone.crossings[0].anchors[0];
+            Assert.AreSame(anchor.highlight.GetComponent<MeshFilter>().sharedMesh, grip.GetComponent<MeshFilter>().sharedMesh, "le même anneau que la branche");
+
+            var far = zone.leverStand.position;                                           // deux sont déjà passés
+            ChameleonCharacter.Find(CharacterId.Caleon).Teleport(far + new Vector3(1f, 0.05f, 0.8f), Quaternion.identity);
+            ChameleonCharacter.Find(CharacterId.Calea).Teleport(far + new Vector3(-1f, 0.05f, 0.8f), Quaternion.identity);
+            var takeoff = zone.crossings[0].takeoff.position;
+            caleo.Teleport(takeoff + new Vector3(0f, 0.05f, -6f), Quaternion.LookRotation(Vector3.forward));
+            yield return TestKit.Wait(0.5f);
+            Assert.IsTrue(zone.BranchClosed, "deux de l'autre côté : branche fermée");
+            caleane.Teleport(takeoff + Vector3.up * 0.05f, Quaternion.LookRotation(Flat(anchor.AttachPoint - takeoff)));
+            yield return TestKit.WaitUntil(() => AnchorMarkers.Instance && AnchorMarkers.Instance.Chip(anchor) != null, 3f);
+            string chip = AnchorMarkers.Instance ? AnchorMarkers.Instance.Chip(anchor) : null;
+            Debug.Log($"M1 BRANCHE FERMÉE : repère « {chip} », anneau de la poignée {grip.position}");
+            Assert.AreEqual("2/2 passés", chip, "sous le cadenas : combien sont déjà passés");
+
+            zone.lever.Toggle();                                                          // tiré : l'anneau s'en va
+            yield return TestKit.Wait(0.3f);
+            Assert.IsFalse(grip.gameObject.activeSelf, "levier tiré : plus d'anneau sur la poignée");
+        }
+
         /// <summary>Debout de l'autre côté du trou : au-delà du milieu du trou, au sol, pas tombé dedans (compté sans le code du jeu).</summary>
         static bool OnFarBank(Palier2Branche zone, ChameleonCharacter c)
         {

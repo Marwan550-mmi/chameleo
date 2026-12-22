@@ -170,6 +170,62 @@ namespace Chameleo.Tests
         [UnityTest] public IEnumerator M1_Palier4_esprit_et_buissons() { yield return PlayZone(Map1, 3, 200f); }
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier5_gue_invisible() { yield return InvisibleFord(); }
         /// <summary>
+        /// Diagnostic (à lancer à la main) : gué invisible joué huit fois par les quatre bots ; aucun bot ne doit hésiter (revenir à la
+        /// décision d'avant — attendre / avancer vers une pierre — moins de 0,5 s après en avoir changé) et personne ne doit tomber.
+        /// État du 22/12/2026 : échoue, une hésitation par essai (8 sur 8), toujours Caléa sur la rive : deux bots de la rive se volent
+        /// la même pierre réservée à chaque image. Une correction (réservation tenue par celui qui y va) supprimait les hésitations
+        /// mais faisait tomber Caléa dans le vide une fois sur 8 (0 chute sur 8 avant) : retirée. Reste à corriger sans chute.
+        /// </summary>
+        [UnityTest, Timeout(900000), Explicit("hésitation au gué encore présente (diagnostic du 22/12/2026)")]
+        public IEnumerator M1_Palier5_gue_les_bots_ne_zigzaguent_pas()
+        {
+            const int Runs = 8;
+            const float Hesitation = 0.5f;
+            var flips = new System.Collections.Generic.List<string>();
+            var fallen = new System.Collections.Generic.List<string>();
+            int falls = 0, current = 0;
+            System.Action<ChameleonCharacter> fell = c => fallen.Add($"essai {current} {c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F2}, ordre « {c.Bot?.Status} »");
+            GameEvents.CharacterFell += fell;
+            try
+            {
+            for (int run = 0; run < Runs; run++)
+            {
+                current = run + 1;
+                var hist = new System.Collections.Generic.Dictionary<ChameleonCharacter, (string before, string now, float at)>();
+                int r = run + 1;
+                yield return PlayTrial<Chameleo.Level01.GueInvisible>(4, 200f, null, new System.Collections.Generic.List<string>(), () =>
+                {
+                    foreach (var c in ChameleonCharacter.All)
+                    {
+                        string d = FordDecision(c.Bot);
+                        if (d == null) continue;
+                        if (!hist.TryGetValue(c, out var h)) { hist[c] = (null, d, Time.time); continue; }
+                        if (h.now == d) continue;
+                        if (d == h.before && Time.time - h.at < Hesitation)
+                            flips.Add($"essai {r} {c.DisplayName} : {h.before} → {h.now} → {d} en {Time.time - h.at:0.00} s");
+                        hist[c] = (h.now, d, Time.time);
+                    }
+                });
+                falls += LevelDirector.Current.Falls;
+            }
+            }
+            finally { GameEvents.CharacterFell -= fell; }
+            Debug.Log($"M1_GUE_ZIGZAG {Runs} essais : hésitations {flips.Count}, chutes {falls} — {string.Join(" | ", flips.Take(12))} — chutes : {string.Join(" | ", fallen)}");
+            Assert.IsEmpty(flips, "aucun bot n'hésite entre attendre son tour et avancer");
+            Assert.AreEqual(0, falls, "aucune chute dans le gué");
+        }
+
+        /// <summary>Décision d'un bot dans le gué : attendre ou avancer, avec le point visé (null hors de ces deux décisions).</summary>
+        static string FordDecision(BotBrain bot)
+        {
+            string s = bot.Status;
+            if (s == null) return null;
+            string kind = s.StartsWith("attend son tour") ? "attend" : s.StartsWith("pierre sûre") || s.StartsWith("se place face") ? "avance" : null;
+            if (kind == null) return null;
+            Vector3 p = bot.CurrentOrder.point;
+            return $"{kind} ({p.x:0.0}, {p.z:0.0})";
+        }
+        /// <summary>
         /// Gué (retour de la professeure, décembre 2026) : une pierre fragile cède dès qu'un pied la touche, à l'arrêt, en marchant ou
         /// en courant. Un sol d'essai mène Caléo jusqu'au bord de la pierre ; lancé à l'allure voulue, il ne doit jamais la franchir.
         /// </summary>
@@ -293,8 +349,21 @@ namespace Chameleo.Tests
         /// premier pas, le bot se croyait bloqué depuis longtemps — il faisait un « saut de dégagement » qui le jetait dans le ravin.
         /// Le test met le minuteur dans cet état (figé depuis 5 s, à sa place) pendant l'attente : un bot arrivé doit le remettre à zéro.
         /// </summary>
-        [UnityTest, Timeout(600000)]
+        [UnityTest, Timeout(900000)]
         public IEnumerator M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter()
+        {
+            const int Runs = 4;                                               // échec intermittent : plusieurs essais par série
+            var stuckJumps = new System.Collections.Generic.List<string>();
+            var problems = new System.Collections.Generic.List<string>();
+            for (int run = 1; run <= Runs; run++)
+                yield return LongWaitRun(run, stuckJumps, problems);
+            Debug.Log($"M1_ATTENTE {Runs} essais : sauts de dégagement {stuckJumps.Count}, autres problèmes {problems.Count} — " +
+                      $"{string.Join(" || ", stuckJumps)} {string.Join(" | ", problems)}");
+            Assert.IsEmpty(stuckJumps, "Caléo repart sans saut de dégagement au bord du ravin");
+            Assert.IsEmpty(problems, "aucune chute, et Caléo tire le levier qui porte le signe du pont");
+        }
+
+        IEnumerator LongWaitRun(int run, System.Collections.Generic.List<string> stuckJumps, System.Collections.Generic.List<string> problems)
         {
             yield return Load(Map1);
             var dir = LevelDirector.Current;
@@ -310,7 +379,7 @@ namespace Chameleo.Tests
             int falls = dir.Falls;
             Time.timeScale = 3f;
             yield return TestKit.WaitUntil(() => caleo.Bot.Status.StartsWith("attend les signes"), 60f);
-            Assert.IsTrue(caleo.Bot.Status.StartsWith("attend les signes"), $"Caléo attend de l'autre côté (« {caleo.Bot.Status} »)");
+            if (!caleo.Bot.Status.StartsWith("attend les signes")) { problems.Add($"essai {run} : Caléo n'attend pas de l'autre côté (« {caleo.Bot.Status} »)"); Time.timeScale = 1f; yield break; }
             yield return TestKit.Wait(1.5f);
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
             typeof(BotBrain).GetField("lastPosition", flags).SetValue(caleo.Bot, caleo.Feet);
@@ -319,20 +388,24 @@ namespace Chameleo.Tests
             yield return null;
             string jumpBefore = caleo.Bot.LastJump;
             zone.Sign.Reveal(6f, caleane);                                     // les couleurs apparaissent : Caléo part vers le levier
-            var stuckJumps = new System.Collections.Generic.List<string>();
+            var trace = new System.Collections.Generic.Queue<string>();       // dernières images de Caléo, pour comprendre un saut
             float start = Time.time;
             while (!zone.bridge.IsDown && Time.time - start < 60f)
             {
                 string jump = caleo.Bot.LastJump;
-                if (jump != jumpBefore && jump.StartsWith("dégagement") && !stuckJumps.Contains(jump)) stuckJumps.Add(jump);
+                if (jump != jumpBefore && jump.StartsWith("dégagement"))
+                {
+                    stuckJumps.Add($"essai {run} : {jump} — avant : {string.Join(" / ", trace)}");
+                    jumpBefore = jump;
+                }
+                trace.Enqueue($"{Time.time - start:0.00} s {caleo.Feet:F2} « {caleo.Bot.Status} » sol {caleo.Motor.IsGrounded} vit {caleo.Motor.Velocity.magnitude:0.0} retenu {CameraFrameLimit.Held(caleo):0.00}");
+                while (trace.Count > 12) trace.Dequeue();
                 yield return null;
             }
             Time.timeScale = 1f;
-            Debug.Log($"M1_ATTENTE pont baissé {zone.bridge.IsDown} en {Time.time - start:0} s, chutes {dir.Falls - falls}, " +
-                      $"sauts de dégagement {stuckJumps.Count} {string.Join(" | ", stuckJumps)} — Caléo {caleo.Feet:F1} « {caleo.Bot.Status} »");
-            Assert.IsEmpty(stuckJumps, "Caléo repart sans saut de dégagement au bord du ravin");
-            Assert.AreEqual(0, dir.Falls - falls, "aucune chute");
-            Assert.IsTrue(zone.bridge.IsDown, "Caléo tire le levier qui porte le signe du pont");
+            Debug.Log($"M1_ATTENTE essai {run} : pont baissé {zone.bridge.IsDown} en {Time.time - start:0} s, chutes {dir.Falls - falls} — Caléo {caleo.Feet:F1} « {caleo.Bot.Status} »");
+            if (dir.Falls - falls != 0) problems.Add($"essai {run} : {dir.Falls - falls} chute(s)");
+            if (!zone.bridge.IsDown) problems.Add($"essai {run} : pont non baissé (« {caleo.Bot.Status} »)");
         }
 
         /// <summary>
@@ -396,9 +469,27 @@ namespace Chameleo.Tests
             // elle revient faire surgir le gué (redevenue bot) : les bots reprennent leur place et tout le monde traverse
             caleane.SetHumanInput(null);
             var team = waiters.Append(caleane).ToList();
-            yield return TestKit.WaitUntil(() => team.All(zone.IsPastExit), 120f);
+            var fallen = new System.Collections.Generic.List<string>();
+            var ford = Object.FindFirstObjectByType<Chameleo.Level01.GueInvisible>();
+            var steps = team.ToDictionary(c => c, c => new System.Collections.Generic.Queue<string>());   // dernières images de chacun
+            System.Action<ChameleonCharacter> fell = c => fallen.Add($"{c.DisplayName} « {c.LastFallReason} » pieds {c.Feet:F2}, ordre « {c.Bot?.Status} » vers {c.Bot?.CurrentOrder.point:F2}, " +
+                $"dernier saut « {c.Bot?.LastJump} » — avant : {string.Join(" / ", steps[c])} — pierres : " +
+                string.Join(" ", ford.stones.Select((st, i) => $"{i}{(st.fragile ? "f" : "")}{st.transform.position:F1}{st.State}")));
+            GameEvents.CharacterFell += fell;
+            float crossStart = Time.time;
+            while (!team.All(zone.IsPastExit) && Time.time - crossStart < 120f)
+            {
+                if (Time.frameCount % 4 == 0)
+                    foreach (var c in team)
+                    {
+                        steps[c].Enqueue($"{Time.time - crossStart:0.0}s {c.Feet:F2} « {c.Bot?.Status} » sol {c.Motor.IsGrounded}");
+                        while (steps[c].Count > 40) steps[c].Dequeue();
+                    }
+                yield return null;
+            }
+            GameEvents.CharacterFell -= fell;
             Time.timeScale = 1f;
-            Debug.Log($"M1_REGROUPEMENT traversée : {string.Join(", ", team.Select(c => $"{c.DisplayName} {c.Feet:F1} « {(c.Bot ? c.Bot.Status : "")} »"))} ; chutes {dir.Falls - falls}");
+            Debug.Log($"M1_REGROUPEMENT traversée : {string.Join(", ", team.Select(c => $"{c.DisplayName} {c.Feet:F1} « {(c.Bot ? c.Bot.Status : "")} »"))} ; chutes {dir.Falls - falls} {string.Join(" | ", fallen)}");
             Assert.IsTrue(team.All(zone.IsPastExit), "toute l'équipe traverse le gué après le regroupement");
             Assert.AreEqual(0, dir.Falls - falls, "aucune chute");
         }
@@ -414,6 +505,136 @@ namespace Chameleo.Tests
 
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier7_reveil_du_gardien_memoire_par_les_bots() { yield return GuardianBridge(); }
         [UnityTest] public IEnumerator M1_Finale_coeur_de_la_foret() { yield return Finale(Map1, 7); }
+        /// <summary>
+        /// Rassemblement final (audit des collisions du 17/12 : un départ coincé contre le socle bleu n'avait aucun trajet libre et le
+        /// corps allait tout droit, au travers). 1) Bloc d'essai : départ collé contre lui, arrivée derrière ; aucun trajet ne part
+        /// d'un corps qui touche déjà le bloc : il s'en écarte d'abord d'un petit pas, puis le contourne. 2) Tout autour du socle bleu,
+        /// un caméléon collé contre lui rejoint le socle orange sans jamais avoir le corps dans un objet (hors du premier pas).
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Finale_depart_colle_au_socle_bleu_sans_traverser()
+        {
+            yield return Load(Map1);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            var cc = caleo.Motor.Controller;
+            const float FirstStep = 0.65f;
+
+            // 1) bloc d'essai posé sur un sol dégagé près du départ de la map
+            Vector3 boxAt = Vector3.zero, forward = Vector3.forward;
+            bool placed = false;
+            for (int i = 0; i < 8 && !placed; i++)
+            {
+                forward = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
+                boxAt = caleo.Feet + forward * 4f;
+                placed = true;
+                for (float d = -2.5f; d <= 3.5f && placed; d += 0.5f)
+                    for (float side = -1.5f; side <= 1.5f && placed; side += 0.75f)
+                    {
+                        var p = boxAt + forward * d + Vector3.Cross(Vector3.up, forward) * side;
+                        placed = BodyPath.Free(cc, p) && Physics.Raycast(p + Vector3.up, Vector3.down, 1.3f, Layers.SolidMask, QueryTriggerInteraction.Ignore);
+                    }
+            }
+            Assert.IsTrue(placed, "un sol dégagé pour le bloc d'essai");
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = "Bloc_Essai";
+            box.transform.position = boxAt + Vector3.up * 0.9f;
+            box.transform.rotation = Quaternion.LookRotation(forward);
+            box.transform.localScale = new Vector3(1.4f, 1.8f, 1.2f);
+            Physics.SyncTransforms();
+            Vector3 stuck = boxAt - forward * (0.6f + cc.radius * 0.9f - 0.06f);                 // le corps mord de 6 cm dans le bloc
+            Vector3 behind = boxAt + forward * 3f;
+            Assert.IsFalse(BodyPath.Free(cc, stuck), "départ collé contre le bloc");
+            var detour = BodyPath.Route(cc, stuck, behind);
+            string boxThrough = Through(cc, detour, FirstStep);
+            Object.Destroy(box);
+            yield return null;
+            Debug.Log($"M1_FINALE_SOCLE bloc d'essai : {detour.Count} points, 1er pas {Vector3.Distance(detour[0], detour[1]):0.00} m, {boxThrough ?? "rien traversé"}");
+            Assert.Greater(detour.Count, 2, "le départ collé contourne le bloc (avant : tout droit)");
+            Assert.LessOrEqual(Vector3.Distance(detour[0], detour[1]), FirstStep, "un petit pas pour s'écarter");
+            Assert.IsNull(boxThrough, "le corps ne passe pas dans le bloc");
+
+            // 2) départs collés tout autour du socle bleu, vers le socle orange
+            var finale = Object.FindFirstObjectByType<RainbowFinale>();
+            Assert.IsNotNull(finale, "finale de la map 1");
+            var blue = finale.socles[(int)CharacterId.Calea];
+            var goal = finale.socles[(int)CharacterId.Caleo].position;
+            int starts = 0;
+            var through = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < 24; i++)
+            {
+                var dir = Quaternion.Euler(0f, i * 15f, 0f) * Vector3.forward;
+                if (!Physics.Raycast(blue.position + dir * 3f + Vector3.up * 4f, Vector3.down, out var ground, 8f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) continue;
+                Vector3 start = Vector3.zero;
+                bool touching = false;
+                for (float r = 3f; r > 0f && !touching; r -= 0.04f)             // on rentre vers le socle jusqu'à le toucher
+                {
+                    var p = new Vector3(blue.position.x, ground.point.y, blue.position.z) + dir * r;
+                    if (BodyPath.Free(cc, p)) continue;
+                    start = p;
+                    touching = true;
+                }
+                if (!touching || Vector3.Distance(start, blue.position) > 2.5f) continue;   // autre chose que le socle (rocher, bord)
+                starts++;
+                var route = BodyPath.Route(cc, start, goal);
+                string hit = Through(cc, route, FirstStep, 0.8f);                   // la fin monte sur le socle orange
+                if (hit != null && through.Count < 8) through.Add($"{i * 15}° départ {start:F2} : {route.Count} points, {hit}");
+                yield return null;
+            }
+            Debug.Log($"M1_FINALE_SOCLE départs collés au socle bleu {starts}, trajets au travers {through.Count} : {string.Join(" | ", through)}");
+            Assert.GreaterOrEqual(starts, 8, "des départs collés tout autour du socle");
+            Assert.IsEmpty(through, "aucun trajet ne fait passer le corps dans un objet");
+        }
+
+        /// <summary>Le corps est-il dans un objet solide quelque part le long du trajet (tous les 10 cm, hors du premier pas et de la fin) ?</summary>
+        static string Through(CharacterController cc, System.Collections.Generic.List<Vector3> route, float skipStart, float skipEnd = 0.3f)
+        {
+            float length = BodyPath.Length(route);
+            for (float d = skipStart; d <= length - skipEnd; d += 0.1f)
+            {
+                var p = BodyPath.Along(route, d);
+                if (!BodyPath.Free(cc, p)) return $"dans un objet à {d:0.0} m sur {length:0.0} ({p:F2})";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// La frise des pouvoirs ne devance jamais le titre de son palier (audit UX du 18/12/2026 : « Caléane › Caléo » des trois leviers
+        /// déjà à l'écran sous « Palier 5/7 · Le gué invisible »). Les bots jouent le gué puis entrent aux trois leviers : tant que le
+        /// HUD montre encore un autre titre que celui du palier en cours, la frise reste cachée ; celle des leviers se montre ensuite.
+        /// </summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator M1_Frise_jamais_avant_le_titre_de_son_palier()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.JumpToZone(4, true);
+            var levers = dir.zones[5];
+            var hud = Object.FindFirstObjectByType<HUD>();
+            var early = new System.Collections.Generic.List<string>();
+            int shownAfter = 0;
+            float start = Time.time, stop = -1f;
+            Time.timeScale = 3f;
+            try
+            {
+                while (Time.time - start < 240f && (stop < 0f || Time.unscaledTime < stop))
+                {
+                    // aux leviers : vitesse normale et 12 s réelles (le HUD compte en temps réel : annonce, puis frise pendant 6 s)
+                    if (stop < 0f && levers.IsStarted) { stop = Time.unscaledTime + 12f; Time.timeScale = 1f; }
+                    if (PowerRelay.Instance && PowerRelay.Instance.Showing(out _, out _))
+                    {
+                        string label = hud ? hud.ObjectiveShown : "", title = ObjectiveTracker.Text.title;
+                        if (label != title) { if (early.Count < 6) early.Add($"frise sous « {label} » (palier en cours « {title} ») à {Time.time - start:0.0} s"); }
+                        else if (dir.CurrentZone == levers) shownAfter++;
+                    }
+                    yield return null;
+                }
+            }
+            finally { Time.timeScale = 1f; }
+            Debug.Log($"M1_FRISE_TITRE leviers commencés {stop > 0f}, frise trop tôt {early.Count}, frise des leviers sous son titre {shownAfter} images — {string.Join(" | ", early)}");
+            Assert.Greater(stop, 0f, "les bots passent le gué et arrivent aux trois leviers");
+            Assert.IsEmpty(early, "la frise attend le titre de son palier");
+            Assert.Greater(shownAfter, 0, "la frise des leviers se montre une fois son titre affiché");
+        }
 
         /// <summary>
         /// Frise des relais de pouvoirs (code couleur de la map 1) : pendant la porte de ronces, trois pastilles dans l'ordre

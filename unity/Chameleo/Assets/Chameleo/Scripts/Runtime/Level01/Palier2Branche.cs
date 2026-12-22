@@ -107,7 +107,49 @@ namespace Chameleo.Level01
             }
             foreach (var crossing in crossings)
                 foreach (var a in crossing.anchors)
-                    if (a) { a.admits = Admits; branch.Add(a); }
+                    if (a) { a.admits = Admits; a.shutNote = ShutNote; branch.Add(a); }
+            BuildGrip();
+        }
+
+        /// <summary>Sous le cadenas de la branche fermée : combien sont déjà passés (« 2/2 passés »).</summary>
+        string ShutNote() => $"{Mathf.Min(Committed, MaxBeforeBridge)}/{MaxBeforeBridge} passés";
+
+        // ------------------------------------------------------------------ anneau de la poignée (audit UX du 18/12/2026)
+        // Le levier du pont se tire à la langue, ceux du palier 6 à la Force de Caléo : on le reconnaissait seulement à sa couleur.
+        // La poignée porte le même anneau doré que la branche (« ici, la langue »), tourné vers la caméra ; il s'en va une fois tiré.
+        const float GripScale = 0.8f;
+        Transform grip;
+
+        /// <summary>Anneau doré au bout de la poignée : copie de celui de la branche (même maillage, même matière), à côté du levier.</summary>
+        void BuildGrip()
+        {
+            if (!lever || grip) return;
+            MeshFilter model = null;
+            foreach (var a in branch)
+                if (a && a.highlight && a.highlight.TryGetComponent(out MeshFilter mf) && mf.sharedMesh) { model = mf; break; }
+            if (!model) return;
+            grip = new GameObject("Anneau_Poignee", typeof(MeshFilter), typeof(MeshRenderer)).transform;
+            grip.SetParent(transform, false);                                 // pas sous le levier : le liseré de sa balise copie ses maillages
+            grip.GetComponent<MeshFilter>().sharedMesh = model.sharedMesh;
+            var r = grip.GetComponent<MeshRenderer>();
+            r.sharedMaterial = model.GetComponent<MeshRenderer>().sharedMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Grip();
+        }
+
+        void Grip()
+        {
+            if (!grip) return;
+            bool waiting = lever && !lever.IsOn && !(bridge && bridge.IsDown);
+            if (grip.gameObject.activeSelf != waiting) grip.gameObject.SetActive(waiting);
+            if (!waiting) return;
+            grip.position = lever.AttachPoint;
+            var cam = Camera.main;
+            Vector3 face = cam ? cam.transform.forward : Vector3.forward;
+            face.y = 0f;
+            if (face.sqrMagnitude > 0.001f) grip.rotation = Quaternion.LookRotation(face.normalized);
+            float parent = transform.lossyScale.x > 0.001f ? transform.lossyScale.x : 1f;
+            grip.localScale = Vector3.one * (GripScale / parent);
         }
 
         /// <summary>Caméléons de l'autre côté ou en route par la branche (pont pas encore abaissé).</summary>
@@ -152,6 +194,7 @@ namespace Chameleo.Level01
             base.Update();
             TrackCommitted();
             Rope();
+            Grip();
             if (bridgeAnnounced || !IsStarted || IsComplete || !bridge || !bridge.IsDown) return;
             bridgeAnnounced = true;
             Refine(GameText.StepBridgeDown);

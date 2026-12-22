@@ -78,8 +78,38 @@ namespace Chameleo
         /// </summary>
         public static List<Vector3> Route(CharacterController cc, Vector3 from, Vector3 to)
         {
+            var route = Search(cc, from, to);
+            if (route != null) return route;
+            // départ collé contre un objet (un socle de la finale) : CapsuleCastAll le compte sur tous les trajets, aucun n'était libre et
+            // le corps gardait la ligne droite, au travers. Il s'en écarte d'abord d'un petit pas vers une place libre, puis on cherche.
+            foreach (var free in Around(cc, from))
+            {
+                route = Search(cc, free, to);
+                if (route == null) continue;
+                route.Insert(0, from);
+                return route;
+            }
+            return new List<Vector3> { from, to };
+        }
+
+        static List<Vector3> Search(CharacterController cc, Vector3 from, Vector3 to)
+        {
             if (Clear(cc, from, to)) return new List<Vector3> { from, to };
-            return NavRoute(cc, from, to) ?? ClearArc(cc, from, to, 0.4f, 3.2f) ?? ClearLeap(cc, from, to) ?? new List<Vector3> { from, to };
+            return NavRoute(cc, from, to) ?? ClearArc(cc, from, to, 0.4f, 3.2f) ?? ClearLeap(cc, from, to);
+        }
+
+        const float UnstickStep = 0.15f, UnstickMax = 0.6f;
+        const int UnstickDirections = 12;
+
+        /// <summary>Places libres autour d'un départ collé contre le décor, de la plus proche à la plus lointaine (0,6 m au plus).</summary>
+        static IEnumerable<Vector3> Around(CharacterController cc, Vector3 from)
+        {
+            for (float r = UnstickStep; r <= UnstickMax + 0.001f; r += UnstickStep)
+                for (int i = 0; i < UnstickDirections; i++)
+                {
+                    var p = from + Quaternion.Euler(0f, i * 360f / UnstickDirections, 0f) * Vector3.forward * r;
+                    if (Free(cc, p)) yield return p;
+                }
         }
 
         static List<Vector3> NavRoute(CharacterController cc, Vector3 from, Vector3 to)

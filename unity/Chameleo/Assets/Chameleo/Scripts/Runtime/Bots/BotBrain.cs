@@ -18,6 +18,8 @@ namespace Chameleo
         int corner;
         Vector3 pathGoal;
         float repathAt, lastProgressTime;
+        BotAction lastAction = BotAction.Idle;
+        bool waitedBefore;
         Vector3 lastPosition;
         bool airborneJump;
         Vector3 jumpLanding;
@@ -196,6 +198,8 @@ namespace Chameleo
 
         void Execute(BotOrder o)
         {
+            waitedBefore = lastAction == BotAction.Stay || lastAction == BotAction.Idle;   // il attendait sur place juste avant
+            lastAction = o.action;
             Status = o.note ?? o.action.ToString();
             input.Camouflage = o.camouflage || InSnakeSight();
             switch (o.action)
@@ -387,7 +391,12 @@ namespace Chameleo
                 Status = "attend le groupe (bord de l'image)";
             }
             // progression = se rapprocher du but (un bot qui s'agite sur place ne progresse pas)
-            if ((target - progressTarget).sqrMagnitude > 0.25f) { progressTarget = target; bestDist = dist; progressAt = Time.time; }
+            if ((target - progressTarget).sqrMagnitude > 0.25f)
+            {
+                // nouveau but juste après une attente sur place : le premier pas n'est pas un blocage (le délai repart de zéro)
+                if (waitedBefore) NotStuck(pos);
+                progressTarget = target; bestDist = dist; progressAt = Time.time;
+            }
             else if (dist < bestDist - 0.5f) { bestDist = dist; progressAt = Time.time; }
             else if (Time.time - progressAt > GiveUpAfter && (!pathComplete || refusedSince >= 0f) && self.Motor.IsGrounded)
             {
@@ -563,7 +572,11 @@ namespace Chameleo
             {
                 stuckCount = Time.time - lastStuckTime < 4f ? stuckCount + 1 : 0;
                 lastStuckTime = Time.time;
-                if (stuckCount % 2 == 1)           // un blocage sur deux : on contourne par le côté
+                // jamais de saut de dégagement pour un bot qui ne fait qu'accompagner le joueur (« laisse chercher »), ni pour un bot
+                // retenu par le bord de l'image : ce n'est pas un obstacle, un saut ne le libère pas et, au bord d'un ravin, l'y jette
+                // (test M1_Palier6_apres_une_longue_attente…) ; il contourne seulement
+                bool mayJump = CurrentOrder.note != "laisse chercher" && !CameraFrameLimit.IsHeld(self);
+                if (stuckCount % 2 == 1 || !mayJump)   // un blocage sur deux : on contourne par le côté
                 {
                     sidestep = Vector3.Cross(Vector3.up, wish.normalized) * (Random.value < 0.5f ? 1f : -1f);
                     sidestepUntil = Time.time + 0.7f;

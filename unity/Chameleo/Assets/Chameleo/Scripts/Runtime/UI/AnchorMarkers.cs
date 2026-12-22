@@ -55,6 +55,9 @@ namespace Chameleo
             return m.group.alpha > 0.4f;
         }
 
+        /// <summary>Texte affiché sous le repère (commande, ou note de l'accroche fermée), null s'il est caché (tests).</summary>
+        public string Chip(TongueAnchor a) => a && markers.TryGetValue(a, out var m) && m.group.alpha > 0.4f && m.chipGroup.alpha > 0.4f ? m.chipText.text : null;
+
         void Build(TongueAnchor a)
         {
             var m = new Marker { anchor = a };
@@ -100,6 +103,8 @@ namespace Chameleo
                 bool shut = usable && who && !a.CanBeTargetedBy(who);
                 string glyph = shut ? UIIcon.Lock : UIIcon.HandGrabbing;
                 if (m.icon.text != glyph) m.icon.text = glyph;
+                // fermée, à portée d'un joueur : la note dit pourquoi (« 2/2 passés »), au lieu de le laisser croire à une panne
+                string note = shut && reach && usable && a.shutNote != null ? a.shutNote() : null;
                 reach &= usable && !shut;
                 bool near = usable && d <= SeeDistance;
                 var sp = cam ? cam.WorldToScreenPoint(a.AttachPoint) : Vector3.back;
@@ -118,11 +123,12 @@ namespace Chameleo
                 m.ring.color = reach ? Color.Lerp(Gold, UITheme.Paper, 0.25f + 0.25f * beat) : tint;
                 m.icon.color = tint;
 
-                bool human = reach && who && who.IsHuman;
+                bool human = (reach || note != null) && who && who.IsHuman;
                 m.chipGroup.alpha = Mathf.MoveTowards(m.chipGroup.alpha, human ? 1f : 0f, dt * ShowSpeed);
                 if (human)
                 {
-                    string label = Label(who);
+                    string label = note ?? Label(who);
+                    m.chipText.color = note != null ? Shut : Gold;
                     if (m.chipText.text != label)
                     {
                         m.chipText.text = label;

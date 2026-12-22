@@ -16,6 +16,8 @@ namespace Chameleo
         public Renderer highlight;
         /// <summary>Facultatif (posé par l'épreuve) : qui peut encore s'y accrocher. Vide : tout le monde.</summary>
         public Func<ChameleonCharacter, bool> admits;
+        /// <summary>Facultatif : courte note sous le cadenas quand l'accroche est fermée à un caméléon (branche du palier 3 : « 2/2 passés »).</summary>
+        public Func<string> shutNote;
 
         public Transform TargetTransform => transform;
         public Vector3 AttachPoint => transform.position;

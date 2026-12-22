@@ -24,7 +24,8 @@ namespace Chameleo.Level01
         /// <summary>Longueur de la suite à chaque manche.</summary>
         public static readonly int[] RoundLengths = { 2, 3, 4 };
         const float IntroTime = 2.4f, ShowOn = 0.55f, ShowGap = 0.2f, AfterShow = 0.35f, AfterWrong = 1.4f, AfterRound = 1.2f,
-                    ReplayIdle = 12f, CardGap = 1.25f, FlowTime = 0.7f;
+                    ReplayIdle = 12f, CardGap = 1.25f, FlowTime = 0.7f,
+                    BoardScale = 1.25f;                                   // cases agrandies le 22/12 : lisibles sur une télé vue de loin
         static readonly float[] Notes = { 1f, 1.26f, 1.5f, 2f };             // do, mi, sol, do : une note par pierre
         static readonly Color Gold = new Color(1f, 0.82f, 0.3f), Red = new Color(1f, 0.3f, 0.25f), Slate = new Color(0.32f, 0.33f, 0.38f);
 
@@ -72,6 +73,7 @@ namespace Chameleo.Level01
             if (State != Phase.Waiting) return;
             Build();
             Enter(Phase.Intro);
+            if (board) HudForet.KeepInView.Add(board);                        // la consigne du milieu ne cache plus les cases
             if (giant) giant.quietSnores = true;                              // ses « z » passeraient devant les cases
             foreach (var s in stones) if (s) s.Wake();
             if (GroupCamera.Main && giant) GroupCamera.Main.Peek(giant.HeadPosition, IntroTime + ShowLength(0) + 0.6f, 0.55f);
@@ -87,7 +89,7 @@ namespace Chameleo.Level01
             foreach (var s in stones) if (s) { s.Wake(); s.Lock(); }
             Round = RoundLengths.Length;
             Enter(Phase.Solved);
-            if (board) board.gameObject.SetActive(false);
+            if (board) { board.gameObject.SetActive(false); HudForet.KeepInView.Remove(board); }
         }
 
         void Enter(Phase p)
@@ -224,7 +226,7 @@ namespace Chameleo.Level01
         {
             Enter(Phase.Solved);
             if (flow) flow.gameObject.SetActive(false);
-            if (board) board.gameObject.SetActive(false);
+            if (board) { board.gameObject.SetActive(false); HudForet.KeepInView.Remove(board); }
             Solved?.Invoke();
         }
 
@@ -290,11 +292,13 @@ namespace Chameleo.Level01
 
             board = new GameObject("Memoire_Du_Gardien").transform;
             board.SetParent(transform, false);
+            board.localScale = Vector3.one * BoardScale;
             // au-dessus de la rangée de pierres, un peu vers le géant : au centre de l'image (au-dessus du géant, à droite, les cases
             // sortaient du cadre en 16:9 — vu sur les captures du test) et on lit d'un même regard le signe et sa pierre
             Vector3 toward = giant ? giant.transform.position - Center() : Vector3.zero;
             toward.y = 0f;
-            board.position = Center() + Vector3.up * 2.6f + (toward.sqrMagnitude > 0.01f ? toward.normalized * 0.8f : Vector3.zero);
+            // agrandies, les cases montent d'autant : les gemmes des manches restent à leur hauteur, au-dessus des têtes
+            board.position = Center() + Vector3.up * (2.6f + 0.95f * (BoardScale - 1f)) + (toward.sqrMagnitude > 0.01f ? toward.normalized * 0.8f : Vector3.zero);
             var back = Own(new Material(MaterialLibrary.Unlit(new Color(0.08f, 0.07f, 0.1f))));
             MaterialLibrary.MakeTransparent(back, false);
             back.color = new Color(0.08f, 0.07f, 0.1f, 0.72f);
@@ -360,6 +364,7 @@ namespace Chameleo.Level01
 
         void OnDestroy()
         {
+            HudForet.KeepInView.Remove(board);                                // même détruite avec la scène : la référence sort du registre
             foreach (var s in stones) if (s) s.Pressed -= OnPressed;
             foreach (var m in owned) if (m) Destroy(m);
         }

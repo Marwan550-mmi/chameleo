@@ -231,7 +231,11 @@ namespace Chameleo
             bool lingering = finished && Time.unscaledTime - doneSince < Linger;
             // titre du palier à l'écran (3 s) : rien d'autre au centre, la frise revient ensuite (vu dans Chrome le 17/12 : le bandeau
             // de la map 1 recouvrait le bas de la frise)
-            bool announcing = HUD.AnnounceArea.width > 0f;
+            // ni avant le titre de son palier : pendant la réussite du palier d'avant, le HUD montre encore l'ancien titre (audit UX du
+            // 18/12 : « Caléane › Caléo » déjà à l'écran sous « Palier 5/7 · Le gué invisible ») ; la frise attend, comme pour l'annonce
+            string title = ObjectiveTracker.Text.title;
+            bool stale = active && HUD.Current && !string.IsNullOrEmpty(title) && HUD.Current.ObjectiveShown != title;
+            bool announcing = HUD.AnnounceArea.width > 0f || stale;
             // plus de panneau permanent pendant les épreuves (18/12/2026) : la frise se montre quelques secondes au début et à chaque
             // pouvoir réussi, puis laisse la place au jeu ; le repère au sol (PowerFloorSign) garde l'ordre des pouvoirs dans le décor
             float now = Time.unscaledTime;

@@ -87,6 +87,45 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(0.1f);
         }
 
+        /// <summary>
+        /// Première démonstration (vu dans Chrome le 22/12/2026) : la consigne du milieu (« Retenez les signes du gardien… ») se posait
+        /// sur les cases du géant. Elle descend sous l'équipe tant que les cases sont derrière sa place : pendant toute la première
+        /// démonstration, aucune case ni gemme n'est sous un message. Les cases sont agrandies (télé vue de loin).
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Palier7_la_consigne_ne_cache_pas_les_cases()
+        {
+            yield return Arrive(false);
+            var memory = ((Palier5Gardien)LevelDirector.Current.zones[Gardien]).Memory;
+            var board = memory.transform.Find("Memoire_Du_Gardien");
+            Assert.IsNotNull(board, "tableau des cases");
+            Assert.AreEqual(1.25f, board.localScale.x, 0.01f, "cases agrandies");
+            var cam = Camera.main;
+            int toastFrames = 0;
+            var hidden = new List<string>();
+            float end = Time.time + 15f, listening = -1f;
+            while (Time.time < end && (listening < 0f || Time.time < listening + 1f))
+            {
+                if (listening < 0f && memory.State == GuardianMemory.Phase.Listening) listening = Time.time;
+                var toast = HUD.ToastArea;
+                if (toast.width > 0f)
+                {
+                    toastFrames++;
+                    foreach (Transform child in board)
+                    {
+                        if (!child.gameObject.activeInHierarchy) continue;
+                        var p = cam.WorldToViewportPoint(child.position);
+                        if (p.z > 0f && toast.Contains(new Vector2(p.x, p.y)) && hidden.Count < 8) hidden.Add($"{child.name} ({memory.State}, {p.x:0.00} {p.y:0.00})");
+                    }
+                }
+                yield return null;
+            }
+            Debug.Log($"M1_PALIER7_CONSIGNE message à l'écran {toastFrames} images pendant la démonstration, cases cachées {hidden.Count} : {string.Join(" | ", hidden)}");
+            Assert.Greater(listening, 0f, "la première démonstration se termine");
+            Assert.Greater(toastFrames, 0, "la consigne s'affiche pendant la démonstration (sinon le test ne prouve rien)");
+            Assert.IsEmpty(hidden, "aucune case ni gemme sous la consigne");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator M1_Palier7_reveil_du_gardien_a_quatre_joueurs()
         {
