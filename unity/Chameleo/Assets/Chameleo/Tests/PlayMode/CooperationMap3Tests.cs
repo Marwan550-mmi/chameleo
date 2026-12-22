@@ -140,5 +140,38 @@ namespace Chameleo.Tests
             Assert.IsTrue(done, "victoire");
             Assert.AreEqual(0, falls.Count, string.Join(" / ", falls));
         }
+
+        /// <summary>
+        /// Un joueur pose sa manette pendant qu'un autre joue : un bot le relaie et l'épreuve (paliers 1 et 2, où chacun est attendu) se
+        /// termine. Un joueur seul qui s'arrête, lui, est attendu : c'est voulu, les bots ne jouent pas à sa place.
+        /// </summary>
+        [UnityTest, Timeout(200000)]
+        public IEnumerator Joueur_absent_relaye_l_epreuve_se_termine([Values(0, 1)] int stage, [Values] CharacterId idle)
+        {
+            yield return Load();
+            Human(idle);
+            var activeId = idle == CharacterId.Calea ? CharacterId.Caleon : CharacterId.Calea;
+            var active = Human(activeId);
+            var absent = ChameleonCharacter.Find(idle);
+            var dir = LevelDirector.Current;
+            dir.JumpToZone(stage, true);
+            var zone = dir.zones[stage];
+            Time.timeScale = 4f;
+            float start = Time.time;
+            for (float t = 0f; t < GameplayTuning.AutoPilotAbsentDelay + 8f && !absent.IsAutoPiloted; t += Time.deltaTime)
+            {
+                active.Move = Mathf.Repeat(t, 6f) < 0.3f ? Vector2.right * 0.4f : Mathf.Repeat(t, 6f) < 0.6f ? Vector2.left * 0.4f : Vector2.zero;
+                yield return null;
+            }
+            bool relayed = absent.IsAutoPiloted;
+            float relayedAt = Time.time - start;
+            ChameleonCharacter.Find(activeId).SetHumanInput(null);          // le joueur actif joue l'épreuve (confié à son bot)
+            yield return TestKit.WaitUntil(() => zone.IsComplete, 90f);
+            Time.timeScale = 1f;
+            string where = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.Id} {c.Feet} « {(c.Bot ? c.Bot.Status : "")} »"));
+            Debug.Log($"M3L_ABSENT palier {stage + 1}, {idle} : relayé {relayed} à {relayedAt:0} s, terminé {zone.IsComplete} à {Time.time - start:0} s, encore relayé {absent.IsAutoPiloted} — {where}");
+            Assert.IsTrue(relayed, "un bot relaie le joueur absent");
+            Assert.IsTrue(zone.IsComplete, where);
+        }
     }
 }
