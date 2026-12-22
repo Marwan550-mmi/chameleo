@@ -350,8 +350,15 @@ namespace Chameleo.Tests
             // tous dans leur buisson : l'esprit plonge sans viser ni toucher personne (après les réapparitions des essais à découvert,
             // qui ramèneraient un caméléon au point de contrôle)
             yield return TestKit.WaitUntil(() => !ChameleonCharacter.All.Any(c => c.IsRespawning), 10f);
-            foreach (var c in ChameleonCharacter.All) yield return Put(c, colored.Single(b => b.owner == c.Id).transform.position);
-            foreach (var c in ChameleonCharacter.All) Assert.IsTrue(spirit.IsHidden(c), $"{c.DisplayName} caché dans son buisson au départ");
+            // un piqué lancé contre un caméléon encore à découvert peut l'atteindre pendant qu'on place les autres : on replace alors
+            // l'équipe (cinq essais au plus) ; ce que le test vérifie commence une fois les quatre à l'abri
+            for (int attempt = 0; attempt < 5 && ChameleonCharacter.All.Any(c => !spirit.IsHidden(c)); attempt++)
+            {
+                yield return TestKit.WaitUntil(() => !ChameleonCharacter.All.Any(c => c.IsRespawning), 10f);
+                foreach (var c in ChameleonCharacter.All) yield return Put(c, colored.Single(b => b.owner == c.Id).transform.position);
+            }
+            foreach (var c in ChameleonCharacter.All)
+                Assert.IsTrue(spirit.IsHidden(c), $"{c.DisplayName} caché dans son buisson au départ (état {c.State}, réapparaît {c.IsRespawning}, touches de l'esprit {spirit.Hits}, à {Vector3.Distance(c.Feet, colored.Single(b => b.owner == c.Id).transform.position):0.0} m du buisson)");
             var exposed = new HashSet<string>();
             Time.timeScale = 2f;
             // le plongeon en cours a pu viser quelqu'un encore à découvert juste avant : on regarde les deux plongeons suivants

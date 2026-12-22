@@ -6,7 +6,8 @@ namespace Chameleo
 {
     /// <summary>
     /// Place les lucioches (monstres volants) au chargement d'un niveau, sans modifier les scènes :
-    /// une au-dessus du gué de pierres fragiles et une au-dessus de chaque pont de dalles qui s'effondrent.
+    /// une au-dessus de chaque pont de dalles qui s'effondrent. Aucune sur la map 1 : la seule lucioche y est l'esprit des buissons
+    /// (demande du 22/12, celle du gué est retirée).
     /// Elles patrouillent dans l'axe du passage, assez haut pour être esquivées (saut, camouflage, bouclier).
     /// </summary>
     public static class LuciocheSpawner
@@ -25,7 +26,6 @@ namespace Chameleo
         {
             if (Object.FindFirstObjectByType<Lucioche>()) return;
             var root = new GameObject("Lucioches").transform;
-            Place(root, Positions(Object.FindObjectsByType<Chameleo.Level01.FordStone>(FindObjectsSortMode.None)));
             Place(root, Positions(Object.FindObjectsByType<CollapsingTile>(FindObjectsSortMode.None)));
             if (root.childCount == 0) Object.Destroy(root.gameObject);
         }

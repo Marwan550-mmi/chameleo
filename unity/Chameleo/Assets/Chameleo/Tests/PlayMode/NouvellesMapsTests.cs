@@ -170,13 +170,11 @@ namespace Chameleo.Tests
         [UnityTest] public IEnumerator M1_Palier4_esprit_et_buissons() { yield return PlayZone(Map1, 3, 200f); }
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier5_gue_invisible() { yield return InvisibleFord(); }
         /// <summary>
-        /// Diagnostic (à lancer à la main) : gué invisible joué huit fois par les quatre bots ; aucun bot ne doit hésiter (revenir à la
-        /// décision d'avant — attendre / avancer vers une pierre — moins de 0,5 s après en avoir changé) et personne ne doit tomber.
-        /// État du 22/12/2026 : échoue, une hésitation par essai (8 sur 8), toujours Caléa sur la rive : deux bots de la rive se volent
-        /// la même pierre réservée à chaque image. Une correction (réservation tenue par celui qui y va) supprimait les hésitations
-        /// mais faisait tomber Caléa dans le vide une fois sur 8 (0 chute sur 8 avant) : retirée. Reste à corriger sans chute.
+        /// Gué invisible joué huit fois par les quatre bots : aucun n'hésite (revenir à la décision d'avant moins de 0,5 s après en avoir
+        /// changé) et personne ne tombe. Avant le 22/12 : deux bots se reprenaient la même pierre à chaque image, et la lucioche du gué
+        /// (retirée depuis) pouvait pousser un caméléon de la rive sur une pierre fragile.
         /// </summary>
-        [UnityTest, Timeout(900000), Explicit("hésitation au gué encore présente (diagnostic du 22/12/2026)")]
+        [UnityTest, Timeout(900000)]
         public IEnumerator M1_Palier5_gue_les_bots_ne_zigzaguent_pas()
         {
             const int Runs = 8;

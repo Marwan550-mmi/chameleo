@@ -68,9 +68,7 @@ namespace Chameleo.Tests
             Assert.IsTrue(renderers.All(Opaque), "modèle opaque");
             var painted = renderers.SelectMany(r => r.sharedMaterials).Where(m => m && m.name.StartsWith("M_Lucioche_")).Select(m => m.name).Distinct().ToList();
             Assert.AreEqual(4, painted.Count, "couleurs simples : corps, abdomen, ailes, pattes — " + string.Join(", ", painted));
-            foreach (var other in Object.FindObjectsByType<Lucioche>(FindObjectsSortMode.None))       // les lucioches du gué aussi
-                Assert.IsTrue(other.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).Any(m => m && m.name.StartsWith("M_Lucioche_")),
-                              "lucioche du gué en couleurs");
+            Assert.IsEmpty(Object.FindObjectsByType<Lucioche>(FindObjectsSortMode.None), "une seule lucioche sur la map 1 : celle des buissons");
             var b = renderers[0].bounds;
             foreach (var r in renderers) b.Encapsulate(r.bounds);
             Debug.Log($"M1_ESPRIT_LUCIOCHE taille {b.size} — avant du corps {spirit.body.forward}");

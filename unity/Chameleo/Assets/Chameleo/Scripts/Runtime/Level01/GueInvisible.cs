@@ -14,7 +14,7 @@ namespace Chameleo.Level01
     public class GueInvisible : PuzzleZone, IRevealable, IPowerRelay
     {
         public const int ExitStep = -3, NoPath = -1, BankStep = -4;
-        const float ScoutPatience = 10f, MinTimeToStep = 3f, ClaimReach = 2.2f;
+        const float ScoutPatience = 10f, MinTimeToStep = 3f, ClaimReach = 2.2f, ClaimHold = 0.6f, BankMargin = 0.05f;
 
         [Tooltip("Pierres rangée par rangée depuis la rive de départ, de gauche à droite")] public FordStone[] stones = new FordStone[0];
         public int columns = 3;
@@ -24,7 +24,7 @@ namespace Chameleo.Level01
 
         int stepShown;
         float firstRevealAt = -1f;
-        readonly Dictionary<int, ChameleonCharacter> claims = new Dictionary<int, ChameleonCharacter>();
+        readonly Dictionary<int, (ChameleonCharacter bot, float at)> claims = new Dictionary<int, (ChameleonCharacter, float)>();
 
         public int RevealCount { get; private set; }
         int Rows => columns > 0 ? stones.Length / columns : 0;
@@ -254,7 +254,13 @@ namespace Chameleo.Level01
                                  : BotOrder.Stay(Wait(bot), look, "attend son tour");
             // depuis la rive, on se place d'abord face à la pierre : une diagonale frôlerait une pierre fragile, qui cède au moindre contact
             if (here < 0 && next < columns && Lateral(bot, next) > 0.3f)
+            {
+                // trop près du bord : il recule d'abord tout droit, sans longer les pierres (une fragile céderait sous son pied)
+                float excess = Vector3.Dot(bot.Feet - Edge, Forward);
+                if (excess > BankMargin)
+                    return BotOrder.MoveTo(bot.Feet - Forward * (excess + 0.6f), 0.2f, direct: true, note: "s'écarte du bord");
                 return BotOrder.MoveTo(Approach(next), 0.2f, direct: true, note: "se place face à la pierre sûre");
+            }
             return BotOrder.MoveTo(stones[next].transform.position, 0.3f, direct: true, note: "pierre sûre");
         }
 
@@ -270,9 +276,12 @@ namespace Chameleo.Level01
             Vector3 centre = stones[stone].transform.position;
             foreach (var c in ChameleonCharacter.All)
                 if (c != bot && !c.IsRespawning && (stones[stone].IsOn(c) || Flat(c.Feet - centre) < 1.0f)) return false;
-            if (claims.TryGetValue(stone, out var owner) && owner && owner != bot && !owner.IsRespawning && Flat(owner.Feet - centre) < ClaimReach) return false;
-            foreach (var key in new List<int>(claims.Keys)) if (claims[key] == bot) claims.Remove(key);
-            claims[stone] = bot;
+            // la réservation tient tant que son propriétaire la renouvelle, même depuis le fond de la rive : sinon deux bots se la
+            // reprenaient à chaque image et hésitaient entre attendre et avancer
+            if (claims.TryGetValue(stone, out var owner) && owner.bot && owner.bot != bot && !owner.bot.IsRespawning
+                && (Time.time - owner.at < ClaimHold || Flat(owner.bot.Feet - centre) < ClaimReach)) return false;
+            foreach (var key in new List<int>(claims.Keys)) if (claims[key].bot == bot) claims.Remove(key);
+            claims[stone] = (bot, Time.time);
             return true;
         }
 

@@ -12,11 +12,7 @@ Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`Web
 
 ## Prochaines priorités
 
-1. **Gué invisible (palier 5)**, toujours ouvert (diagnostic du 22/12) :
-   - Hésitation : à chaque essai, Caléa change d'avis en 0,3 s sur la rive. Elle passe de « attend son tour » (1,0 ; 59,8) à « se place face » (-1,6 ; 60,5), puis revient : deux bots se reprennent la même pierre réservée à chaque image. Mesuré 8 fois sur 8 par `M1_Palier5_gue_les_bots_ne_zigzaguent_pas`, test de diagnostic marqué `Explicit`, à lancer à la main.
-   - Une réservation tenue par celui qui y va supprimait l'hésitation, mais Caléa tombait une fois sur 8 : correction retirée.
-   - Chute : en se plaçant face à la pierre 0, Caléa passe sur la pierre fragile 2 (1,6 ; 62,0), qui s'enfonce. Vue dans `M1_Attente_les_bots_rejoignent_une_joueuse_retenue_au_bord`, qui échoue par intermittence, aussi avec le code de GitHub (vérifié le 22/12).
-   - Piste : un trajet « se place face » qui contourne les pierres fragiles déjà repérées.
+1. **Gué invisible (palier 5)** : corrigé le 22/12 (voir « Map 1 : gué invisible et luciole »). À surveiller sur de vraies parties.
 2. **Plusieurs parties à la suite** dans le navigateur : mémoire, retour au menu, rejouer la map 1.
 3. **Console WebGL** : trois shaders cachés d'URP signalés « not supported » au démarrage (CoreCopy, StencilDitherMaskSeed,
    HDRDebugView) — vérifier s'ils peuvent être retirés du build sans effet visuel.
@@ -229,7 +225,7 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
 - **Frise des pouvoirs** (palier 6) : elle ne s'affiche plus avant que le titre de son palier soit à l'écran.
 - **Finale** : un caméléon collé contre le socle bleu fait un petit pas pour s'en écarter, puis le contourne. Avant, faute de trajet libre, son corps traversait le socle en ligne droite.
 - **Ruisseau orange** : dans Chrome, il paraissait doré. Il passe à un orange plus rouge (`#FF6418`) et devient plus opaque (0,9 au lieu de 0,7 ; cascade 0,92), car transparent sur l'herbe verte, il se mélangeait en jaune. Seuls l'orange et sa cascade changent (`M1_Ruisseau_Orange`, `M1_Cascade_Orange`, `Niveau01Builder.Ruisseaux.cs`).
-- **Non corrigé** : le gué invisible (hésitation et chute, voir « Prochaines priorités »).
+- Le gué invisible (hésitation et chute) restait ouvert à ce moment-là ; corrigé plus tard le même jour, section suivante.
 - Tests automatisés (PlayMode, éditeur Unity) :
   - Nouveaux tests réussis :
     - `M1_Pont_branche_fermee_2_sur_2_et_anneau_sur_la_poignee` ;
@@ -244,3 +240,17 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - Palier 3 : le ruisseau orange se lit orange ambré, avec encore des reflets dorés (avant : jaune doré).
   - L'anneau sur la poignée du levier ne se distingue pas à cette échelle : vérifié seulement par le test PlayMode (position sur la poignée).
 - Non fait : une partie au clavier dans Chrome (le mode démo ne laisse jouer que les bots) et tout test sur un vrai téléphone.
+
+## 22/12/2026 — Map 1 : gué invisible et luciole
+
+- **Gué invisible (palier 5)**, chutes et hésitations corrigées (`GueInvisible.cs`) :
+  - Une pierre réservée le reste 0,6 s pour le bot qui y va : deux bots ne se la reprennent plus à chaque image.
+  - Un bot trop près de l'eau recule d'abord tout droit, puis se place face à sa pierre. Avant, il longeait le bord et passait sur la pierre fragile voisine.
+- **Une seule luciole sur la map 1**, celle des buissons (palier 4). Celle du gué est retirée (`LuciocheSpawner.cs`). Elle touchait et repoussait les caméléons en pleine traversée, ce qui explique probablement une partie des chutes.
+- Tests automatisés (PlayMode, éditeur Unity, quatre bots) :
+  - `M1_Palier5_gue_les_bots_ne_zigzaguent_pas` fait maintenant partie de la série normale : 8 essais, 0 hésitation, 0 chute, réussi deux fois de suite.
+  - `M1_Attente_les_bots_rejoignent_une_joueuse_retenue_au_bord`, qui échouait souvent, est réussi deux fois de suite.
+  - `GuidageMap1Tests` vérifie qu'aucune luciole ne reste au gué ; audit complet de la map 1 à quatre bots réussi.
+  - `M1_Esprit_buissons_de_couleur…` échouait par intermittence pendant sa mise en place : un piqué lancé contre un caméléon encore à découvert pouvait l'atteindre pendant que le test plaçait les autres. Le test replace alors l'équipe avant de commencer ses vérifications, qui n'ont pas changé.
+- Test WebGL dans Chrome : build `v=202612221036`, déployé dans `WebGL/site`, servi en local, mode démo avec bots : au palier 5, pierres révélées, pièges signalés, traversée en cours sans chute vue et sans luciole ; au palier 4, l'esprit-luciole des buissons plonge toujours.
+- Non fait : partie au clavier dans Chrome et test sur un vrai téléphone.
