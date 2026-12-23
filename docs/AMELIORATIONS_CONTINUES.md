@@ -507,3 +507,21 @@ Aucune épreuve modifiée : seulement le rendu et une alerte en double. Formes :
 - **Chrome, build final** (4 bots, 1280×720) : palier 1 à finale en 97 s, aucune chute, 60 images/s (49 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s.
 - **Mémoire** : les écarts notés plus haut (maps 2 et 3) étaient la mémoire vive que macOS laisse à l'onglet. La mémoire réservée par le jeu reste à 238 Mo et celle de la page entre 168 et 170 Mo, relevées toutes les 10 s sur les maps 2 et 3 enchaînées : pas de fuite visible sur cette durée (5 minutes).
 - **Non fait** : partie par de vraies personnes, clavier, vrais téléphones.
+
+## Map 4 : la canopée, refaite de zéro (23/12/2026)
+
+L'ancienne map reste dans `Art/Niveau04` et dans l'archive de scènes. Formes : `blender/scripts/niveau_04_vivante` ; construction : `CanopeeVivanteBuilder` ; règles du jeu : `Scripts/Runtime/Canopee`.
+
+| Palier | Idée | Qui sert |
+|---|---|---|
+| 1 Le ruisseau tari | Rendre l'eau au bassin, puis traverser sur les nénuphars qu'elle soulève | Caléo ouvre la retenue, deux joueurs sur les corolles, Caléane révèle le chemin |
+| 2 Le jardin de lune | Monter la falaise en sautant sur la bonne suite de champignons | Caléane révèle, Caléa repère le poison, Caléo éveille la fleur de lune |
+| 3 Le défilé des épines | Avancer d'abri en abri sur la grande branche | Caléa repère les dionées, Caléon protège, Caléo pousse le tronc et frappe le cœur que Caléane révèle |
+| 4 L'ascension | Le lotus monte dans l'arbre creux, une épreuve par étage | Les quatre pouvoirs, un par étage, et la langue |
+| Finale | Fusion en caméléon arc-en-ciel, **puis** combat contre Venon : morsure, venin, brume, cœur | Les quatre pouvoirs réunis dans la même créature ; Venon n'est pas tué, il redevient le gardien de la Source |
+
+- **Style** : une première version (dégradés peints, mousse partout) ne ressemblait pas aux autres maps. Tout l'habillage a été refait (`facettes.py`) : matières copiées de la map 1, facettes franches, chemins à bord net, eau et cascades dans l'esprit de la map 2, lumière et étalonnage des maps 1 et 2. Parcours et épreuves inchangés.
+- **Commun aux maps** : la caméra peut suivre la hauteur du groupe, seulement pour un palier qui le demande (`cameraFramesHeights`) ; le décor de la canopée sait s'estomper devant l'équipe.
+- **Tests dans l'éditeur** (bots et entrées simulées) : map 4, 7 sur 7 (quatre paliers, ordre fusion puis combat, menu, chargement) ; fusion, interface, compréhension et refonte, 45 sur 45. Au palier 2, un caméléon sort de l'image 1,9 s au total (seuil du test : 2,5 s).
+- **Chrome, build final** (4 bots, 1280×720) : palier 1 à la fin en 198 s, aucune chute, 60 images/s (52 en moyenne au palier 1, minimum 28 sur 5 s, chargement compris), aucun à-coup de plus de 0,25 s.
+- **Non fait** : partie par de vraies personnes, clavier, vrais téléphones. Les bots ne prouvent ni la difficulté ni la compréhension.
