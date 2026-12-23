@@ -30,6 +30,8 @@ namespace Chameleo.Canopee
         public override int StepsDone => (LogGone ? 1 : 0) + (HeartSeen ? 1 : 0) + (Purified ? 1 : 0);
         public override bool WantsReveal => LogGone && !HeartSeen && NearHeart;
 
+        public override bool RejoinsTeamOnFall => true;
+
         bool NearHeart
         {
             get
@@ -50,6 +52,36 @@ namespace Chameleo.Canopee
             Cue.Show(heartRenderers, false);
             flowerGate.gameObject.SetActive(false);
             foreach (var b in blossoms) b.SetActive(false);
+            for (int i = 1; i <= shelters.Length; i++) CloseLedge(transform.Find($"INT_Coquille_{i}/Coquille_{i}") ?? Deep(transform, $"Coquille_{i}"));
+        }
+
+        static Transform Deep(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+            return null;
+        }
+
+        /// <summary>
+        /// Derrière chaque coquille, côté gouffre, restait une corniche d'un demi-mètre sans issue : on s'y coinçait ou l'on tombait. Elle est
+        /// pleine, et un pan oblique ramène vers l'abri qui arrive trop à droite ; les bots ne la voient plus non plus.
+        /// </summary>
+        static void CloseLedge(Transform wall)
+        {
+            if (!wall) return;
+            Fill(wall, new Vector3(1.3f, 0f, 0f), 0f, new Vector3(2.4f, 2.6f, 3.4f));
+            Fill(wall, new Vector3(1.15f, 0f, -2.55f), 45f, new Vector3(0.4f, 2.6f, 3.3f));
+        }
+
+        static void Fill(Transform wall, Vector3 offset, float turn, Vector3 size)
+        {
+            var go = new GameObject("Corniche_Fermee") { layer = wall.gameObject.layer };
+            go.transform.SetParent(wall.parent, false);
+            go.transform.SetPositionAndRotation(wall.position + offset, Quaternion.Euler(0f, turn, 0f));
+            go.AddComponent<BoxCollider>().size = size;
+            var cut = go.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            cut.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+            cut.size = size;
+            cut.carving = true;
         }
 
         public override void Begin()

@@ -55,6 +55,28 @@ namespace Chameleo
             return false;
         }
 
+        /// <summary>Endroit sûr à côté du coéquipier le plus en arrière parmi ceux qui ont dépassé le point de contrôle.</summary>
+        public static bool TryBesideTeam(ChameleonCharacter self, Vector3 checkpoint, PuzzleZone zone, out Vector3 spot)
+        {
+            spot = checkpoint;
+            float nearest = float.MaxValue;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (!c || c == self || c.IsRespawning || c.State != CharacterState.Normal || !c.Motor.IsGrounded || !Ahead(c.Feet, checkpoint, zone)) continue;
+                float d = Flat(c.Feet - checkpoint);
+                if (d >= nearest) continue;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = c.Feet + Quaternion.Euler(0f, 180f + 45f * i, 0f) * Vector3.forward * 0.9f;
+                    if (!Standable(ref p) || Threatened(p)) continue;
+                    spot = p;
+                    nearest = d;
+                    break;
+                }
+            }
+            return nearest < float.MaxValue;
+        }
+
         static bool Ahead(Vector3 p, Vector3 checkpoint, PuzzleZone zone)
         {
             if (!zone) return false;

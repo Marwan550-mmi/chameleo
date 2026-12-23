@@ -85,6 +85,8 @@ namespace Chameleo
         public virtual bool WaitingOnUnsafeGroundExpected => false;
         /// <summary>Après une chute, chacun reprend au dernier endroit sûr du palier. Faux pour une règle collective (tout le groupe recommence).</summary>
         public virtual bool KeepsProgressOnFall => true;
+        /// <summary>Long passage étroit : sans endroit sûr dans sa trace, on reprend près d'un coéquipier plutôt qu'à l'entrée, loin derrière.</summary>
+        public virtual bool RejoinsTeamOnFall => false;
         [Tooltip("Rayon coopératif supplémentaire (m) pendant ce palier : une énigme qui demande de s'écarter")] public float coopSpreadBonus;
         public virtual float CoopSpreadBonus => coopSpreadBonus;
         [Tooltip("Place de la caméra pendant ce palier (nul : réglage commun) : plongée plus forte là où le décor cache l'équipe")] public Vector3 cameraOffset;

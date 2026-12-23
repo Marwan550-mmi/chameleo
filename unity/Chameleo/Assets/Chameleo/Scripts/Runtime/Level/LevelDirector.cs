@@ -179,6 +179,8 @@ namespace Chameleo
                 // reprise au dernier endroit sûr du palier, sauf règle collective ou bot bloqué sans chemin (il doit vraiment repartir)
                 if (zone.KeepsProgressOnFall && c.LastFallReason != BotBrain.NoPathReason && c.Trail.TryFind(pose.position, zone, out var spot))
                     pose.position = spot;
+                else if (zone.RejoinsTeamOnFall && SafeTrail.TryBesideTeam(c, pose.position, zone, out var beside))
+                    pose.position = beside;
                 return pose;
             }
             if (startSpawn) return startSpawn.GetPose((int)c.Id);
