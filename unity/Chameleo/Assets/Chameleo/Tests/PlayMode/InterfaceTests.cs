@@ -184,13 +184,13 @@ namespace Chameleo.Tests
         public IEnumerator Carte_d_epreuve_ne_cache_pas_l_equipe()
         {
             yield return TestKit.TvScreen();
-            SceneManager.LoadScene("Niveau02_ChutesEmeraude");      // la map 1 n'a plus de présentation d'épreuve
+            SceneManager.LoadScene("Niveau04_Canopee");             // les maps 1 à 3 n'ont plus de présentation d'épreuve
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
             yield return TestKit.Wait(4f);
             var card = Object.FindFirstObjectByType<HUD>().Teaser;
             var teaser = Object.FindObjectsByType<TrialTeaser>(FindObjectsSortMode.None).FirstOrDefault();
-            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la map 2");
+            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la map 4");
             foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;            // l'équipe ne bouge plus pendant la mesure
             teaser.Play();
             yield return TestKit.Wait(1f);

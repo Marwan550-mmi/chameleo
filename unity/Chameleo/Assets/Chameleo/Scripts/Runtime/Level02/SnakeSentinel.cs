@@ -10,7 +10,7 @@ namespace Chameleo.Level02
     /// </summary>
     /// Rôles de toute la famille : Caléa le repère (révélé, cône de vision visible, plus lent à remarquer l'équipe), Caléane révèle un serpent
     /// camouflé, Caléo l'assomme d'un coup de force (4 s), le dôme de Caléon repousse son attaque.
-    public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener, IRevealable, IForceInteractable
+    public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener, IRevealable, IForceInteractable, IMustBeSeen
     {
         const float BounceStun = 2f, RevealHint = 2.5f;
         enum Mode { Watching, Alerted, Striking, Returning, Stunned, Investigating }
@@ -23,6 +23,7 @@ namespace Chameleo.Level02
         [Tooltip("Entend les bruits (souche creuse frappée par Caléo) et va voir d'où ils viennent")] public bool hearsNoise;
         public float investigateTime = 5.5f;
         [Tooltip("Durée de l'étourdissement après un coup de Force de Caléo (s)")] public float forceStun = 4f;
+        [Tooltip("Son regard se lit toujours au sol tant qu'il est visible (sinon : seulement quand Caléa l'a repéré)")] public bool showGaze;
         public Transform head;
         public MeshRenderer cone;
         public Renderer[] body = new Renderer[0];
@@ -44,6 +45,8 @@ namespace Chameleo.Level02
         public bool IsInvestigating => mode == Mode.Investigating;
         public bool IsAlert => mode == Mode.Alerted || mode == Mode.Striking;
         public bool IsVisible => !hidden || Time.time < anticipatedUntil || Time.time < revealedUntil || IsAlert;
+        /// <summary>Le décor qui le cache à la caméra s'efface (pas pour un serpent encore camouflé : il reste à découvrir).</summary>
+        public bool ShouldBeSeen => isActiveAndEnabled && IsVisible;
         public bool IsStunned => mode == Mode.Stunned;
         public int Stuns { get; private set; }
         /// <summary>Repéré par Caléa : l'équipe sait où il regarde, il met plus longtemps à remarquer quelqu'un.</summary>
@@ -264,10 +267,10 @@ namespace Chameleo.Level02
             if (cone)
             {
                 // où il regarde exactement : c'est ce que montre la Vigilance de Caléa (sinon, seul son corps tourné l'indique)
-                cone.enabled = IsAlert || IsAnticipated && (mode == Mode.Watching || mode == Mode.Investigating);
+                cone.enabled = IsAlert || (IsAnticipated || showGaze && visible) && (mode == Mode.Watching || mode == Mode.Investigating);
                 // fouille après un bruit : cône orangé, il cherche (lisible : c'est le moment de passer dans son dos)
                 cone.material.SetColor("_BaseColor", IsAlert ? new Color(1f, 0.3f, 0.25f, 0.9f)
-                    : mode == Mode.Investigating ? new Color(1f, 0.7f, 0.3f, 0.75f) : new Color(1f, 0.95f, 0.5f, 0.7f));
+                    : mode == Mode.Investigating ? new Color(1f, 0.7f, 0.3f, 0.75f) : showGaze ? new Color(1f, 0.82f, 0.35f, IsAnticipated ? 0.95f : 0.75f) : new Color(1f, 0.95f, 0.5f, 0.7f));
             }
             for (int i = 0; i < segments.Length; i++)
             {

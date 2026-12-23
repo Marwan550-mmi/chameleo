@@ -36,6 +36,15 @@ namespace Chameleo
         void Awaken(float duration, ChameleonCharacter by);
     }
 
+    /// <summary>Danger que l'équipe doit toujours voir : le décor qui le cache à la caméra s'estompe.</summary>
+    public interface IMustBeSeen
+    {
+        bool ShouldBeSeen { get; }
+    }
+
+    /// <summary>Danger qui s'annonce lui-même dans le décor (bulles, remous) : la Vigilance l'avance, sans anneau, pastille ni message en plus.</summary>
+    public interface ISelfAnnounced { }
+
     /// <summary>Danger signalé par Caléa (ennemi, plateforme fragile, piège).</summary>
     public interface IDanger
     {

@@ -15,6 +15,8 @@ namespace Chameleo.EditorTools
     /// </summary>
     public static partial class Niveau02Builder
     {
+        static readonly Color BridgeFlower = new Color(1f, 0.93f, 0.8f);
+        const float BridgeFlowerSize = 1.35f, SlotDistance = 1.25f, LotusModelRadius = 1.6f;
         const float NappeInset = 1.95f, SignLift = 0.02f, FallAlpha = 0.85f, FallGlow = 0.2f;
         static GameObject kit;
 
@@ -93,9 +95,11 @@ namespace Chameleo.EditorTools
             sunken.flowers = new[] { new Vector2(4.2f, 6.9f), new Vector2(9.4f, 5.4f) }.Select((p, i) =>
             {
                 var f = Empty("Fleur_Du_Pont_" + (i + 1), sunken.transform, OnGround(p.x, p.y, 0f) + Vector3.up * SignLift).AddComponent<PressureFlower>();
-                f.color = PowerColors.Violet;
+                f.color = BridgeFlower;                                        // ni orange, ni bleu, ni vert, ni violet : n'importe qui peut s'y poser
+                f.transform.localScale = Vector3.one * BridgeFlowerSize;
                 return f;
             }).ToArray();
+            sunken.anchors = new[] { 7.75f, 10.25f }.Select((x, i) => Empty("Racine_Arrivee_" + (i + 1), sunken.transform, OnGround(x, 9.3f, 0f)).transform).ToArray();
             z.sunken = sunken;
             z.revealStand = Empty("Place_Du_Prisme", z.transform, OnGround(6.6f, 6.2f, 0f)).transform;
         }
@@ -113,6 +117,20 @@ namespace Chameleo.EditorTools
         }
 
         // ------------------------------------------------------------------ palier 3 : bord du ravin
+
+        /// <summary>Racine géante qui porte les lianes : plus haute que l'ancienne branche (elle barrait la chute à l'image) et enracinée sur les deux rives.</summary>
+        static void PlaceRootArch(Transform parent)
+        {
+            Kit("KIT_Arche_Racine", parent, new Vector3(-0.75f, 13.9f, 68.5f));
+            foreach (float x in new[] { -10.2f, 8.6f })
+            {
+                var foot = Empty("Pied_De_Racine", parent, new Vector3(x, 5.6f, 72.9f));
+                foot.layer = ground;
+                var cap = foot.AddComponent<CapsuleCollider>();
+                cap.radius = 0.7f;
+                cap.height = 4f;
+            }
+        }
 
         /// <summary>Le garde-corps de corde du bord ouest devient solide et suit la corniche jusqu'en bas de la montée : on n'y tombe plus en
         /// coupant le virage. L'élan vers les lianes reste ouvert.</summary>
@@ -141,15 +159,14 @@ namespace Chameleo.EditorTools
                 Object.DestroyImmediate(pad.Find("Feuille").gameObject);
                 Kit("KIT_Nenuphar", pad, pad.position + Vector3.up * 0.04f, pad == z.padA ? 200f : 20f, z.padRadius);
             }
-            // la feuille d'origine reste sous le lotus : son liseré rougit quand le temps presse
+            // la feuille d'origine reste sous le lotus
             var rim = z.center.Find("Feuille");
             rim.localScale = new Vector3(rim.localScale.x * 1.07f, rim.localScale.y, rim.localScale.z * 1.07f);
             rim.position += Vector3.down * 0.05f;
-            Kit("KIT_Lotus", z.center, z.center.position + Vector3.up * 0.04f);
+            z.blossom = Kit("KIT_Lotus", z.center, z.center.position + Vector3.up * 0.04f, 0f, z.centerRadius / LotusModelRadius).transform;
             z.heart = Empty("Coeur_Du_Lotus", z.center, z.center.position + Vector3.up * 0.05f).AddComponent<LotusHeart>();
             var heart = Kit("KIT_Lotus_Coeur", z.heart.transform, z.heart.transform.position);
             z.heart.heart = heart.GetComponent<Renderer>();
-            z.window = 28f;                                                        // quatre passages un par un sur le petit nénuphar
             z.powerSteps = new[] { CharacterId.Caleo, CharacterId.Calea, CharacterId.Caleon, CharacterId.Caleane };
         }
 
@@ -165,7 +182,9 @@ namespace Chameleo.EditorTools
                 s.scale = scale;
             }
             foreach (float z in new[] { 13.6f, 27.3f, 40.3f }) Spray("Embruns_Source_" + z, new Vector3(-12.7f, 0f, z), new Vector3(1.6f, 0.4f, 3.4f), 0.5f);
-            Spray("Embruns_Grande_Chute", new Vector3(-0.9f, -8f, 77f), new Vector3(13f, 2f, 3f), 1.6f);
+            Spray("Embruns_Grande_Chute", new Vector3(-0.4f, -12.6f, 71.4f), new Vector3(8f, 1.4f, 2.4f), 1.5f);
+            Spray("Embruns_Vasque", new Vector3(-0.4f, 1.5f, 77f), new Vector3(6f, 0.4f, 1f), 0.6f);
+            Spray("Embruns_Chute_Finale", new Vector3(13f, -12.6f, 223f), new Vector3(4f, 1.2f, 3f), 1.2f);
             Spray("Embruns_Bassin", new Vector3(-3.9f, 6.6f, 127.2f), new Vector3(2.4f, 0.3f, 1.4f), 0.4f);
         }
 

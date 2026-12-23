@@ -118,7 +118,7 @@ namespace Chameleo.Level02
             foreach (var other in ChameleonCharacter.All)
                 if (other != c && other.State == CharacterState.InWater) return $"Lance ta langue vers {other.DisplayName} pour le sauver !";
             if (!sunken || sunken.Raised || IsPastExit(c)) return null;
-            if (sunken.Found) return sunken.Held == 1 ? "Encore une fleur à tenir !" : "Posez-vous à deux sur les fleurs violettes.";
+            if (sunken.Found) return sunken.Held == 1 ? "Encore une fleur à tenir !" : "Posez-vous à deux sur les fleurs.";
             if (c.Id != CharacterId.Caleane) return "Des bulles… Caléane peut révéler ce qui dort sous l'eau.";
             return Vector3.Distance(c.Feet, sunken.transform.position) < RevealReach ? "Caléane : utilise Révéler !" : "Caléane : approche-toi des bulles.";
         }

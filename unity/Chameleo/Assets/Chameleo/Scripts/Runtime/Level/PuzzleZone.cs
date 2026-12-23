@@ -87,6 +87,8 @@ namespace Chameleo
         public virtual bool KeepsProgressOnFall => true;
         [Tooltip("Rayon coopératif supplémentaire (m) pendant ce palier : une énigme qui demande de s'écarter")] public float coopSpreadBonus;
         public virtual float CoopSpreadBonus => coopSpreadBonus;
+        [Tooltip("Place de la caméra pendant ce palier (nul : réglage commun) : plongée plus forte là où le décor cache l'équipe")] public Vector3 cameraOffset;
+        [Tooltip("Recul minimal pendant ce palier (0 : réglage commun) : l'équipe, le danger et le chemin dans la même image")] public float cameraMinZoom;
 
         protected BotOrder DefaultOrder(ChameleonCharacter bot)
         {

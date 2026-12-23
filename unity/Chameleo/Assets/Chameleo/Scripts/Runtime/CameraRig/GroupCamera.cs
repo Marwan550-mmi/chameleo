@@ -87,6 +87,8 @@ namespace Chameleo
         void Awake()
         {
             Main = this;
+            commonOffset = offset;
+            commonMinZoom = minZoom;
             cam = GetComponent<Camera>();
             cam.fieldOfView = fieldOfView;
             cam.farClipPlane = 900f;
@@ -135,6 +137,7 @@ namespace Chameleo
 
         public void Snap()
         {
+            FollowZoneView(true);
             if (!Gather(out var c)) return;
             center = c;
             lastTarget = c;
@@ -144,8 +147,31 @@ namespace Chameleo
             snapped = true;
         }
 
+        const float ViewBlendTime = 1.6f;
+        Vector3 commonOffset, offsetVelocity;
+        float commonMinZoom, minZoomVelocity;
+
+        /// <summary>Un palier peut demander sa propre plongée et son propre recul (<see cref="PuzzleZone.cameraOffset"/>) : on y glisse sans à-coup.</summary>
+        void FollowZoneView(bool instantly)
+        {
+            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+            Vector3 wantedOffset = zone && zone.cameraOffset != Vector3.zero ? zone.cameraOffset : commonOffset;
+            float wantedZoom = zone && zone.cameraMinZoom > 0f ? zone.cameraMinZoom : commonMinZoom;
+            if (instantly)
+            {
+                offset = wantedOffset;
+                minZoom = wantedZoom;
+                offsetVelocity = Vector3.zero;
+                minZoomVelocity = 0f;
+                return;
+            }
+            if (offset != wantedOffset) offset = Vector3.SmoothDamp(offset, wantedOffset, ref offsetVelocity, ViewBlendTime);
+            if (!Mathf.Approximately(minZoom, wantedZoom)) minZoom = Mathf.SmoothDamp(minZoom, wantedZoom, ref minZoomVelocity, ViewBlendTime);
+        }
+
         void LateUpdate()
         {
+            FollowZoneView(false);
             if (!Gather(out var c)) return;
             if (!snapped) { Snap(); return; }
             // anticipation : le cadrage prend un peu d'avance dans le sens où va le groupe (lissée, plafonnée, à plat)

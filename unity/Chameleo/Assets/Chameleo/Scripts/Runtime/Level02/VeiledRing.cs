@@ -24,7 +24,7 @@ namespace Chameleo.Level02
         void Start()
         {
             if (!Veiled) return;
-            mist = FxFactory.CreateLoop(FxKind.Mist, transform, new Color(0.92f, 0.95f, 1f, 0.5f), 0.55f);
+            mist = FxFactory.CreateLoop(FxKind.Mist, transform, new Color(0.92f, 0.95f, 1f, 0.22f), 0.4f);
             mist.transform.position = transform.position;
             var shape = mist.shape;
             shape.scale = Vector3.one * 1.1f;

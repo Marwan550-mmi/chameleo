@@ -54,7 +54,7 @@ namespace Chameleo.Tests
         {
             TestKit.Setup();
             yield return TestKit.TvScreen();
-            yield return Load("Niveau02_ChutesEmeraude");
+            yield return Load("Niveau04_Canopee");
             var kinds = new[] { ControllerKind.Phone, ControllerKind.Gamepad, ControllerKind.Keyboard, ControllerKind.Phone };
             var inputs = kinds.Select((k, i) => Play((CharacterId)i, k, out _)).ToArray();
             LevelDirector.Current.JumpToZone(1, true);
@@ -76,7 +76,7 @@ namespace Chameleo.Tests
             foreach (var i in inputs) i.Move = Vector2.zero;
 
             // même épreuve recommencée (map rechargée) : pas de seconde présentation
-            yield return Load("Niveau02_ChutesEmeraude");
+            yield return Load("Niveau04_Canopee");
             LevelDirector.Current.JumpToZone(1, true);
             intro = Intro();
             bool again = false;
@@ -88,7 +88,7 @@ namespace Chameleo.Tests
         public IEnumerator Presentation_interrompue_les_commandes_sont_rendues()
         {
             TestKit.Setup();
-            yield return Load("Niveau02_ChutesEmeraude");
+            yield return Load("Niveau04_Canopee");
             LevelDirector.Current.JumpToZone(1, true);
             var intro = Intro();
             yield return TestKit.WaitUntil(() => intro.Playing, 12f);
@@ -140,7 +140,7 @@ namespace Chameleo.Tests
         public IEnumerator Trailer_revient_au_cadrage_et_se_passe([Values(false, true)] bool skip)
         {
             TestKit.Setup();
-            yield return Load("Niveau02_ChutesEmeraude");
+            yield return Load("Niveau04_Canopee");
             var dir = LevelDirector.Current;
             ProgrammableInputSource pad = null;
             for (int i = 0; i < 4; i++) { var p = Play((CharacterId)i, ControllerKind.Gamepad, out _); if (i == 0) pad = p; }
@@ -148,6 +148,7 @@ namespace Chameleo.Tests
             var intro = Intro();
             yield return TestKit.WaitUntil(() => intro.Playing, 12f);
             Assert.IsTrue(intro.IsTrailer, "équipe au calme : mini-trailer");
+            GroupCamera.Main.Snap();                              // recul déjà stable : l'écart mesuré ne vient que du trailer
             float zoom = GroupCamera.Main.Zoom, far = 0f, t0 = Time.time;
             Vector3 home = Camera.main.transform.position;
             float fov = Camera.main.fieldOfView;

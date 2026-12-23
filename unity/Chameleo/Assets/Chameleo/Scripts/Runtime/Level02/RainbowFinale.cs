@@ -158,7 +158,7 @@ namespace Chameleo.Level02
                     FxFactory.Burst(FxKind.Leaves, around + Vector3.up * Random.Range(1f, 4f), Color.Lerp(new Color(0.55f, 0.85f, 0.3f), new Color(1f, 0.8f, 0.3f), Random.value), 1.3f);
                     break;
                 case Staging.Falls:
-                    FxFactory.Burst(Random.value < 0.5f ? FxKind.Mist : FxKind.Bubbles, around + Vector3.up * 0.5f, new Color(0.75f, 0.95f, 1f), 1.4f);
+                    FxFactory.Burst(FxKind.Bubbles, around + Vector3.up * 0.5f, new Color(0.75f, 0.95f, 1f), 1.4f);   // pas de brume : elle cachait l'équipe
                     break;
                 case Staging.Cave:
                     if (Random.value < 0.4f) FxFactory.Pulse(source.position + Vector3.up * 0.05f, gatherRadius * Random.Range(0.6f, 1.1f), Family[Random.Range(0, 4)]);

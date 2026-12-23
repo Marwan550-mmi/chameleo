@@ -14,7 +14,7 @@ namespace Chameleo
     /// </summary>
     public class AffinityCue : MonoBehaviour
     {
-        const float TeamRange = 13f, NearRange = 4.5f, Radius = 1.15f, RingEvery = 1.1f;
+        const float TeamRange = 13f, NearRange = 4.5f, Radius = 1.15f, LogRadius = 0.55f, RingEvery = 1.1f;
 
         CharacterId who;
         IForceInteractable force;
@@ -116,12 +116,13 @@ namespace Chameleo
             near = Mathf.MoveTowards(near, d < NearRange ? 1f : 0f, Time.deltaTime * 2.5f);
             ringRenderer.enabled = shown > 0.01f;
             if (!ringRenderer.enabled) { greeted = false; PaintBody(0f); return; }
-            Vector3 at = force != null ? force.ClosestPoint(c.Feet) : transform.position;
+            var log = force as PushableLog;                                       // rondin : l'anneau montre où se placer pour pousser, il ne coupe plus le bois
+            Vector3 at = log ? log.PushStand : force != null ? force.ClosestPoint(c.Feet) : transform.position;
             at.y = transform.position.y + 1f;
             if (Physics.Raycast(at, Vector3.down, out var hit, 4f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) at = hit.point;
             ring.position = at + Vector3.up * 0.06f;
             float breathe = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(1.8f, 5f, near));
-            ring.localScale = Vector3.one * Radius * (1f + 0.08f * breathe);
+            ring.localScale = Vector3.one * (log ? LogRadius : Radius) * (1f + 0.08f * breathe);
             material.color = new Color(color.r, color.g, color.b, shown * Mathf.Lerp(0.16f, 0.75f, near) * (0.7f + 0.3f * breathe));
             PaintBody(breathe);
             if (near < 0.6f) { if (near <= 0f) greeted = false; return; }

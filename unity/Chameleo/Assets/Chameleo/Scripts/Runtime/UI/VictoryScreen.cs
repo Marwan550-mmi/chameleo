@@ -81,9 +81,12 @@ namespace Chameleo
             UIFactory.Icon(ribbonBody.transform, "Trophee", UIIcon.Trophy, 34f, UITheme.Ink, new Vector2(0f, 0.5f), new Vector2(26f, 0f));
             UIFactory.TextFill(ribbonBody.transform, "Texte", "Monde réussi !", TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Center, new Vector4(60f, 0f, 20f, 0f)).fontSize = 32f;
             var title = UIFactory.Text(root, "Monde", GameText.MapName(scene), TextRole.Display, UITheme.Paper, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1600f, 110f), TextFx.Shadow);
-            title.fontSize = 86f;
-            var line = UIFactory.Text(root, "Phrase", GameText.VictoryLine(scene), TextRole.Heading, UITheme.Sun, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(720f, 110f), TextFx.Shadow);
+            title.enableAutoSizing = true;                                  // jamais sous la carte d'avis, quel que soit le nom du monde
+            title.fontSizeMin = 48f;
+            title.fontSizeMax = 86f;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            var line = UIFactory.Text(root, "Phrase", GameText.VictoryLine(scene), TextRole.Heading, UITheme.Paper, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0f, -262f), new Vector2(1600f, 56f), TextFx.Shadow);
 
             UIMotion.Pop(ribbon, 0.4f, 0.45f);

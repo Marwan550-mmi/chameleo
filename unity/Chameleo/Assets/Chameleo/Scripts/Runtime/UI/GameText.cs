@@ -294,7 +294,6 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ alertes
         public static string RescueTip(string name) => $"Lancez la langue à {name} pour le tirer du courant !";
-        public const string CollectiveFall = "Un de vous est tombé : on recommence ensemble.";
         public const string Spotted = "Repéré !";
         public const string Help = "À l'aide !";
         public const string ComeHere = "Par ici !";

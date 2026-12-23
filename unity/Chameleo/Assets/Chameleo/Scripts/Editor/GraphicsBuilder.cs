@@ -223,7 +223,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Au-delà, un pixel de la carte de reflets est aberrant (le plus vif légitime, un œil lumineux, vaut moins de 10).</summary>
-        const float ProbePeakLimit = 1000f;
+        const float ProbePeakLimit = 20f;
         const int ProbeRetries = 4;
 
         /// <summary>

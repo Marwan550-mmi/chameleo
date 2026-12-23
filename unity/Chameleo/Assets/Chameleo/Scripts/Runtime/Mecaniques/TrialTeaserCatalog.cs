@@ -35,14 +35,7 @@ namespace Chameleo
             },
             // Map 1 : plus aucune présentation (retour de la professeure, décembre 2026 : ces pauses cassaient le rythme). Ce qu'il faut
             // actionner prend la couleur du caméléon dont le pouvoir sert, sans jamais retenir la caméra ni les commandes.
-            ["Niveau02_ChutesEmeraude"] = new Dictionary<int, Entry>
-            {
-                [2] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Fissures, "Le passage est bouché : poussez fort !"),
-                [4] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "On nous observe. Camouflez-vous !"),
-                [5] = new Entry(CharacterId.Caleon, TrialTeaser.Style.Lueur, "Une plaque, une longue langue…"),
-                [7] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "L'eau bouge : choisissez le bon moment."),
-            },
-            // Map 3 : même choix que la map 1 (décembre 2026) — les repères au sol montrent les pouvoirs, sans retenir personne.
+            // Maps 2 et 3 : même choix que la map 1 (décembre 2026) — les repères au sol montrent les pouvoirs, sans retenir personne.
             ["Niveau04_Canopee"] = new Dictionary<int, Entry>
             {
                 [1] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Une seule feuille tient par rangée."),
