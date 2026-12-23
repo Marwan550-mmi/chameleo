@@ -468,3 +468,21 @@ Règle : une seule idée par épreuve, deux étapes au plus, compréhensible en 
 - **Chrome, build final** (4 bots, 1280×720) : palier 1 à finale en 98 s, aucune chute, 60 images/s (49 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s. Mémoire irrégulière d'une partie à l'autre : 215 à 355 Mo sur l'une, 850 Mo au départ puis 495 Mo au palier 6 sur une autre. Elle redescend en jeu, la cause de l'écart n'est pas cherchée.
 - **Pas joué par une personne** : difficulté de l'esquive, temps de passage du pont, clavier, vrais téléphones.
 - **Publiés ensuite, avec accord** (exception à la liste des fichiers interdits) : `M_Eau_Abysse`, `M_Cascade`, `M_Pont_Cristal`, `M_Predateur`, `M_Arc_En_Ciel_Grotte_Lumiere`, `M3L_Pont_Fantome`.
+
+## Map 2 : les huit retouches demandées (23/12/2026)
+
+| Point | Ce qui change dans le jeu |
+|---|---|
+| 1 Pont englouti | Deux grandes fleurs crème reliées au pont par des racines. Une fleur occupée : elle s'allume, le pont monte à moitié, l'autre appelle. Les deux : il monte entièrement. N'importe quels personnages |
+| 2 Bûches | Écorce en relief, bouts sciés clairs, mousse arrondie, traces de terre dans le sens de la poussée ; l'anneau orange montre où se placer |
+| 3 Pont de la cascade | Pierre et poteau retirés avec leur collision ; passage contrôlé à chaque construction (`NIVEAU02_PASSAGE`) ; porte en cascade gardée |
+| 4 Grande cascade du lac | Rivière en haut, vasque de rochers, nappe avec du volume, écume dans le lac ; la branche devient une grande racine posée sur les deux rives |
+| 5 Serpents | Plus grands, peau claire, regard au sol lisible ; arbres et buissons déplacés, décor estompé devant l'équipe ou un serpent ; caméra propre au palier, plus haute, sans à-coup |
+| 6 Lotus | Saut bloqué sur le lotus (la fleur ondule), bords invisibles, une place s'allume par arrivé, arrivée et sortie à pied, plus de chronomètre ni de chute de groupe |
+| 7 Poissons | Nage continue sous l'eau, arc complet, rotation selon la trajectoire, bulles comme seul avertissement ; halos, pastilles et messages retirés |
+| 8 Dernière zone | Le ruisseau de la Source avait ses faces tournées vers le bas, donc invisible : il coule maintenant jusqu'à la chute. La petite chute du palier 5 et les deux chutes latérales sortent d'une bouche de rocher |
+
+- **Trouvé en plus** : repères au sol dégagés des plantes, un tronc invisible sur le ponton de sortie du lotus, éclats d'écume cassés dans le fleuve, brume qui cachait l'équipe (ponton du palier 5, Source), présentations d'épreuve retirées de la map 2, titre de victoire qui passait sous la carte d'avis (commun aux maps), carte de reflets parfois saturée sans alerte (limite abaissée de 1000 à 20).
+- **Tests dans l'éditeur** (bots et entrées simulées) : lotus (ni saut ni chute pendant 12 s d'appuis dans tous les sens à trois, puis reprise), lotus de 8 à 60 i/s et après une chute, serpent caché en 16:9, poissons, pont, rideau, repères visibles et équipe visible sur les maps 2 et 3.
+- **Chrome, build final** (4 bots, 1280×720) : map 2 complète en 161 s, aucune chute, 60 images/s (44 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s. Mémoire irrégulière : 679 Mo au départ, puis 206 à 309 Mo ; cause non cherchée.
+- **Non fait** : partie par de vraies personnes, clavier, vrais téléphones. Les bots ne prouvent pas que des débutants comprennent le lotus.
