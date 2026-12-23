@@ -419,3 +419,28 @@ Demandes de l'utilisateur : un habillage propre à la map 3 (cristal) et à la m
 - Tests dans l'éditeur : `HudMapsTests` (nouveau : habillage, alignement, marges, aucun chevauchement, aucun texte sous la progression, segments à 0, 35, 70 et 100 %), `InterfaceTests`, `FusionTests`, `GuidageMap1Tests` réussis. Test adapté : `M1_Leviers_sans_panneau_fleche_au_dessus_de_qui_doit_agir` lisait la ligne supprimée ; il vérifie maintenant son absence.
 
 - Chrome (bots, build final) : maps 1, 2 et 3 enchaînées et terminées, aucune chute, environ 60 images/s, aucun à-coup de plus de 0,25 s. Annonce, progression et jauge vues alignées sur les quatre maps en 1280×720. Non refait : fin de la map 4 (blocage connu de la rampe finale, laissé à sa refonte), 1920×1080, états de la jauge à 35, 70 et 100 % dans Chrome (vérifiés dans l’éditeur), téléphone réel.
+
+## Refonte complète de la map 3 — Les grottes de lumière (23/12/2026)
+
+Sauvegarde avant travaux : `Sauvegarde_map3_avant_refonte_2026-12-23`, hors du projet. Décor de travail : `blender/levels/niveau_03_aventure.blend`, produit par `blender/scripts/refonte/n3_aventure.py` à partir de `niveau_03_refonte.blend` (gardé intact). Scène : `Niveau03LumiereBuilder`.
+
+| Palier | Épreuve | Qui agit |
+|---|---|---|
+| 1 Le pont des deux rives | Trois roches identiques, une seule cache la dalle : le prisme la désigne, la Force la brise. Le pont ne tient que si quelqu'un reste sur une dalle, d'une rive puis de l'autre | Caléane → Caléo, puis relais à plusieurs |
+| 2 Les orgues de cristal | Suite de couleurs à rejouer, puis un accord joué à quatre en même temps ; Caléo brise le cristal | les quatre |
+| 3 Les piliers jumeaux | Un pilier sur deux est creux (tiré au sort) : la Vigilance le sent ; le dernier anneau n'apparaît qu'avec le prisme | Caléa → Caléane, langue pour tous |
+| 4 Le sentier obscur | Le chemin s'éclaire sous la Vigilance, des aiguilles tombent de la voûte : passer sous le dôme | Caléa → Caléon |
+| 5 Le nid de la Lucioche | Trois manches : prisme pour trouver le bon cocon, Vigilance pour voir l'ombre du piqué, dôme pour sonner la Lucioche, Force pour ouvrir le cocon. On lui rend sa lumière, elle devient alliée | les quatre |
+| 6 Le pont vivant | Prisme sur le levier, Force pour lever le pont, Vigilance puis dôme face aux jets de braise | les quatre |
+| Finale Fusion de lumière | Chacun sur le socle de sa couleur : quatre rais réveillent le cœur, la couleur rallume les cristaux de la grotte | les quatre |
+
+- **Bots** : un bot n'agit pas à la place d'un joueur humain présent. Il aide et attend ; il ne prend le relais qu'après 60 s sans progrès (`CavePace`), pour ne jamais bloquer une partie.
+- **Couleurs** : orange, bleu, vert et violet servent aux pouvoirs et à leurs mécanismes. Les dangers imminents sont rouges, l'ombre d'un danger vue par Caléa est bleue. Pastilles numérotées au sol à l'entrée de chaque épreuve (`IPowerRelay`), sans donner la solution (bonne roche, bon pilier, bon cocon).
+- **Lucioche** : vrai modèle animé et vraie texture, opaque, à la place de la larve translucide. Elle dort, tourne, vise, pique, mord, est sonnée, se relève, puis accompagne l'équipe.
+- **Décor** : une teinte par galerie (givre, rose, lagon, nuit, miel, braise, lune), gradins de basalte, géodes, chemin dallé, quatre cascades, fleuve de braise.
+- **Liseré rouge sur toutes les roches** : le premier calcul des reflets, sans ciel, était aberrant et éclairait les suivants. `SettleReflections` recalcule jusqu'à ce qu'il n'en reste rien.
+- **Tests dans l'éditeur** (bots et entrées simulées) : 100 tests des maps 1 à 3 et de l'interface réussis sur 101, puis `M1_Pont_deux_au_plus…(2)` (map 1), en échec dans la longue série, réussi 8 fois sur 8 relancé seul (instable, non causé de façon prouvée par la map 3). Nouveaux tests : gangues, piliers jumeaux, Lucioche avec et sans dôme, dangers des paliers 4 et 6 avec et sans dôme. Joueur absent : relais des bots à 60 s vérifié sur les paliers 1 et 2 pour chacun des quatre, et sur les paliers 3 et 6 pour Caléane.
+- **Chrome, build final** (bots, 1280×720) : map 3 du palier 1 à la finale en 125 s, aucune chute, 60 images/s (53 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s une fois en jeu, 169 à 261 Mo.
+- L'onglet de test s'est fermé deux fois pendant la map 4 ; non reproduit ensuite (170 s et 235 s sur le même parcours, onglet surveillé). Cause non trouvée, aucun plantage signalé par Chrome.
+- **Non fait** : partie complète au clavier, partie avec de vrais téléphones, difficulté jugée par de vrais joueurs.
+- **Non publiés, liste des fichiers interdits** : réglages modifiés de `PP_Niveau03_Lumiere*`, `M_Flaque`, `M_Cristal_{Orange,Bleu,Vert,Violet}`. Le build les contient ; dans Unity, reconstruire la scène (`Niveau03LumiereBuilder`) les régénère.
