@@ -422,6 +422,8 @@ Demandes de l'utilisateur : un habillage propre à la map 3 (cristal) et à la m
 
 ## Refonte complète de la map 3 — Les grottes de lumière (23/12/2026)
 
+> Les épreuves décrites ici ont été simplifiées le même jour : voir « Map 3 rendue simple » plus bas, qui fait foi.
+
 Sauvegarde avant travaux : `Sauvegarde_map3_avant_refonte_2026-12-23`, hors du projet. Décor de travail : `blender/levels/niveau_03_aventure.blend`, produit par `blender/scripts/refonte/n3_aventure.py` à partir de `niveau_03_refonte.blend` (gardé intact). Scène : `Niveau03LumiereBuilder`.
 
 | Palier | Épreuve | Qui agit |
@@ -443,4 +445,26 @@ Sauvegarde avant travaux : `Sauvegarde_map3_avant_refonte_2026-12-23`, hors du p
 - **Chrome, build final** (bots, 1280×720) : map 3 du palier 1 à la finale en 125 s, aucune chute, 60 images/s (53 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s une fois en jeu, 169 à 261 Mo.
 - L'onglet de test s'est fermé deux fois pendant la map 4 ; non reproduit ensuite (170 s et 235 s sur le même parcours, onglet surveillé). Cause non trouvée, aucun plantage signalé par Chrome.
 - **Non fait** : partie complète au clavier, partie avec de vrais téléphones, difficulté jugée par de vrais joueurs.
-- **Non publiés, liste des fichiers interdits** : réglages modifiés de `PP_Niveau03_Lumiere*`, `M_Flaque`, `M_Cristal_{Orange,Bleu,Vert,Violet}`. Le build les contient ; dans Unity, reconstruire la scène (`Niveau03LumiereBuilder`) les régénère.
+- Réglages `PP_Niveau03_Lumiere*`, `M_Flaque`, `M_Cristal_{Orange,Bleu,Vert,Violet}` : publiés ensuite, avec la simplification.
+
+## Map 3 rendue simple (23/12/2026)
+
+Règle : une seule idée par épreuve, deux étapes au plus, compréhensible en regardant. Le décor ne change pas.
+
+| Palier | Ce que le joueur fait | Retiré |
+|---|---|---|
+| 1 Le pont des deux rives | Rester sur une dalle pour que le pont existe, d'une rive puis de l'autre | Les trois roches à trier, le prisme et la Force |
+| 2 Les orgues de cristal | Tenir les quatre dalles ensemble, puis Caléo brise le cristal | La suite de couleurs à retenir, la place réservée à chacun |
+| 3 Les deux piliers | Passer à la langue ; Caléane révèle le dernier anneau | Le pilier creux tiré au sort |
+| 4 Le sentier obscur | Caléa éclaire le chemin, on le suit ; il reste allumé | Les aiguilles, le chemin qui se rendort |
+| 5 Le nid de la Lucioche | Sortir du cercle rouge ; après trois piqués esquivés elle se calme | Cocons, étourdissement, ordre des quatre pouvoirs |
+| 6 Le pont vivant | Caléo lève le pont ; passer quand le trou est éteint | Le levier caché, les colonnes de braise |
+| Finale Fusion de lumière | Chacun sur le socle de sa couleur | Rien, déjà simple |
+
+- **Lucioche** : cercle rouge visible dès la visée et sans pouvoir, il suit sa cible 1 s, se fige 2,1 s avant le choc. Touché : repoussé, jamais renvoyé au départ. Au sixième piqué elle se calme même si l'équipe s'est toujours fait toucher. Le cercle ne descend jamais sous les portraits.
+- **Trous volcaniques** (`CaveHazard`, `RockBurst`) : vibration, grondement et poussière 1,7 s ; 34 cailloux 3D sans collision ; puis trou noir et fumée, 8 s éteint. L'un après l'autre. La zone touchée est le cercle où les cailloux retombent, et seulement pendant qu'ils volent. Touché : repoussé dans l'axe du pont. Aucune lumière ajoutée.
+- **Pouvoirs** : Caléo (2 et 6), Caléane (3), Caléa (4) nécessaires ; dôme de Caléon utile aux paliers 5 et 6, jamais obligatoire. Repères de couleur au sol aux paliers 2, 3, 4 et 6 seulement.
+- **Tests dans l'éditeur** (bots et entrées simulées) : chaque palier, l'ordre du trou, le cercle figé, équipe qui esquive ou jamais, dôme ou non, joueur absent aux paliers 1 et 2, interface : tous réussis en version finale.
+- **Chrome, build final** (4 bots, 1280×720) : palier 1 à finale en 98 s, aucune chute, 60 images/s (49 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s. Mémoire irrégulière d'une partie à l'autre : 215 à 355 Mo sur l'une, 850 Mo au départ puis 495 Mo au palier 6 sur une autre. Elle redescend en jeu, la cause de l'écart n'est pas cherchée.
+- **Pas joué par une personne** : difficulté de l'esquive, temps de passage du pont, clavier, vrais téléphones.
+- **Toujours non publiés** (liste des fichiers interdits) : `M_Eau_Abysse`, `M_Cascade`, `M_Pont_Cristal`, `M_Predateur`, `M_Arc_En_Ciel_Grotte_Lumiere`, `M3L_Pont_Fantome`.
