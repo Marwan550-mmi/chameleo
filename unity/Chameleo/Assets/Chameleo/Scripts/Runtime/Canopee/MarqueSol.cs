@@ -51,6 +51,9 @@ namespace Chameleo.Canopee
 
         public void Hide() => wanted = 0f;
 
+        /// <summary>Disparaît sans se rétracter (marée déjà retirée).</summary>
+        public void Vanish() => wanted = shown = 0f;
+
         /// <summary>Cible ronde ; <paramref name="k"/> de 0 à 1 : le disque intérieur se remplit jusqu'à l'impact.</summary>
         public void Circle(Vector3 at, float radius, float k)
         {
@@ -73,6 +76,23 @@ namespace Chameleo.Canopee
             BuildPool(radius);
         }
 
+        /// <summary>Le venin noie le bord du terrain, de <paramref name="inner"/> à <paramref name="outer"/> : il ne reste que le milieu.</summary>
+        public void Flood(Vector3 at, float inner, float outer)
+        {
+            transform.SetPositionAndRotation(at + Vector3.up * Lift * 0.7f, Quaternion.identity);
+            transform.localScale = Vector3.one;
+            Radius = outer;
+            shown = wanted = 1f;
+            Clear();
+            foreach (var (r, foam, alpha) in new[] { (inner, 1f, 0f), (inner + 0.35f, 0.8f, 1f), (inner + 0.9f, 0f, 1f), (outer - 0.4f, 0f, 1f), (outer, 1f, 0f) }) Arc(r, 0f, 360f, new Color(foam, 0f, 0f, alpha));
+            for (int i = 0; i < verts.Count; i++)
+            {
+                float a = Mathf.Atan2(verts[i].z, verts[i].x);
+                verts[i] *= 1f + 0.025f * Mathf.Sin(a * 5f) + 0.015f * Mathf.Sin(a * 11f + 1f);
+            }
+            Upload();
+        }
+
         /// <summary>Secteur balayé : origine, direction du milieu, demi-angle, longueur.</summary>
         public void Sector(Vector3 origin, Vector3 middle, float half, float length)
         {
@@ -82,6 +102,34 @@ namespace Chameleo.Canopee
             wanted = 1f;
             fill = -1f;
             BuildSector(half, length);
+        }
+
+        /// <summary>Couloir d'une charge : départ, direction, demi-largeur, longueur ; il se remplit jusqu'au départ (0 → 1).</summary>
+        public void Lane(Vector3 origin, Vector3 dir, float half, float length, float k)
+        {
+            transform.SetPositionAndRotation(origin + Vector3.up * Lift, Quaternion.LookRotation(dir));
+            transform.localScale = Vector3.one;
+            Radius = half;
+            wanted = 1f;
+            if (Mathf.Abs(k - fill) < 0.02f) return;
+            fill = k;
+            Clear();
+            const float Edge = 0.28f;
+            float full = Mathf.Max(0.05f, length * k);
+            Quad(-half, half, 0f, full, A(0.55f));
+            Quad(-half, half, full, length, A(0.18f));
+            Quad(-half - Edge, -half, 0f, length, A(0.95f));
+            Quad(half, half + Edge, 0f, length, A(0.95f));
+            Quad(-half - Edge, half + Edge, length, length + Edge, A(0.95f));
+            Upload();
+        }
+
+        static void Quad(float x0, float x1, float z0, float z1, Color c)
+        {
+            int i = verts.Count;
+            Point(new Vector3(x0, 0f, z0), c); Point(new Vector3(x0, 0f, z1), c); Point(new Vector3(x1, 0f, z1), c); Point(new Vector3(x1, 0f, z0), c);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
         }
 
         void Update()

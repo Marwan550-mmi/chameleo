@@ -93,20 +93,20 @@ namespace Chameleo.Canopee
             Cue.Value(waters, VenomId, Tainted);
             AudioManager.Play(Sfx.Rumble, c);
             view.Shake(0.22f, 2f);
-            view.Plan(c + new Vector3(-6f, 4.2f, -15f), c + new Vector3(0f, 4.5f, 8f), 46f, 1.5f);
+            view.Plan(c + new Vector3(-10f, 19f, -29f), c + new Vector3(0f, 1.5f, 1f), 50f, 2.4f);       // de haut : tout le corps se referme sur la Couronne
             venon.Rise = 0f;
-            venon.BaseAngle = 150f;
+            venon.BaseAngle = 230f;
             venon.Guard(Hero.Heart, 21f, -12f);
             venon.Snap();
             venon.Show(true);
-            yield return Cue.Over(2.6f, k =>
+            yield return Cue.Over(3f, k =>
             {
                 venon.Rise = Cue.Smooth(k);
-                venon.BaseAngle = Mathf.Lerp(150f, 105f, k);
+                venon.BaseAngle = Mathf.Lerp(230f, 105f, Cue.Smooth(k));              // il fait le tour de l'arbre avant de se dresser
                 venon.Guard(Hero.Heart, 21f, Mathf.Lerp(-12f, 3f, k));
             });
-            view.Plan(c + new Vector3(5f, 2.6f, -13.5f), c + new Vector3(0f, 7.5f, 9f), 48f, 1.3f);
-            yield return Cue.Over(1.7f, k =>
+            view.Plan(c + new Vector3(5f, 2.6f, -13.5f), c + new Vector3(0f, 7.5f, 9f), 50f, 3.4f);
+            yield return Cue.Over(1.5f, k =>
             {
                 float s = Cue.Smooth(k);
                 venon.BaseAngle = Mathf.Lerp(105f, 90f, s);
@@ -147,6 +147,27 @@ namespace Chameleo.Canopee
             }
         }
 
+        /// <summary>
+        /// La victoire approche (0 → 1) : ses écailles retrouvent leur émeraude, le venin quitte l'eau, le soleil perce l'orage.
+        /// </summary>
+        public void Progress(float k)
+        {
+            venon.Tint(Color.Lerp(Color.white, Emerald, 0.55f * k), EmeraldGlow * (0.6f * k));
+            Cue.Value(waters, VenomId, Tainted * (1f - 0.7f * k));
+            Cue.Value(waters, RainbowId, 0.45f * k);
+            AmbianceCanopee.Main.Dawn = 0.55f * k;
+        }
+
+        /// <summary>Le geste n'était pas commun : les rubans retombent, on recommence ensemble.</summary>
+        public void Untie()
+        {
+            for (int i = 0; i < ties.Length; i++)
+            {
+                if (ties[i]) Destroy(ties[i].gameObject);
+                ties[i] = null;
+            }
+        }
+
         /// <summary>Un ruban de lumière par couleur donnée, du caméléon arc-en-ciel au front de Venon.</summary>
         public void Unite(HashSet<CharacterId> colours, Vector3 brow)
         {
@@ -172,9 +193,9 @@ namespace Chameleo.Canopee
         {
             Vector3 c = arena.position;
             fusion.Overlay.ShowBars(true);
-            fusion.Overlay.Flash(0.7f, 1f);
+            fusion.Overlay.Flash(0.4f, 0.8f);
             view.Shake(0.3f, 0.8f);
-            foreach (var t in ties) if (t) Destroy(t.gameObject);
+            Untie();
             AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
             AmbianceCanopee.Main.Storm = 0f;
             AmbianceCanopee.Main.Dawn = 1f;
@@ -200,10 +221,10 @@ namespace Chameleo.Canopee
             yield return Cue.Over(Heal, k =>
             {
                 float s = Cue.Smooth(k), burst = 0.35f * Mathf.Sin(Mathf.Clamp01(k * 2f) * Mathf.PI);
-                venon.Tint(Color.Lerp(Color.white, Emerald, s), EmeraldGlow * s + new Color(burst, burst, burst));
+                venon.Tint(Color.Lerp(Color.white, Emerald, Mathf.Lerp(0.55f, 1f, s)), EmeraldGlow * s + new Color(burst, burst, burst));
                 venon.Jaw = 0.3f * (1f - s);
-                Cue.Value(waters, VenomId, Tainted * (1f - s));
-                Cue.Value(waters, RainbowId, s);
+                Cue.Value(waters, VenomId, 0.3f * Tainted * (1f - s));
+                Cue.Value(waters, RainbowId, Mathf.Lerp(0.45f, 1f, s));
                 if (Time.time < nextPetal) return;
                 nextPetal = Time.time + 0.22f;
                 Vector3 p = c + Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward * UnityEngine.Random.Range(3f, 14f);

@@ -13,9 +13,10 @@ namespace Chameleo.Canopee
     {
         public struct Menace { public Vector3 at; public float radius; }
 
-        const float Speed = 8.2f, Accel = 34f, TurnRate = 9f, JumpSpeed = 13f, Gravity = 30f, Bound = 14.2f, Invulnerable = 1.7f, KnockSpeed = 11f,
+        const float Speed = 8.2f, Accel = 34f, TurnRate = 9f, JumpSpeed = 13f, Gravity = 30f, Invulnerable = 1.7f, KnockSpeed = 11f,
                     PunchTime = 0.45f, PunchGap = 0.8f, DomeTime = 2.5f, DomeGap = 4.2f, SightTime = 6f, SightGap = 8f, LickGap = 0.6f,
-                    BotDelay = 0.55f, IdleBeforeHelp = 6f, DeadStick = 0.15f, Margin = 1.9f, AirborneAt = 0.9f, JumpLead = 0.28f;
+                    BotDelay = 0.55f, BotStagger = 0.17f, Again = 0.5f, IdleBeforeHelp = 6f, DeadStick = 0.15f, Margin = 1.9f, AirborneAt = 0.9f, JumpLead = 0.28f;
+        const float FoeTurn = 38f;
         public const float LickReach = 8f;
 
         public Vector3 Position => body.transform.position;
@@ -27,10 +28,15 @@ namespace Chameleo.Canopee
         public int Spirits { get; private set; } = 4;
         public bool Down => Spirits <= 0;
         public bool Playing { get; set; }
-        /// <summary>Couleur attendue en ce moment : sa lueur grandit, et un bot de cette couleur répond.</summary>
-        public CharacterId? Wanted { get; private set; }
+        /// <summary>Dernier coup de Caléo : il fait aussi éclater une boule de venin qui tombe tout près.</summary>
+        public float LastPunch { get; private set; } = -9f;
         /// <summary>Tête à frapper, vers laquelle les bots se dirigent.</summary>
         public Vector3? Prey { get; set; }
+        /// <summary>Celui qu'il affronte : à l'arrêt il se tourne vers lui, de trois quarts pour garder son visage.</summary>
+        public Func<Vector3> Foe { get; set; }
+        /// <summary>Rayon du terrain praticable : le venin peut en noyer le bord.</summary>
+        public float Bound { get; set; } = WideBound;
+        public const float WideBound = 14.2f;
         public float PunchReach { get; set; } = 5.2f;
         /// <summary>Instant où il faut être en l'air (balayage de la queue).</summary>
         public float JumpAt { get; set; } = -1f;
@@ -44,7 +50,9 @@ namespace Chameleo.Canopee
         List<ChameleonCharacter> party;
         Vector3 center, velocity, knock;
         float height, fall, domeUntil = -1f, domeReady, sightUntil = -1f, sightReady, revealUntil = -1f, revealReady, punchUntil = -1f, punchReady,
-              safeUntil = -1f, wantedSince, idleSince, lickReady;
+              safeUntil = -1f, idleSince, lickReady;
+        readonly bool[] asked = new bool[4];
+        readonly float[] askedSince = new float[4], used = { -9f, -9f, -9f, -9f };
         Renderer dome;
         string clip = "";
 
@@ -60,15 +68,28 @@ namespace Chameleo.Canopee
             idleSince = Time.time;
         }
 
-        public void Want(CharacterId? id)
+        /// <summary>Pouvoirs attendus en ce moment (plusieurs à la fois) : leur lueur grandit, leur téléphone vibre, un bot répond.</summary>
+        public bool IsAsked(CharacterId id) => asked[(int)id];
+
+        public void Ask(CharacterId id)
         {
-            if (Wanted == id) return;
-            Wanted = id;
-            wantedSince = Time.time;
-            if (id == null) return;
-            var c = ChameleonCharacter.Find(id.Value);
+            int i = (int)id;
+            if (asked[i]) return;
+            asked[i] = true;
+            askedSince[i] = Time.time;
+            var c = ChameleonCharacter.Find(id);
             if (c) PhoneFeedback.Send(c, PhoneFeedback.Strength.Light, "");
         }
+
+        public void Unask(CharacterId id) => asked[(int)id] = false;
+
+        public void UnaskAll()
+        {
+            for (int i = 0; i < asked.Length; i++) asked[i] = false;
+        }
+
+        /// <summary>Le dôme tient tant qu'on l'entretient (boule de venin retenue).</summary>
+        public void HoldDome() => domeUntil = Mathf.Max(domeUntil, Time.time + 0.25f);
 
         public void Restore(int count)
         {
@@ -99,7 +120,7 @@ namespace Chameleo.Canopee
             Move(wish, jump, dt);
             for (int i = 0; i < 4; i++)
             {
-                bool lit = i < Spirits, wanted = Wanted.HasValue && (int)Wanted.Value == i;
+                bool lit = i < Spirits, wanted = asked[i];
                 fusion.SpiritGlow[i] = wanted ? 1.5f + 0.7f * Cue.Breath(9f) : lit ? 1f : 0.18f;
             }
             dome.transform.position = Heart;
@@ -141,7 +162,8 @@ namespace Chameleo.Canopee
 
         void BotPower(ChameleonCharacter c)
         {
-            if (Wanted != c.Id || Time.time - wantedSince < BotDelay) return;
+            int i = (int)c.Id;
+            if (!asked[i] || Time.time - askedSince[i] < BotDelay + BotStagger * i) return;
             if (c.Id == CharacterId.Caleo && Prey.HasValue && Cue.Flat(Position, Prey.Value) > PunchReach - 0.4f) return;
             Use(c.Id);
         }
@@ -168,10 +190,13 @@ namespace Chameleo.Canopee
         {
             float now = Time.time;
             Vector3 floor = Position + Vector3.up * 0.2f;
+            // un pouvoir attendu répond toujours : jamais « en recharge » au moment où l'équipe en a besoin
+            bool called = asked[(int)id] && now > used[(int)id] + Again;
             switch (id)
             {
                 case CharacterId.Caleo:
                     if (now < punchReady) return;
+                    LastPunch = now;
                     punchReady = now + PunchGap;
                     punchUntil = now + PunchTime;
                     Play("magic_spin", 0.05f, true);
@@ -180,26 +205,27 @@ namespace Chameleo.Canopee
                     Punched?.Invoke();
                     break;
                 case CharacterId.Calea:
-                    if (now < sightReady) return;
+                    if (now < sightReady && !called) return;
                     sightReady = now + SightGap;
                     sightUntil = now + SightTime;
                     AudioManager.Play(Sfx.Anticipate, floor);
                     FxFactory.Pulse(floor, 12f, Cue.Calea);
                     break;
                 case CharacterId.Caleon:
-                    if (now < domeReady) return;
+                    if (now < domeReady && !called) return;
                     domeReady = now + DomeGap;
                     domeUntil = now + DomeTime;
                     AudioManager.Play(Sfx.ShieldUp, floor);
                     break;
                 default:
-                    if (now < revealReady) return;
+                    if (now < revealReady && !called) return;
                     revealReady = now + SightGap;
                     revealUntil = now + SightTime;
                     AudioManager.Play(Sfx.Reveal, floor);
                     FxFactory.Pulse(floor, 16f, Cue.Caleane);
                     break;
             }
+            used[(int)id] = now;
             Called?.Invoke(id);
         }
 
@@ -209,6 +235,9 @@ namespace Chameleo.Canopee
             domeReady = 0f;
             Use(CharacterId.Caleon);
         }
+
+        /// <summary>La boule retenue éclate : le dôme cède.</summary>
+        public void DropDome() => domeUntil = -1f;
 
         void Lick()
         {
@@ -244,6 +273,7 @@ namespace Chameleo.Canopee
             p = center + Vector3.ClampMagnitude(p, Bound) + Vector3.up * height;
             body.transform.position = p;
             Vector3 face = punching && Prey.HasValue ? Prey.Value - p : velocity;
+            if (!punching && velocity.sqrMagnitude < 0.4f && Playing && Foe != null) face = Quaternion.Euler(0f, FoeTurn, 0f) * (Foe() - p);
             face.y = 0f;
             if (face.sqrMagnitude > 0.3f) body.transform.rotation = Quaternion.Slerp(body.transform.rotation, Quaternion.LookRotation(face), 1f - Mathf.Exp(-TurnRate * dt));
             if (height > 0.01f || punching || !Playing) return;
@@ -273,7 +303,7 @@ namespace Chameleo.Canopee
             domeUntil = JumpAt = -1f;
             Prey = null;
             Threats.Clear();
-            Want(null);
+            UnaskAll();
             Play("idle", 0.3f, false);
         }
 

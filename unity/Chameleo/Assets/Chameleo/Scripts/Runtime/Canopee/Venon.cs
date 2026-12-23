@@ -12,6 +12,7 @@ namespace Chameleo.Canopee
     {
         const int NeckSteps = 30;
         const float RingStep = 1.1f, Sunk = 17f, TailHang = 7f, JawOpen = 46f, Folded = 34f, Spread = -8f, Follow = 9f;
+        const float FlashPeak = 0.6f;
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor"), TintId = Shader.PropertyToID("_BaseColor");
 
         [Tooltip("Centre de l'arène (au sol)")] public Transform arena;
@@ -121,9 +122,11 @@ namespace Chameleo.Canopee
 
         public void Calm() => Stiffness = Follow;
 
+        /// <summary>Éclat d'un coup : assez pour le sentir, jamais au point de blanchir l'écran (le halo de l'image amplifie déjà).</summary>
         public void Flash(Color c)
         {
-            flashColor = c;
+            float peak = c.maxColorComponent;
+            flashColor = peak > FlashPeak ? c * (FlashPeak / peak) : c;
             flash = 1f;
         }
 

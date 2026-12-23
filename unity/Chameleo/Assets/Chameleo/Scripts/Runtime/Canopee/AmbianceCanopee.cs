@@ -24,7 +24,7 @@ namespace Chameleo.Canopee
             };
         }
 
-        const float Rate = 1.1f, StormRate = 0.9f, DawnRate = 0.35f, CanopyBreak = 0.6f, MistDensity = 0.035f;
+        const float Rate = 1.1f, StormRate = 0.9f, DawnRate = 0.35f, CanopyBreak = 0.6f, MistDensity = 0.013f;
 
         [Tooltip("Un ton par palier")] public Ton[] places = Array.Empty<Ton>();
         public Ton storm, dawn;

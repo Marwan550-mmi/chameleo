@@ -89,8 +89,71 @@ namespace Chameleo.Tests
 
         [UnityTest] public IEnumerator M4_Palier1_le_ruisseau_tari() { yield return PlayZone(0, 150f); }
         [UnityTest] public IEnumerator M4_Palier2_le_jardin_de_lune() { yield return PlayZone(1, 200f); }
-        [UnityTest] public IEnumerator M4_Palier3_le_defile_des_epines() { yield return PlayZone(2, 220f); }
+        [UnityTest] public IEnumerator M4_Palier3_le_defile_des_epines([Values(1, 2, 3, 4, 5, 6)] int essai) { yield return PlayZone(2, 220f); }
         [UnityTest] public IEnumerator M4_Palier4_l_ascension() { yield return PlayZone(3, 220f); }
+
+        /// <summary>Une chute au milieu de la branche : il reprend près des autres, dans l'image, au lieu de repartir de l'entrée.</summary>
+        [UnityTest]
+        public IEnumerator M4_Palier3_apres_une_chute_on_rejoint_l_equipe()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(2, true);
+            Time.timeScale = 2f;
+            var who = ChameleonCharacter.Find(CharacterId.Caleon);
+            yield return TestKit.WaitUntil(() => ChameleonCharacter.All.All(c => c.Feet.z > 78f), 60f);
+            who.Trail.Clear();                                    // le pire cas : aucun endroit sûr gardé
+            who.FallAndRespawn("vide");
+            yield return TestKit.WaitUntil(() => !who.IsRespawning, 10f);
+            float behind = ChameleonCharacter.All.Where(c => c != who).Min(c => c.Feet.z) - who.Feet.z;
+            float hidden = 0f;
+            for (float t = 0f; t < 5f; t += Time.deltaTime) { if (!InImage(who)) hidden += Time.deltaTime; yield return null; }
+            Time.timeScale = 1f;
+            Debug.Log($"MAP4 REPRISE palier 3 : {behind:0.0} m derrière le dernier, hors image {hidden:0.0} s");
+            Assert.Less(behind, 4f, "il reprend près de l'équipe");
+            Assert.Less(hidden, 1.5f, "et reste à l'image");
+        }
+
+        /// <summary>
+        /// Quatre joueurs simulés : lents (ils répondent 1,3 s après l'appel de leur pouvoir) ou absents (aucune touche). Le combat doit
+        /// toujours se terminer ; la durée des lents donne une idée d'un groupe débutant, sans la prouver.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator M4_Combat_quatre_joueurs([Values("lents", "absents")] string groupe)
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(4, true);
+            Time.timeScale = 3f;
+            yield return TestKit.WaitUntil(() => CombatVenon.Current && CombatVenon.Current.Act == CombatVenon.Acte.Morsure, 150f);
+            var fight = CombatVenon.Current;
+            Assert.IsNotNull(fight, "le combat commence");
+            var hero = ((FinaleCouronne)dir.zones[4]).Hero;
+            var inputs = new Dictionary<CharacterId, ProgrammableInputSource>();
+            foreach (var c in ChameleonCharacter.All) c.SetHumanInput(inputs[c.Id] = new ProgrammableInputSource(ControllerKind.Phone));
+            var since = new float[4];
+            float start = Time.time, alone = 0f;
+            while (!dir.LevelFinished && Time.time - start < 600f)
+            {
+                bool any = false;
+                foreach (var pair in inputs)
+                {
+                    int i = (int)pair.Key;
+                    bool asked = hero.IsAsked(pair.Key);
+                    any |= asked;
+                    since[i] = asked ? since[i] + Time.deltaTime : 0f;
+                    pair.Value.Power = groupe == "lents" && since[i] > 1.3f && Mathf.Repeat(since[i], 0.6f) < 0.3f;
+                }
+                if (any) alone += Time.deltaTime;
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Debug.Log($"MAP4 COMBAT joueurs {groupe} : {(dir.LevelFinished ? "gagné" : "NON TERMINÉ")} en {Time.time - start:0} s — coups {fight.Hits}, blessures {fight.Wounds}, reprises {fight.Restarts}, un pouvoir attendu pendant {alone:0} s");
+            Assert.IsTrue(dir.LevelFinished, "jamais bloqué, même sans réponse");
+            Assert.AreEqual(6, fight.Hits);
+        }
 
         /// <summary>Ordre imposé : les quatre se réunissent, la fusion, puis seulement le combat, en trois actes et un dernier geste, puis la fin.</summary>
         [UnityTest, Timeout(600000)]
@@ -118,9 +181,11 @@ namespace Chameleo.Tests
                 yield return null;
             }
             Time.timeScale = 1f;
-            Debug.Log($"MAP4 COMBAT {(dir.LevelFinished ? "gagné" : "NON TERMINÉ")} en {Time.time - start:0} s — actes {string.Join(">", acts)} — coups {fight.Hits}, blessures {fight.Wounds}, reprises {fight.Restarts}");
+            Debug.Log($"MAP4 COMBAT {(dir.LevelFinished ? "gagné" : "NON TERMINÉ")} en {Time.time - start:0} s — actes {string.Join(">", acts)} — coups {fight.Hits}, blessures {fight.Wounds}, reprises {fight.Restarts}, pouvoirs [{string.Join(" ; ", fight.Roles.Select(r => $"{r.Key} : {string.Join(",", r.Value)}"))}]");
             CollectionAssert.AreEqual(new[] { CombatVenon.Acte.Morsure, CombatVenon.Acte.Venin, CombatVenon.Acte.Brume, CombatVenon.Acte.Coeur, CombatVenon.Acte.Paix }, acts);
             Assert.AreEqual(6, fight.Hits, "six coups réussis, six fleurs");
+            foreach (var act in new[] { CombatVenon.Acte.Morsure, CombatVenon.Acte.Venin, CombatVenon.Acte.Brume, CombatVenon.Acte.Coeur })
+                Assert.AreEqual(4, fight.Roles.TryGetValue(act, out var who) ? who.Count : 0, $"les quatre pouvoirs servent pendant l'acte {act}");
             Assert.IsTrue(finale.blooms.All(b => b.gameObject.activeSelf), "la Couronne a refleuri");
             Assert.IsTrue(dir.LevelFinished, "la map 4 se termine");
         }

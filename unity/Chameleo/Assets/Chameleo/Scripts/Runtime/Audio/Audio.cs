@@ -104,8 +104,17 @@ namespace Chameleo
             Ensure();
             music.clip = clip;
             music.loop = loop;
+            music.pitch = 1f;
             music.volume = MusicVolume;
             music.Play();
+        }
+
+        /// <summary>Tension de la musique en cours : allure (1 : normale) et part du volume réglé. Remise à zéro par <see cref="PlayMusic"/>.</summary>
+        public static void MusicTension(float pitch, float volume)
+        {
+            if (!music) return;
+            music.pitch = pitch;
+            music.volume = MusicVolume * volume;
         }
 
         public static void PlayAmbience(AudioClip clip, float volume)
