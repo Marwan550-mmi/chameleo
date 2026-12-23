@@ -189,7 +189,7 @@ namespace Chameleo.Trailer
                 yield return new Shot
                 {
                     name = "m3_chose_du_noir", scene = Map3, zone = 4, duration = 6f, warmup = 30f,
-                    startWhen = c => { var p = c.Zone<ShelterCrossing>().predator; return p.TimeToDive < 2.6f && p.TimeToDive > 2.2f; },
+                    startWhen = c => { var l = c.Zone<NidLucioche>().lucioche; return l.TimeToImpact < 2.6f && l.TimeToImpact > 2.2f; },
                     camera = c => Dolly(c, new Vector3(-6f, 8.5f, 139f), new Vector3(-4f, 7.5f, 143f), new Vector3(0f, 0f, 152f), new Vector3(0f, 0.5f, 156f), 46f),
                 };
                 yield return new Shot

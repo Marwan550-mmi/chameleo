@@ -46,12 +46,12 @@ namespace Chameleo
             },
             ["Niveau03_GrottesLumiere"] = new[]
             {
-                new Step("Le pont de cristal", "Tenez le cristal violet : le pont apparaît !", "Le pont de cristal a tenu bon !"),
-                new Step("Le cristal bloquant", "Caléo, brise le cristal !", "Le passage est libre !"),
-                new Step("Les stalactites", "Hissez-vous à la langue : Caléane révèle le dernier anneau !", "Le gouffre est franchi !"),
-                new Step("Le sentier obscur", "Suivez les cristaux-guides, sans tomber !", "Le sentier est derrière vous !"),
-                new Step("La chose du noir", "Cachez-vous dans les niches ou sous le dôme de Caléon !", "La chose du noir vous a perdus de vue !"),
-                new Step("Le pont vivant", "Trouvez le levier de cristal : Caléo le tire !", "Le pont de pierre est remonté !"),
+                new Step("Le pont des deux rives", "Une roche cache la dalle du pont : trouvez-la !", "Le pont de cristal a tenu bon !"),
+                new Step("Les orgues de cristal", "Répondez aux orgues, chacun sa couleur !", "Quel accord ! Le passage est libre !"),
+                new Step("Les piliers jumeaux", "Un pilier est creux : trouvez lequel avant de sauter !", "Le gouffre est franchi !"),
+                new Step("Le sentier obscur", "Éveillez le chemin et passez entre les aiguilles !", "Le sentier est derrière vous !"),
+                new Step("Le nid de la Lucioche", "Rendez-lui ses trois éclats de lumière !", "La Lucioche est libre !"),
+                new Step("Le pont vivant", "Trouvez le levier, puis passez entre les jets de braise !", "L'abîme de braise est franchi !"),
                 new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
             },
             ["Niveau04_Canopee"] = new[]
@@ -313,7 +313,7 @@ namespace Chameleo
             if (counts.Count == 0) return $"{who} sent un danger tout près !";
             var parts = new System.Collections.Generic.List<string>();
             for (int i = 0; i < counts.Count && i < 3; i++) parts.Add(counts[i].n > 1 ? $"{counts[i].label} ×{counts[i].n}" : counts[i].label);
-            return $"{who} a repéré : {string.Join(", ", parts)}{(counts.Count > 3 ? "…" : "")} !";
+            return $"{who} a repéré : {string.Join(", ", parts)}{(counts.Count > 3 ? "…" : "")}\u00A0!";
         }
 
         public static string Rescued(string saved, string by) => by != null ? $"{by} a sauvé {saved} !" : $"{saved} est sauvé !";

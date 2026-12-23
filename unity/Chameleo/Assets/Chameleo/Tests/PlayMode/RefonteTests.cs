@@ -193,7 +193,14 @@ namespace Chameleo.Tests
             Assert.AreEqual(0, k.Step);
             yield return TestKit.WaitUntil(() => k.Listening, 10f);
             for (int i = 0; i < 4; i++) yield return Answer(k, k.Sequence[i]);
-            Assert.IsTrue(k.Solved, "bon ordre : ouvert");
+            Assert.IsTrue(k.Chord && !k.Solved, "bon ordre : reste l'accord, tous ensemble");
+            yield return TestKit.WaitUntil(() => k.Listening, 8f);
+            for (int i = 0; i < 3; i++) ChameleonCharacter.Find((CharacterId)i).Teleport(k.PadOf((CharacterId)i) + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.Wait(1.6f);
+            Assert.IsFalse(k.Solved, "à trois, l'accord ne sonne pas");
+            ChameleonCharacter.Find(CharacterId.Caleane).Teleport(k.PadOf(CharacterId.Caleane) + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.WaitUntil(() => k.Solved, 8f);
+            Assert.IsTrue(k.Solved, "à quatre : ouvert");
             Assert.IsFalse(zone.wall.locked);
             zone.wall.ApplyForce(ChameleonCharacter.Find(CharacterId.Caleo), Vector3.forward);
             Assert.IsTrue(zone.wall.IsBroken, "Caléo le brise");

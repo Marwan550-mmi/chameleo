@@ -55,9 +55,11 @@ namespace Chameleo.Tests
             Assert.AreEqual(0, TrialTeaserCatalog.CountFor(Scene), "aucune présentation qui retient les commandes");
             var signs = Object.FindObjectsByType<PowerFloorSign>(FindObjectsSortMode.None).OrderBy(s => s.zone.index).ToArray();
             Assert.AreEqual(new[] { 1, 2, 3, 4, 5, 6 }, signs.Select(s => s.zone.index).ToArray(), "un repère par épreuve à pouvoir");
-            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Caleo }, signs[5].Steps, "pont vivant : Caléane puis Caléo");
-            Assert.AreEqual(new[] { CharacterId.Caleane }, signs[2].Steps, "stalactites : Caléane");
-            Assert.AreEqual(new[] { CharacterId.Caleon }, signs[4].Steps, "chose du noir : Caléon");
+            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Caleo }, signs[0].Steps, "pont des deux rives");
+            Assert.AreEqual(new[] { CharacterId.Calea, CharacterId.Caleon }, signs[3].Steps, "sentier : Caléa puis Caléon");
+            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Caleo, CharacterId.Calea, CharacterId.Caleon }, signs[5].Steps, "pont vivant : les quatre");
+            Assert.AreEqual(new[] { CharacterId.Calea, CharacterId.Caleane }, signs[2].Steps, "piliers : Caléa puis Caléane");
+            Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Calea, CharacterId.Caleon, CharacterId.Caleo }, signs[4].Steps, "nid : les quatre");
             foreach (var s in signs)
                 Assert.IsTrue(Physics.Raycast(s.transform.position + Vector3.up, Vector3.down, 1.3f, Layers.SolidMask, QueryTriggerInteraction.Ignore),
                               $"repère du palier {s.zone.index} posé sur le sol ({s.transform.position})");
@@ -137,62 +139,118 @@ namespace Chameleo.Tests
             }
             yield return TestKit.Wait(0.2f);
             Assert.IsTrue(zone.ring.CanBeTargetedBy(caleon) && zone.ringRenderers.All(r => r.enabled), "visible et utilisable par tous");
-            Assert.AreEqual(1, zone.RelayDone);
+            Assert.AreEqual(2, zone.RelayDone);
         }
 
-        /// <summary>Palier 5 : hors d'une niche, le plongeon renvoie au point de contrôle, sauf sous le dôme de Caléon.</summary>
+        /// <summary>Palier 1 : trois gangues identiques, le prisme désigne la bonne, une mauvaise se reforme, seul Caléo les brise.</summary>
         [UnityTest, Timeout(60000)]
-        public IEnumerator Chose_du_noir_le_dome_de_Caleon_protege([Values(false, true)] bool dome)
+        public IEnumerator Gangues_le_prisme_designe_la_bonne()
+        {
+            yield return Load();
+            for (int i = 0; i < 4; i++) Human((CharacterId)i);
+            var dir = LevelDirector.Current;
+            dir.JumpToZone(0, true);
+            var zone = (Palier1PontCristal)dir.zones[0];
+            yield return TestKit.Wait(0.5f);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            var wrong = zone.gangues.First(g => g != zone.Truth);
+            Assert.IsTrue(zone.gangues.All(g => !g.plate.gameObject.activeSelf), "aucune dalle visible au départ");
+            Assert.IsFalse(zone.Truth.ApplyForce(ChameleonCharacter.Find(CharacterId.Calea), Vector3.forward), "trop lourd pour Caléa");
+            wrong.ApplyForce(caleo, Vector3.forward);
+            yield return TestKit.Wait(0.5f);
+            Assert.IsFalse(zone.Freed || wrong.plate.gameObject.activeSelf, "une mauvaise roche ne cache rien");
+            yield return TestKit.WaitUntil(() => !wrong.IsOpen, 12f);
+            Assert.IsFalse(wrong.IsOpen, "elle se reforme");
+            zone.hint.Reveal(5f, ChameleonCharacter.Find(CharacterId.Caleane));
+            yield return TestKit.Wait(0.1f);
+            Assert.AreEqual(1, zone.RelayDone, "Caléane a trouvé");
+            zone.Truth.ApplyForce(caleo, Vector3.forward);
+            yield return TestKit.Wait(0.4f);
+            Assert.IsTrue(zone.Freed && zone.nearPlate.gameObject.activeSelf, "la dalle est dégagée");
+        }
+
+        /// <summary>Palier 3 : un seul pilier creux ; la Vigilance le désigne ; il s'enfonce sous le poids.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Piliers_jumeaux_un_seul_est_creux()
+        {
+            yield return Load();
+            for (int i = 0; i < 4; i++) Human((CharacterId)i);
+            var dir = LevelDirector.Current;
+            dir.JumpToZone(2, true);
+            var zone = (Palier3Stalactites)dir.zones[2];
+            yield return TestKit.Wait(0.5f);
+            Assert.AreEqual(1, zone.pillars.Count(p => p.fragile));
+            Assert.IsFalse(zone.PillarKnown);
+            var solid = zone.pillars.First(p => p != zone.Hollow);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            caleo.Teleport(solid.transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.Wait(2.5f);
+            Assert.IsTrue(caleo.Motor.IsGrounded && solid.IsSolid, "le bon pilier tient");
+            var calea = ChameleonCharacter.Find(CharacterId.Calea);
+            calea.Teleport(zone.edge.position + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.Wait(0.3f);
+            Human(CharacterId.Calea).Power = true;
+            yield return TestKit.WaitUntil(() => zone.PillarKnown, 3f);
+            Assert.IsTrue(zone.PillarKnown, "Caléa le sent depuis le bord");
+            caleo.Teleport(zone.Hollow.transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.WaitUntil(() => !zone.Hollow.IsSolid, 4f);
+            Assert.IsFalse(zone.Hollow.IsSolid, "le pilier creux cède");
+        }
+
+        /// <summary>Palier 5 : sous le dôme, la Lucioche est sonnée longtemps ; sans dôme, elle mord et repousse, sans renvoyer au départ.</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator Lucioche_le_dome_de_Caleon_la_sonne([Values(false, true)] bool dome)
         {
             yield return Load();
             var inputs = Enumerable.Range(0, 4).ToDictionary(i => (CharacterId)i, i => Human((CharacterId)i));
             var dir = LevelDirector.Current;
-            dir.autoTransition = false;
             dir.JumpToZone(4, true);
-            var zone = (ShelterCrossing)dir.zones[4];
-            var predator = zone.predator;
-            var open = predator.areaCenter;
-            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
-            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
-            caleo.Teleport(open + Vector3.up * 0.1f, Quaternion.identity);
-            caleon.Teleport(open + new Vector3(1.1f, 0.1f, 0f), Quaternion.identity);
-            predator.phase = Mathf.Repeat(3f - Time.time, predator.period);     // plongeon dans moins de 5 s
-            int falls = 0;
-            void OnFell(ChameleonCharacter c) => falls++;
-            GameEvents.CharacterFell += OnFell;
-            yield return TestKit.WaitUntil(() => predator.IsWarning, 8f);
-            yield return TestKit.Wait(0.6f);
+            var zone = (NidLucioche)dir.zones[4];
+            var l = zone.lucioche;
+            Assert.IsNotNull(l.rig.Model, "modèle chargé");
+            Assert.IsNotNull(l.rig.Skin.GetTexture("_BaseMap"), "sa vraie texture");
+            Assert.AreEqual(1f, l.rig.Skin.GetColor("_BaseColor").a, "opaque");
+            for (int i = 0; i < 4; i++) ChameleonCharacter.Find((CharacterId)i).Teleport(l.Nest + PuzzleZone.Formation(ChameleonCharacter.Find((CharacterId)i)) * 0.7f + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.WaitUntil(() => l.Now == LuciocheDuNid.Mood.Aiming, 15f);
+            Assert.IsFalse(l.MarkVisible, "l'ombre ne se voit pas encore");
+            yield return TestKit.Wait(1.4f);
             inputs[CharacterId.Caleon].Power = dome;
-            int before = predator.Dives;
-            yield return TestKit.WaitUntil(() => predator.Dives > before, 6f);
-            yield return TestKit.Wait(0.8f);
-            GameEvents.CharacterFell -= OnFell;
-            Debug.Log($"M3L_DOME dôme {dome} : plongeons {predator.Dives}, touchés {predator.Hits}, chutes {falls}, Caléo {caleo.Feet}");
-            Assert.Greater(predator.Dives, before, "la chose a plongé");
-            Assert.Greater(predator.Hits, 0, "sur eux");
-            if (dome) Assert.AreEqual(0, falls, "le dôme les garde en place"); else Assert.Greater(falls, 0, "sans dôme, ils repartent du point de contrôle");
+            yield return TestKit.WaitUntil(() => l.Now == LuciocheDuNid.Mood.Stunned || l.Now == LuciocheDuNid.Mood.Rising, 5f);
+            Debug.Log($"M3L_LUCIOCHE dôme {dome} : {l.Now}, touchés {l.Hits}, arrêtée {l.Blocks}, animation {l.rig.Playing}, chutes {dir.Falls}");
+            Assert.AreEqual(dome, l.Stunned, "sonnée seulement sous le dôme");
+            Assert.AreEqual(dome ? 0 : 1, Mathf.Min(1, l.Hits));
+            Assert.AreEqual(0, dir.Falls, "personne n'est renvoyé au départ");
+            if (!dome) yield break;
+            yield return TestKit.Wait(0.1f);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            var empty = zone.cocoons.Take(2).First(c => c != zone.Truth);
+            Assert.IsTrue(empty.ApplyForce(caleo, Vector3.right), "les cocons cèdent");
+            Assert.IsFalse(l.Stunned, "un cocon vide la réveille");
+            Assert.AreEqual(0, zone.Round);
+            Assert.IsFalse(zone.Truth.ApplyForce(caleo, Vector3.right), "et l'autre se referme à clé");
         }
 
-        /// <summary>La créature plonge à heure fixe : ni la traversée ni l'attente au pont vivant ne doivent être frappées (Chrome, 22/12 : 4 chutes au palier 6).</summary>
-        [UnityTest, Timeout(120000)]
-        public IEnumerator Chose_du_noir_aucune_chute_quel_que_soit_le_moment_d_arrivee([Values(0f, 1.25f, 2.5f, 3.75f, 5f, 6.25f)] float arrival)
+        /// <summary>Paliers 4 et 6 : aiguilles et braise frappent sans dôme, le dôme les arrête, un caméléon à côté ne risque rien.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Dangers_reguliers_arretes_par_le_dome([Values(3, 5)] int stage, [Values(false, true)] bool dome)
         {
             yield return Load();
+            var inputs = Enumerable.Range(0, 4).ToDictionary(i => (CharacterId)i, i => Human((CharacterId)i));
             var dir = LevelDirector.Current;
-            dir.JumpToZone(4, true);
-            var zone = (ShelterCrossing)dir.zones[4];
-            var predator = zone.predator;
-            predator.phase = Mathf.Repeat(arrival - Time.time, predator.period);
-            var falls = new System.Collections.Generic.List<string>();
-            void OnFell(ChameleonCharacter c) =>
-                falls.Add($"{c.Id} {c.Feet} t={zone.Elapsed:0.0} cible {predator.Target} camouflé {c.IsCamouflaged} « {(c.Bot ? c.Bot.Status : "")} »");
-            GameEvents.CharacterFell += OnFell;
-            float start = Time.time;
-            yield return TestKit.WaitUntil(() => dir.zones[5].IsComplete, 120f);
-            GameEvents.CharacterFell -= OnFell;
-            Debug.Log($"M3L_CHOSE arrivée {arrival} : terminé {dir.zones[5].IsComplete} en {Time.time - start:0} s, plongeons {predator.Dives}, chutes {falls.Count} {string.Join(" / ", falls)}");
-            Assert.IsTrue(zone.IsComplete && dir.zones[5].IsComplete);
-            Assert.AreEqual(0, falls.Count, string.Join(" / ", falls));
+            dir.JumpToZone(stage, true);
+            var zone = dir.zones[stage];
+            if (zone is Palier6PontPierre p6) p6.bridge.ForceTight();
+            yield return TestKit.Wait(0.3f);
+            var h = zone is SentierObscur s ? s.needles[0] : ((Palier6PontPierre)zone).vents[0];
+            var caleon = ChameleonCharacter.Find(CharacterId.Caleon);
+            yield return TestKit.WaitUntil(() => h.IsStriking, 8f);
+            yield return TestKit.WaitUntil(() => !h.IsStriking, 3f);
+            caleon.Teleport(h.transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.WaitUntil(() => h.IsWarning && h.TimeToStrike < 1f, 8f);
+            inputs[CharacterId.Caleon].Power = dome;
+            yield return TestKit.WaitUntil(() => h.Hits + h.Blocked > 0, 4f);
+            Debug.Log($"M3L_DANGER palier {stage + 1} dôme {dome} : touchés {h.Hits}, arrêtés {h.Blocked}");
+            if (dome) Assert.IsTrue(h.Hits == 0 && h.Blocked > 0); else Assert.Greater(h.Hits, 0);
         }
 
         /// <summary>Du pont vivant à la victoire : personne ne tombe, scène finale comprise (Chrome, 22/12 : 4 chutes comptées à la fin).</summary>

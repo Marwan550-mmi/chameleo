@@ -6,14 +6,24 @@ namespace Chameleo.Level03
     /// <summary>
     /// Palier « Le sentier obscur » (grottes de cristal, reprise Blender) : un sentier de 2,6 m de large, dans le noir, au-dessus du
     /// vide. Les lumières-guides dorment : seule la Vigilance de Caléa les éveille, en une vague qui court le long du bon chemin, pour
-    /// quelques secondes. Elle doit donc avancer avec ses frères et rallumer la suite. Les bots avancent en file, au centre du sentier.
+    /// quelques secondes. Des aiguilles se décrochent de la voûte entre les coudes : Caléa montre où et quand, le dôme de Caléon laisse
+    /// passer sans attendre. Elle avance donc avec ses frères et rallume la suite. Les bots suivent en file et attendent le bon moment.
     /// </summary>
     public class SentierObscur : PuzzleZone, IHiddenPath, IPowerRelay
     {
-        static readonly CharacterId[] Relay = { CharacterId.Calea };
+        static readonly CharacterId[] Relay = { CharacterId.Calea, CharacterId.Caleon };
         public CharacterId[] RelaySteps => Relay;
-        /// <summary>Fait tant que le chemin est éveillé : quand il se rendort, la pastille de Caléa bat de nouveau.</summary>
-        public int RelayDone => IsLit || IsComplete ? 1 : 0;
+        /// <summary>Fait tant que le chemin est éveillé (il se rendort) et tant que le dôme tient : les pastilles battent de nouveau ensuite.</summary>
+        public int RelayDone => IsComplete ? 2 : !IsLit ? 0 : ShieldPool.LiveCount > 0 ? 2 : 1;
+        [Tooltip("Aiguilles de la voûte, entre les coudes")] public CaveHazard[] needles = new CaveHazard[0];
+        /// <summary>Tant que personne n'a éveillé le chemin, une Caléa bot laisse les joueurs comprendre.</summary>
+        public override bool HoldsVigilance => Awakenings == 0 && !CavePace.BotsMaySolve;
+
+        bool HumanAhead()
+        {
+            foreach (var c in ChameleonCharacter.All) if (c && c.IsHuman && c.Feet.z > route[1].position.z) return true;
+            return false;
+        }
 
         const float Reached = 1.3f, LightEvery = 1.6f, WaveSpeed = 14f, ExtraTime = 5f, FadeTime = 2f, LightSize = 0.2f;
         public Transform[] route = new Transform[0];
@@ -135,13 +145,17 @@ namespace Chameleo.Level03
             d.y = 0f;
             if (i < route.Length - 1 && d.magnitude < Reached) i++;
             progress[bot] = i;
+            if (i <= 1 && HoldsVigilance && !HumanAhead())
+                return BotOrder.Stay(route[0].position - Vector3.forward * 1.5f + Formation(bot), route[1].position, "attend la Vigilance de Caléa");
+            if (CaveHazard.MustWait(bot, route[i].position, needles)) return BotOrder.Stay(bot.Feet, route[i].position, "laisse tomber l'aiguille");
             return BotOrder.MoveTo(route[i].position, 0.5f, direct: i > 0, note: "suit les lumières-guides");
         }
 
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c)) return null;
-            return IsLit ? "Suivez les lumières avant qu'elles ne s'endorment." : "Le chemin dort dans le noir : Caléa peut l'éveiller.";
+            if (IsLit && c.Id == CharacterId.Caleon) return "Caléon : ton dôme arrête les aiguilles de la voûte.";
+            return IsLit ? "Suivez les lumières ; passez juste après la chute d'une aiguille." : "Le chemin dort dans le noir : Caléa peut l'éveiller.";
         }
     }
 }

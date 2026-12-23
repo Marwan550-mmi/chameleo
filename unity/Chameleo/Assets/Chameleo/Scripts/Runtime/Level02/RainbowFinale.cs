@@ -29,7 +29,7 @@ namespace Chameleo.Level02
         public bool FinaleStarted { get; private set; }
         public float RainbowProgress { get; private set; }
 
-        void Start()
+        protected virtual void Start()
         {
             if (rainbow) rainbow.gameObject.SetActive(false);
             if (colorVolume) colorVolume.weight = 0f;
@@ -49,8 +49,11 @@ namespace Chameleo.Level02
                 if (d.magnitude <= gatherRadius && c.State == CharacterState.Normal) n++;
             }
             // la fusion attend ses sons (calculés par tranches) : jamais de calcul pendant la cinématique, même si l'équipe arrive très vite
-            if (active > 0 && n == active && (!fusion || fusion.Ready)) StartCoroutine(Finale());
+            if (active > 0 && n == active && (!fusion || fusion.Ready) && MayStart) StartCoroutine(Finale());
         }
+
+        /// <summary>Condition propre à une map, une fois la famille réunie (map 3 : chacun sur son socle).</summary>
+        protected virtual bool MayStart => true;
 
         IEnumerator Finale()
         {

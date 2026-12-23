@@ -77,6 +77,9 @@ namespace Chameleo
         /// <summary>Vrai si le groupe semble bloqué et qu'un indice de Caléane aiderait.</summary>
         public virtual bool WantsReveal => false;
 
+        /// <summary>Voir les dangers cachés, c'est ici résoudre l'énigme : un bot Caléa laisse d'abord les joueurs chercher.</summary>
+        public virtual bool HoldsVigilance => false;
+
         /// <summary>Attendre sur un appui précaire fait partie de l'énigme (nénuphar circulaire, rochers aux poissons) :
         /// personne n'y est « isolé », et on ne propose pas de l'en tirer.</summary>
         public virtual bool WaitingOnUnsafeGroundExpected => false;

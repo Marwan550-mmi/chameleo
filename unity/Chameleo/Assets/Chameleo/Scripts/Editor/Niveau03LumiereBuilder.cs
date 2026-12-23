@@ -27,8 +27,8 @@ namespace Chameleo.EditorTools
         const float CeilingAbove = 6f;                                    // au-dessus du sol de la grotte (y ≈ 0) : plafond
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau03_Lumiere";
         const string GenDir = ArtDir + "/Genere";
-        const string Prefix = "niveau_03_refonte";                 // décor et éléments interactifs de la refonte 3D (texturés)
-        const string ValidatedPrefix = "niveau_03_reprise";        // collisions et lumières validées de la reprise, inchangées
+        const string Prefix = "niveau_03_aventure";                // refonte complète du 23 décembre 2026 : décor, pièces des épreuves, collisions
+        const string ValidatedPrefix = "niveau_03_reprise";        // lumières de la reprise (JSON), inchangées
         const float AnchorAbove = 4.6f;
         static Dictionary<string, Transform> inter, cols;
         static readonly Color Orange = new Color(1f, 0.55f, 0.15f), Bleu = new Color(0.25f, 0.55f, 1f), Vert = new Color(0.3f, 0.85f, 0.35f),
@@ -65,7 +65,7 @@ namespace Chameleo.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject(SceneName).transform;
             var env = PlaceAt($"{ArtDir}/{Prefix}_environment.fbx");
-            var col = PlaceAt($"{ArtDir}/{ValidatedPrefix}_collisions.fbx");
+            var col = PlaceAt($"{ArtDir}/{Prefix}_collisions.fbx");
             var interGo = PlaceAt($"{ArtDir}/{Prefix}_interactive.fbx");
             SetupCollisions(col, false);
             CollectMaterials(env, interGo);
@@ -79,8 +79,8 @@ namespace Chameleo.EditorTools
             inter = interGo.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             cols = col.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
             foreach (var t in inter.Values)
-                if (t.name.StartsWith("TRIGGER_") || t.name.StartsWith("PATH_") || t.name.StartsWith("PLACEHOLDER_") || t.name == "INT_Z3_TrajetPredateur"
-                    || t.name == "INT_Z3_Alerte" || t.name == "INT_Z2_Stalactite_Accroche")
+                if (t.name.StartsWith("TRIGGER_") || t.name.StartsWith("PATH_") || t.name.StartsWith("PLACEHOLDER_") || t.name.StartsWith("INT_Z2_Lancer") || t.name.StartsWith("INT_Z2_Point")
+                    || t.name.StartsWith("INT_A"))                       // pièces des épreuves : modèles posés plus loin (Piece)
                     t.gameObject.SetActive(false);
             var noCollision = new[] { "COL_INT_Z1_PontCristal", "COL_INT_Z2_Stalactite", "COL_INT_Z2_Stalactite_Accroche", "COL_INT_Z3_Predateur",
                                       "COL_INT_Z3_Alerte", "COL_INT_Z3_TrajetPredateur", "COL_INT_Z4_PontPierre", "COL_INT_Z4_LevierCristal" };
@@ -89,11 +89,22 @@ namespace Chameleo.EditorTools
                     t.gameObject.SetActive(false);
             FinishEnvironment(env);
             Physics.SyncTransforms();
-            var check = I("INT_Z1_Cristal_Violet");
-            Debug.Log($"NIVEAU03L_AXES cristal violet {(check ? check.position.ToString() : "?")} (attendu ≈ (1.5, 0, 11.6))");
+            var check = I("INT_Z3_Niche_Orange");
+            Debug.Log($"NIVEAU03L_AXES niche orange {(check ? check.position.ToString() : "?")} (attendu ≈ (-9.4, 4, 115))");
 
             SetupLighting3L();
-            GraphicsBuilder.ReflectionProbe(level, new Vector3(0f, 2f, 100f), new Vector3(70f, 50f, 240f), GenDir + "/Reflets_Niveau03L.exr", 0.5f, env, interGo);
+            // la braise et les cascades, très vives, rougissaient les reflets de toutes les roches : absentes de la sonde
+            var bright = env.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("AVN_Fleuve_Braise") || r.name.Contains("Cascade")).ToList();
+            bright.ForEach(r => r.enabled = false);
+            // sans ciel dans la scène, le reflet par défaut est aberrant (rouge vif) : coupé pendant le calcul, puis remplacé par la sonde
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = null;
+            RenderSettings.reflectionIntensity = 0f;
+            var probe = GraphicsBuilder.ReflectionProbe(level, new Vector3(0f, 2f, 100f), new Vector3(70f, 50f, 240f), GenDir + "/Reflets_Niveau03L.exr", 0.5f, env, interGo);
+            SettleReflections(probe, GenDir + "/Reflets_Niveau03L.exr");
+            bright.ForEach(r => r.enabled = true);
+            RenderSettings.reflectionIntensity = 0.5f;
+            if (probe) RenderSettings.customReflectionTexture = probe.customBakedTexture;
             var rig = SetupCamera(env.transform);
             // la caméra passe au milieu des stalactites du plafond (GRO_Stalactites) et derrière la grande stalactite du gouffre
             // (INT_Z2_Stalactite, racine « interactive ») : toutes deux estompées quand elles cachent l'équipe
@@ -126,6 +137,7 @@ namespace Chameleo.EditorTools
             new GameObject("HUD").AddComponent<HUD>();
             TrailSignsBuilder.Place(director.zones);
             PlacePowerSigns(director.zones);
+            PlaceLightVein(director.zones);
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             Niveau04Builder.SnapPointsToNavMesh();
@@ -160,7 +172,20 @@ namespace Chameleo.EditorTools
                     m.SetColor("_EmissionColor", new Color(0.18f, 0.2f, 0.45f) * 0.12f);
                 }
                 else if (n == "M_Eau_Abysse") m.SetColor("_BaseColor", new Color(0.02f, 0.06f, 0.14f, 0.85f));
-                else if (n == "M_Flaque") { m.SetFloat("_Smoothness", 0.96f); m.SetFloat("_Metallic", 0.2f); }
+                else if (n == "M_Cascade_Gouffre")
+                {
+                    m.SetColor("_BaseColor", new Color(0.5f, 0.82f, 0.9f, 0.7f));
+                    m.SetFloat("_Smoothness", 0.35f);
+                    m.SetColor("_EmissionColor", new Color(0.12f, 0.24f, 0.28f));
+                }
+                else if (n == "M_Flaque")                                         // une flaque sombre se lisait comme un trou
+                {
+                    m.SetFloat("_Smoothness", 0.9f);
+                    m.SetFloat("_Metallic", 0f);
+                    m.SetColor("_BaseColor", new Color(0.3f, 0.44f, 0.58f));
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor("_EmissionColor", new Color(0.05f, 0.09f, 0.13f));
+                }
                 else if (n.StartsWith("M_Sol_Grotte") || n == "M_Roche" || n == "M_Stalagmite" || n == "M_Caillou") m.SetFloat("_Smoothness", 0.14f);
                 if (n == "M_Roche") m.SetColor("_BaseColor", new Color(0.2313725f, 0.2117647f, 0.3137254f));   // couleurs d'origine, valeurs absolues
                 if (n == "M_Mousse") m.SetColor("_BaseColor", new Color(0.172549f, 0.2431372f, 0.290196f));
@@ -169,22 +194,45 @@ namespace Chameleo.EditorTools
                     m.EnableKeyword("_EMISSION");
                     m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * (n == "M_Lumineux_Veine" ? 2.2f : 1.8f));
                 }
-                else if (n == "M_Pont_Cristal" || n == "M_Predateur" || n == "M_Rayon_Lumiere")
+                else if (n == "M_Pont_Cristal" || n == "M_Pont_Givre" || n == "M_Predateur" || n == "M_Rayon_Lumiere")
                 {
                     var c = m.GetColor("_BaseColor");
-                    c.a = n == "M_Pont_Cristal" ? 0.7f : n == "M_Predateur" ? 0.6f : 0.05f;     // rais : un voile, plus des pans blancs
+                    c.a = n.StartsWith("M_Pont_") ? 0.8f : n == "M_Predateur" ? 0.6f : 0.05f;     // rais : un voile, plus des pans blancs
                     m.SetColor("_BaseColor", c);
                     MaterialLibrary.MakeTransparent(m, false);
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", c * (n == "M_Predateur" ? 0.2f : n == "M_Rayon_Lumiere" ? 0.35f : 0.9f));
+                    m.SetColor("_EmissionColor", c * (n == "M_Predateur" ? 0.2f : n == "M_Pont_Givre" ? 0.08f : n == "M_Rayon_Lumiere" ? 0.35f : 0.9f));
                 }
                 else if (n.StartsWith("M_Cristal_Sur"))
                 {
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * 0.7f);
+                    m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * 0.35f);
                 }
+                float glow = ZoneGlow(n);
+                if (glow > 0f)
+                {
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * glow);
+                }
+                if (n.StartsWith("M_Roche_") || n.StartsWith("M_Dalle_Voie")) m.SetFloat("_Smoothness", n.StartsWith("M_Dalle") ? 0.35f : 0.14f);
                 EditorUtility.SetDirty(m);
             }
+        }
+
+        /// <summary>
+        /// Lueur des matières de la refonte. Le décor luit peu (ses teintes ne sont celles d'aucun pouvoir) ; les orgues, éteintes ici,
+        /// s'allument en jeu quand leur caméléon répond.
+        /// </summary>
+        static float ZoneGlow(string n)
+        {
+            if (n == "M_Lumi_Braise") return 0.9f;
+            if (n == "M_Lumi_Miel") return 1.2f;
+            if (n == "M_Rune_Mecanisme") return 0.7f;
+            if (n.StartsWith("M_Cristal_Orgue_")) return 0.12f;
+            if (n.StartsWith("M_Cristal_Profond_Z")) return 0.3f;
+            if (n.StartsWith("M_Cristal_Z")) return 0.38f;
+            if (n.StartsWith("M_Lumineux_Veine_Z")) return 0.75f;
+            return n == "M_Cristal_Coque" ? 0.12f : 0f;
         }
 
         /// <summary>
@@ -199,9 +247,10 @@ namespace Chameleo.EditorTools
                 var m = kv.Value;
                 if (!m || !m.HasProperty("_EmissionColor") || kv.Key.StartsWith("M_Cristal_Eteint")) continue;
                 if (!kv.Key.StartsWith("M_Cristal_") && !kv.Key.StartsWith("M_Lumineux_") && kv.Key != "M_Lumiere_Guide") continue;
+                float strongest = kv.Key.StartsWith("M_Cristal_") ? 0.45f : Strongest;   // les cristaux colorés des niches pâlissaient
                 var c = m.GetColor("_EmissionColor");
-                if (c.maxColorComponent <= Strongest) continue;
-                m.SetColor("_EmissionColor", c * (Strongest / c.maxColorComponent));
+                if (c.maxColorComponent <= strongest) continue;
+                m.SetColor("_EmissionColor", c * (strongest / c.maxColorComponent));
                 EditorUtility.SetDirty(m);
             }
         }
@@ -212,7 +261,7 @@ namespace Chameleo.EditorTools
             var at = new Dictionary<int, Vector3> { [1] = WG(0f, 5.6f, 0f), [2] = WG(0f, 31f, 0f), [4] = WG(0f, 82.6f, 3.2f), [6] = WG(0.6f, 143.4f, 4f) };
             foreach (var zone in zones)
             {
-                var steps = zone is IPowerRelay relay ? relay.RelaySteps : zone is ShelterCrossing ? new[] { CharacterId.Caleon } : null;
+                var steps = zone is IPowerRelay relay ? relay.RelaySteps : null;
                 if (steps == null) continue;
                 if (!at.TryGetValue(zone.index, out var p))                // paliers 3 et 5 : juste devant l'arrivée de l'équipe
                 {
@@ -227,16 +276,42 @@ namespace Chameleo.EditorTools
             }
         }
 
+        /// <summary>
+        /// Chaque calcul de la sonde est encore éclairé par le précédent, et le tout premier est aberrant (rouge vif) : on recalcule jusqu'à ce
+        /// qu'il n'en reste rien. Sans cela, toutes les roches de la grotte gardaient un liseré rouge.
+        /// </summary>
+        static void SettleReflections(ReflectionProbe probe, string path)
+        {
+            const int Passes = 4;
+            if (!probe) return;
+            float intensity = probe.intensity;
+            for (int i = 0; i < Passes; i++)
+            {
+                probe.intensity = 0f;
+                probe.customBakedTexture = null;
+                probe.mode = ReflectionProbeMode.Baked;
+                Lightmapping.BakeReflectionProbe(probe, path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            probe.mode = ReflectionProbeMode.Custom;
+            probe.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
+            probe.intensity = intensity;
+        }
+
+        static Color GalleryTone(float z) =>
+            z < 31f ? new Color(0.72f, 0.86f, 1f) : z < 53f ? new Color(1f, 0.68f, 0.84f) : z < 82f ? new Color(0.5f, 0.95f, 0.88f) : z < 109f ? new Color(0.72f, 0.76f, 1f)
+            : z < 142f ? new Color(1f, 0.78f, 0.45f) : z < 181f ? new Color(1f, 0.5f, 0.38f) : new Color(0.9f, 0.9f, 1f);
+
         static void SetupLighting3L()
         {
             var moon = ChameleoSetup.CreateSun(new Vector3(60f, -28f, 0f), 0.85f);
-            moon.color = new Color(0.6f, 0.68f, 1f);
+            moon.color = new Color(0.86f, 0.88f, 1f);
             moon.transform.SetParent(level);
             RenderSettings.sun = moon;
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.42f, 0.44f, 0.66f);
-            RenderSettings.ambientEquatorColor = new Color(0.26f, 0.27f, 0.44f);
+            RenderSettings.ambientSkyColor = new Color(0.64f, 0.64f, 0.72f);
+            RenderSettings.ambientEquatorColor = new Color(0.43f, 0.42f, 0.5f);
             RenderSettings.ambientGroundColor = new Color(0.06f, 0.06f, 0.1f);
             GraphicsBuilder.Fog(new Color(0.05f, 0.05f, 0.12f), 0.009f);    // l'abîme s'enfonce dans le noir bleuté
             var root = Empty("Lumieres_Grotte", level, Vector3.zero).transform;
@@ -244,12 +319,25 @@ namespace Chameleo.EditorTools
             {
                 if (l.type == "SUN") continue;
                 Vector3 p = W(l.x, l.y, l.z);
-                if (l.nom.StartsWith("LIGHT_Appoint")) Niveau03Builder.PointLight(l.nom, root, p, l.Color, 1.35f, 30f);          // appoints doux des salles
-                else if (l.nom.StartsWith("LIGHT_Fond")) Niveau03Builder.PointLight(l.nom, root, p, l.Color, 3f, 22f);          // cristaux du fond
+                // le décor s'éclaire de la teinte de sa galerie ; seules les niches et les socles gardent la couleur de leur caméléon
+                var tone = GalleryTone(p.z);
+                if (l.nom.StartsWith("LIGHT_Appoint")) Niveau03Builder.PointLight(l.nom, root, p, Color.Lerp(tone, Color.white, 0.4f), 1.35f, 30f);   // appoints doux des salles
+                else if (l.nom.StartsWith("LIGHT_Fond")) Niveau03Builder.PointLight(l.nom, root, p, tone, 3f, 22f);          // cristaux du fond
                 else if (l.nom.Contains("Coeur")) Niveau03Builder.PointLight(l.nom, root, p, l.Color, 1.2f, 12f);
                 else if (l.nom.Contains("Lanterne")) Niveau03Builder.PointLight(l.nom, root, p, l.Color, 1.6f, 7f);
-                else Niveau03Builder.PointLight(l.nom, root, p, l.Color, 1.4f, 6.5f);
+                else if (l.nom.Contains("Niche") || l.nom.Contains("Socle")) Niveau03Builder.PointLight(l.nom, root, p, l.Color, 1.4f, 6.5f);
+                else if (!l.nom.Contains("Levier")) Niveau03Builder.PointLight(l.nom, root, p, tone, 1.2f, 6.5f);   // le levier reste dans le noir
             }
+            foreach (var (z, y, x, tint, power) in new[]
+                     {
+                         (4f, 7f, 5f, new Color(0.72f, 0.86f, 1f), 1.5f), (26f, 7f, -4f, new Color(0.72f, 0.86f, 1f), 1.3f),       // givre
+                         (39f, 6f, 0f, new Color(1f, 0.68f, 0.84f), 1.7f), (52f, 6f, 4f, new Color(1f, 0.72f, 0.86f), 1.2f),       // orgues
+                         (62f, 6f, -5f, new Color(0.5f, 0.95f, 0.88f), 1.7f), (78f, 8.5f, 4f, new Color(0.55f, 0.95f, 0.9f), 1.4f), // gouffre
+                         (118f, 9f, -5f, new Color(1f, 0.78f, 0.45f), 1.6f), (133f, 9f, 5f, new Color(1f, 0.78f, 0.45f), 1.6f),    // nid
+                         (152f, 1f, -7f, new Color(1f, 0.38f, 0.2f), 2.6f), (161f, 1f, 7f, new Color(1f, 0.38f, 0.2f), 2.6f),      // braise
+                         (174f, 9f, 0f, new Color(1f, 0.62f, 0.55f), 1.2f), (191f, 12f, 0f, new Color(0.9f, 0.9f, 1f), 1.5f),      // lune
+                     })
+                Niveau03Builder.PointLight($"Lueur_Galerie_{z:0}", root, new Vector3(x, y, z), tint, power, 17f);
             var volume = new GameObject("PostTraitement", typeof(Volume)).GetComponent<Volume>();
             volume.transform.SetParent(level);
             volume.isGlobal = true;
@@ -288,19 +376,87 @@ namespace Chameleo.EditorTools
             return h;
         }
 
-        /// <summary>Plaque lumineuse posée devant un cristal du décor Blender : s'y tenir « tient » le cristal.</summary>
-        static PressurePlate Plate(string name, Transform parent, Vector3 pos, Color color)
+        /// <summary>Copie d'une pièce modelée à l'origine dans Blender (INT_A*), posée dans le monde.</summary>
+        static Transform Piece(string name, Transform parent, Vector3 pos, float yaw = 0f, float scale = 1f)
+        {
+            var model = I(name);
+            if (!model) throw new InvalidOperationException("Pièce Blender introuvable : " + name);
+            var go = Object.Instantiate(model.gameObject);
+            go.name = name.Substring(4);
+            go.SetActive(true);
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * model.rotation;
+            go.transform.localScale = model.lossyScale * scale;
+            go.transform.position = pos;
+            go.transform.SetParent(parent, true);
+            return go.transform;
+        }
+
+        /// <summary>Maillage d'une pièce, redressé dans le repère d'Unity (pour les objets montés en jeu).</summary>
+        static Mesh PieceMesh(string name)
+        {
+            var model = I(name);
+            var source = model.GetComponentInChildren<MeshFilter>(true);
+            var m = Object.Instantiate(source.sharedMesh);
+            var turn = Matrix4x4.TRS(Vector3.zero, source.transform.rotation, source.transform.lossyScale);
+            m.vertices = m.vertices.Select(v => turn.MultiplyPoint3x4(v)).ToArray();
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return SaveMesh(m, name + "_Maillage");
+        }
+
+        /// <summary>Corps solide d'un mécanisme (hors du NavMesh) et son obstacle pour les bots.</summary>
+        static (Collider, UnityEngine.AI.NavMeshObstacle) Solid(GameObject go, float radius, float height)
+        {
+            go.layer = gameplayLayer;
+            var c = go.AddComponent<CapsuleCollider>();
+            c.radius = radius;
+            c.height = Mathf.Max(height, radius * 2f);
+            c.center = Vector3.up * height * 0.5f;
+            var o = go.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            o.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule;
+            o.radius = radius;
+            o.height = height;
+            o.center = Vector3.up * height * 0.5f;
+            o.carving = true;
+            return (c, o);
+        }
+
+        /// <summary>Dalle de mécanisme blanc doré : n'importe qui peut la tenir.</summary>
+        static PressurePlate HeldSlab(string name, Transform parent, Vector3 pos)
         {
             var root = Empty(name, parent, pos);
             var plate = root.AddComponent<PressurePlate>();
-            plate.size = new Vector2(1.6f, 1.6f);
-            plate.activeColor = color;
-            Prim(PrimitiveType.Cylinder, "Socle", root.transform, pos + Vector3.up * 0.04f, new Vector3(1.8f, 0.04f, 1.8f), Mat("M_Dalle", new Color(0.4f, 0.4f, 0.48f)), 0, false);
-            var top = Prim(PrimitiveType.Cylinder, "Dessus", root.transform, pos + Vector3.up * 0.09f, new Vector3(1.4f, 0.02f, 1.4f),
-                           Niveau03Builder.Glow($"M3L_{name}", color * 0.6f, 0.35f), 0, false);
-            plate.plateTop = top.transform;
-            plate.glow = top.GetComponent<Renderer>();
+            plate.size = new Vector2(1.7f, 1.7f);
+            plate.activeColor = new Color(1f, 0.9f, 0.62f);
+            var top = Piece("INT_A_Dalle_Tenue", root.transform, pos);
+            plate.plateTop = top;
+            plate.glow = top.GetComponentInChildren<Renderer>();
             return plate;
+        }
+
+        static CaveHazard Hazard(string name, CaveHazard.Kind kind, PuzzleZone zone, Transform parent, Vector3 pos, float phase)
+        {
+            var h = Empty(name, parent, pos).AddComponent<CaveHazard>();
+            h.kind = kind;
+            h.zone = zone;
+            h.phase = phase;
+            if (kind == CaveHazard.Kind.Needle) h.needle = Piece("INT_A4_Aiguille", h.transform, pos + Vector3.up * 6.5f);
+            else Piece("INT_A6_Event", h.transform, pos);
+            return h;
+        }
+
+        static void PlaceLightVein(IReadOnlyList<PuzzleZone> zones)
+        {
+            var paths = new[]
+            {
+                new[] { W(0f, -8f), W(0f, 13.4f) }, new[] { W(0f, 22f), W(0f, 40f) }, new[] { W(0f, 48f), W(0f, 55f) },
+                new[] { W(0f, 74.5f, 3.2f), W(0f, 84f, 3.2f) }, new[] { W(0f, 110f, 4f), W(0f, 143f, 4f) },
+                new[] { W(0f, 146f, 4f), W(0f, 150f, 4f) }, new[] { W(0f, 165f, 4f), W(0f, 186f, 4f) },
+            };
+            // la portion d'un palier s'allume quand l'équipe l'a réussi ; la dernière, vers le cœur, avec le pont vivant
+            var vein = new GameObject("Veine_De_Lumiere").AddComponent<LightVein>();
+            vein.transform.SetParent(gameplay, true);
+            vein.reaches = paths.Select((p, i) => new LightVein.Reach { zone = zones[Mathf.Min(i, zones.Count - 2)], points = p }).ToArray();
         }
 
         static Bounds Bounds(Transform t)
@@ -317,41 +473,38 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier1(GameObject interGo)
         {
             var z = Zone3<Palier1PontCristal>("PontDeCristal", 1, "Le pont de cristal",
-                "Un seul cristal fait apparaître le pont au-dessus du gouffre : tenez-le pendant que les autres passent.",
+                "Une de ces roches cache la dalle du pont. Trouvez-la, brisez-la, puis tenez la dalle pendant que les autres passent.",
                 W(0f, 16f), SpawnFromFbx(interGo, "SPAWN_Z1_", "Palier1"));
-            var decoys = new List<PressurePlate>();
-            PressurePlate near = null;
-            Renderer violet = null;
-            foreach (var (color, tint) in new[] { ("Orange", Orange), ("Bleu", Bleu), ("Violet", Violet), ("Vert", Vert) })
+            var spots = new[] { (-5.2f, 10.6f), (5.2f, 10.6f), (0f, 8.8f) };
+            z.gangues = spots.Select((p, i) =>
             {
-                var crystal = I("INT_Z1_Cristal_" + color);
-                var plate = Plate("Plaque_" + color, z.transform, WG(crystal.position.x, crystal.position.z - 1.35f, 0f), tint);
-                if (color == "Violet") { near = plate; violet = crystal.GetComponentInChildren<Renderer>(); }
-                else decoys.Add(plate);
-            }
-            var relay = I("INT_Z1_CristalRelais");
-            var far = Plate("Plaque_Relais", z.transform, WG(relay.position.x, relay.position.z - 1.35f, 0f), Violet);
+                var root = Empty("Gangue_" + (i + 1), z.transform, WG(p.Item1, p.Item2, 0f));
+                var g = root.AddComponent<Gangue>();
+                g.shell = Piece("INT_A1_Gangue", root.transform, root.transform.position, 40f + 115f * i);
+                (g.body, g.obstacle) = Solid(root, 1.15f, 1.7f);
+                g.plate = HeldSlab("Dalle_Cachee_" + (i + 1), z.transform, root.transform.position);
+                return g;
+            }).ToArray();
+            var far = HeldSlab("Dalle_Relais", z.transform, WG(4f, 23.6f, 0f));
             var root = Empty("Pont_De_Cristal", z.transform, W(0f, 17.5f));
             var bridgeMesh = I("INT_Z1_PontCristal");
             bridgeMesh.SetParent(root.transform, true);
             var deck = Box("Tablier", root.transform, W(0f, 17.5f, -0.25f), new Vector3(3.4f, 0.5f, 9.2f), null, ground);
             Object.DestroyImmediate(deck.GetComponent<MeshRenderer>());
-            var ghost = Box("Pont_Fantome", root.transform, W(0f, 17.5f, -0.02f), new Vector3(3.2f, 0.03f, 8.6f), Niveau03Builder.Glow("M3L_Pont_Fantome", Violet, 0.4f, 0.12f), 0, false);
+            var ghost = Box("Pont_Fantome", root.transform, W(0f, 17.5f, -0.02f), new Vector3(3.2f, 0.03f, 8.6f), Niveau03Builder.Glow("M3L_Pont_Fantome", new Color(0.8f, 0.92f, 1f), 0.35f, 0.12f), 0, false);
             var bridge = root.AddComponent<HeldBridge>();
-            bridge.plates = new[] { near, far };
+            bridge.plates = new[] { far };                               // la dalle de la première rive s'y ajoute en jeu
             bridge.colliders = new[] { deck.GetComponent<Collider>() };
             bridge.solid = bridgeMesh.GetComponentsInChildren<Renderer>();
             bridge.ghost = ghost;
             z.bridge = bridge;
-            z.nearPlate = near;
             z.farPlate = far;
-            z.decoys = decoys.ToArray();
             z.bridgeStart = Empty("Entree_Pont", z.transform, WG(0f, 13.3f, 0f)).transform;
             z.bridgeEnd = Empty("Sortie_Pont", z.transform, WG(0f, 21.7f, 0f)).transform;
-            var h = Empty("Indice_Cristal_Violet", z.transform, near.transform.position + Vector3.up).AddComponent<RevealHint>();
+            var h = Empty("Indice_Gangue", z.transform, W(0f, 8f, 1f)).AddComponent<RevealHint>();
             h.director = Hints(z);
             h.color = Violet;
-            h.glowRenderers = new[] { violet, near.glow };
+            z.hint = h;
             Exit(z, 22.8f, WG(0f, 26.5f, 0f));
             return z;
         }
@@ -361,7 +514,7 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier2()
         {
             var z = Zone3<Palier2CristalBloquant>("CristalBloquant", 2, "Le cristal bloquant",
-                "Un amas de cristal ferme le couloir. Seul Caléo, le plus fort, peut le briser.", W(0f, 40f),
+                "Les orgues jouent une suite de couleurs : répondez dans l'ordre, puis tous ensemble. Caléo brise alors le cristal.", W(0f, 40f),
                 Spawns("Palier2", gameplay, WG(-3f, 27.5f, 0f), WG(-1f, 27.5f, 0f), WG(1f, 27.5f, 0f), WG(3f, 27.5f, 0f)));
             var root = Empty("Cristal_Bloquant", z.transform, W(0f, 41.6f));
             root.layer = gameplayLayer;
@@ -369,14 +522,31 @@ namespace Chameleo.EditorTools
             var colT = C("COL_INT_Z1_CristalBloquant");
             var b = Bounds(visual);
             visual.SetParent(root.transform, true);
+            var amber = AssetDatabase.LoadAssetAtPath<Material>("Assets/Chameleo/Art/Niveau03_Lumiere/Materials/M_Cristal_Orgue_Orange.mat");
+            if (amber)                                                   // vraiment orange, comme Caléo : l'ancien, trop lumineux, virait au jaune
+                foreach (var r in visual.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(_ => amber).ToArray();
             var mc = colT.GetComponent<MeshCollider>();
             mc.convex = true;
             colT.SetParent(root.transform, true);
             var crystal = root.AddComponent<BreakableCrystal>();
             crystal.mainCollider = mc;
-            crystal.color = Ambre;
+            crystal.color = Orange;
             z.wall = crystal;
-            Niveau03Builder.PointLight("Lueur_Cristal", z.transform, new Vector3(0f, 2.5f, b.min.z - 1.5f), Ambre, 2.2f, 8f);
+            Niveau03Builder.PointLight("Lueur_Cristal", z.transform, new Vector3(0f, 2.5f, b.min.z - 1.5f), Orange, 0.8f, 7f);
+            // orgues : une par caméléon, deux de chaque côté de l'allée, à hauteur de sa dalle
+            var organs = new List<Transform>();
+            var places = new[] { (-6.6f, 36.6f, 62f), (6.6f, 36.6f, -62f), (-5.4f, 39.2f, 28f), (5.4f, 39.2f, -28f) };
+            string[] colours = { "Orange", "Bleu", "Vert", "Violet" };
+            for (int i = 0; i < 4; i++)
+            {
+                var at = WG(places[i].Item1, places[i].Item2, 0f);
+                var stand = Empty("Orgue_" + colours[i], z.transform, at);
+                Piece("INT_A2_Socle_" + colours[i], stand.transform, at, places[i].Item3);
+                Solid(stand, 1.1f, 2.6f);
+                organs.Add(Piece("INT_A2_Orgue_" + colours[i], stand.transform, at, places[i].Item3));
+            }
+            z.organs = organs.ToArray();
+            z.slab = PieceMesh("INT_A2_Dalle");
             z.caleoStand = Empty("Place_Caleo", z.transform, WG(0f, b.min.z - 0.75f, 0f)).transform;
             z.waitPoint = Empty("Attente", z.transform, WG(0f, b.min.z - 4f, 0f)).transform;
             Exit(z, b.max.z + 1.2f, WG(0f, 49f, 0f));
@@ -388,27 +558,56 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier3(GameObject interGo)
         {
             var z = Zone3<Palier3Stalactites>("Stalactite", 3, "La stalactite",
-                "Hissez-vous à la langue de stalactite en stalactite au-dessus du gouffre. Le dernier anneau est caché dans le noir : Caléane le révèle.",
+                "Un des deux piliers est creux : Caléa sent lequel. Passez à la langue, puis Caléane révèle le dernier anneau, caché dans le noir.",
                 W(0f, 63f), SpawnFromFbx(interGo, "SPAWN_Z2_", "Palier3"));
-            // Gouffre de 11 m : un pilier de roche au milieu et deux tractions à la langue sous les stalactites (fiables pour tous,
-            // bots compris) ; le balancement depuis ce bord butait contre l'arête de la corniche.
-            var pillarTop = WG(0f, 61.5f, 0.3f);
-            pillarTop.y = 0.3f;
-            var pillar = Prim(PrimitiveType.Cylinder, "Pilier_Gouffre", z.transform, new Vector3(0f, -19.85f, 61.5f), new Vector3(2.6f, 20.15f, 2.6f),
-                              Mat("M_Roche", new Color(0.23f, 0.21f, 0.31f)), ground, true);
-            Niveau03Builder.Crystal("Cristaux_Pilier", pillar.transform, new Vector3(1.05f, 0.3f, 62.1f), Niveau03Builder.Glow("M3L_Cristal_Pilier", new Color(0.5f, 0.9f, 1f), 1.2f), 0.9f);
-            var onPillar = Empty("Sommet_Pilier", z.transform, pillarTop).transform;
-            var lowLanding = Empty("Reception_Corniche_Basse", z.transform, WG(0f, 68.7f, -0.6f)).transform;
-            var toPillar = new Crossing
+            // Gouffre de 11 m : deux piliers jumeaux au milieu (l'un, tiré au sort en jeu, est creux) et deux tractions à la langue par côté.
+            var crackMat = ChameleoSetup.SaveMaterial("M3L_Fissure_Pilier", CollapsingTile.CrackRest, 0.1f, true);
+            crackMat.EnableKeyword("_EMISSION");
+            var outbound = new List<Crossing>();
+            var inbound = new List<Crossing>();
+            var tiles = new List<CollapsingTile>();
+            foreach (float side in new[] { -1f, 1f })
             {
-                takeoff = Empty("Elan_Gouffre", z.transform, WG(0f, 55.75f, 0f)).transform, landing = onPillar, grapple = true,
-                anchors = new[] { Niveau03Builder.Anchor("Accroche_Stalactite_1", z.transform, W(0f, 59.6f, 3.8f), TongueTargetKind.Grapple, Vector3.forward, onPillar, 4f) },
-            };
-            var fromPillar = new Crossing
-            {
-                takeoff = Empty("Elan_Pilier", z.transform, new Vector3(0f, 0.3f, 62.3f)).transform, landing = lowLanding, grapple = true,
-                anchors = new[] { Niveau03Builder.Anchor("Accroche_Stalactite_2", z.transform, W(0f, 66.3f, 3.4f), TongueTargetKind.Grapple, Vector3.forward, lowLanding, 4f) },
-            };
+                string n = side < 0f ? "Gauche" : "Droit";
+                var top_ = new Vector3(2.8f * side, 0.3f, 61.5f);
+                var tile = Empty("Pilier_" + n, z.transform, top_).AddComponent<CollapsingTile>();
+                tile.size = new Vector2(2.5f, 2.5f);
+                tile.warnTime = 1.3f;                                       // le temps d'une langue vers l'autre rive
+                tile.downTime = 6f;
+                tile.dropDepth = 14f;
+                var slab = Empty("Colonne", tile.transform, top_);
+                slab.layer = ground;
+                Piece("INT_A3_Fut", slab.transform, top_);
+                Piece("INT_A3_Chapeau", slab.transform, top_);
+                var body = slab.AddComponent<BoxCollider>();
+                body.center = Vector3.down * 1f;
+                body.size = new Vector3(2.45f, 2f, 2.45f);
+                tile.slab = slab.transform;
+                tile.solid = body;
+                var cracks = new GameObject("Fissures", typeof(MeshFilter), typeof(MeshRenderer));
+                cracks.transform.SetParent(slab.transform, false);
+                cracks.transform.localPosition = Vector3.up * 0.015f;
+                cracks.GetComponent<MeshFilter>().sharedMesh = SalleTemoinMeshes.Cracks(side < 0f ? 5 : 9, 1.15f, prefix: "Fissures_Pilier_");
+                tile.cracks = cracks.GetComponent<MeshRenderer>();
+                tile.cracks.sharedMaterial = crackMat;
+                tile.cracks.shadowCastingMode = ShadowCastingMode.Off;
+                tile.cracks.enabled = false;
+                tiles.Add(tile);
+                var onPillar = Empty("Sommet_" + n, z.transform, top_).transform;
+                var low = Empty("Reception_" + n, z.transform, WG(1.6f * side, 68.7f, -0.6f)).transform;
+                outbound.Add(new Crossing
+                {
+                    takeoff = Empty("Elan_Gouffre_" + n, z.transform, WG(1.9f * side, 55.6f, 0f)).transform, landing = onPillar, grapple = true,
+                    anchors = new[] { Niveau03Builder.Anchor("Accroche_Aller_" + n, z.transform, W(2.8f * side, 59.6f, 3.8f), TongueTargetKind.Grapple, Vector3.forward, onPillar, 4f) },
+                });
+                inbound.Add(new Crossing
+                {
+                    takeoff = Empty("Elan_Pilier_" + n, z.transform, new Vector3(2.8f * side, 0.3f, 62.2f)).transform, landing = low, grapple = true,
+                    anchors = new[] { Niveau03Builder.Anchor("Accroche_Retour_" + n, z.transform, W(2.2f * side, 66.3f, 3.4f), TongueTargetKind.Grapple, Vector3.forward, low, 4f) },
+                });
+            }
+            z.pillars = tiles.ToArray();
+            z.edge = Empty("Bord_Du_Gouffre", z.transform, WG(0f, 54.6f, 0f)).transform;
             var top = Empty("Arrivee_Corniche_Haute", z.transform, WG(0f, 74.3f, 3.2f)).transform;
             var hoist = new Crossing
             {
@@ -417,7 +616,7 @@ namespace Chameleo.EditorTools
                 grapple = true,
                 anchors = new[] { Niveau03Builder.Anchor("Anneau_Corniche", z.transform, W(0f, 72.2f, 4.5f), TongueTargetKind.Grapple, Vector3.forward, top, 1.2f) },
             };
-            z.crossings = new[] { toPillar, fromPillar, hoist };
+            z.crossings = outbound.Concat(inbound).Append(hoist).ToArray();
             z.ring = hoist.anchors[0];
             z.ringRenderers = new[] { "Anneau", "Cristal_Pointe" }.Select(n => z.ring.transform.Find(n).GetComponent<Renderer>()).ToArray();
             z.waitPoint = Empty("Attente_Anneau", z.transform, WG(0f, 69.4f, -0.6f)).transform;
@@ -433,77 +632,55 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier4()
         {
             var z = Zone3<SentierObscur>("Sentier", 4, "Le sentier obscur",
-                "Un sentier étroit au-dessus du vide, dans le noir : suivez les cristaux-guides.", W(0f, 96f, 3.6f),
+                "Un sentier endormi au-dessus du vide, sous des aiguilles qui tombent : Caléa éveille le chemin, Caléon protège.", W(0f, 96f, 3.6f),
                 Spawns("Palier4", gameplay, WG(-1.5f, 81f, 3.2f), WG(-0.5f, 81f, 3.2f), WG(0.5f, 81f, 3.2f), WG(1.5f, 81f, 3.2f)));
             var pts = new[] { (0f, 84f, 3.2f), (0f, 86.5f, 3.25f), (6f, 90.5f, 3.4f), (2f, 96.5f, 3.6f), (-4f, 102.5f, 3.8f), (0f, 109.5f, 4f), (0f, 112f, 4f) };
             z.route = pts.Select((p, i) => Empty($"Etape_{i}", z.transform, WG(p.Item1, p.Item2, p.Item3)).transform).ToArray();
+            var falls = new[] { (3f, 88.5f, 3.33f, 0f), (4f, 93.5f, 3.5f, 2.3f), (-1f, 99.5f, 3.7f, 4.4f), (-2f, 106f, 3.9f, 1.2f) };
+            z.needles = falls.Select((f, i) => Hazard("Aiguille_" + (i + 1), CaveHazard.Kind.Needle, z, z.transform, WG(f.Item1, f.Item2, f.Item3), f.Item4)).ToArray();
             Exit(z, 110.6f, WG(0f, 113.5f, 4f), 4f);
             return z;
         }
 
-        // ------------------------------------------------------------------ palier 5 : la chose qui vit dans le noir (caverne z 108 → 150)
+        // ------------------------------------------------------------------ palier 5 : le nid de la Lucioche (caverne z 108 → 150)
 
         static PuzzleZone Palier5(GameObject interGo)
         {
-            var z = Zone3<ShelterCrossing>("ChoseDuNoir", 5, "La chose du noir",
-                "Quelque chose rôde dans le noir. Avancez d'abri en abri et camouflez-vous contre les cristaux quand son ombre apparaît.",
-                W(0f, 129f, 4f), SpawnFromFbx(interGo, "SPAWN_Z3_", "Palier5"));
-            var shelters = new List<Transform>();
-            foreach (var color in new[] { "Orange", "Bleu", "Vert", "Violet" })
+            var z = Zone3<NidLucioche>("NidLucioche", 5, "Le nid de la Lucioche",
+                "On a volé sa lumière à la Lucioche, et elle attaque. Arrêtez-la sous le dôme, brisez les bons cocons et rendez-lui ses trois éclats.",
+                W(0f, 127f, 4f), SpawnFromFbx(interGo, "SPAWN_Z3_", "Palier5"));
+            var root = Empty("Lucioche", z.transform, W(0f, 118.5f, 8.8f));
+            var creature = root.AddComponent<LuciocheDuNid>();
+            creature.rig = root.AddComponent<LuciocheRig>();
+            creature.niches = new[] { "Orange", "Bleu", "Vert", "Violet" }.Select(color =>
             {
-                var niche = I("INT_Z3_Niche_" + color);
-                if (!niche) continue;
-                float side = Mathf.Sign(niche.position.x);
-                shelters.Add(Empty("Niche_" + color, z.transform, WG(niche.position.x - side * 0.9f, niche.position.z, 4f)).transform);
-            }
-            var extra = new[] { (-2.8f, 118.5f), (3.0f, 125f), (-3.0f, 131.5f), (2.6f, 140.5f) };
-            var cluster = Niveau03Builder.Glow("M3L_Abri_Cristal", new Color(0.4f, 0.7f, 1f), 1.1f);
-            for (int i = 0; i < extra.Length; i++)
+                var niche = I("INT_Z3_Niche_" + color).position;
+                return Empty("Niche_" + color, z.transform, WG(niche.x - Mathf.Sign(niche.x) * 0.9f, niche.z, 4f)).transform;
+            }).ToArray();
+            z.lucioche = creature;
+            var spots = new[] { (-5.2f, 118.5f), (5.2f, 118.5f), (-5.4f, 127.5f), (5.4f, 127.5f), (-5f, 136.5f), (5f, 136.5f) };
+            z.cocoons = spots.Select((p, i) =>
             {
-                var s = Empty($"Abri_{i + 1}", z.transform, WG(extra[i].Item1, extra[i].Item2, 4f)).transform;
-                Niveau03Builder.Crystal("Amas", s, s.position + new Vector3(0.9f * Mathf.Sign(extra[i].Item1), 0f, 0.5f), cluster, 1.7f);
-                Niveau03Builder.PointLight("Lueur", s, s.position + Vector3.up * 1.6f, new Color(0.35f, 0.65f, 1f), 1.4f, 4.5f);
-                Prim(PrimitiveType.Cylinder, "Marque", s, s.position + Vector3.up * 0.02f, new Vector3(2.2f, 0.01f, 2.2f),
-                     Niveau03Builder.Glow("M3L_Marque_Abri", new Color(0.35f, 0.65f, 1f), 0.5f, 0.3f), 0, false);
-                shelters.Add(s);
-            }
-            z.predator = BuildCreature(z.transform, shelters.ToArray());
-            z.predator.activeDuring = z;                                   // elle ne chasse que dans son palier : pas l'équipe qui attend au pont vivant
-            Transform S(string n) => shelters.First(s => s.name == n);
-            z.route = new[] { S("Abri_1"), S("Abri_2"), S("Abri_3"), S("Abri_4"), Empty("Sortie_Caverne", z.transform, WG(0f, 147.2f, 4f)).transform };
+                var at = WG(p.Item1, p.Item2, 4f);
+                var c = Empty($"Cocon_{i / 2 + 1}_{(i % 2 == 0 ? "Gauche" : "Droit")}", z.transform, at).AddComponent<Cocoon>();
+                c.shell = Piece("INT_A5_Cocon_Coque", c.transform, at, 47f * i);
+                c.heart = Piece("INT_A5_Cocon_Coeur", c.transform, at);
+                (c.body, c.obstacle) = Solid(c.gameObject, 1f, 1.8f);
+                return c;
+            }).ToArray();
+            z.hint = Empty("Indice_Cocon", z.transform, W(0f, 118.5f, 5f)).AddComponent<RevealHint>();
+            z.hint.color = Violet;
+            var curtain = Empty("Rideau_De_Cristal", z.transform, WG(0f, 145.2f, 4f));
+            Piece("INT_A5_Rideau", curtain.transform, curtain.transform.position);
+            z.curtain = curtain.transform;
+            var wall = Empty("Rideau_Solide", z.transform, curtain.transform.position);
+            wall.layer = gameplayLayer;
+            var box = wall.AddComponent<BoxCollider>();
+            box.center = Vector3.up * 2f;
+            box.size = new Vector3(25f, 6f, 1f);
+            z.curtainBody = box;
             Exit(z, 146.4f, WG(0f, 148.3f, 4f), 4f);
             return z;
-        }
-
-        static DivingPredator BuildCreature(Transform parent, Transform[] shelters)
-        {
-            var root = Empty("Chose_Du_Noir", parent, W(0f, 129f, 11f));
-            var body = Empty("Corps", root.transform, root.transform.position).transform;
-            var mesh = I("INT_Z3_Predateur");
-            if (mesh)
-            {
-                var b = Bounds(mesh);
-                mesh.SetParent(body, true);
-                mesh.position += body.position - b.center;
-                foreach (var r in mesh.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
-            }
-            Niveau03Builder.PointLight("Lueur_Yeux", body, body.position + Vector3.forward * 1.2f, new Color(1f, 0.3f, 0.3f), 1.2f, 3f);
-            var p = root.AddComponent<DivingPredator>();
-            p.body = body;
-            p.areaCenter = W(0f, 129f, 4f);
-            p.areaRadius = 21f;
-            p.impactRadius = 2.3f;
-            p.shelterRadius = 2.4f;
-            p.shelters = shelters;
-            p.period = 7.5f;
-            p.warning = 1.9f;
-            p.diveTime = 0.7f;
-            p.phase = 2f;
-            p.orbitRadius = 6f;
-            p.dangerName = "La chose du noir";
-            p.warningText = "La chose plonge !";
-            p.defaultImpact = Empty("Impact_Par_Defaut", root.transform, WG(0f, 129f, 4f)).transform;
-            return p;
         }
 
         // ------------------------------------------------------------------ palier 6 : le pont vivant (abîme z 150 → 164)
@@ -511,7 +688,7 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier6(GameObject interGo)
         {
             var z = Zone3<Palier6PontPierre>("PontVivant", 6, "Le pont vivant",
-                "Le pont de pierre dort au fond de l'abîme. Caléane révèle le levier de cristal caché dans le noir ; Caléo le tire et le pont remonte.",
+                "Caléane révèle le levier, Caléo remonte le pont, Caléa guette les jets de braise et Caléon protège la traversée.",
                 W(0f, 157f, 4f), SpawnFromFbx(interGo, "SPAWN_Z4_", "Palier6"));
             var root = Empty("Pont_De_Pierre", z.transform, W(0f, 157f, 4f));
             var stone = I("INT_Z4_PontPierre");
@@ -543,6 +720,9 @@ namespace Chameleo.EditorTools
             h.color = new Color(0.8f, 0.55f, 1f);
             h.glowRenderers = leverT.GetComponentsInChildren<Renderer>();
             z.leverHint = h;
+            z.bridgeHead = Empty("Tete_De_Pont", z.transform, WG(0f, 148.4f, 4f)).transform;
+            z.vents = new[] { (154.3f, 0f), (159.7f, 3f) }
+                .Select((v, i) => Hazard("Event_" + (i + 1), CaveHazard.Kind.Geyser, z, root.transform, new Vector3(0f, 4.02f, v.Item1), v.Item2)).ToArray();
             Exit(z, 165.8f, WG(0f, 170.5f, 4f), 4f);
             return z;
         }
@@ -551,7 +731,7 @@ namespace Chameleo.EditorTools
 
         static PuzzleZone Final(GameObject interGo)
         {
-            var z = Zone3<RainbowFinale>("FusionDeLumiere", 7, "Fusion de lumière",
+            var z = Zone3<FusionLumiere>("FusionDeLumiere", 7, "Fusion de lumière",
                 "Réunissez les quatre caméléons autour du cœur de lumière : chacun sur le socle de sa couleur.",
                 W(0f, 191f, 4f), SpawnFromFbx(interGo, "SPAWN_Z5_", "Palier7"));
             z.staging = RainbowFinale.Staging.Cave;                     // mise en scène propre à la map (refonte)

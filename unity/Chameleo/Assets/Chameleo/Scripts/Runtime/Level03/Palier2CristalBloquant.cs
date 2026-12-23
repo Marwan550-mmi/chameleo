@@ -16,14 +16,16 @@ namespace Chameleo.Level03
         public BreakableCrystal wall;
         public Transform caleoStand, waitPoint;
         public ColorLock Lock { get; private set; }
-        public override int StepsDone => Lock ? Lock.Step : 0;
+        [Tooltip("Orgues de cristal, dans l'ordre des caméléons")] public Transform[] organs = new Transform[0];
+        public Mesh slab;
+        public override int StepsDone => Lock ? Lock.Step + (Lock.Chord ? 1 : 0) : 0;
 
         Vector3 Forward => exitLine ? exitLine.forward : Vector3.forward;
 
         void Start()
         {
             if (!wall || !caleoStand) return;
-            Lock = ColorLock.Build(this, wall, caleoStand.position - Forward * (PadsBeforeWall - 0.75f), Forward);
+            Lock = ColorLock.Build(this, wall, caleoStand.position - Forward * (PadsBeforeWall - 0.75f), Forward, organs, slab);
             if (IsComplete) Lock.Open();
         }
 
@@ -41,6 +43,7 @@ namespace Chameleo.Level03
             if (Lock && !Lock.Solved)
             {
                 Vector3 pad = Lock.PadOf(bot.Id);
+                if (Lock.Chord) return BotOrder.MoveTo(pad, 0.3f, direct: true, note: "tient l'accord");
                 return Lock.IsTurnOf(bot.Id) ? BotOrder.MoveTo(pad, 0.3f, direct: true, note: "répond au cristal")
                                              : BotOrder.Stay(pad - Forward * WaitBehind, wall.transform.position, "écoute le cristal");
             }
@@ -51,7 +54,8 @@ namespace Chameleo.Level03
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c) || !WallUp) return null;
-            if (Lock && !Lock.Solved) return "Regardez les couleurs du cristal, puis chacun sa dalle, dans le même ordre.";
+            if (Lock && Lock.Chord && !Lock.Solved) return "L'accord ! Tous sur vos dalles, en même temps.";
+            if (Lock && !Lock.Solved) return "Écoutez les orgues, puis chacun sa dalle, dans le même ordre.";
             return c.Id == CharacterId.Caleo ? "Le cristal est fissuré : brise-le, Caléo !" : "Le cristal est fissuré : à Caléo !";
         }
     }

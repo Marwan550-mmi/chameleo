@@ -26,6 +26,8 @@ namespace Chameleo.Level03
             public Color color;
             public Renderer stone, gem;
             public bool inside, lit;
+            public Renderer[] organ = new Renderer[0];
+            public float sing;                                              // le tuyau chante (1 → 0)
         }
 
         readonly List<Pad> pads = new List<Pad>();
@@ -39,14 +41,20 @@ namespace Chameleo.Level03
         public int Step { get; private set; }
         public int Mistakes { get; private set; }
         public bool Solved { get; private set; }
+        /// <summary>Les quatre ont répondu un à un : le cristal attend maintenant l'accord, tous sur leur dalle en même temps.</summary>
+        public bool Chord { get; private set; }
+        const float ChordHold = 0.7f, ChordReplay = 5f;
+        float heldSince = -1f;
         /// <summary>Le cristal a fini de jouer la suite : les dalles répondent.</summary>
         public bool Listening => !Solved && !showing && Sequence.Length > 0;
         public event Action Opened;
 
         public Vector3 PadOf(CharacterId id) => pads.First(p => p.id == id).at;
-        public bool IsTurnOf(CharacterId id) => Listening && Sequence[Step] == id;
+        public bool IsTurnOf(CharacterId id) => Listening && (Chord || Sequence[Step] == id);
 
-        public static ColorLock Build(PuzzleZone zone, BreakableCrystal crystal, Vector3 center, Vector3 forward)
+        /// <param name="organs">Orgues de cristal, une par caméléon (ordre de <see cref="CharacterId"/>) : elles chantent avec le cristal</param>
+        /// <param name="slab">Dalle modelée ; à défaut, un disque</param>
+        public static ColorLock Build(PuzzleZone zone, BreakableCrystal crystal, Vector3 center, Vector3 forward, Transform[] organs = null, Mesh slab = null)
         {
             var go = new GameObject("Serrure_De_Couleurs");
             go.transform.SetParent(zone.transform, true);
@@ -68,6 +76,8 @@ namespace Chameleo.Level03
                 var color = roster.Get(id).color;
                 var pad = new Pad { id = id, at = at, color = color };
                 pad.stone = Piece(go.transform, PrimitiveType.Cylinder, "Dalle_" + id, at + Vector3.up * 0.03f, new Vector3(PadRadius * 2f, 0.03f, PadRadius * 2f), color);
+                if (slab) { pad.stone.GetComponent<MeshFilter>().sharedMesh = slab; pad.stone.transform.localScale = Vector3.one; pad.stone.transform.position = at; }
+                if (organs != null && i < organs.Length && organs[i]) pad.organ = organs[i].GetComponentsInChildren<Renderer>();
                 pad.gem = Piece(go.transform, PrimitiveType.Cube, "Gemme_" + id, at + Vector3.up * 1.9f, Vector3.one * 0.26f, color);
                 pad.gem.transform.rotation = Quaternion.Euler(45f, 0f, 45f);
                 k.pads.Add(pad);
@@ -93,7 +103,9 @@ namespace Chameleo.Level03
         {
             foreach (var p in pads)
             {
-                bool help = Listening && Mistakes >= HelpAfterMistakes && Sequence[Step] == p.id;
+                p.sing = Mathf.MoveTowards(p.sing, 0f, Time.deltaTime * 1.6f);
+                foreach (var r in p.organ) MaterialLibrary.SetEmission(r, p.color * (0.12f + 0.85f * Mathf.Max(p.sing, Solved || p.lit ? 0.55f : 0f)));
+                bool help = Listening && !Chord && Mistakes >= HelpAfterMistakes && Sequence[Step] == p.id;
                 float glow = Solved || p.lit ? LitGlow : help ? 0.7f + 0.6f * Mathf.Sin(Time.time * 5f) : 0.12f;
                 MaterialLibrary.SetEmission(p.stone, p.color * glow);
                 MaterialLibrary.SetEmission(p.gem, p.color * (p.lit || Solved ? 1.2f : 0.25f));
@@ -105,6 +117,7 @@ namespace Chameleo.Level03
                 if (ChameleonCharacter.All.Any(c => c && !c.IsRespawning && Flat(c.Feet - transform.position) < WakeDistance)) { Draw(); StartCoroutine(Play()); }
                 return;
             }
+            if (Chord) { ListenChord(); return; }
             if (Time.time - lastAnswer > ReplayAfter) { StartCoroutine(Play()); return; }
             foreach (var p in pads)
             {
@@ -135,6 +148,7 @@ namespace Chameleo.Level03
             foreach (var id in Sequence)
             {
                 var pad = pads.First(p => p.id == id);
+                pad.sing = 1f;
                 AudioManager.Play(Sfx.Ring, crystal.transform.position, 0.8f);
                 FxFactory.Burst(FxKind.Sparkle, crystal.transform.position + Vector3.up * 1.6f, pad.color, 1.3f);
                 for (float t = 0f; t < FlashTime; t += Time.deltaTime)
@@ -175,7 +189,48 @@ namespace Chameleo.Level03
             AudioManager.Play(Sfx.Plate, p.at);
             FxFactory.Pulse(p.at, 1.8f, p.color);
             FxFactory.Burst(FxKind.Sparkle, p.at + Vector3.up, p.color, 1.2f);
-            if (Step >= Sequence.Length) Solve();
+            p.sing = 1f;
+            if (Step >= Sequence.Length) StartCoroutine(PlayChord());
+        }
+
+        /// <summary>Dernier jeu du cristal : les quatre couleurs à la fois. À l'équipe de répondre ensemble.</summary>
+        IEnumerator PlayChord()
+        {
+            showing = true;
+            bool first = !Chord;
+            Chord = true;
+            if (first) foreach (var p in pads) p.lit = false;
+            yield return new WaitForSeconds(first ? 0.6f : 0.1f);
+            AudioManager.Play(Sfx.Ring, crystal.transform.position, 1f);
+            AudioManager.Play(Sfx.Charge, crystal.transform.position, 0.5f);
+            foreach (var p in pads)
+            {
+                p.sing = 1f;
+                FxFactory.Pulse(p.at, 1.5f, p.color);
+                FxFactory.Burst(FxKind.Sparkle, crystal.transform.position + Vector3.up * 1.6f, p.color, 1.1f);
+            }
+            lastAnswer = Time.time;
+            showing = false;
+        }
+
+        void ListenChord()
+        {
+            int on = 0;
+            foreach (var p in pads)
+            {
+                bool now = Occupied(p);
+                if (now && !p.inside) AudioManager.Play(Sfx.Plate, p.at, 0.7f);
+                p.inside = p.lit = now;
+                if (now) on++;
+            }
+            if (on < pads.Count)
+            {
+                heldSince = -1f;
+                if (Time.time - lastAnswer > ChordReplay) StartCoroutine(PlayChord());
+                return;
+            }
+            if (heldSince < 0f) heldSince = Time.time;
+            if (Time.time - heldSince >= ChordHold) Solve();
         }
 
         IEnumerator Again()
