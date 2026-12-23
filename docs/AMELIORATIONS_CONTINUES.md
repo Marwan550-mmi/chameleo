@@ -525,3 +525,23 @@ L'ancienne map reste dans `Art/Niveau04` et dans l'archive de scènes. Formes : 
 - **Tests dans l'éditeur** (bots et entrées simulées) : map 4, 7 sur 7 (quatre paliers, ordre fusion puis combat, menu, chargement) ; fusion, interface, compréhension et refonte, 45 sur 45. Au palier 2, un caméléon sort de l'image 1,9 s au total (seuil du test : 2,5 s).
 - **Chrome, build final** (4 bots, 1280×720) : palier 1 à la fin en 198 s, aucune chute, 60 images/s (52 en moyenne au palier 1, minimum 28 sur 5 s, chargement compris), aucun à-coup de plus de 0,25 s.
 - **Non fait** : partie par de vraies personnes, clavier, vrais téléphones. Les bots ne prouvent ni la difficulté ni la compréhension.
+
+## Map 4 : combat final repris, paliers 2 et 3 réparés (24/12/2026)
+
+| Défaut constaté | Correction |
+|---|---|
+| Combat : un ou deux joueurs servaient, les autres regardaient | Les quatre pouvoirs sont attendus dans chacun des trois actes et au geste final ; un sceau à la couleur du joueur se pose là où son pouvoir agit |
+| Héros hors de l'image, tête de Venon coupée | La caméra garde toujours le héros et la tête de Venon ; le héros fait face à Venon |
+| Les trois actes se ressemblaient | Venon se resserre et monte à chaque acte ; acte 2 : une marée de venin noie le bord du terrain ; acte 3 : brume allégée, charges annoncées par un couloir au sol |
+| Venin du même vert que l'herbe | Eau noire à liseré acide, pour la marée et les flaques |
+| Éclats qui blanchissaient l'écran, sceaux sous la jauge | Éclat plafonné, sceaux tenus à l'écart de la jauge |
+| Fin : le héros cachait Venon ou montrait son dos | Plan de trois quarts, les deux visages côte à côte |
+| Palier 2 : Caléane hors de l'image jusqu'à 2,3 s | Recul de caméra un peu plus grand, seulement quand la falaise sépare l'équipe |
+| Palier 2 : un bot pouvait sauter sans fin au pied du champignon (1 cm hors de portée) | Portée de 2,15 à 2,6 m |
+| Palier 3 : Caléon coincé derrière la deuxième coquille, puis replacé loin de l'équipe | Corniche sans issue fermée ; après une chute, reprise près d'un coéquipier |
+
+- **Tests dans l'éditeur, version finale** (bots et entrées simulées) : map 4, 21 sur 21, dont six passages du palier 2 et six du palier 3, sans chute et 0 s hors de l'image. Cadrage, caméra et fusion communs : 18 sur 18 (16:9, 21:9, 4:3), avant les dernières retouches du venin et de la fin.
+- **Durée du combat** : 82 s avec quatre bots ; 156 s, 7 blessures et 1 reprise d'acte avec quatre joueurs simulés lents ; 466 s sans aucun appui, jamais bloqué.
+- **Chrome** : une version intermédiaire du combat a été filmée (1280×720, environ 215 images/s, aucune chute). **La version finale n'a pas été vue dans Chrome** : le build a été interrompu, le PC manquait de mémoire. Elle a été contrôlée sur des photos prises par la caméra du jeu dans l'éditeur, donc sans les textes ni les sceaux.
+- **Le jeu publié dans `WebGL/` n'est pas à jour** : il date d'avant ces changements.
+- **Non fait** : racines du palier 4, creux d'images par seconde du palier 1, partie par de vraies personnes, vrais téléphones.
