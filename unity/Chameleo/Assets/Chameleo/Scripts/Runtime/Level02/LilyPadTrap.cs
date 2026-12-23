@@ -81,7 +81,7 @@ namespace Chameleo.Level02
             if (pad) MaterialLibrary.SetColor(pad, baseColor);
         }
 
-        public void Anticipate(float duration, ChameleonCharacter by) => WorldBubble.ShowAlert(transform, duration, 0.9f);
+        public void Anticipate(float duration, ChameleonCharacter by) { }                 // l'anneau et la pastille viennent de la Vigilance
         public bool Threatens(Vector3 position, float horizon) => false;
     }
 }

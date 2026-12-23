@@ -357,50 +357,6 @@ namespace Chameleo.Tests
         }
 
         [UnityTest]
-        public IEnumerator Nenuphar_circulaire_si_un_seul_tombe_tout_le_groupe_tombe()
-        {
-            TestKit.Ground(new Vector3(-8f, -0.5f, 0f), new Vector3(6f, 1f, 6f));
-            TestKit.Ground(new Vector3(0f, -1.5f, 0f), new Vector3(12f, 1f, 12f));
-            TestKit.Ground(new Vector3(8f, -0.5f, 0f), new Vector3(6f, 1f, 6f));
-            var zone = TestKit.Empty("Palier6", Vector3.zero).AddComponent<Palier6NenupharCirculaire>();
-            zone.pond = TestKit.Empty("Eau", new Vector3(0f, -0.7f, 0f)).AddComponent<WaterVolume>();
-            zone.pond.circular = true;
-            zone.pond.size = new Vector3(10f, 2f, 10f);
-            zone.pond.surfaceY = -0.2f;
-            zone.pond.mode = WaterVolume.Mode.Still;
-            zone.padA = Pad("A", new Vector3(-2.6f, -0.15f, 0f), 0.7f);
-            zone.center = Pad("Cercle", new Vector3(0f, -0.15f, 0f), 1.6f);
-            zone.padB = Pad("B", new Vector3(2.6f, -0.15f, 0f), 0.7f);
-            zone.nearStand = TestKit.Empty("Depart", new Vector3(-5.5f, 0f, 0f)).transform;
-            zone.farStand = TestKit.Empty("Arrivee", new Vector3(5.5f, 0f, 0f)).transform;
-            var spawn = TestKit.Empty("Point", new Vector3(-8f, 0.1f, 0f));
-            ChameleonCharacter.CheckpointProvider = c => new Pose(spawn.transform.position + Vector3.right * (int)c.Id * 0.8f, Quaternion.identity);
-            var a = TestKit.Spawn(CharacterId.Caleo, new Vector3(-0.5f, 0.4f, 0f), out _);
-            var b = TestKit.Spawn(CharacterId.Calea, new Vector3(0.5f, 0.4f, 0f), out _);
-            var c2 = TestKit.Spawn(CharacterId.Caleon, new Vector3(-8f, 0.05f, 1f), out _);
-            yield return TestKit.Wait(0.5f);
-            zone.Begin();
-            var faller = TestKit.Spawn(CharacterId.Caleane, new Vector3(0f, 0.3f, 3.2f), out _);
-            yield return TestKit.WaitUntil(() => zone.GroupFalls > 0, 3f);
-            Assert.AreEqual(1, zone.GroupFalls, $"chute collective déclenchée (tombé : {faller.Feet} {faller.State}, a : {a.Feet} {a.State})");
-            Assert.IsTrue(a.IsRespawning && b.IsRespawning && c2.IsRespawning, "tout le groupe tombe");
-            yield return TestKit.Wait(2f);
-            Assert.That(a.Feet.x, Is.LessThan(-6f), "redémarrage au début du passage");
-            foreach (var ch in new[] { a, b, c2, faller })
-                ch.Teleport(zone.center.position + Vector3.up * 0.3f + Vector3.right * ((int)ch.Id - 1.5f) * 0.5f, Quaternion.identity);
-            yield return TestKit.WaitUntil(() => zone.PadBRaised, 3f);
-            Assert.IsTrue(zone.PadBRaised, "les quatre réunis sur le cercle : le nénuphar suivant remonte");
-        }
-
-        static Transform Pad(string name, Vector3 position, float radius)
-        {
-            var p = TestKit.Empty("Nenuphar_" + name, position);
-            p.layer = Layers.Gameplay;
-            p.AddComponent<BoxCollider>().size = new Vector3(radius * 1.8f, 0.14f, radius * 1.8f);
-            return p.transform;
-        }
-
-        [UnityTest]
         public IEnumerator Poisson_cesse_de_sauter_au_dessus_d_un_rocher_occupe()
         {
             TestKit.Ground(new Vector3(-6f, -0.5f, 0f), new Vector3(4f, 1f, 4f));
@@ -444,6 +400,7 @@ namespace Chameleo.Tests
         {
             Time.captureFramerate = 0;
             Time.timeScale = 1f;
+            TestKit.RestoreScreen();
             if (GameSession.Instance) UnityEngine.Object.Destroy(GameSession.Instance.gameObject);
             var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
             SceneManager.SetActiveScene(empty);
@@ -457,6 +414,7 @@ namespace Chameleo.Tests
 
         static IEnumerator LoadLevel()
         {
+            yield return TestKit.TvScreen();                                 // format du navigateur : le cadrage retient les caméléons comme en vrai
             SceneManager.LoadScene(Scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
@@ -498,15 +456,169 @@ namespace Chameleo.Tests
             Assert.IsTrue(zone.IsComplete, $"palier {zone.index} « {zone.title} » non terminé par les bots. État : {status}");
         }
 
+        /// <summary>Camouflé en marche, les pas suivent le sol pour les quatre caméléons (Caléon et Caléane glissaient).</summary>
+        [UnityTest]
+        public IEnumerator Camoufles_en_marche_leurs_pieds_ne_glissent_pas()
+        {
+            yield return LoadLevel();
+            var inputs = ChameleonCharacter.All.ToDictionary(c => c, c => new ProgrammableInputSource(ControllerKind.Gamepad));
+            foreach (var kv in inputs) { kv.Key.SetHumanInput(kv.Value); kv.Value.Camouflage = true; }
+            yield return TestKit.Wait(0.6f);
+            var worst = inputs.Keys.ToDictionary(c => c, c => 0f);
+            for (float t = 0f; t < 1.6f; t += Time.deltaTime)
+            {
+                foreach (var kv in inputs) kv.Value.Move = t < 0.8f ? Vector2.right : Vector2.left;
+                yield return null;
+                foreach (var c in inputs.Keys)
+                {
+                    float speed = c.Motor.HorizontalVelocity.magnitude;
+                    if (c.Visual.CurrentClip != "Hide" || speed < 1.5f || t < 0.3f) continue;
+                    worst[c] = Mathf.Max(worst[c], speed / (c.Definition.sneakClipSpeed * c.Visual.CurrentClipSpeed));
+                }
+            }
+            Debug.Log("M2_PIEDS " + string.Join(", ", worst.Select(kv => $"{kv.Key.Id} {kv.Value:0.00}")));
+            foreach (var kv in worst) Assert.That(kv.Value, Is.InRange(0.8f, 1.2f), $"{kv.Key.Id} : vitesse au sol / vitesse des pas");
+        }
+
+        /// <summary>Joueuse Caléane seule : inactive, le pont finit par se montrer et les bots avancent ; active, il attend son prisme.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Palier1_Caleane_inactive_ne_bloque_pas_l_equipe([Values(false, true)] bool plays)
+        {
+            yield return LoadLevel();
+            var input = new ProgrammableInputSource(ControllerKind.Gamepad);
+            ChameleonCharacter.Find(CharacterId.Caleane).SetHumanInput(input);
+            LevelDirector.Current.JumpToZone(0, true);
+            var zone = (Palier1Nenuphars)LevelDirector.Current.zones[0];
+            Time.timeScale = 3f;
+            float start = Time.time, found = -1f;
+            while (Time.time - start < 75f && !zone.sunken.Raised)
+            {
+                float t = Mathf.Repeat(Time.time - start, 6f);
+                input.Move = !plays ? Vector2.zero : t < 0.3f ? Vector2.right * 0.3f : t < 0.6f ? Vector2.left * 0.3f : Vector2.zero;
+                if (found < 0f && zone.sunken.Found) found = Time.time - start;
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Debug.Log($"M2_CALEANE active {plays} : pont montré à {found:0} s, levé {zone.sunken.Raised} à {Time.time - start:0} s");
+            Assert.AreEqual(!plays, zone.sunken.Raised, plays ? "le pont attend une joueuse active" : "le pont remonte sans elle");
+        }
+
         [UnityTest] public IEnumerator Palier1_bots_passent_par_le_pont() { yield return PlayZone(0, 90f); }
         [UnityTest] public IEnumerator Palier2_Caleo_bot_pousse_les_rondins() { yield return PlayZone(1, 120f); }
         [UnityTest] public IEnumerator Palier3_bots_traversent_avec_les_langues() { yield return PlayZone(2, 240f); }
         [UnityTest] public IEnumerator Palier4_bots_se_camouflent_devant_les_serpents() { yield return PlayZone(3, 150f); }
+        /// <summary>
+        /// Au format du navigateur (16:9), le bord de l'image retenait Caléo à 3 m du serpent caché pendant que l'équipe attendait à
+        /// l'abri (Chrome, 22/12) : camouflage vidé, repéré, renvoyé en arrière. Il doit l'atteindre et l'assommer du premier coup.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Palier4_Caleo_atteint_le_gardien_en_16_9([Values(1, 2, 3)] int essai)
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(3, true);
+            var zone = (Palier4Serpents)dir.zones[3];
+            var guard = zone.Guard;
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            int falls = 0;
+            System.Action<ChameleonCharacter> fell = c => falls++;
+            GameEvents.CharacterFell += fell;
+            float held = 0f, start = Time.time;
+            Time.timeScale = 3f;
+            while (!zone.IsComplete && Time.time - start < 120f)
+            {
+                if (guard.Stuns == 0 && zone.RelayDone == 1 && CameraFrameLimit.IsHeld(caleo)) held += Time.deltaTime;
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            GameEvents.CharacterFell -= fell;
+            Debug.Log($"M2_GARDIEN essai {essai} : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s, assommé {guard.Stuns}, Caléo retenu {held:0.0} s, chutes {dir.Falls}/{falls}");
+            Assert.IsTrue(zone.IsComplete, "palier terminé");
+            Assert.Greater(guard.Stuns, 0, "le gardien est assommé par Caléo");
+            Assert.Less(held, 0.5f, "le bord de l'image ne retient pas Caléo devant le gardien");
+            Assert.AreEqual(0, dir.Falls, "personne n'est renvoyé en arrière");
+        }
+
+        /// <summary>
+        /// Règle demandée après l'essai avec des débutants : sur le lotus on ne peut ni sauter ni tomber, l'appui sur Saut fait seulement
+        /// frémir la fleur ; une chute ailleurs ne renvoie que celui qui tombe ; l'épreuve finie, le saut revient et la sortie s'ouvre.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Lotus_ni_saut_ni_chute_pendant_l_epreuve_puis_on_repart()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(5, true);
+            var zone = (Palier6NenupharCirculaire)dir.zones[5];
+            var team = ChameleonCharacter.All.ToArray();
+            var inputs = team.Select(c => { var i = new ProgrammableInputSource(ControllerKind.Phone); c.SetHumanInput(i); return i; }).ToArray();
+            Vector3 lotus = zone.center.position;
+            // trois joueurs sur le lotus : ils sautent sans arrêt en poussant vers le bord, dans toutes les directions
+            for (int i = 0; i < 3; i++) team[i].Teleport(lotus + Palier6NenupharCirculaire.SlotOffset((int)team[i].Id) * 0.6f + Vector3.up * 0.3f, Quaternion.identity);
+            yield return TestKit.Wait(0.6f);
+            float highest = 0f;
+            for (float t = 0f; t < 12f; t += Time.deltaTime)
+            {
+                float a = t * Mathf.PI * 2f / 6f;
+                for (int i = 0; i < 3; i++)
+                {
+                    inputs[i].Move = new Vector2(Mathf.Cos(a + i * 2.1f), Mathf.Sin(a + i * 2.1f));
+                    inputs[i].Jump = Mathf.Repeat(t, 0.4f) < 0.2f;
+                    if (!Palier6NenupharCirculaire.On(team[i], zone.center, zone.centerRadius)) continue;
+                    highest = Mathf.Max(highest, team[i].Feet.y - lotus.y);
+                }
+                Assert.IsFalse(team.Any(c => c.IsRespawning || c.State == CharacterState.InWater), "personne ne tombe à l'eau");
+                yield return null;
+            }
+            foreach (var i in inputs) { i.Move = Vector2.zero; i.Jump = false; }
+            Assert.Less(highest, 0.3f, "aucun saut sur le lotus");
+            Assert.Greater(zone.Ripples, 0, "le lotus répond à l'appui");
+            Assert.IsFalse(zone.ExitOpen, "la sortie attend le quatrième");
+            Assert.IsFalse(team.Any(c => zone.IsPastExit(c)), "personne n'a quitté le lotus par la sortie");
+            // quelqu'un tombe ailleurs : lui seul revient, sur la terre ferme
+            team[3].FallAndRespawn("essai");
+            yield return null;
+            Assert.AreEqual(1, team.Count(c => c.IsRespawning), "une chute ne punit pas le groupe");
+            yield return TestKit.WaitUntil(() => !team[3].IsRespawning, 4f);
+            // réunis, chacun donne son pouvoir dans l'ordre du cœur
+            foreach (var c in team) c.Teleport(lotus + Palier6NenupharCirculaire.SlotOffset((int)c.Id) + Vector3.up * 0.3f, Quaternion.identity);
+            yield return TestKit.Wait(0.6f);
+            foreach (var id in zone.powerSteps)
+            {
+                int who = System.Array.FindIndex(team, c => c.Id == id);
+                yield return TestKit.WaitUntil(() => team[who].Power.IsReady, 20f);
+                yield return TestKit.Press(b => inputs[who].Power = b);
+                yield return TestKit.Wait(0.2f);
+            }
+            yield return TestKit.WaitUntil(() => zone.ExitOpen, 2f);
+            Assert.IsTrue(zone.ExitOpen, "la sortie est ouverte");
+            yield return TestKit.Wait(1.2f);
+            Assert.IsFalse(team.Any(c => c.JumpHeld), "le saut est rendu à tous");
+            float y0 = team[0].Feet.y, up = 0f;
+            inputs[0].Jump = true;
+            for (float t = 0f; t < 0.6f; t += Time.deltaTime) { up = Mathf.Max(up, team[0].Feet.y - y0); yield return null; }
+            inputs[0].Jump = false;
+            Assert.Greater(up, 0.5f, "on saute de nouveau");
+            // on repart à pied, sans sauter
+            for (float t = 0f; t < 12f && !zone.IsComplete; t += Time.deltaTime)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 to = (Mathf.Abs(team[i].Feet.z - lotus.z) > 0.5f && team[i].Feet.x < lotus.x + 1.4f ? new Vector3(lotus.x, 0f, lotus.z) : zone.farStand.position + Vector3.right * 3f) - team[i].Feet;
+                    inputs[i].Move = new Vector2(to.x, to.z).normalized;
+                }
+                yield return null;
+            }
+            Assert.IsTrue(zone.IsComplete, "les quatre ont quitté le lotus à pied");
+        }
+
         [UnityTest] public IEnumerator Palier5_Caleon_bot_tient_la_tyrolienne() { yield return PlayZone(4, 180f); }
         [UnityTest] public IEnumerator Palier6_bots_reussissent_le_nenuphar_collectif() { yield return PlayZone(5, 240f); }
         [UnityTest] public IEnumerator Palier7_bots_traversent_le_fleuve_aux_poissons() { yield return PlayZone(6, 240f); }
 
-        /// <summary>Navigateur lent (vu dans Chrome le 22/12) : le lotus doit rester réussi par les bots, sans chute collective, quelle que soit la cadence.</summary>
+        /// <summary>Navigateur lent (vu dans Chrome le 22/12) : le lotus doit rester réussi par les bots, sans chute, quelle que soit la cadence.</summary>
         [UnityTest]
         public IEnumerator Palier6_lotus_reussi_a_faible_cadence([Values(8, 10, 14, 25, 60, 0)] int imagesParSeconde)
         {
@@ -526,16 +638,16 @@ namespace Chameleo.Tests
                 steps.Enqueue(string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {(c.Motor.IsGrounded ? "sol" : "air")} {c.Feet:F2} v{c.Motor.Velocity:F1} « {c.Bot.Status} »")));
                 if (steps.Count > 14) steps.Dequeue();
                 if (imagesParSeconde == 0) Time.captureFramerate = aCoups[hasard.Next(aCoups.Length)];
-                if (zone.GroupFalls > falls)
+                if (dir.Falls > falls)
                 {
-                    falls = zone.GroupFalls;
+                    falls = dir.Falls;
                     Debug.Log($"LOTUS {imagesParSeconde} i/s, chute {falls} à {Time.time - start:0.0} s ; A {zone.padA.position:F2}, centre {zone.center.position:F2}, B {zone.padB.position:F2}\n{string.Join("\n", steps)}");
                 }
                 yield return null;
             }
-            Debug.Log($"LOTUS {imagesParSeconde} i/s : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s, {falls} chute(s) collective(s)");
-            Assert.IsTrue(zone.IsComplete, $"lotus non terminé à {imagesParSeconde} i/s ({falls} chutes collectives)");
-            Assert.AreEqual(0, falls, $"chutes collectives à {imagesParSeconde} i/s");
+            Debug.Log($"LOTUS {imagesParSeconde} i/s : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s, {falls} chute(s)");
+            Assert.IsTrue(zone.IsComplete, $"lotus non terminé à {imagesParSeconde} i/s ({falls} chutes)");
+            Assert.AreEqual(0, falls, $"chutes à {imagesParSeconde} i/s");
         }
 
         /// <summary>Caléo est déjà sur l'autre rive quand le groupe tombe : le lotus ne doit pas attendre son pouvoir pour toujours.</summary>
@@ -553,11 +665,10 @@ namespace Chameleo.Tests
             while (!zone.IsPastExit(caleo) && Time.time - start < 60f) yield return null;
             Assert.IsTrue(zone.IsPastExit(caleo), "Caléo n'est pas passé");
             Assert.IsFalse(zone.IsComplete);
-            zone.GroupFall("essai");
+            foreach (var c in ChameleonCharacter.All) if (!zone.IsPastExit(c)) c.FallAndRespawn("essai");
             start = Time.time;
             while (!zone.IsComplete && Time.time - start < 60f) yield return null;
             Assert.IsTrue(zone.IsComplete, "le lotus attend encore un caméléon déjà passé");
-            Assert.AreEqual(1, zone.GroupFalls, "seule la chute provoquée est attendue");
         }
 
         /// <summary>De la cascade (palier 2) à la rivière des langues (palier 3) d'une traite : personne ne reste coincé au bord du ravin.</summary>

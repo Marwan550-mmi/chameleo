@@ -4,25 +4,35 @@ using UnityEngine;
 namespace Chameleo.Level03
 {
     /// <summary>
-    /// Palier « Le sentier obscur » (grottes de cristal, reprise Blender) : un sentier de 2,6 m de large, dans le noir, au-dessus du
-    /// vide. Les lumières-guides dorment : seule la Vigilance de Caléa les éveille, en une vague qui court le long du bon chemin, pour
-    /// quelques secondes. Elle doit donc avancer avec ses frères et rallumer la suite. Les bots avancent en file, au centre du sentier.
+    /// Palier 4 — Le sentier obscur : un sentier étroit, dans le noir, au-dessus du vide. La Vigilance de Caléa éveille ses lumières, en une
+    /// vague qui court le long du bon chemin ; elles restent allumées, il n'y a plus qu'à les suivre.
     /// </summary>
-    public class SentierObscur : PuzzleZone, IHiddenPath
+    public class SentierObscur : PuzzleZone, IHiddenPath, IPowerRelay
     {
-        const float Reached = 1.3f, LightEvery = 1.6f, WaveSpeed = 14f, ExtraTime = 5f, FadeTime = 2f, LightSize = 0.2f;
+        static readonly CharacterId[] Relay = { CharacterId.Calea };
+        public CharacterId[] RelaySteps => Relay;
+        public int RelayDone => IsComplete || IsLit ? 1 : 0;
+        /// <summary>Tant que personne n'a éveillé le chemin, une Caléa bot laisse les joueurs comprendre.</summary>
+        public override bool HoldsVigilance => Awakenings == 0 && !CavePace.BotsMaySolve;
+
+        bool HumanAhead()
+        {
+            foreach (var c in ChameleonCharacter.All) if (c && c.IsHuman && c.Feet.z > route[1].position.z) return true;
+            return false;
+        }
+
+        const float Reached = 1.3f, LightEvery = 1.6f, WaveSpeed = 14f, LightSize = 0.2f;
         public Transform[] route = new Transform[0];
         readonly Dictionary<ChameleonCharacter, int> progress = new Dictionary<ChameleonCharacter, int>();
 
-        class Guide { public Transform t; public Renderer r; public Vector3 at; public float onAt, offAt; }
+        class Guide { public Transform t; public Renderer r; public Vector3 at; public float onAt; }
         readonly List<Guide> guides = new List<Guide>();
         readonly List<(Renderer r, Color day, Color glow)> decor = new List<(Renderer, Color, Color)>();     // cristaux-guides du décor : ils dorment aussi
         const float DecorReach = 7f, Asleep = 0.06f;
         float shownLight = -1f;
         Color blue = Color.cyan;
-        float litUntil = -1f;
 
-        public bool IsLit => Time.time < litUntil;
+        public bool IsLit => Awakenings > 0;
         public int Awakenings { get; private set; }
 
         void Start()
@@ -53,7 +63,7 @@ namespace Chameleo.Level03
         /// <summary>Les cristaux du décor s'allument et s'endorment avec le sentier (et restent allumés une fois le palier fini).</summary>
         void LightDecor()
         {
-            float want = IsComplete ? 1f : Mathf.Clamp01((litUntil - Time.time) / FadeTime);
+            float want = IsComplete || IsLit ? 1f : 0f;
             float k = shownLight < 0f ? want : Mathf.MoveTowards(shownLight, want, Time.deltaTime * 1.5f);
             if (Mathf.Approximately(k, shownLight)) return;
             shownLight = k;
@@ -82,7 +92,7 @@ namespace Chameleo.Level03
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             MaterialLibrary.SetEmission(r, blue * 2.2f);
             r.enabled = false;
-            guides.Add(new Guide { t = go.transform, r = r, at = at + Vector3.up * 0.12f, onAt = float.MaxValue, offAt = -1f });
+            guides.Add(new Guide { t = go.transform, r = r, at = at + Vector3.up * 0.12f, onAt = float.MaxValue });
         }
 
         public bool IsDormantNear(Vector3 position, float range)
@@ -95,23 +105,20 @@ namespace Chameleo.Level03
         /// <summary>La vague de lumière part de Caléa et court le long du sentier.</summary>
         public void Awaken(float duration, ChameleonCharacter by)
         {
-            Awakenings++;
-            litUntil = Time.time + duration + ExtraTime;
+            if (Awakenings++ > 0) return;
             foreach (var g in guides)
-            {
                 g.onAt = Time.time + Vector3.Distance(g.at, by.Feet) / WaveSpeed;
-                g.offAt = litUntil;
-            }
             AudioManager.Play(Sfx.Reveal, by.Center);
         }
 
         protected override void Update()
         {
             base.Update();
+            if (IsStarted && !IsComplete && !IsLit && Elapsed > CavePace.NeverStuck && ChameleonCharacter.All.Count > 0) Awaken(0f, ChameleonCharacter.All[0]);
             LightDecor();
             foreach (var g in guides)
             {
-                float k = Mathf.Min(Mathf.Clamp01((Time.time - g.onAt) / 0.35f), Mathf.Clamp01((g.offAt - Time.time) / FadeTime));
+                float k = Mathf.Clamp01((Time.time - g.onAt) / 0.35f);
                 bool on = k > 0.01f;
                 if (g.r.enabled != on) g.r.enabled = on;
                 if (!on) continue;
@@ -130,13 +137,11 @@ namespace Chameleo.Level03
             d.y = 0f;
             if (i < route.Length - 1 && d.magnitude < Reached) i++;
             progress[bot] = i;
+            if (i <= 1 && HoldsVigilance && !HumanAhead())
+                return BotOrder.Stay(route[0].position - Vector3.forward * 1.5f + Formation(bot), route[1].position, "attend la Vigilance de Caléa");
             return BotOrder.MoveTo(route[i].position, 0.5f, direct: i > 0, note: "suit les lumières-guides");
         }
 
-        public override string HintFor(ChameleonCharacter c)
-        {
-            if (IsPastExit(c)) return null;
-            return IsLit ? "Suivez les lumières avant qu'elles ne s'endorment." : "Le chemin dort dans le noir : Caléa peut l'éveiller.";
-        }
+        public override string HintFor(ChameleonCharacter c) => IsPastExit(c) ? null : "Caléa éclaire le chemin : suivez les lumières.";
     }
 }

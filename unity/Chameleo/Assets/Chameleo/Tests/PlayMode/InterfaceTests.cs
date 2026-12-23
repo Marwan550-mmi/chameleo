@@ -82,7 +82,6 @@ namespace Chameleo.Tests
         [UnityTest, Timeout(1200000)] public IEnumerator Map2_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau02_ChutesEmeraude", 600f); }
         [UnityTest, Timeout(1200000)] public IEnumerator Map3_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau03_GrottesLumiere", 600f); }
         [UnityTest, Timeout(1200000)] public IEnumerator Map1_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau01_GrandeForet", 500f); }
-        [UnityTest, Timeout(1200000)] public IEnumerator Ancienne_map3_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau03_GrottesCristal", 500f); }
         [UnityTest, Timeout(1200000)] public IEnumerator Map4_objectifs_uniques_et_reussites() { yield return PlayWholeMap("Niveau04_Canopee", 500f); }
 
         [UnityTest]
@@ -178,20 +177,20 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// La carte d'épreuve (bas de l'écran, début de palier, maps 2 à 4) ne cache pas l'équipe : avec un caméléon derrière elle, elle devient
+        /// La carte d'épreuve (bas de l'écran, début de palier, salle témoin) ne cache pas l'équipe : avec un caméléon derrière elle, elle devient
         /// translucide ; sans personne derrière, elle reste pleinement lisible.
         /// </summary>
         [UnityTest]
         public IEnumerator Carte_d_epreuve_ne_cache_pas_l_equipe()
         {
             yield return TestKit.TvScreen();
-            SceneManager.LoadScene("Niveau02_ChutesEmeraude");      // la map 1 n'a plus de présentation d'épreuve
+            SceneManager.LoadScene("Salle_Temoin");                 // les quatre maps n'ont plus de présentation d'épreuve
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
             yield return TestKit.Wait(4f);
             var card = Object.FindFirstObjectByType<HUD>().Teaser;
             var teaser = Object.FindObjectsByType<TrialTeaser>(FindObjectsSortMode.None).FirstOrDefault();
-            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la map 2");
+            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la salle témoin");
             foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;            // l'équipe ne bouge plus pendant la mesure
             teaser.Play();
             yield return TestKit.Wait(1f);
@@ -224,9 +223,12 @@ namespace Chameleo.Tests
             SceneManager.LoadScene("Niveau01_GrandeForet");
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            // l'encart ne sert plus qu'aux avertissements (22/12/2026) : le guide ne parle plus d'office au début de la map
+            yield return TestKit.Wait(3f);
+            Assert.IsTrue(CaleaGuide.Say("essai-courant", "Le courant emporte un ami !", GuideKind.Warning), "un avertissement s'affiche toujours");
             yield return TestKit.WaitUntil(() => Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Any(r => r.name == "Guide_Calea" && r.gameObject.activeInHierarchy), 20f);
             var guide = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Guide_Calea" && r.gameObject.activeInHierarchy);
-            Assert.IsNotNull(guide, "le guide parle au début de la map 1");
+            Assert.IsNotNull(guide, "encart affiché");
             yield return TestKit.Wait(1f);
             var bubble = (RectTransform)guide.Find("Bulle");
             Assert.IsNotNull(guide.Find("Bulle/encart"), "encart du kit Forêt");

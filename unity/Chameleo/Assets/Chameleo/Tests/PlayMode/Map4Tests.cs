@@ -1,6 +1,7 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
-using Chameleo.Level02;
+using Chameleo.Canopee;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -47,6 +48,12 @@ namespace Chameleo.Tests
             foreach (var c in ChameleonCharacter.All) Assert.IsTrue(c.Motor.IsGrounded, $"{c.DisplayName} posé au sol ({c.Feet})");
         }
 
+        static bool InImage(ChameleonCharacter c)
+        {
+            var v = Camera.main.WorldToViewportPoint(c.Center);
+            return v.z > 0f && v.x > 0f && v.x < 1f && v.y > 0f && v.y < 1f;
+        }
+
         static IEnumerator PlayZone(int index, float timeout)
         {
             yield return LoadLevel();
@@ -56,29 +63,66 @@ namespace Chameleo.Tests
             Time.timeScale = 3f;
             var zone = dir.zones[index];
             float start = Time.time;
-            yield return TestKit.WaitUntil(() => zone.IsComplete, timeout);
+            float hidden = 0f;
+            var who = new Dictionary<string, float>();
+            var falls = new List<string>();
+            void Fell(ChameleonCharacter c) => falls.Add($"{c.DisplayName} depuis {c.FallSpot} « {c.Bot.Status} » {c.LastFallReason} à {Time.time - start:0} s");
+            GameEvents.CharacterFell += Fell;
+            while (!zone.IsComplete && Time.time - start < timeout)
+            {
+                var lost = Time.time - start > 3f ? ChameleonCharacter.All.Where(c => !c.IsRespawning && !InImage(c)).ToList() : new List<ChameleonCharacter>();
+                if (lost.Count > 0) hidden += Time.deltaTime;
+                foreach (var c in lost)
+                {
+                    string key = $"{c.DisplayName} « {c.Bot.Status} »";
+                    who[key] = who.TryGetValue(key, out float t) ? t + Time.deltaTime : Time.deltaTime;
+                }
+                yield return null;
+            }
             Time.timeScale = 1f;
+            GameEvents.CharacterFell -= Fell;
             string status = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot.Status} »"));
-            Debug.Log($"MAP4 PALIER {zone.index} ({zone.title}) : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — chutes {dir.Falls} — {status}");
+            Debug.Log($"MAP4 PALIER {zone.index} ({zone.title}) : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — chutes {dir.Falls} [{string.Join(" ; ", falls)}] — quelqu'un hors image {hidden:0.0} s [{string.Join(", ", who.Select(w => $"{w.Key} {w.Value:0.0} s"))}] — {status}");
+            Assert.Less(hidden, 2.5f, "les quatre restent à l'image");
             Assert.IsTrue(zone.IsComplete, $"map 4, palier {zone.index} « {zone.title} » non terminé par les bots. État : {status}");
         }
 
-        [UnityTest] public IEnumerator M4_Palier1_feuilles_et_branche_de_Caleo() { yield return PlayZone(0, 200f); }
-        [UnityTest] public IEnumerator M4_Palier2_catapulte_et_traversee_de_Caleo() { yield return PlayZone(1, 200f); }
-        [UnityTest] public IEnumerator M4_Palier3_rodeur_et_abris() { yield return PlayZone(2, 220f); }
-        [UnityTest] public IEnumerator M4_Palier4_pont_de_corde_dans_le_vent() { yield return PlayZone(3, 200f); }
+        [UnityTest] public IEnumerator M4_Palier1_le_ruisseau_tari() { yield return PlayZone(0, 150f); }
+        [UnityTest] public IEnumerator M4_Palier2_le_jardin_de_lune() { yield return PlayZone(1, 200f); }
+        [UnityTest] public IEnumerator M4_Palier3_le_defile_des_epines() { yield return PlayZone(2, 220f); }
+        [UnityTest] public IEnumerator M4_Palier4_l_ascension() { yield return PlayZone(3, 220f); }
 
-        [UnityTest]
-        public IEnumerator M4_Finale_sur_la_souche()
+        /// <summary>Ordre imposé : les quatre se réunissent, la fusion, puis seulement le combat, en trois actes et un dernier geste, puis la fin.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator M4_Finale_fusion_puis_combat_de_Venon_puis_fin()
         {
             yield return LoadLevel();
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(4, true);
-            Time.timeScale = 3f;
-            yield return TestKit.WaitUntil(() => dir.LevelFinished, 150f);
+            var finale = (FinaleCouronne)dir.zones[4];
+            Time.timeScale = 2f;
+            yield return TestKit.WaitUntil(() => FusionCinematic.Current == FusionCinematic.Step.Birth, 90f);
+            Assert.IsNull(CombatVenon.Current, "pas de combat avant la fusion");
+            Assert.IsFalse(finale.venon.Shown, "Venon dort encore");
+            yield return TestKit.WaitUntil(() => CombatVenon.Current && CombatVenon.Current.Act == CombatVenon.Acte.Morsure, 60f);
+            var fight = CombatVenon.Current;
+            Assert.IsNotNull(fight, "le combat suit la fusion");
+            Assert.AreEqual(FusionCinematic.Step.Done, FusionCinematic.Current, "la fusion est terminée avant le combat");
+            Assert.IsTrue(finale.venon.Shown && finale.fusion.creature.Visible, "les deux adversaires sont là");
+            var acts = new List<CombatVenon.Acte>();
+            float start = Time.time;
+            while (!dir.LevelFinished && Time.time - start < 420f)
+            {
+                if (fight && (acts.Count == 0 || acts[acts.Count - 1] != fight.Act)) acts.Add(fight.Act);
+                yield return null;
+            }
             Time.timeScale = 1f;
-            Assert.IsTrue(dir.LevelFinished, "les quatre bots se réunissent sur la souche et la map 4 se termine");
+            Debug.Log($"MAP4 COMBAT {(dir.LevelFinished ? "gagné" : "NON TERMINÉ")} en {Time.time - start:0} s — actes {string.Join(">", acts)} — coups {fight.Hits}, blessures {fight.Wounds}, reprises {fight.Restarts}");
+            CollectionAssert.AreEqual(new[] { CombatVenon.Acte.Morsure, CombatVenon.Acte.Venin, CombatVenon.Acte.Brume, CombatVenon.Acte.Coeur, CombatVenon.Acte.Paix }, acts);
+            Assert.AreEqual(6, fight.Hits, "six coups réussis, six fleurs");
+            Assert.IsTrue(finale.blooms.All(b => b.gameObject.activeSelf), "la Couronne a refleuri");
+            Assert.IsTrue(dir.LevelFinished, "la map 4 se termine");
         }
 
         [Test]
@@ -95,7 +139,8 @@ namespace Chameleo.Tests
             Assert.AreEqual("Niveau03_GrottesLumiere", MapCatalog.NextOf("Niveau02_ChutesEmeraude"), "la map 2 enchaîne sur la nouvelle map 3");
             Assert.AreEqual("Niveau04_Canopee", MapCatalog.NextOf("Niveau03_GrottesLumiere"));
             Assert.AreEqual("Accueil", MapCatalog.NextOf("Niveau04_Canopee"), "fin de campagne : retour à l'accueil");
-            Assert.IsNull(MapCatalog.NextOf("Niveau03_GrottesCristal"), "l'ancienne map 3 n'est plus dans la campagne");
+            Assert.IsFalse(Application.CanStreamedLevelBeLoaded("Niveau03_GrottesCristal"), "l'ancienne map 3 est introuvable");
+            Assert.IsNull(Resources.Load<Sprite>("Chameleo/Mondes/Niveau03_GrottesCristal"), "ni son image de monde");
         }
     }
 }

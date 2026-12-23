@@ -36,7 +36,7 @@ namespace Chameleo.Tests
 
         static IEnumerator Load(string scene, int width = 1280, int height = 720)
         {
-            if (scene == Map1) yield return TestKit.TvScreen(width, height);    // map 1 : format du navigateur (16:9 par défaut)
+            yield return TestKit.TvScreen(width, height);                       // format du navigateur (16:9 par défaut)
             SceneManager.LoadScene(scene);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
@@ -108,11 +108,12 @@ namespace Chameleo.Tests
 
             string all = string.Join(" | ", spoken.Select(l => $"{l.kind}:{l.text}"));
             Debug.Log("CALEA_GUIDE " + all);
-            Assert.GreaterOrEqual(spoken.Count, 3, "Caléa accueille, explique et guide le joueur : " + all);
-            Assert.IsTrue(spoken.Any(l => l.kind == GuideKind.Tutorial), "premières explications données par Caléa");
-            Assert.IsTrue(spoken.Any(l => l.text.StartsWith("Caléo, ")), "Caléa s'adresse au joueur par le prénom de son caméléon");
-            for (int i = 1; i < spoken.Count; i++)
-                Assert.AreNotEqual(spoken[i - 1].text, spoken[i].text, "jamais deux fois la même indication de suite");
+            Assert.IsEmpty(spoken.Where(l => l.kind != GuideKind.Warning), "aucun conseil d'office à l'entrée du palier : " + all);
+            var tutor = Object.FindFirstObjectByType<CaleaTutor>();
+            Assert.AreEqual(0, tutor.Given, "30 s sans avancer : pas encore d'indice");
+            yield return TestKit.WaitUntil(() => tutor.Given > 0, CaleaTutor.StuckDelay);
+            Assert.AreEqual(1, tutor.Given, "vraiment bloqué : un seul indice");
+            Assert.IsTrue(HUD.Current.HintShown, "affiché sur le côté");
 
             // aucune autre source d'indication : pas de bulle « indice » dans le décor, pas de consigne dans les répliques des autres
             Assert.IsFalse(WorldBubble.History.Any(b => b.kind == BubbleKind.Hint), "plus aucune bulle d'indice anonyme : " +
@@ -127,7 +128,7 @@ namespace Chameleo.Tests
         // ------------------------------------------------------------------ map 1 — La grande forêt
 
         [UnityTest] public IEnumerator M1_Scene_huit_paliers_et_cameleons_au_sol() { yield return Scene(Map1, 8); }
-        [UnityTest] public IEnumerator M1_Palier1_pierres_de_couleur_Caleo_stabilise_l_orange() { yield return PlayZone(Map1, 0, 160f); }
+        [UnityTest] public IEnumerator M1_Palier1_les_quatre_bots_traversent_sans_ordre() { yield return PlayZone(Map1, 0, 160f); }
         [UnityTest, Timeout(600000)] public IEnumerator M1_Palier2_porte_de_ronces_mecanisme_cache() { yield return BrambleGate(); }
         [UnityTest] public IEnumerator M1_Palier3_branche_levier_et_pont_levis() { yield return PlayZone(Map1, 2, 160f); }
 
@@ -272,7 +273,7 @@ namespace Chameleo.Tests
 
         /// <summary>
         /// Map 1 (retour de la professeure, décembre 2026) : aucune présentation d'épreuve ne fige le jeu ; ce qu'il faut actionner porte
-        /// la couleur du caméléon dont le pouvoir sert, et les pierres pièges du palier 1 sont colorées elles aussi et cèdent aussitôt.
+        /// la couleur du caméléon dont le pouvoir sert. Palier 1 : quatre pierres de la même roche, seuls les deux pièges sont fissurés.
         /// </summary>
         [UnityTest]
         public IEnumerator M1_Couleurs_dans_le_decor_sans_presentation()
@@ -290,15 +291,104 @@ namespace Chameleo.Tests
             var stones = Object.FindObjectsByType<Chameleo.Level01.SinkingPlatform>(FindObjectsInactive.Include, FindObjectsSortMode.None);   // posées sur le décor importé
             var traps = stones.Where(s => s.trap).ToArray();
             Assert.AreEqual(2, traps.Length, "deux pierres pièges au palier 1");
-            foreach (var t in traps)
+            var tops = stones.Select(StoneTop).ToArray();
+            Assert.AreEqual(4, tops.Length);
+            Assert.AreEqual(1, tops.Select(m => m.GetColor("_BaseColor")).Distinct().Count(), "les quatre pierres ont la même roche");
+            Color.RGBToHSV(tops[0].GetColor("_BaseColor"), out _, out float sat, out _);
+            Assert.Less(sat, 0.3f, "une teinte de roche, pas la couleur vive d'un caméléon");
+            foreach (var s in stones)
             {
-                Assert.AreEqual(0f, t.delay, $"{t.name} cède dès qu'on s'y pose");
-                Color.RGBToHSV(t.color, out _, out float sat, out _);
-                Assert.Greater(sat, 0.5f, $"{t.name} est colorée comme une vraie pierre (réflexion)");
-                Assert.IsTrue(stones.Any(s => !s.trap && s.color == t.color), $"{t.name} a la même couleur qu'une bonne pierre");
+                bool cracked = s.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Fissures");
+                Assert.AreEqual(s.trap, cracked, $"{s.name} : fissures sur les pièges seulement");
+                if (s.trap) Assert.AreEqual(0f, s.delay, $"{s.name} cède dès qu'on s'y pose");
             }
             var cues = Object.FindObjectsByType<AffinityCue>(FindObjectsSortMode.None);
             Assert.IsNotEmpty(cues, "repères de couleur posés sur ce qu'il faut actionner");
+        }
+
+        /// <summary>Matériau du dessus d'une pierre du ruisseau (celui qui portait la couleur d'un caméléon).</summary>
+        static Material StoneTop(Chameleo.Level01.SinkingPlatform s) =>
+            s.GetComponentsInChildren<Renderer>(true).Where(r => r.name != "Fissures").SelectMany(r => r.sharedMaterials)
+             .First(m => m && m.name.StartsWith("M1_Pierre_Ruisseau"));
+
+        /// <summary>Ordre libre : n'importe lequel des quatre passe le premier, seul, sans qu'une pierre cède ni vacille.</summary>
+        [UnityTest]
+        public IEnumerator M1_Palier1_chacun_peut_passer_le_premier([Values] CharacterId first)
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var zone = (Chameleo.Level01.Palier1Couleurs)dir.zones[0];
+            foreach (var c in ChameleonCharacter.All) if (c.Id != first) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Gamepad));
+            var runner = ChameleonCharacter.Find(first);
+            Assert.IsTrue(zone.path.All(p => p.Stable), "les deux pierres intactes tiennent dès le départ");
+            int sunk = 0;
+            foreach (var p in zone.path) p.Sank += (_, __) => sunk++;
+            var visited = new System.Collections.Generic.HashSet<Collider>();
+            float start = Time.time, tilt = 0f;
+            var rest = zone.path.Select(p => p.visual.rotation).ToArray();
+            while (Time.time - start < 40f && !(runner.Motor.IsGrounded && runner.Feet.z > zone.landing.position.z - 1f))
+            {
+                if (runner.Motor.IsGrounded) visited.Add(runner.Motor.GroundCollider);
+                for (int i = 0; i < rest.Length; i++) tilt = Mathf.Max(tilt, Quaternion.Angle(rest[i], zone.path[i].visual.rotation));
+                yield return null;
+            }
+            Debug.Log($"M1_PIERRE premier {first} : autre rive en {Time.time - start:0.0} s, chutes {dir.Falls}, inclinaison {tilt:0.0}°");
+            Assert.Greater(runner.Feet.z, zone.landing.position.z - 1f, $"{first} atteint l'autre rive ({runner.Bot.Status})");
+            Assert.IsTrue(zone.path.All(p => visited.Contains(p.surface)), "il est passé par les deux pierres intactes");
+            Assert.AreEqual(0, sunk + dir.Falls, "aucune pierre ne cède");
+            Assert.Less(tilt, 0.1f, "aucune pierre ne vacille");
+        }
+
+        /// <summary>Les bots ne se gênent pas : jamais deux ensemble sur la même pierre, et personne ne tombe.</summary>
+        [UnityTest]
+        public IEnumerator M1_Palier1_un_seul_bot_par_pierre()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var zone = (Chameleo.Level01.Palier1Couleurs)dir.zones[0];
+            float together = 0f, start = Time.time;
+            while (Time.time - start < 60f && !zone.IsComplete)
+            {
+                foreach (var p in zone.path)
+                    if (ChameleonCharacter.All.Count(c => c.Motor.IsGrounded && c.Motor.GroundCollider == p.surface) > 1) together += Time.deltaTime;
+                yield return null;
+            }
+            Debug.Log($"M1_PIERRE quatre bots : {Time.time - start:0.0} s, chutes {dir.Falls}, deux sur une pierre {together:0.00} s");
+            Assert.IsTrue(zone.IsComplete, "les quatre passent : " + string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.Id} {c.Feet} {c.Bot.Status}")));
+            Assert.AreEqual(0, dir.Falls, "aucune chute");
+            Assert.Less(together, 0.2f, "jamais deux bots sur la même pierre");
+        }
+
+        /// <summary>Un caméléon posé sur une pierre fissurée tombe aussitôt ; posé sur une pierre intacte, il y reste (Caléa seule : personne n'attend Caléo).</summary>
+        [UnityTest]
+        public IEnumerator M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent()
+        {
+            yield return Load(Map1);
+            LevelDirector.Current.autoTransition = false;
+            var zone = (Chameleo.Level01.Palier1Couleurs)LevelDirector.Current.zones[0];
+            var stones = Object.FindObjectsByType<Chameleo.Level01.SinkingPlatform>(FindObjectsSortMode.None);
+            foreach (var c in ChameleonCharacter.All) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Gamepad));
+            var calea = ChameleonCharacter.Find(CharacterId.Calea);
+            foreach (var s in stones.Where(s => s.trap).Concat(zone.path))
+            {
+                yield return TestKit.WaitUntil(() => !calea.IsRespawning, 5f);
+                float touched = -1f, sank = -1f;
+                void OnSank(Chameleo.Level01.SinkingPlatform p, ChameleonCharacter c) => sank = Time.time;
+                s.Sank += OnSank;
+                var top = s.surface.bounds;
+                calea.Teleport(new Vector3(top.center.x, top.max.y + 0.5f, top.center.z), Quaternion.identity);
+                for (float t = 0f; t < 2.5f && sank < 0f; t += Time.deltaTime)
+                {
+                    if (touched < 0f && calea.Motor.IsGrounded && calea.Motor.GroundCollider == s.surface) touched = Time.time;
+                    yield return null;
+                }
+                s.Sank -= OnSank;
+                Debug.Log($"M1_PIERRE {s.name} piège {s.trap} : posée {touched:0.00}, cède {sank:0.00}");
+                if (s.trap) { Assert.Greater(sank, 0f, $"{s.name} cède"); if (touched > 0f) Assert.Less(sank - touched, 0.1f, $"{s.name} cède au contact"); }
+                else { Assert.Greater(touched, 0f, "Caléa est posée dessus"); Assert.Less(sank, 0f, $"{s.name} tient"); }
+            }
         }
 
         [UnityTest] public IEnumerator M1_Palier6_Caleo_traverse_et_tire_le_bon_levier() { yield return PlayZone(Map1, 5, 200f); }
@@ -361,8 +451,42 @@ namespace Chameleo.Tests
             Assert.IsEmpty(problems, "aucune chute, et Caléo tire le levier qui porte le signe du pont");
         }
 
-        IEnumerator LongWaitRun(int run, System.Collections.Generic.List<string> stuckJumps, System.Collections.Generic.List<string> problems)
+        /// <summary>
+        /// Même épreuve sur une machine lente (le 22/12, une chute n'est apparue que pendant que Chrome ralentissait l'éditeur) :
+        /// images par seconde de jeu imposées ; 0 = cadence irrégulière, comme dans un navigateur chargé.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator M1_Palier6_longue_attente_a_faible_cadence([Values(6, 8, 10, 15, 0)] int imagesParSeconde)
         {
+            const int Runs = 4;
+            var stuckJumps = new System.Collections.Generic.List<string>();
+            var problems = new System.Collections.Generic.List<string>();
+            try
+            {
+                for (int run = 1; run <= Runs; run++)
+                    yield return LongWaitRun(run, stuckJumps, problems, imagesParSeconde);
+            }
+            finally { Time.captureFramerate = 0; }
+            Assert.IsEmpty(stuckJumps, $"{imagesParSeconde} images/s : aucun saut de dégagement au bord du ravin");
+            Assert.IsEmpty(problems, $"{imagesParSeconde} images/s : aucune chute, pont baissé");
+        }
+
+        /// <summary>Impose la cadence vue par le jeu (temps accéléré compris) ; 0 : cadence irrégulière tirée d'une graine fixe.</summary>
+        static IEnumerator ForceCadence(int imagesParSeconde, int seed)
+        {
+            int[] uneven = { 60, 30, 20, 8, 4 };
+            var random = new System.Random(seed);
+            while (true)
+            {
+                int wanted = imagesParSeconde > 0 ? imagesParSeconde : uneven[random.Next(uneven.Length)];
+                Time.captureFramerate = Mathf.Max(1, Mathf.RoundToInt(wanted * Time.timeScale));
+                yield return null;
+            }
+        }
+
+        IEnumerator LongWaitRun(int run, System.Collections.Generic.List<string> stuckJumps, System.Collections.Generic.List<string> problems, int cadence = -1)
+        {
+            Time.captureFramerate = 0;
             yield return Load(Map1);
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
@@ -375,8 +499,15 @@ namespace Chameleo.Tests
             caleane.Teleport(zone.bridgeStart.position - Vector3.forward * 1.2f, caleane.transform.rotation);
             var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
             int falls = dir.Falls;
+            var paths = new System.Collections.Generic.Dictionary<ChameleonCharacter, System.Collections.Generic.Queue<string>>();   // qui tombe, et d'où
+            System.Action<ChameleonCharacter> onFell = c => Debug.Log($"M1_ATTENTE_CHUTE essai {run} : {c.DisplayName}, « {c.LastFallReason} », dernier saut « {c.Bot.LastJump} » — " +
+                (paths.TryGetValue(c, out var q) ? string.Join(" / ", q) : "sans trajectoire"));
+            GameEvents.CharacterFell += onFell;
+            var recorder = dir.StartCoroutine(RecordPaths(paths));
             Time.timeScale = 3f;
+            if (cadence >= 0) dir.StartCoroutine(ForceCadence(cadence, run));   // s'arrête avec la scène
             yield return TestKit.WaitUntil(() => caleo.Bot.Status.StartsWith("attend les signes"), 60f);
+            if (!caleo.Bot.Status.StartsWith("attend les signes")) { GameEvents.CharacterFell -= onFell; dir.StopCoroutine(recorder); }
             if (!caleo.Bot.Status.StartsWith("attend les signes")) { problems.Add($"essai {run} : Caléo n'attend pas de l'autre côté (« {caleo.Bot.Status} »)"); Time.timeScale = 1f; yield break; }
             yield return TestKit.Wait(1.5f);
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -401,9 +532,27 @@ namespace Chameleo.Tests
                 yield return null;
             }
             Time.timeScale = 1f;
+            GameEvents.CharacterFell -= onFell;
+            dir.StopCoroutine(recorder);
             Debug.Log($"M1_ATTENTE essai {run} : pont baissé {zone.bridge.IsDown} en {Time.time - start:0} s, chutes {dir.Falls - falls} — Caléo {caleo.Feet:F1} « {caleo.Bot.Status} »");
             if (dir.Falls - falls != 0) problems.Add($"essai {run} : {dir.Falls - falls} chute(s)");
             if (!zone.bridge.IsDown) problems.Add($"essai {run} : pont non baissé (« {caleo.Bot.Status} »)");
+        }
+
+        /// <summary>Garde les dernières images de chaque caméléon (position, vitesse, ordre).</summary>
+        static IEnumerator RecordPaths(System.Collections.Generic.Dictionary<ChameleonCharacter, System.Collections.Generic.Queue<string>> paths)
+        {
+            const int Kept = 26;
+            while (true)
+            {
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    if (!paths.TryGetValue(c, out var q)) paths[c] = q = new System.Collections.Generic.Queue<string>();
+                    q.Enqueue($"dt {Time.deltaTime:0.000} {c.Feet:F2} v{c.Motor.Velocity:F1} {(c.Motor.IsGrounded ? "sol" : "air")} {c.State} « {c.Bot.Status} »");
+                    if (q.Count > Kept) q.Dequeue();
+                }
+                yield return null;
+            }
         }
 
         /// <summary>
@@ -596,50 +745,11 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// La frise des pouvoirs ne devance jamais le titre de son palier (audit UX du 18/12/2026 : « Caléane › Caléo » des trois leviers
-        /// déjà à l'écran sous « Palier 5/7 · Le gué invisible »). Les bots jouent le gué puis entrent aux trois leviers : tant que le
-        /// HUD montre encore un autre titre que celui du palier en cours, la frise reste cachée ; celle des leviers se montre ensuite.
-        /// </summary>
-        [UnityTest, Timeout(400000)]
-        public IEnumerator M1_Frise_jamais_avant_le_titre_de_son_palier()
-        {
-            yield return Load(Map1);
-            var dir = LevelDirector.Current;
-            dir.JumpToZone(4, true);
-            var levers = dir.zones[5];
-            var hud = Object.FindFirstObjectByType<HUD>();
-            var early = new System.Collections.Generic.List<string>();
-            int shownAfter = 0;
-            float start = Time.time, stop = -1f;
-            Time.timeScale = 3f;
-            try
-            {
-                while (Time.time - start < 240f && (stop < 0f || Time.unscaledTime < stop))
-                {
-                    // aux leviers : vitesse normale et 12 s réelles (le HUD compte en temps réel : annonce, puis frise pendant 6 s)
-                    if (stop < 0f && levers.IsStarted) { stop = Time.unscaledTime + 12f; Time.timeScale = 1f; }
-                    if (PowerRelay.Instance && PowerRelay.Instance.Showing(out _, out _))
-                    {
-                        string label = hud ? hud.ObjectiveShown : "", title = ObjectiveTracker.Text.title;
-                        if (label != title) { if (early.Count < 6) early.Add($"frise sous « {label} » (palier en cours « {title} ») à {Time.time - start:0.0} s"); }
-                        else if (dir.CurrentZone == levers) shownAfter++;
-                    }
-                    yield return null;
-                }
-            }
-            finally { Time.timeScale = 1f; }
-            Debug.Log($"M1_FRISE_TITRE leviers commencés {stop > 0f}, frise trop tôt {early.Count}, frise des leviers sous son titre {shownAfter} images — {string.Join(" | ", early)}");
-            Assert.Greater(stop, 0f, "les bots passent le gué et arrivent aux trois leviers");
-            Assert.IsEmpty(early, "la frise attend le titre de son palier");
-            Assert.Greater(shownAfter, 0, "la frise des leviers se montre une fois son titre affiché");
-        }
-
-        /// <summary>
-        /// Frise des relais de pouvoirs (code couleur de la map 1) : pendant la porte de ronces, trois pastilles dans l'ordre
-        /// (Caléane, Caléon, Caléo) ; la roue trouvée coche la première.
+        /// Plus aucun panneau de pouvoirs en haut (décision du 22/12/2026) : le repère au sol de la porte de ronces porte l'ordre, seul,
+        /// et suit l'épreuve (remplace les deux tests de l'ancienne frise : titre avant la frise, pastilles et coches).
         /// </summary>
         [UnityTest]
-        public IEnumerator M1_Frise_des_pouvoirs_suit_le_relais()
+        public IEnumerator M1_Ordre_des_pouvoirs_au_sol_suit_le_relais_sans_panneau()
         {
             yield return Load(Map1);
             var dir = LevelDirector.Current;
@@ -647,54 +757,15 @@ namespace Chameleo.Tests
             dir.JumpToZone(1, true);
             var gate = (Chameleo.Level01.PorteDeRonces)dir.zones[1];
             Assert.AreEqual(new[] { CharacterId.Caleane, CharacterId.Calea, CharacterId.Caleo }, gate.RelaySteps);
-            // le titre du palier (bandeau du kit Forêt) et la frise, tous deux en haut au centre, ne s'affichent jamais ensemble
-            bool announced = false, together = false;
-            for (float t = 0f; t < 6f; t += Time.unscaledDeltaTime)                // l'annonce (3 s) et le retour de la frise
+            var sign = Object.FindObjectsByType<Chameleo.Level01.PowerFloorSign>(FindObjectsSortMode.None).Single(p => p.zone == gate);
+            Assert.AreEqual(gate.RelaySteps, sign.Steps, "au sol : les mêmes pouvoirs, dans le même ordre");
+            gate.wheel.MarkFound();
+            for (float t = 0f; t < 6f; t += Time.unscaledDeltaTime)
             {
-                bool announcing = HUD.AnnounceArea.width > 0f;
-                announced |= announcing;
-                var group = PowerRelay.Instance ? PowerRelay.Instance.Card.GetComponent<CanvasGroup>() : null;
-                together |= announcing && group && group.alpha > 0.5f;
+                Assert.IsNull(PowerRelay.Instance, "aucun panneau de pouvoirs, ni au début ni après une étape");
                 yield return null;
             }
-            Assert.IsTrue(announced, "le titre du palier s'affiche au début de la porte de ronces");
-            Assert.IsFalse(together, "la frise s'efface pendant le titre du palier (le bandeau la recouvrait dans Chrome)");
-            yield return TestKit.WaitUntil(() => PowerRelay.Instance && PowerRelay.Instance.Showing(out _, out _), 20f);
-            Assert.IsTrue(PowerRelay.Instance.Showing(out int count, out _), "la frise apparaît pendant la porte de ronces");
-            Assert.AreEqual(3, count, "une pastille par pouvoir");
-            gate.wheel.MarkFound();
-            yield return TestKit.Wait(1.5f);
-            PowerRelay.Instance.Showing(out _, out int done);
-            Assert.GreaterOrEqual(done, 1, "la roue trouvée coche Caléane");
-            Assert.LessOrEqual(Mathf.Abs(gate.RelayDone - done), 1, "la frise suit l'épreuve");
-            // retour de la professeure : la frise dit à quoi elle sert et chaque pastille est nommée, sans rien qui se chevauche
-            yield return TestKit.Wait(0.5f);
-            var card = PowerRelay.Instance.Card;
-            var texts = card.GetComponentsInChildren<TMPro.TMP_Text>().Where(t => t.gameObject.activeInHierarchy).Select(t => t.text).ToList();
-            Assert.IsTrue(texts.Any(t => t.Contains("dans l'ordre")), "titre qui explique la frise : " + string.Join(" / ", texts));
-            foreach (var word in new[] { "Caléane", "Révélation", "Caléa", "Vigilance", "Caléo", "Force" })
-                Assert.Contains(word, texts, $"« {word} » écrit sous sa pastille");
-            var pips = card.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Pastille_Pouvoir" && r.gameObject.activeInHierarchy).OrderBy(r => r.position.x).ToList();
-            var chevrons = card.GetComponentsInChildren<RectTransform>().Where(r => r.name.StartsWith("Chevron_") && r.gameObject.activeInHierarchy).OrderBy(r => r.position.x).ToList();
-            var checks = card.GetComponentsInChildren<RectTransform>(true).Where(r => r.name == "Coche").ToList();
-            Assert.AreEqual(3, pips.Count, "trois pastilles");
-            Assert.AreEqual(2, chevrons.Count, "deux chevrons");
-            Rect cardRect = ScreenRect(card);
-            for (int i = 0; i < pips.Count; i++)
-            {
-                Assert.IsTrue(Inside(ScreenRect(pips[i]), cardRect), $"pastille {i + 1} dans la carte");
-                if (i < chevrons.Count)
-                {
-                    var a = ScreenRect(pips[i]); var b = ScreenRect(pips[i + 1]); var c = ScreenRect(chevrons[i]);
-                    Assert.IsFalse(a.Overlaps(c) || b.Overlaps(c), $"chevron {i + 1} entre deux pastilles, sans les toucher");
-                    Assert.AreEqual((a.center.x + b.center.x) * 0.5f, c.center.x, 1.5f, $"chevron {i + 1} centré entre ses deux pastilles");
-                }
-            }
-            foreach (var check in checks)
-            {
-                Assert.IsTrue(Inside(ScreenRect(check), cardRect), "coche dans la carte");
-                foreach (var chevron in chevrons) Assert.IsFalse(ScreenRect(check).Overlaps(ScreenRect(chevron)), "coche à l'écart des chevrons");
-            }
+            Assert.GreaterOrEqual(gate.RelayDone, 1, "la roue trouvée compte toujours pour Caléane");
         }
 
         static Rect ScreenRect(RectTransform r)

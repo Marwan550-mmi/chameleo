@@ -61,6 +61,5 @@ namespace Chameleo.Tests
         [UnityTest, Timeout(900000)] public IEnumerator Diag_map4_palier4_vers_finale() { yield return Trace("Niveau04_Canopee", "map 4 depuis le palier 4", 3, 160f); }
         [UnityTest, Timeout(900000)] public IEnumerator Diag_salle_pont() { yield return Trace("Salle_Temoin", "salle témoin, pont fragile", 0, 70f); }
         [UnityTest, Timeout(900000)] public IEnumerator Diag_salle_clairiere() { yield return Trace("Salle_Temoin", "salle témoin, clairière", 1, 90f); }
-        [UnityTest, Timeout(900000)] public IEnumerator Diag_map3_palier4_vers_5() { yield return Trace("Niveau03_GrottesCristal", "map 3 depuis le palier 4", 3, 140f); }
     }
 }

@@ -358,7 +358,7 @@ namespace Chameleo
             switch (self.Id)
             {
                 case CharacterId.Calea:
-                    if (p is AnticipationPower sense && sense.WorthUsing()) { input.Power = true; Status = "anticipe"; return; }
+                    if (!(Zone && Zone.HoldsVigilance) && p is AnticipationPower sense && sense.WorthUsing()) { input.Power = true; Status = "anticipe"; return; }
                     break;
                 case CharacterId.Caleon:
                     foreach (var c in ChameleonCharacter.All)

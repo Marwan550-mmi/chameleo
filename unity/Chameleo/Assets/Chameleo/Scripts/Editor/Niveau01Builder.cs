@@ -359,39 +359,49 @@ namespace Chameleo.EditorTools
             return b;
         }
 
-        // ------------------------------------------------------------------ palier 1 : les pierres de couleur (ruisseau x −2 → 8,2)
+        // ------------------------------------------------------------------ palier 1 : les pierres du ruisseau (ruisseau x −2 → 8,2)
+
+        /// <summary>Palier 1 : roche beige des quatre pierres, rouge sombre des fissures, lueur crème de la révélation. Aucune n'est la couleur d'un caméléon.</summary>
+        static readonly Color RockTint = new Color(0.74f, 0.69f, 0.6f), TrapCrack = new Color(0.42f, 0.015f, 0.04f), RockGlow = new Color(1f, 0.95f, 0.82f);
+
+        /// <summary>Dessus des quatre pierres : la texture des pierres d'origine, avec la teinte de roche (nouveau matériau, les anciens ne changent pas).</summary>
+        static Material RockTop()
+        {
+            var m = ChameleoSetup.SaveMaterial("M1_Pierre_Ruisseau", RockTint, 0.18f);
+            if (mats.TryGetValue("M_Hex_Violet", out var source) && source) m.SetTexture("_BaseMap", source.GetTexture("_BaseMap"));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
 
         static PuzzleZone Palier1(GameObject interGo)
         {
-            var z = Zone1<Palier1Couleurs>("Pierres", 1, "Les pierres de couleur",
-                "Deux pierres de couleur tiennent : la violette, que Caléane révèle, puis l'orange, que Caléo stabilise. Les pierres nues et fissurées sont des pièges que Caléa repère.",
+            var z = Zone1<Palier1Couleurs>("Pierres", 1, "Les pierres du ruisseau",
+                "Deux pierres sont intactes : elles tiennent pour tout le monde, et Caléane les révèle. Les deux pierres fissurées sont des pièges, que Caléa repère.",
                 W(3f, 0f), interGo, "SPAWN_Z1_");
             var hints = Hints(z);
-            var crackMat = Mat("M1_Fissure_Pierre", CollapsingTile.CrackRest);
-            // code couleur des pouvoirs (premier palier du jeu : on l'apprend ici) : la pierre révélée par Caléane est violette,
-            // celle que Caléo stabilise orange. Les pièges sont colorés eux aussi, une violette et une orange (retour de la
-            // professeure, décembre 2026 : garder une part de réflexion) : seules de fines fissures les trahissent, le prisme de
-            // Caléane n'allume que les bonnes pierres et Caléa entoure les pièges de bleu. Un piège cède dès qu'on s'y pose.
-            SinkingPlatform Stone(string name, string topMaterial, Color tint, bool trap, bool needsCaleo, int seed)
+            var crackMat = ChameleoSetup.SaveMaterial("M1_Fissure_Piege", TrapCrack, 0.1f);
+            var rock = RockTop();
+            // demande de décembre 2026 : les quatre pierres ont la même teinte de roche, qui n'est la couleur d'aucun caméléon (une couleur
+            // laissait croire à un ordre entre eux). Seules les deux pierres pièges sont fissurées ; elles cèdent dès qu'on s'y pose.
+            SinkingPlatform Stone(string name, bool trap, int seed)
             {
                 var vis = I("INT_Z1_Plateforme_" + name);
                 var surface = C("COL_INT_Z1_Plateforme_" + name);
-                if (mats.TryGetValue(topMaterial, out var top) && top)
+                if (rock)
                     foreach (var r in vis.GetComponentsInChildren<Renderer>())
-                        r.sharedMaterials = r.sharedMaterials.Select(m => m && m.name.StartsWith("M_Hex_") && m.name != "M_Hex_Pierre" ? top : m).ToArray();
+                        r.sharedMaterials = r.sharedMaterials.Select(m => m && m.name.StartsWith("M_Hex_") && m.name != "M_Hex_Pierre" ? rock : m).ToArray();
                 var p = vis.gameObject.AddComponent<SinkingPlatform>();
                 p.surface = surface ? surface.GetComponent<Collider>() : null;
                 p.visual = vis;
                 p.trap = trap;
-                p.needsCaleo = needsCaleo;
-                p.color = tint;
+                p.color = RockGlow;
                 if (trap)
                 {
                     if (surface)
                     {
                         surface.gameObject.AddComponent<UnsafeGround>();
                         var b = surface.GetComponent<Collider>().bounds;
-                        var cracks = SalleTemoinMeshes.Show("Fissures", vis, SalleTemoinMeshes.Cracks(seed, 1.15f), crackMat,
+                        var cracks = SalleTemoinMeshes.Show("Fissures", vis, SalleTemoinMeshes.Cracks(seed, 1.15f, 0.17f, 1.55f, "Fissures_Piege_"), crackMat,
                                                             new Vector3(b.center.x, b.max.y + 0.03f, b.center.z), Quaternion.identity, Vector3.one);
                         cracks.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
                     }
@@ -399,14 +409,14 @@ namespace Chameleo.EditorTools
                     d.label = "Pierre piège";
                     d.radius = 1.7f;
                 }
-                else Reveal(z, hints, vis, Color.Lerp(tint, Color.white, 0.35f), vis.GetComponentsInChildren<Renderer>());
+                else Reveal(z, hints, vis, RockGlow, vis.GetComponentsInChildren<Renderer>());
                 return p;
             }
-            var first = Stone("Bleu", "M_Hex_Violet", Violet, false, false, 0);
-            var orange = Stone("Orange", "M_Hex_Orange", Orange, false, true, 0);
-            Stone("Vert", "M_Hex_Orange", Orange, true, false, 5).delay = 0f;
-            Stone("Violet", "M_Hex_Violet", Violet, true, false, 11).delay = 0f;
-            z.path = new[] { first, orange };
+            var first = Stone("Bleu", false, 0);
+            var second = Stone("Orange", false, 0);
+            Stone("Vert", true, 5).delay = 0f;
+            Stone("Violet", true, 11).delay = 0f;
+            z.path = new[] { first, second };
             z.startTakeoff = Empty("Elan_Pierres", z.transform, WG(-2.45f, 1.8f)).transform;
             z.landing = Empty("Rive_Arrivee", z.transform, WG(8.75f, 1.8f)).transform;
             Exit(z, 10.4f, WG(13f, 0f));

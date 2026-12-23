@@ -11,6 +11,9 @@ namespace Chameleo.Level03
         public Crossing[] crossings = new Crossing[0];
         readonly Dictionary<ChameleonCharacter, Crossing> current = new Dictionary<ChameleonCharacter, Crossing>();
 
+        /// <summary>Faux : une autre traversée du même gouffre convient mieux à ce caméléon (piliers jumeaux du palier 3).</summary>
+        protected virtual bool Allows(Crossing x, ChameleonCharacter c) => true;
+
         public Crossing Next(ChameleonCharacter c)
         {
             if (c.Tongue.Target is TongueAnchor anchor)
@@ -19,7 +22,7 @@ namespace Chameleo.Level03
             bool airborne = !c.Motor.IsGrounded || c.State != CharacterState.Normal;
             if (airborne && current.TryGetValue(c, out var last) && last != null) return last;
             foreach (var x in crossings)
-                if (c.Feet.z < x.takeoff.position.z + PastTakeoff) return current[c] = x;
+                if (c.Feet.z < x.takeoff.position.z + PastTakeoff && Allows(x, c)) return current[c] = x;
             return current[c] = null;
         }
 

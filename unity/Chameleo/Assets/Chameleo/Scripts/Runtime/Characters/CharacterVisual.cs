@@ -173,6 +173,10 @@ namespace Chameleo
             rootBone.position = visualRoot.TransformPoint(cur);   // pas de dérive horizontale des clips
         }
 
+        /// <summary>Accélération maximale des clips de marche. Camouflé, on avance à 2,4 m/s avec un clip fait pour 0,42 à 0,54 m/s : au
+        /// même plafond que la course, les pieds glissaient (surtout Caléon et Caléane).</summary>
+        const float MaxStepRate = 3.3f, MaxSneakRate = 5.8f;
+
         void UpdateClip()
         {
             if (!HasClips || Time.time < oneShotUntil) return;
@@ -200,7 +204,7 @@ namespace Chameleo
             else idleSince = Time.time;
             Play(clip, clip == "Run" || clip == "Walk" ? 0.12f : 0.18f);
             float natural = clip == "Walk" ? owner.Definition.walkClipSpeed : clip == "Run" ? owner.Definition.runClipSpeed : clip == "Hide" ? owner.Definition.sneakClipSpeed : 0f;
-            if (natural > 0f && anim[clip] != null) anim[clip].speed = Mathf.Clamp(speed / natural, 0.5f, 3.3f);   // pieds calés sur le sol
+            if (natural > 0f && anim[clip] != null) anim[clip].speed = Mathf.Clamp(speed / natural, 0.5f, clip == "Hide" ? MaxSneakRate : MaxStepRate);   // pieds calés sur le sol
             if (clip == "Run" && Time.time > nextDust) { nextDust = Time.time + 0.34f; FxFactory.Burst(FxKind.Dust, owner.Feet, DustColor, 0.22f); }
         }
 

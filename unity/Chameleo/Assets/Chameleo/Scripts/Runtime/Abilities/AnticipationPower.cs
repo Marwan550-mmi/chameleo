@@ -13,7 +13,7 @@ namespace Chameleo
     /// </summary>
     public class AnticipationPower : PowerAbility
     {
-        const float DangerMarkRadius = 1.1f, GroundProbe = 6f, KnownFor = 25f, WarnCooldown = 12f, UsefulRange = 7f;
+        const float DangerMarkRadius = 1.1f, GroundProbe = 6f, KnownFor = 25f, WarnCooldown = 12f, UsefulRange = 7f, SharedAlertRadius = 4.5f;
         /// <summary>Un ennemi repéré par Caléa met ce facteur de temps en plus à remarquer un caméléon (l'équipe sait où il regarde).</summary>
         public const float WarnedDetectFactor = 2.5f;
 
@@ -72,29 +72,36 @@ namespace Chameleo
         protected override bool Execute()
         {
             var labels = new List<string>();
+            int announced = 0;
+            var marked = new List<Vector3>();
             foreach (var d in Registry<IDanger>.All)
             {
                 if (d == null || !d.IsDangerActive) continue;
                 if (Vector3.Distance(d.DangerPosition, Owner.Center) > Settings.range) continue;
-                labels.Add(d.DangerLabel);
                 d.Anticipate(Settings.duration, Owner);
                 known[d] = Time.time;
+                announced++;
+                if (d is ISelfAnnounced) continue;                         // le décor prévient déjà : rien de plus à l'écran
+                labels.Add(d.DangerLabel);
                 PowerMark.Outline(Ground(d.DangerPosition), DangerMarkRadius, Owner.Definition.color, Settings.duration);   // contour lumineux autour du danger
                 // pastille « ! » dessinée par-dessus le décor : visible derrière un rocher, gardée au bord de l'écran hors du cadre
-                if (d is Component c && c && !WorldBubble.HasAlert(c.transform)) WorldBubble.ShowAlert(c.transform, Settings.duration);
+                // (une seule par groupe de dangers voisins : empilées, elles cachaient les personnages)
+                bool alone = !marked.Exists(p => Vector3.Distance(p, d.DangerPosition) < SharedAlertRadius);
+                marked.Add(d.DangerPosition);
+                if (alone && d is Component c && c && !WorldBubble.HasAlert(c.transform)) WorldBubble.ShowAlert(c.transform, Settings.duration);
             }
             var path = DormantPath();
             path?.Awaken(Settings.duration, Owner);
-            LastDetectedCount = labels.Count;
+            LastDetectedCount = announced;
             FxFactory.Pulse(Owner.Feet, Settings.range, Owner.Definition.color);
             AudioManager.Play(Sfx.Anticipate, Owner.Center);
-            GameEvents.RaisePowerHit(Owner, PowerType.Anticipation, labels.Count);
+            GameEvents.RaisePowerHit(Owner, PowerType.Anticipation, announced);
             if (labels.Count > 0)
             {
                 string text = GameText.CaleaSpotted(Owner.Definition.displayName, labels);
                 NotificationCenter.Post(NoticeKind.Alert, text, Owner.Definition.color, "vigilance:" + text, WarnCooldown);   // un seul message, au milieu
             }
-            else if (path == null) Say("Rien à signaler");
+            else if (path == null && announced == 0) Say("Rien à signaler");
             return true;
         }
     }

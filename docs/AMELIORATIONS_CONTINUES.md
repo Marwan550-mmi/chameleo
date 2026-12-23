@@ -284,15 +284,244 @@ au bord du ravin, sans chute) ; trois messages « ERROR: Shader » dans la conso
   - Palier 4 plus long dans Chrome (70 s) que dans l'éditeur (38 s).
   - Pieds qui glissent environ 10 % du temps de marche pour Caléon et Caléane.
   - Si un joueur prend Caléane et ne fait rien, le palier 1 n'avance pas.
-  - Les matériaux d'eau, d'écume et de cascade modifiés ne sont pas commités (liste des fichiers interdits) : les couleurs des cascades viennent de `Niveau02Builder.Cooperation.cs` et sont dans le build WebGL.
+  - Les matériaux d'eau, d'écume et de cascade de la map 2, d'abord laissés hors commit (liste des fichiers interdits), ont été publiés ensuite avec l'accord du responsable (`99232d3`).
 - Non fait : partie au clavier dans Chrome et test sur un vrai téléphone.
 
 ## 22/12/2026 — Vérifications après la map 2
 
-- **Map 1, palier 6, Caléo : encore ouvert.** `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (4 essais par passage) :
+- **Map 1, palier 6, Caléo : non reproduit, à surveiller.** `M1_Palier6_apres_une_longue_attente_Caleo_repart_sans_sauter` (4 essais par passage) :
   - réussi une fois dans la série des maps 1 et 2 ;
   - lancé pour 10 passages, arrêté au deuxième par un échec : aucun saut de dégagement de Caléo, mais une chute dans l'équipe au quatrième essai. On ne sait pas encore qui est tombé. Le jeu tournait en même temps dans Chrome et ralentissait le test.
-  - Seconde série interrompue avant tout résultat (mémoire du Mac saturée). Les 10 passages restent à faire.
+  - Seconde série interrompue avant tout résultat (mémoire du Mac saturée).
+  - **Soir du 22/12, Mac au calme : 10 passages réussis sur 10** (40 essais, aucune chute, aucun saut de dégagement).
+  - Nouveau test `M1_Palier6_longue_attente_a_faible_cadence` (6, 8, 10, 15 images/s et cadence irrégulière) : 5 sur 5, 20 essais sans chute. À cadence fixe les essais d'une même série se ressemblent beaucoup : la preuve est moins forte que le nombre ne le laisse croire.
+  - La chute vue une fois n'a pas été reproduite, sa cause reste inconnue : aucun code du jeu modifié. Si elle revient, le test écrit maintenant qui tombe, pourquoi, et ses 26 dernières images.
 - **Map 1, palier 3, levier** : vu dans Chrome (build `v=202612221515`, bots) ; le cercle doré, le halo et le rayon se voient bien. Rien à corriger.
 - **Trois shaders « not supported »** : internes à Unity (URP), 21 Ko en tout. Ils contiennent des passes écrites pour un niveau graphique (4.5) que WebGL 2 n'a pas : copie multi-échantillons, débogage HDR, fondu par stencil (mode non choisi dans les réglages du projet). Aucun effet visible trouvé. Les retirer demanderait de modifier le paquet URP ; le message n'est pas masqué.
-- Non fait : plusieurs parties complètes à la suite dans le navigateur.
+- **Parties à la suite dans Chrome** (bots, build `v=202612221515`, deux séries dans la même page) :
+  - maps 1 puis 2 : 0 chute, environ 60 images/s, mémoire de la page de 367 à 398 Mo ;
+  - maps 1, 2 puis 3 : toutes terminées, 421 Mo à la fin ; map 1 sans chute mais un à-coup de 1,9 s au palier 3 (des recherches sur le disque tournaient en même temps), map 2 avec 2 chutes, map 3 sans chute ;
+  - pause, retour à l'accueil, choix du caméléon, nouvelle partie et « Recommencer le monde » : progression remise à zéro. Le compteur d'éclats, lui, est conservé exprès.
+- **Map 2, palier 4 : Caléo n'atteignait jamais le serpent caché dans le navigateur.** L'équipe attend à l'abri, Caléo part 12 m plus loin et le bord de l'image l'arrêtait 3 m trop tôt : camouflage vidé, repéré, renvoyé. Les bots finissaient par passer sans l'assommer, en 55 à 71 s.
+  - Correction (`Palier4Serpents.CoopSpreadBonus`) : le cadre s'élargit tant que le gardien repéré n'est pas assommé, pour les joueurs aussi.
+  - Pourquoi les tests ne le voyaient pas : la map 2 était testée en 640 × 480. Les paliers et audits des maps 2 et 3 (nouvelle map 3) passent en 16:9.
+  - Tests (éditeur, bots) : nouveau `Palier4_Caleo_atteint_le_gardien_en_16_9`, 0 sur 3 avant, 3 sur 3 après, 27 s sans chute. Ensuite 43 sur 43 (map 2, paliers de la map 3, audits) ; audits complets : map 2 en 177 s, map 3 en 128 s, aucune chute.
+  - Chrome (bots, build `v=202612221815`) : palier 4 en 39 s au lieu de 65 à 74 s ; map 2 complète en 189 s, 8 étapes sur 8, aucune chute, environ 60 images/s, aucun à-coup de plus de 0,25 s pendant le jeu.
+  - Reste : une chute isolée à la langue au palier 3 de la map 2 dans un des tests, rattrapée au point de contrôle.
+
+## 22/12/2026 — Map 3 : préparation (lecture seule, aucune correction faite)
+
+Scène de la campagne : `Niveau03_GrottesLumiere`, construite par `Niveau03LumiereBuilder.cs`. L'ancienne map 3 (`Niveau03_GrottesCristal`) n'est pas concernée. Relevé fait dans le code et les matériaux, sans lancer le jeu : les lignes « à confirmer » doivent être vues en jeu avant toute correction. Début du travail seulement quand la map 1 est stable (palier 6 : 10 passages sur 10).
+
+| Ordre | Écart avec les maps 1 et 2 | Constat | Fichiers |
+|---|---|---|---|
+| 1 | État de départ | À mesurer d'abord : tests `M3L_*`, `Audit_map3_quatre_bots`, puis une partie dans Chrome (chutes, attentes, images/s) | `NouvellesMapsTests.cs`, `AuditGameplayTests.cs` |
+| 2 | Pauses | Établi : cinq présentations d'épreuve (paliers 1, 2, 4, 5, 6) bloquent les commandes ; retirées de la map 1 à la demande de la professeure. La map 2 en garde quatre au catalogue | `TrialTeaserCatalog.cs` |
+| 3 | Repères au sol | Établi : aucun signe de pouvoir au sol (`PowerFloorSign`), présent sur les maps 1 et 2. Utile surtout au cristal bloquant, au sentier et au levier | `Niveau03LumiereBuilder.cs`, modèle : `Niveau02Builder.Cooperation.cs` |
+| 4 | Coopération | Établi : le palier 3 se franchit chacun pour soi à la langue ; au palier 5, le bouclier de Caléon prévu par la fiche n'est pas demandé ; au palier 6, les bots tirent le levier sans attendre que Caléane le révèle | `CrossingCourse.cs`, `ShelterCrossing`, `Palier6PontPierre.cs` |
+| 5 | Chutes | À confirmer : pas de bord protégé au palier 3 ni sur le sentier (2,6 m de large), alors que la map 2 a une corniche invisible | `Niveau03LumiereBuilder.cs` |
+| 6 | Joueur inactif | À confirmer : la serrure de couleurs (palier 2) attend les quatre caméléons ; un joueur qui ne fait rien peut bloquer l'équipe. Même question au cristal violet | `ColorLock.cs`, `Palier1PontCristal.cs` |
+| 7 | HUD | Établi : kit illustré actif sur les maps 1 et 2 seulement ; la map 3 garde l'ancien HUD (kit Cristal non activé) | `HudKit.cs` |
+| 8 | Lueurs | Établi : `M_Cristal_Sur_Violet` a une couleur de lueur mais pas le mot-clé `_EMISSION`. Les quatre `M_Cristal_Eteint_*` sont dans le même cas, mais ils doivent paraître éteints avant la finale : ne pas les rallumer par une passe globale | `Niveau03LumiereBuilder.cs` |
+| 9 | Caméra | À confirmer : décalage plus haut (16 m) et grandes stalactites devant l'équipe ; l'estompage existe déjà et a un test (`Map3_palier3_aucune_paroi_ne_cache_l_equipe`) | `Niveau03LumiereBuilder.cs`, `ComprehensionTests.cs` |
+
+- Déjà acquis, car commun à toutes les maps : le saut toujours accepté au sol, même sur une image longue.
+- À ne pas toucher sans accord : `M_Pont_Cristal`, `M_Predateur`, matériaux d'eau et de cascade de la map 3 (liste des fichiers interdits). Le constructeur les modifie : ils resteront hors commit après une reconstruction.
+
+## 22/12/2026 — Map 3 : lisibilité et coopération (première étape)
+
+- **Image** : lumière d'ambiance et soleil plus forts, halo réduit ; cristaux et veines ramenés sous le blanc dans le navigateur (`KeepCrystalColours`). Les cristaux éteints de la finale ne changent pas.
+- **Pouvoirs** : repères au sol et frise aux paliers 1 (Caléane), 2 (Caléo), 4 (Caléa) et 6 (Caléane puis Caléo).
+- **Commandes** : les cinq présentations qui les bloquaient sont retirées, comme sur la map 1.
+- **Palier 6** : le levier est caché ; Caléane le révèle, Caléo le tire. Sans action de Caléane, il apparaît après 45 s.
+- **Défaut trouvé dans Chrome, corrigé** : la créature du palier 5 chassait encore au palier 6 et frappait l'équipe devant le levier (4 chutes dans chacune de trois parties). Elle ne chasse plus que pendant son palier (`activeDuring`). Test sur six moments d'arrivée : 1 échec avant, 0 après.
+- **Parois rouges** : une reconstruction a produit une carte de reflets saturée (pic 3364, normal 6,8). Un nouveau calcul ne reprend plus les reflets du précédent, jusqu'à quatre essais puis une erreur. L'origine de la saturation n'est pas connue et ce rattrapage n'a pas encore servi.
+- **Diagnostic** : `?journal` écrit aussi chaque chute avec sa cause (`CHAMELEO_CHUTE`).
+- Tests (éditeur, bots) : 26 sur 26. Chrome (bots, build `v=202612221851`, une partie) : 7 étapes sur 7 en 85 s, aucune chute, environ 60 images/s après le chargement, aucun à-coup de plus de 0,25 s.
+- Non commités (liste interdite) : sept matériaux de cristaux et deux profils `PP_Niveau03_Lumiere*`. Le build contient les nouvelles couleurs ; le projet Unity ne les a qu'après une reconstruction de la scène.
+- Reste : coopération des paliers 3 et 5, bords du palier 3 et du sentier, `M_Cristal_Sur_Violet`, HUD, caméra. Map 4 : son rapace n'a pas non plus de limite de palier, à tester.
+- **Joueur absent, paliers 1 et 2 : pas de défaut.** Si un autre joueur est actif, un bot relaie l'absent après 60 s et l'épreuve se termine (`Joueur_absent_relaye_l_epreuve_se_termine`, 8 cas sur 8, éditeur). Un joueur seul qui s'arrête est attendu par les bots : règle existante, conservée. Ce relais est commun à toutes les maps ; la remarque sur Caléane au palier 1 de la map 2 est donc à revérifier avec un second joueur actif.
+
+## 22/12/2026 — Map 1, palier 1 : pierres neutres et pièges fissurés
+
+- Demande : des pierres qui ne rappellent aucun caméléon (leurs couleurs faisaient croire à un ordre) et des fissures sur les pièges seulement. Remplace le choix précédent des pièges colorés comme les bonnes pierres.
+- Quatre pierres de la même roche beige (`M1_Pierre_Ruisseau`), larges fissures rouge sombre sur les deux pièges (`M1_Fissure_Piege`), lueur crème à la révélation. Palier renommé « Les pierres du ruisseau » ; consignes et indices réécrits.
+- Défaut corrigé : un piège sans délai calculait 0 / 0 pour son tremblement (rotation invalide sur une image).
+- Tests (éditeur) : 10 sur 10, dont le nouveau `M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent`. Chrome (bots, build `v=202612221925`, une partie) : map 1 en 103 s, 8 étapes sur 8, aucune chute, aucun à-coup de plus de 0,25 s.
+- Position inchangée : dans le sens de la marche, la première bonne pierre est à gauche et la première à droite est un piège. À confirmer par l'utilisateur, comme la règle de la seconde pierre qui vacille jusqu'à Caléo.
+- À surveiller : `SinkingPlatform.ClosestPoint` interroge une collision que Unity n'accepte pas (message répété dans le journal) ; la portée de la Force de Caléo sur la pierre qui vacille est à vérifier.
+
+## 22/12/2026 — Map 2 : points restés ouverts
+
+- **Palier 1, Caléane inactive** : si la joueuse ne touche à rien depuis 20 s et que l'épreuve dure depuis plus de 45 s, le pont se montre seul. Active, son pouvoir reste nécessaire (`Palier1_Caleane_inactive_ne_bloque_pas_l_equipe`, les deux cas).
+- **Pieds qui glissent** : camouflés, les caméléons avancent à 2,4 m/s, mais le clip accroupi était plafonné à 1,4 m/s pour Caléon et Caléane. Plafond relevé pour ce clip (`MaxSneakRate`). Audit de la map 2 : 11 % du mouvement avant, 0 % après.
+- **À-coups** : aucun de plus de 0,25 s dans trois parties complètes dans Chrome. Ceux relevés plus tôt (jusqu'à 1,8 s) ne se sont pas reproduits ; leur cause n'est pas connue et rien n'a été changé pour eux.
+- **Texte** : la carte de la map 1, dans le choix du monde, ne parle plus de pierres de couleur.
+- Tests (éditeur) : 26 sur 26, map 2 complète en 178 s sans chute.
+- Chrome (bots, build `v=202612221943`), même page : partie en 188 s, retour au menu, nouvelle partie en environ 180 s ; 8 étapes sur 8 et aucune chute à chaque fois, palier 4 en 35 à 40 s, environ 60 images/s après le chargement.
+- Non fait : partie au clavier et test sur un vrai téléphone.
+
+## 22/12/2026 — Map 1, palier 1 : ordre libre
+
+Décision de l'utilisateur : Caléo n'a plus à passer le premier sur la deuxième bonne pierre. La disposition des quatre pierres reste la même (la première à droite est un piège).
+
+- Les deux pierres intactes tiennent pour les quatre caméléons, sans vaciller. Caléane (révèle) et Caléa (repère les pièges) sont des aides.
+- Les bots passent un par un sur chaque pierre ; un joueur immobile sur une pierre ne les bloque pas.
+- Objectif, indices, repère au sol et frise ne demandent plus Caléo.
+- Tests adaptés à la nouvelle règle, aucun désactivé : `M1_Palier1_pierres_de_couleur_Caleo_stabilise_l_orange` devient `M1_Palier1_les_quatre_bots_traversent_sans_ordre` ; `M1_Palier1_les_pieges_cassent_au_contact_les_autres_tiennent` vérifie aussi la deuxième pierre, sans Caléo. Nouveaux : `M1_Palier1_chacun_peut_passer_le_premier` (quatre cas) et `M1_Palier1_un_seul_bot_par_pierre`.
+- Reflets : le premier calcul de la carte était saturé (pic 1866) ; le nouvel essai automatique l'a corrigé (pic 11,1). Première fois que cette reprise sert vraiment.
+- Tests (éditeur) : 15 sur 15 ; chacun passe le premier en 5 à 6 s ; les quatre bots en 14,6 s, jamais deux sur la même pierre ; map complète en 109 s sans chute.
+- Chrome (bots, build `v=202612222024`) : 101 s, 8 étapes sur 8, aucune chute, aucun à-coup de plus de 0,25 s.
+
+## 22/12/2026 — Écran dégagé : plus de bulles en haut, un seul indice sur le côté (quatre maps)
+
+Demande de l'utilisateur : trop de bulles de texte ; l'ordre des pouvoirs est déjà au sol ; l'indice « i » seulement sur le côté, un par palier, si l'équipe ne comprend vraiment pas.
+
+- **Panneau des pouvoirs** (`PowerRelay`) : plus jamais affiché. La logique `IPowerRelay` reste, elle sert aux repères au sol.
+- **Repères au sol** (`PowerSigns`) : seul rappel de l'ordre. Ceux des scènes sont gardés ; il en est posé un au lancement là où il manque (map 4, paliers 1 à 4), sur un sol qui porte toutes les pastilles.
+- **Indice** (`CaleaTutor`) : à droite sous la jauge, après **45 s** sans progrès (avancer de 2 m, franchir une étape, consigne qui change). Un seul par palier, 8 s au plus, retiré dès que l'équipe avance. Après 75 s, les pistes du décor brillent, sans texte.
+- **Retirés** : consigne au milieu de l'écran, accueil, explication des commandes, conseils de Caléa et Caléane, conseils des leviers, phrases des bots qui donnent la solution.
+- **Gardés, à confirmer** : titre du palier (1,9 s), sauvetage, éclat trouvé, mauvais levier, danger repéré par Caléa, chute de l'équipe, connexion d'une manette (tous à droite) ; alerte du courant ; répliques courtes au-dessus des personnages ; cartes de présentation d'épreuve.
+- **Langue** (`TonguePrompt`) : « Utiliser la langue » et le logo du bouton du téléphone, seulement quand elle est indispensable et qu'un joueur est à portée. Au clavier et à la manette, la touche est écrite en plus. Un anneau au-dessus de l'image garde son repère au bord de l'écran.
+- **Tests** : nouveaux `IndicesTests`. Adaptés, aucun désactivé : les deux tests de la frise deviennent `M1_Ordre_des_pouvoirs_au_sol_suit_le_relais_sans_panneau` ; `Guide_Calea_…`, `M1_Palier7_la_consigne_…` et `Map1_encart_du_guide_…` suivent la nouvelle règle.
+
+## 22/12/2026 — Map 3 : coopération des paliers 3 et 5, pont de cristal
+
+- **Palier 3** : le dernier anneau attend la révélation de Caléane (il se montre seul si elle est inactive). **Palier 5** : le dôme de Caléon protège de la chose du noir.
+- **Palier 1, blocage corrigé** : le porteur du cristal relais pouvait être arrêté par le bord de l'image, et le dernier restait seul de l'autre côté. L'équipe attend maintenant près de la sortie du pont et la caméra recule un peu plus (`Joueur_absent_relaye_…`, 8 cas sur 8).
+- Tests (éditeur) : grande série de 82, 80 réussis. Un échec venait de l'ancienne règle du guide (test adapté, réussi ensuite). L'autre est sur la map 4 : bots coincés sur la rampe finale ; il passe une fois sur deux, défaut antérieur, laissé à la refonte complète de la map 4.
+- Chrome (bots, build `v=202612222126`), à la suite dans la même page : map 1 en 101 s, map 2 puis map 3 terminées, aucune chute, environ 60 images/s, aucun à-coup de plus de 0,25 s. La fenêtre a été fermée au début de la map 4, rejouée à part : paliers 1 à 4 réussis, puis bots bloqués sur la rampe finale (partie non terminée en 200 s), laissé à la refonte de la map 4 comme décidé par l’utilisateur.
+- Chrome, joueur immobile au clavier : l'indice « Posez-vous à deux sur les fleurs violettes. » apparaît à droite après le blocage, disparaît seul et ne revient pas. Captures avant et après prises sur les quatre maps.
+- Non fait : téléphone réel, partie complète au clavier.
+
+## Retrait de l'ancienne map 3 (22/12/2026)
+
+Demande de l'utilisateur : ne garder que la nouvelle map 3 (`Niveau03_GrottesLumiere`). Aucun menu ni enchaînement du jeu ne menait à l'ancienne ; elle restait visible dans l'éditeur et pesait dans le projet.
+
+- Copie complète faite et vérifiée fichier par fichier avant le retrait : `~/Documents/Chameleo_Jeu/Ancienne_map3_2026-12-22`.
+- Retirés (70 fichiers, 16 Mo, plus leurs `.meta`) : la scène, `niveau_03_cristal.fbx`, 22 matériaux `M3_*`, le dossier `Art/Niveau03/Materials`, les fichiers générés de la grotte (NavMesh, post-traitement, arc-en-ciel, anneau, stalactite), l'image du monde, l'outil `Niveau03Probe`.
+- Gardés, car utilisés ailleurs : `Cristal_Prisme.asset`, `CrossingCourse`, les mécaniques `Level03/*` et les pièces partagées de `Niveau03Builder` (lueur, lumière, cristal, accroche).
+- Tests retirés, car ils ne portaient que sur cette map : `Map3BotsTests`, `Audit_ancienne_map3_quatre_bots`, `Diag_map3_palier4_vers_5`, `Ancienne_map3_objectifs_uniques_et_reussites`. Le test de la campagne vérifie maintenant que l'ancienne scène et son image sont introuvables.
+- `nextScene` de la map 2 pointe vers `Niveau03_GrottesLumiere` (sans effet en jeu : le catalogue décidait déjà).
+- Bande-annonce : la vidéo et les rushes déjà tournés ne changent pas. Sept plans `m3_*` décrivent encore l'ancienne scène ; un nouveau tournage les saute et le note. Pour les refaire, reprendre la scène dans la copie ou les recadrer dans la nouvelle map.
+- Contrôle : aucun fichier du projet ne référence un identifiant retiré.
+
+## HUD des maps 3 et 4, alignement et ligne sous les paliers (22/12/2026)
+
+Demandes de l'utilisateur : un habillage propre à la map 3 (cristal) et à la map 4 (canopée), « aligner les HUD », « relever en hauteur l'annonce de palier et l'avancement », « supprime le texte en dessous des paliers sur toutes les maps ».
+
+- Une seule logique de HUD, trois habillages choisis par la map (`HudKit`) : forêt (maps 1 et 2, inchangé), cristal (map 3), canopée (map 4). Pièces découpées telles quelles dans les maquettes fournies (`docs/hud/kit_foret/*.svg`, `pieces-cristal.json`, `pieces-canopee.json`). Habillés : bandeau de palier, progression, jauge, alerte et indice, encart du guide, badges, fond des jauges au-dessus des caméléons.
+- Jauge d'attachement par segments entiers sur les maps 3 (12 cristaux) et 4 (14 planches) : `SegmentFill`. Le dernier segment et l'étoile ne s'allument qu'à 100 %. Les couleurs de la fusion suivent la forme des segments.
+- Alignement identique sur les quatre maps : progression (marge gauche), annonce (centrée) et jauge (marge droite) ont leur milieu sur la même ligne, en haut ; badges centrés en bas ; messages à droite, sous la jauge.
+- Ligne « Map · Palier · titre » sous la progression supprimée du code sur toutes les maps, finale comprise. Cela règle le doublon avec l'annonce. **À dire à Marwan** : cette ligne et la frise des pouvoirs ont été retirées à la demande de l'utilisateur.
+- Non habillés, car absents pendant une partie : carte « Rejoindre » (retirée du jeu le 18/12) et bandeau de sous-titre. Les cartes de présentation d'épreuve gardent leur carte crème.
+- Musique de victoire : vue une fois vide (0 s) dans une longue série de tests, cause non prouvée. Elle est maintenant recalculée si elle a été vidée.
+- Tests dans l'éditeur : `HudMapsTests` (nouveau : habillage, alignement, marges, aucun chevauchement, aucun texte sous la progression, segments à 0, 35, 70 et 100 %), `InterfaceTests`, `FusionTests`, `GuidageMap1Tests` réussis. Test adapté : `M1_Leviers_sans_panneau_fleche_au_dessus_de_qui_doit_agir` lisait la ligne supprimée ; il vérifie maintenant son absence.
+
+- Chrome (bots, build final) : maps 1, 2 et 3 enchaînées et terminées, aucune chute, environ 60 images/s, aucun à-coup de plus de 0,25 s. Annonce, progression et jauge vues alignées sur les quatre maps en 1280×720. Non refait : fin de la map 4 (blocage connu de la rampe finale, laissé à sa refonte), 1920×1080, états de la jauge à 35, 70 et 100 % dans Chrome (vérifiés dans l’éditeur), téléphone réel.
+
+## Refonte complète de la map 3 — Les grottes de lumière (23/12/2026)
+
+> Les épreuves décrites ici ont été simplifiées le même jour : voir « Map 3 rendue simple » plus bas, qui fait foi.
+
+Sauvegarde avant travaux : `Sauvegarde_map3_avant_refonte_2026-12-23`, hors du projet. Décor de travail : `blender/levels/niveau_03_aventure.blend`, produit par `blender/scripts/refonte/n3_aventure.py` à partir de `niveau_03_refonte.blend` (gardé intact). Scène : `Niveau03LumiereBuilder`.
+
+| Palier | Épreuve | Qui agit |
+|---|---|---|
+| 1 Le pont des deux rives | Trois roches identiques, une seule cache la dalle : le prisme la désigne, la Force la brise. Le pont ne tient que si quelqu'un reste sur une dalle, d'une rive puis de l'autre | Caléane → Caléo, puis relais à plusieurs |
+| 2 Les orgues de cristal | Suite de couleurs à rejouer, puis un accord joué à quatre en même temps ; Caléo brise le cristal | les quatre |
+| 3 Les piliers jumeaux | Un pilier sur deux est creux (tiré au sort) : la Vigilance le sent ; le dernier anneau n'apparaît qu'avec le prisme | Caléa → Caléane, langue pour tous |
+| 4 Le sentier obscur | Le chemin s'éclaire sous la Vigilance, des aiguilles tombent de la voûte : passer sous le dôme | Caléa → Caléon |
+| 5 Le nid de la Lucioche | Trois manches : prisme pour trouver le bon cocon, Vigilance pour voir l'ombre du piqué, dôme pour sonner la Lucioche, Force pour ouvrir le cocon. On lui rend sa lumière, elle devient alliée | les quatre |
+| 6 Le pont vivant | Prisme sur le levier, Force pour lever le pont, Vigilance puis dôme face aux jets de braise | les quatre |
+| Finale Fusion de lumière | Chacun sur le socle de sa couleur : quatre rais réveillent le cœur, la couleur rallume les cristaux de la grotte | les quatre |
+
+- **Bots** : un bot n'agit pas à la place d'un joueur humain présent. Il aide et attend ; il ne prend le relais qu'après 60 s sans progrès (`CavePace`), pour ne jamais bloquer une partie.
+- **Couleurs** : orange, bleu, vert et violet servent aux pouvoirs et à leurs mécanismes. Les dangers imminents sont rouges, l'ombre d'un danger vue par Caléa est bleue. Pastilles numérotées au sol à l'entrée de chaque épreuve (`IPowerRelay`), sans donner la solution (bonne roche, bon pilier, bon cocon).
+- **Lucioche** : vrai modèle animé et vraie texture, opaque, à la place de la larve translucide. Elle dort, tourne, vise, pique, mord, est sonnée, se relève, puis accompagne l'équipe.
+- **Décor** : une teinte par galerie (givre, rose, lagon, nuit, miel, braise, lune), gradins de basalte, géodes, chemin dallé, quatre cascades, fleuve de braise.
+- **Liseré rouge sur toutes les roches** : le premier calcul des reflets, sans ciel, était aberrant et éclairait les suivants. `SettleReflections` recalcule jusqu'à ce qu'il n'en reste rien.
+- **Tests dans l'éditeur** (bots et entrées simulées) : 100 tests des maps 1 à 3 et de l'interface réussis sur 101, puis `M1_Pont_deux_au_plus…(2)` (map 1), en échec dans la longue série, réussi 8 fois sur 8 relancé seul (instable, non causé de façon prouvée par la map 3). Nouveaux tests : gangues, piliers jumeaux, Lucioche avec et sans dôme, dangers des paliers 4 et 6 avec et sans dôme. Joueur absent : relais des bots à 60 s vérifié sur les paliers 1 et 2 pour chacun des quatre, et sur les paliers 3 et 6 pour Caléane.
+- **Chrome, build final** (bots, 1280×720) : map 3 du palier 1 à la finale en 125 s, aucune chute, 60 images/s (53 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s une fois en jeu, 169 à 261 Mo.
+- L'onglet de test s'est fermé deux fois pendant la map 4 ; non reproduit ensuite (170 s et 235 s sur le même parcours, onglet surveillé). Cause non trouvée, aucun plantage signalé par Chrome.
+- **Non fait** : partie complète au clavier, partie avec de vrais téléphones, difficulté jugée par de vrais joueurs.
+- Réglages `PP_Niveau03_Lumiere*`, `M_Flaque`, `M_Cristal_{Orange,Bleu,Vert,Violet}` : publiés ensuite, avec la simplification.
+
+## Map 3 rendue simple (23/12/2026)
+
+Règle : une seule idée par épreuve, deux étapes au plus, compréhensible en regardant. Le décor ne change pas.
+
+| Palier | Ce que le joueur fait | Retiré |
+|---|---|---|
+| 1 Le pont des deux rives | Rester sur une dalle pour que le pont existe, d'une rive puis de l'autre | Les trois roches à trier, le prisme et la Force |
+| 2 Les orgues de cristal | Tenir les quatre dalles ensemble, puis Caléo brise le cristal | La suite de couleurs à retenir, la place réservée à chacun |
+| 3 Les deux piliers | Passer à la langue ; Caléane révèle le dernier anneau | Le pilier creux tiré au sort |
+| 4 Le sentier obscur | Caléa éclaire le chemin, on le suit ; il reste allumé | Les aiguilles, le chemin qui se rendort |
+| 5 Le nid de la Lucioche | Sortir du cercle rouge ; après trois piqués esquivés elle se calme | Cocons, étourdissement, ordre des quatre pouvoirs |
+| 6 Le pont vivant | Caléo lève le pont ; passer quand le trou est éteint | Le levier caché, les colonnes de braise |
+| Finale Fusion de lumière | Chacun sur le socle de sa couleur | Rien, déjà simple |
+
+- **Lucioche** : cercle rouge visible dès la visée et sans pouvoir, il suit sa cible 1 s, se fige 2,1 s avant le choc. Touché : repoussé, jamais renvoyé au départ. Au sixième piqué elle se calme même si l'équipe s'est toujours fait toucher. Le cercle ne descend jamais sous les portraits.
+- **Trous volcaniques** (`CaveHazard`, `RockBurst`) : vibration, grondement et poussière 1,7 s ; 34 cailloux 3D sans collision ; puis trou noir et fumée, 8 s éteint. L'un après l'autre. La zone touchée est le cercle où les cailloux retombent, et seulement pendant qu'ils volent. Touché : repoussé dans l'axe du pont. Aucune lumière ajoutée.
+- **Pouvoirs** : Caléo (2 et 6), Caléane (3), Caléa (4) nécessaires ; dôme de Caléon utile aux paliers 5 et 6, jamais obligatoire. Repères de couleur au sol aux paliers 2, 3, 4 et 6 seulement.
+- **Tests dans l'éditeur** (bots et entrées simulées) : chaque palier, l'ordre du trou, le cercle figé, équipe qui esquive ou jamais, dôme ou non, joueur absent aux paliers 1 et 2, interface : tous réussis en version finale.
+- **Chrome, build final** (4 bots, 1280×720) : palier 1 à finale en 98 s, aucune chute, 60 images/s (49 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s. Mémoire irrégulière d'une partie à l'autre : 215 à 355 Mo sur l'une, 850 Mo au départ puis 495 Mo au palier 6 sur une autre. Elle redescend en jeu, la cause de l'écart n'est pas cherchée.
+- **Pas joué par une personne** : difficulté de l'esquive, temps de passage du pont, clavier, vrais téléphones.
+- **Publiés ensuite, avec accord** (exception à la liste des fichiers interdits) : `M_Eau_Abysse`, `M_Cascade`, `M_Pont_Cristal`, `M_Predateur`, `M_Arc_En_Ciel_Grotte_Lumiere`, `M3L_Pont_Fantome`.
+
+## Map 2 : les huit retouches demandées (23/12/2026)
+
+| Point | Ce qui change dans le jeu |
+|---|---|
+| 1 Pont englouti | Deux grandes fleurs crème reliées au pont par des racines. Une fleur occupée : elle s'allume, le pont monte à moitié, l'autre appelle. Les deux : il monte entièrement. N'importe quels personnages |
+| 2 Bûches | Écorce en relief, bouts sciés clairs, mousse arrondie, traces de terre dans le sens de la poussée ; l'anneau orange montre où se placer |
+| 3 Pont de la cascade | Pierre et poteau retirés avec leur collision ; passage contrôlé à chaque construction (`NIVEAU02_PASSAGE`) ; porte en cascade gardée |
+| 4 Grande cascade du lac | Rivière en haut, vasque de rochers, nappe avec du volume, écume dans le lac ; la branche devient une grande racine posée sur les deux rives |
+| 5 Serpents | Plus grands, peau claire, regard au sol lisible ; arbres et buissons déplacés, décor estompé devant l'équipe ou un serpent ; caméra propre au palier, plus haute, sans à-coup |
+| 6 Lotus | Saut bloqué sur le lotus (la fleur ondule), bords invisibles, une place s'allume par arrivé, arrivée et sortie à pied, plus de chronomètre ni de chute de groupe |
+| 7 Poissons | Nage continue sous l'eau, arc complet, rotation selon la trajectoire, bulles comme seul avertissement ; halos, pastilles et messages retirés |
+| 8 Dernière zone | Le ruisseau de la Source avait ses faces tournées vers le bas, donc invisible : il coule maintenant jusqu'à la chute. La petite chute du palier 5 et les deux chutes latérales sortent d'une bouche de rocher |
+
+- **Trouvé en plus** : repères au sol dégagés des plantes, un tronc invisible sur le ponton de sortie du lotus, éclats d'écume cassés dans le fleuve, brume qui cachait l'équipe (ponton du palier 5, Source), présentations d'épreuve retirées de la map 2, titre de victoire qui passait sous la carte d'avis (commun aux maps), carte de reflets parfois saturée sans alerte (limite abaissée de 1000 à 20).
+- **Tests dans l'éditeur** (bots et entrées simulées) : lotus (ni saut ni chute pendant 12 s d'appuis dans tous les sens à trois, puis reprise), lotus de 8 à 60 i/s et après une chute, serpent caché en 16:9, poissons, pont, rideau, repères visibles et équipe visible sur les maps 2 et 3.
+- **Chrome, build final** (4 bots, 1280×720) : map 2 complète en 161 s, aucune chute, 60 images/s (44 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s. Mémoire irrégulière : 679 Mo au départ, puis 206 à 309 Mo ; cause non cherchée.
+- **Non fait** : partie par de vraies personnes, clavier, vrais téléphones. Les bots ne prouvent pas que des débutants comprennent le lotus.
+
+## Map 3 : audit et finition (23/12/2026)
+
+Aucune épreuve modifiée : seulement le rendu et une alerte en double. Formes : `blender/scripts/refonte/n3_finition.py` ; matières : `Niveau03LumiereBuilder.Finition.cs`.
+
+| Défaut trouvé dans Chrome | Correction |
+|---|---|
+| Flaques : aplats bleu clair | Contour organique, bord mouillé, eau sombre, reflet en croissant ; une flaque mordait sur une dalle du palier 2, déplacée |
+| Sols : la couleur changeait en dents de scie entre deux galeries | Fondu en six bandes sur 4,8 m à chaque frontière, deux tons du sol rapprochés |
+| Voie claire : encoches au bord à chaque virage | Un seul trait continu, bouts arrondis aux gouffres |
+| Fleuve de braise : orange uni, arrêté au cordeau | Croûte et veines qui coulent lentement, berges de basalte, moins lumineux que l'équipe |
+| Huit cascades : colonnes de tirets bleus | Nappes bombées à filets blancs, même outil que la map 2 (`nappes.py`) |
+| Finale : anneaux de lumière coupés, à demi enterrés | Deux anneaux entiers, posés sur le plateau |
+| Finale : le cœur restait blanc à la fusion | Chaque côté s'allume à la couleur du socle qu'il regarde |
+| Pont de cristal : rectangle clair et uni | Plaques de glace de deux teintes, quelques veines |
+| Trous volcaniques : message et pastilles de Caléa en plus du cercle rouge | Le cercle rouge suffit (`ISelfAnnounced`) |
+
+- **Tests dans l'éditeur** (bots et entrées simulées) : 23 sur 23, dont les 21 de la map 3 (le test de la finale vérifie aussi les quatre couleurs du cœur) et les repères au sol jamais cachés ; équipe visible sur tout le parcours, avant la dernière retouche de la voie.
+- **Chrome, build final** (4 bots, 1280×720) : palier 1 à finale en 97 s, aucune chute, 60 images/s (49 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s.
+- **Mémoire** : les écarts notés plus haut (maps 2 et 3) étaient la mémoire vive que macOS laisse à l'onglet. La mémoire réservée par le jeu reste à 238 Mo et celle de la page entre 168 et 170 Mo, relevées toutes les 10 s sur les maps 2 et 3 enchaînées : pas de fuite visible sur cette durée (5 minutes).
+- **Non fait** : partie par de vraies personnes, clavier, vrais téléphones.
+
+## Map 4 : la canopée, refaite de zéro (23/12/2026)
+
+L'ancienne map reste dans `Art/Niveau04` et dans l'archive de scènes. Formes : `blender/scripts/niveau_04_vivante` ; construction : `CanopeeVivanteBuilder` ; règles du jeu : `Scripts/Runtime/Canopee`.
+
+| Palier | Idée | Qui sert |
+|---|---|---|
+| 1 Le ruisseau tari | Rendre l'eau au bassin, puis traverser sur les nénuphars qu'elle soulève | Caléo ouvre la retenue, deux joueurs sur les corolles, Caléane révèle le chemin |
+| 2 Le jardin de lune | Monter la falaise en sautant sur la bonne suite de champignons | Caléane révèle, Caléa repère le poison, Caléo éveille la fleur de lune |
+| 3 Le défilé des épines | Avancer d'abri en abri sur la grande branche | Caléa repère les dionées, Caléon protège, Caléo pousse le tronc et frappe le cœur que Caléane révèle |
+| 4 L'ascension | Le lotus monte dans l'arbre creux, une épreuve par étage | Les quatre pouvoirs, un par étage, et la langue |
+| Finale | Fusion en caméléon arc-en-ciel, **puis** combat contre Venon : morsure, venin, brume, cœur | Les quatre pouvoirs réunis dans la même créature ; Venon n'est pas tué, il redevient le gardien de la Source |
+
+- **Style** : une première version (dégradés peints, mousse partout) ne ressemblait pas aux autres maps. Tout l'habillage a été refait (`facettes.py`) : matières copiées de la map 1, facettes franches, chemins à bord net, eau et cascades dans l'esprit de la map 2, lumière et étalonnage des maps 1 et 2. Parcours et épreuves inchangés.
+- **Commun aux maps** : la caméra peut suivre la hauteur du groupe, seulement pour un palier qui le demande (`cameraFramesHeights`) ; le décor de la canopée sait s'estomper devant l'équipe.
+- **Tests dans l'éditeur** (bots et entrées simulées) : map 4, 7 sur 7 (quatre paliers, ordre fusion puis combat, menu, chargement) ; fusion, interface, compréhension et refonte, 45 sur 45. Au palier 2, un caméléon sort de l'image 1,9 s au total (seuil du test : 2,5 s).
+- **Chrome, build final** (4 bots, 1280×720) : palier 1 à la fin en 198 s, aucune chute, 60 images/s (52 en moyenne au palier 1, minimum 28 sur 5 s, chargement compris), aucun à-coup de plus de 0,25 s.
+- **Non fait** : partie par de vraies personnes, clavier, vrais téléphones. Les bots ne prouvent ni la difficulté ni la compréhension.

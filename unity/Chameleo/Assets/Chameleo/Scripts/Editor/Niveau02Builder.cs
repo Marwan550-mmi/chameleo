@@ -58,6 +58,8 @@ namespace Chameleo.EditorTools
             FoamThreads();
             GraphicsBuilder.Water(env.transform, 5f);
             ColouredFalls();
+            ClearViews(env, col);
+            RebuildFalls(env);
             Physics.SyncTransforms();
             SetupLighting();
             GraphicsBuilder.ReflectionProbe(level, B(5f, 120f, 6f), new Vector3(110f, 60f, 300f), GenDir + "/Reflets_Niveau02.exr", 0.6f, env, inter);
@@ -81,6 +83,8 @@ namespace Chameleo.EditorTools
             PlaceSprays();
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
+            ClearMarks(env);
+            CheckPassages();
             EditorSceneManager.SaveScene(scene, ScenePath);
             SaveNavMesh();
             Captures(cameraRig, zones);
@@ -332,6 +336,7 @@ namespace Chameleo.EditorTools
             {
                 ["M_Herbe"] = new Color(0.38f, 0.66f, 0.27f), ["M_Mousse"] = new Color(0.42f, 0.68f, 0.28f),
                 ["M_Feuillage_C"] = new Color(0.47f, 0.69f, 0.24f), ["M_Brume_Vallee"] = new Color(0.86f, 0.95f, 0.94f, 0.1f),
+                ["M_Rayon_Lumiere"] = new Color(1f, 0.88f, 0.62f, 0.04f),    // cinq rayons superposés blanchissaient les personnages à la Source
             };
             foreach (var kv in palette)
                 if (mats.TryGetValue(kv.Key, out var m) && m && m.HasProperty("_BaseColor"))
@@ -550,8 +555,9 @@ namespace Chameleo.EditorTools
             return w;
         }
 
-        /// <summary>Mur de rochers infranchissable (collision en boîte + rochers du décor pour l'aspect).</summary>
-        internal static void RockWall(string name, Transform parent, Vector3 a, Vector3 b, float height = 3.2f, float thickness = 1.6f)
+        /// <summary>Mur de rochers infranchissable (collision en boîte + rochers du décor pour l'aspect). <paramref name="look"/> : rochers plus bas que
+        /// la collision, là où ils cacheraient la suite du chemin.</summary>
+        internal static void RockWall(string name, Transform parent, Vector3 a, Vector3 b, float height = 3.2f, float thickness = 1.6f, float look = 0f)
         {
             var root = Empty(name, parent, (a + b) * 0.5f).transform;
             Vector3 d = b - a;
@@ -574,7 +580,7 @@ namespace Chameleo.EditorTools
                 go.GetComponent<MeshRenderer>().sharedMaterial = rockMat;
                 go.transform.position = p;
                 go.transform.rotation = Quaternion.Euler((float)rng.NextDouble() * 20f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 20f);
-                FitTo(go, new Vector3(2.0f + (float)rng.NextDouble() * 0.6f, height + 0.4f + (float)rng.NextDouble() * 0.8f, 2.0f));
+                FitTo(go, new Vector3(2.0f + (float)rng.NextDouble() * 0.6f, (look > 0f ? look : height) + 0.4f + (float)rng.NextDouble() * 0.8f, 2.0f));
             }
         }
 
@@ -712,7 +718,7 @@ namespace Chameleo.EditorTools
             var z = Zone<Palier2Rondins>("Rondins", 2, "La cascade du pont",
                 "Caléo pousse les rondins, puis toute l'équipe passe la cascade sous le dôme de Caléon.");
             z.checkpoint = Spawns("Palier2", z.transform, new Vector3(7.5f, 0f, 18.6f), new Vector3(9f, 0f, 18.6f), new Vector3(10.5f, 0f, 18.6f), new Vector3(9f, 0f, 19.8f));
-            RockWall("Barrage_Ouest", gameplay, new Vector3(-16f, 0f, 21.2f), new Vector3(-3.3f, 0f, 21.2f));
+            RockWall("Barrage_Ouest", gameplay, new Vector3(-16f, 0f, 21.2f), new Vector3(-3.3f, 0f, 21.2f), look: 1.1f);
             RockWall("Barrage_Est", gameplay, new Vector3(3.3f, 0f, 21.2f), new Vector3(18.5f, 0f, 21.2f));
             var logs = new List<PushableLog>();
             for (int i = 0; i < 2; i++)
@@ -722,6 +728,7 @@ namespace Chameleo.EditorTools
                 var root = Empty($"Rondin_{i + 1}", z.transform, pos);
                 root.layer = gameplayLayer;
                 Kit("KIT_Rondin", root.transform, pos, i == 0 ? 0f : 180f);
+                Kit("KIT_Ornieres", z.transform, new Vector3(x, pos.y - 0.85f + 0.04f, 21.2f)).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
                 var cap = root.AddComponent<CapsuleCollider>();
                 cap.direction = 0;
                 cap.radius = 0.85f;
@@ -762,7 +769,7 @@ namespace Chameleo.EditorTools
             var gold = Mat("M_Lumiere_Doree", new Color(1f, 0.8f, 0.35f));
             var rope = Mat("M_Corde", new Color(0.75f, 0.65f, 0.45f));
             var ringMesh = SaveMesh(Torus(0.32f, 0.07f), "Anneau_Accroche");
-            Kit("KIT_Branche", z.transform, new Vector3(-0.75f, 11.4f, 68.5f));
+            PlaceRootArch(z.transform);
             var anchors = new List<TongueAnchor>();
             foreach (var x in new[] { -3.0f, 1.4f })
             {
@@ -772,7 +779,7 @@ namespace Chameleo.EditorTools
                 ring.GetComponent<MeshFilter>().sharedMesh = ringMesh;
                 ring.GetComponent<MeshRenderer>().sharedMaterial = gold;
                 ring.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                Prim(PrimitiveType.Cylinder, "Liane", a.transform, new Vector3(x, 10.0f, 68.5f), new Vector3(0.05f, 1.35f, 0.05f), rope, ground, false);
+                Prim(PrimitiveType.Cylinder, "Liane", a.transform, new Vector3(x, 11.2f, 68.5f), new Vector3(0.05f, 2.6f, 0.05f), rope, ground, false);
                 var anchor = a.AddComponent<TongueAnchor>();
                 anchor.kind = TongueTargetKind.Swing;
                 anchor.swingDirection = Vector3.right;
@@ -798,7 +805,7 @@ namespace Chameleo.EditorTools
                 "Des serpents surveillent la berge. Maintenez Camouflage pour passer sans être vus.");
             z.checkpoint = SpawnFromFbx(inter, "SPAWN_Z3_", "Palier4");
             // Couloir réel de la berge ouest (relevé par MapInspector) : étroit entre deux amas rocheux vers z 110-116.
-            var path = new[] { new Vector3(7f, 0, 103.5f), new Vector3(0f, 0, 103.5f), new Vector3(-7f, 0, 104.5f), new Vector3(-11.5f, 0, 108.5f),
+            var path = new[] { new Vector3(7f, 0, 103.5f), new Vector3(0f, 0, 102.2f), new Vector3(-7f, 0, 102.6f), new Vector3(-11.5f, 0, 108.5f),
                                new Vector3(-11.5f, 0, 113f), new Vector3(-12.5f, 0, 117.5f), new Vector3(-13.5f, 0, 121.5f), new Vector3(-13.6f, 0, 124f) };
             z.path = path.Select((p, i) => Empty($"Chemin_{i}", z.transform, OnGround(p.x, p.z, 7f)).transform).ToArray();
             var tint = Empty("Couleur_Camouflage_Berge", z.transform, new Vector3(-6f, 7f, 112f)).AddComponent<CamouflageTint>();
@@ -806,10 +813,12 @@ namespace Chameleo.EditorTools
             tint.color = new Color(0.32f, 0.5f, 0.24f);
             z.snakes = new[]
             {
-                Snake(z.transform, new Vector3(-4f, 0f, 101.2f), 0f, false),
-                Snake(z.transform, new Vector3(-16.5f, 0f, 116.5f), 90f, false),
+                Snake(z.transform, new Vector3(-4.2f, 0f, 105.6f), 180f, false),
+                Snake(z.transform, new Vector3(-16.3f, 0f, 117.2f), 90f, false),
                 Snake(z.transform, new Vector3(-12f, 0f, 122.0f), 180f, true, s => s.forceStun = 14f),      // assommé, il laisse passer toute l'équipe
             };
+            z.cameraOffset = new Vector3(0f, 18.8f, -9.4f);            // plongée : le plateau de la chute ne cache plus l'entrée, on voit serpents et chemin
+            z.cameraMinZoom = 1.22f;
             RockWall("Barrage_Berge_Est", gameplay, new Vector3(12.5f, 7f, 107.8f), new Vector3(27.5f, 7f, 107.8f));
             z.exitLine = Line("Sortie", z.transform, new Vector3(-12.5f, 7f, 122.2f), Vector3.forward);
             z.exitPoint = Empty("Rassemblement", z.transform, OnGround(-12.6f, 123.8f, 7f)).transform;
@@ -827,16 +836,18 @@ namespace Chameleo.EditorTools
             {
                 var sentinel = root.AddComponent<SnakeSentinel>();
                 sentinel.hidden = hidden;
+                sentinel.showGaze = true;
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab);
                 PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 model.name = "Modele_Serpent";
                 model.transform.SetParent(root.transform, false);
-                ChameleoSetup.FitHeight(model.transform, 1.15f);
+                ChameleoSetup.FitHeight(model.transform, SnakeHeight);
                 var renderers = model.GetComponentsInChildren<Renderer>();
                 var bounds = renderers[0].bounds;
                 foreach (var r in renderers) bounds.Encapsulate(r.bounds);
                 model.transform.position += Vector3.up * (pos.y - bounds.min.y);
                 foreach (var r in renderers) r.shadowCastingMode = ShadowCastingMode.On;
+                BrightenSnake(renderers);
                 sentinel.body = renderers;
                 sentinel.head = Empty("Regard", root.transform, root.transform.TransformPoint(new Vector3(0f, 0.45f, 0.35f))).transform;
                 sentinel.neck = model.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "cou_racine");
@@ -878,10 +889,10 @@ namespace Chameleo.EditorTools
         {
             var cone = new GameObject("Cone_Vision", typeof(MeshFilter), typeof(MeshRenderer));
             cone.transform.SetParent(root.transform, false);
-            cone.transform.localPosition = Vector3.up * 0.06f;
-            cone.GetComponent<MeshFilter>().sharedMesh = SaveMesh(ProceduralMeshes.Fan(s0.viewDistance, s0.viewAngle, 24, new Color(1f, 0.92f, 0.4f, 0.55f)), "Cone_Vision_" + root.name + "_" + Mathf.RoundToInt(p.z));
+            cone.transform.localPosition = Vector3.up * 0.1f;
+            cone.GetComponent<MeshFilter>().sharedMesh = SaveMesh(ProceduralMeshes.Fan(s0.viewDistance, s0.viewAngle, 24, new Color(1f, 0.92f, 0.4f, 0.55f)), "Regard_" + root.name + "_" + Mathf.RoundToInt(p.z));
             var coneMat = new Material(MaterialLibrary.VertexColor(false));
-            string coneMatPath = $"{GenDir}/M_Cone_{root.name}_{Mathf.RoundToInt(p.z)}.mat";
+            string coneMatPath = $"{GenDir}/M_Regard_{root.name}_{Mathf.RoundToInt(p.z)}.mat";
             AssetDatabase.DeleteAsset(coneMatPath);
             AssetDatabase.CreateAsset(coneMat, coneMatPath);
             cone.GetComponent<MeshRenderer>().sharedMaterial = coneMat;
@@ -941,7 +952,7 @@ namespace Chameleo.EditorTools
         internal static PuzzleZone BuildPalier6()
         {
             var z = Zone<Palier6NenupharCirculaire>("NenupharCirculaire", 6, "Le lotus des quatre pouvoirs",
-                "Réunissez-vous sur le lotus et donnez-lui vos quatre pouvoirs. Si un seul tombe, tout le groupe tombe.");
+                "Réunissez-vous sur le lotus et donnez-lui vos quatre pouvoirs.");
             Vector3 o = OnGround(19f, 152.5f, 10.5f);
             float g = o.y;
             z.checkpoint = Spawns("Palier6", z.transform, new Vector3(5.0f, g, 151.6f), new Vector3(5.0f, g, 153.4f), new Vector3(3.8f, g, 151.6f), new Vector3(3.8f, g, 153.4f));
@@ -970,18 +981,21 @@ namespace Chameleo.EditorTools
             Dock("Ponton_Arrivee", "KIT_Ponton_Source", z.transform, new Vector3(26.4f, g + 0.82f, 152.5f), new Vector3(4.8f, 0.2f, 2.4f));
             Dock("Rampe_Arrivee", "KIT_Rampe", z.transform, new Vector3(30.0f, g + 0.42f, 152.5f), new Vector3(2.6f, 0.2f, 2.4f), Quaternion.Euler(0f, 0f, -17f));
             var lily = Mat("M_Nenuphar", new Color(0.3f, 0.65f, 0.3f));
-            z.padA = Pad(z.transform, "Petit_Nenuphar_A", new Vector3(16f, g + 0.72f, 152.5f), 0.7f, lily).transform;
-            var center = Pad(z.transform, "Nenuphar_Du_Cercle", new Vector3(19f, g + 0.72f, 152.5f), 1.6f, lily);
+            z.padA = Pad(z.transform, "Petit_Nenuphar_A", new Vector3(15.4f, g + 0.72f, 152.5f), z.padRadius, lily).transform;
+            var center = Pad(z.transform, "Nenuphar_Du_Cercle", new Vector3(19f, g + 0.72f, 152.5f), z.centerRadius, lily);
             z.center = center.transform;
-            z.centerRenderer = center.GetComponentInChildren<Renderer>();
-            z.padB = Pad(z.transform, "Petit_Nenuphar_B", new Vector3(22f, g + 0.72f, 152.5f), 0.7f, lily).transform;
+            z.padB = Pad(z.transform, "Petit_Nenuphar_B", new Vector3(22.6f, g + 0.72f, 152.5f), z.padRadius, lily).transform;
+            foreach (var pad in new[] { z.padA, z.padB }) pad.GetComponent<BoxCollider>().size = new Vector3(3.5f, 0.14f, 2.8f);   // sol continu du ponton au lotus
+            center.GetComponent<BoxCollider>().size = new Vector3(z.centerRadius * 2f, 0.14f, z.centerRadius * 2f);
             DressLotus(z);
+            FenceLotus(z, g + 0.92f);
             var slots = new List<Renderer>();
             for (int i = 0; i < 4; i++)
             {
                 float a = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
                 var m = ChameleoSetup.SaveMaterial($"M_Fleur_Cercle_{i}", new Color(0.95f, 0.9f, 0.8f), 0.4f);
-                slots.Add(Prim(PrimitiveType.Sphere, $"Fleur_{i}", z.center, z.center.position + new Vector3(Mathf.Cos(a), 0.12f, Mathf.Sin(a)) * 1.35f, Vector3.one * 0.22f, m, 0, false).GetComponent<Renderer>());
+                m.EnableKeyword("_EMISSION");
+                slots.Add(Prim(PrimitiveType.Cylinder, $"Place_{i}", z.center, z.center.position + new Vector3(Mathf.Cos(a) * SlotDistance, 0.12f, Mathf.Sin(a) * SlotDistance), new Vector3(0.95f, 0.02f, 0.95f), m, 0, false).GetComponent<Renderer>());
             }
             z.slotLights = slots.ToArray();
             z.nearStand = Line("Bord_Depart", z.transform, new Vector3(13.6f, g + 0.92f, 152.5f), Vector3.right);

@@ -17,7 +17,7 @@ namespace Chameleo
     public class OcclusionFader : MonoBehaviour
     {
         const float Interval = 0.12f, Hold = 0.45f, FadeSpeed = 3.5f, FadedAlpha = 0.22f;
-        const float SmallMinHeight = 1.2f, BigSize = 20f, ForegroundShare = 0.4f, CameraClearance = 1.2f, ExitSight = 45f;
+        const float SmallMinHeight = 1.2f, BigSize = 20f, ForegroundShare = 0.4f, CameraClearance = 1.2f, ExitSight = 45f, EnemySight = 18f;
 
         /// <summary>Secondes pendant lesquelles chaque décor a caché au moins un caméléon (audit de visibilité, par nom et position).</summary>
         public static readonly Dictionary<string, float> HiddenSeconds = new Dictionary<string, float>();
@@ -31,6 +31,7 @@ namespace Chameleo
             public float alpha = 1f, until;
         }
 
+        const string CanopyShader = "Chameleo/Canopee/Vegetal";
         static Material template;
         static readonly Dictionary<Material, Material> fadeMaterials = new Dictionary<Material, Material>();
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), BaseMap = Shader.PropertyToID("_BaseMap");
@@ -140,6 +141,19 @@ namespace Chameleo
                         if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, target)) hiding.Add(big);
                 }
             }
+            // 6. les ennemis visibles près de l'équipe : un arbre ou un rocher qui cache un serpent s'efface aussi
+            foreach (var d in Registry<IDanger>.All)
+            {
+                if (!(d is IMustBeSeen seen) || !seen.ShouldBeSeen || Vector3.Distance(d.DangerPosition, focus) > EnemySight) continue;
+                Vector3 to = d.DangerPosition - eye;
+                var ray = new Ray(eye, to.normalized);
+                float dist = to.magnitude - 0.8f;
+                foreach (var r in small)
+                    if (r && r.enabled && !r.transform.IsChildOf(((Component)d).transform) && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
+                if (occluders == 0) continue;
+                foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
+                    if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, d.DangerPosition)) hiding.Add(big);
+            }
             // 5. les accroches de langue à portée de vue d'un caméléon : un pic ou un pilier qui les cache s'estompe (on voit où viser)
             foreach (var a in TongueAnchor.All)
             {
@@ -213,6 +227,12 @@ namespace Chameleo
         {
             if (!original) return template;
             if (fadeMaterials.TryGetValue(original, out var m) && m) return m;
+            if (original.shader.name == CanopyShader)                  // couleurs par sommet : le shader de la canopée s'estompe lui-même
+            {
+                m = new Material(original) { name = original.name + " (estompé)" };
+                m.EnableKeyword("_ESTOMPE");
+                return fadeMaterials[original] = m;
+            }
             m = new Material(template) { name = original.name + " (estompé)" };
             if (original.HasProperty(BaseMap)) m.SetTexture(BaseMap, original.GetTexture(BaseMap));
             if (original.HasProperty(BaseColor)) m.SetColor(BaseColor, original.GetColor(BaseColor));

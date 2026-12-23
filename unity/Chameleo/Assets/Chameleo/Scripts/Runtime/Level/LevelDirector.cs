@@ -54,7 +54,7 @@ namespace Chameleo
         public static LevelDirector Current { get; private set; }
 
         public string levelTitle = "Map 2 — Les chutes d'émeraude";
-        public string nextScene = "Niveau03_GrottesCristal";
+        public string nextScene = "Niveau03_GrottesLumiere";
         public PuzzleZone[] zones = new PuzzleZone[0];
         public SpawnGroup startSpawn;
         [Tooltip("Faux dans les tests qui placent eux-mêmes les caméléons")] public bool spawnParty = true;

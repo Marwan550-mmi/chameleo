@@ -79,11 +79,11 @@ namespace Chameleo
 
         void OnDestroy() { if (Instance == this) Instance = null; }
 
-        static Color Ink => HudKit.Forest ? HudKit.Ink : UITheme.Ink;
+        static Color Ink => HudKit.Dressed ? HudKit.Ink : UITheme.Ink;
 
         void Build()
         {
-            forest = HudKit.Forest;
+            forest = HudKit.Dressed;
             card = UIFactory.Node(layer, "Carte", new Vector2(0f, 0.5f), new Vector2(UITheme.SafeMargin, 0f), new Vector2(Width, 200f));
             cardBack = card.gameObject.AddComponent<Image>();
             cardBack.sprite = UISprites.Rounded(28f);

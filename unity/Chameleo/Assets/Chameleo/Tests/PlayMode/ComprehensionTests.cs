@@ -1,4 +1,4 @@
-using System.Collections;
+using System.Collections; using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
@@ -205,29 +205,24 @@ namespace Chameleo.Tests
             rt.Release();
         }
 
-        static Color LeafColor(Renderer r)
-        {
-            foreach (var m in r.materials)
-                if (m && m.name.StartsWith("M_Feuille_") && !m.name.Contains("Dessous")) return m.GetColor("_BaseColor");
-            return Color.clear;
-        }
-
+        /// <summary>Map 4 : chaque mécanisme respire dans la couleur du pouvoir attendu, et rien n'est annoncé avant que son tour vienne.</summary>
         [UnityTest]
-        public IEnumerator Map4_les_feuilles_qui_tiennent_sont_vertes_et_les_fanees_cedent()
+        public IEnumerator Map4_les_champignons_sont_caches_puis_reveles_par_Caleane()
         {
             SceneManager.LoadScene("Niveau04_Canopee");
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
-            yield return TestKit.Wait(0.3f);
-            var zone = Object.FindAnyObjectByType<Level04.Palier1Feuilles>();
-            Assert.AreEqual(GameText.Map4LeavesTitle, zone.title);
-            foreach (var leaf in zone.solidLeaves)
-                Assert.Less(Vector4.Distance(LeafColor(leaf.GetComponent<Renderer>()), Level04.FragileLeaf.Healthy), 0.05f, $"{leaf.name} : vert franc");
-            var fragiles = Object.FindObjectsByType<Level04.FragileLeaf>(FindObjectsSortMode.None);
-            Assert.Greater(fragiles.Length, 3);
-            foreach (var f in fragiles)
-                Assert.Less(Vector4.Distance(LeafColor(f.visual.GetComponent<Renderer>()), Level04.FragileLeaf.Withered), 0.05f, $"{f.visual.name} : fanée");
-            foreach (var d in zone.GetComponentsInChildren<DangerMarker>(true)) Assert.AreNotEqual("Feuille fragile", d.label);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;
+            dir.JumpToZone(1, true);
+            yield return TestKit.Wait(1f);
+            var zone = (Canopee.Palier2Lune)dir.zones[1];
+            Assert.IsTrue(zone.chains.All(c => c.caps.All(k => k.renderers.All(r => !r.enabled))), "le passage est caché");
+            zone.veil.Reveal(7f, ChameleonCharacter.Find(CharacterId.Caleane));
+            yield return TestKit.Wait(1.5f);
+            Assert.IsTrue(zone.chains.All(c => c.caps.All(k => k.renderers.All(r => r.enabled))), "Caléane le fait surgir");
+            Assert.IsFalse(zone.PoisonKnown, "la chaîne vénéneuse reste à découvrir");
         }
 
         [UnityTest]

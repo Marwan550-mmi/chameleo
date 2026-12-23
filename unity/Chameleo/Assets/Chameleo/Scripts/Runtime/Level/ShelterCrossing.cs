@@ -69,6 +69,7 @@ namespace Chameleo
                                                                : "Avancez de buisson en buisson : celui de ta couleur te cache, le vert aussi si tu te camoufles.";
             }
             if (predator.IsHidden(c)) return "Caché ! Reste camouflé jusqu'à ce que l'ombre disparaisse.";
+            if (c.Id == CharacterId.Caleon) return "Caléon : ton dôme protège du plongeon ceux qui restent tout près de toi.";
             return predator.IsWarning || predator.IsDiving ? "Une ombre au sol ! Cours vers une niche et camoufle-toi."
                                                            : "Avancez d'abri en abri ; camouflé dans une niche, rien ne vous voit.";
         }

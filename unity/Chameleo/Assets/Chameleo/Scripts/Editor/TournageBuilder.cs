@@ -35,7 +35,7 @@ namespace Chameleo.EditorTools
         [MenuItem("Chaméléo/Tournage/Construire l'application de tournage")]
         public static void BuildPlayer()
         {
-            var scenes = new[] { ChameleoSetup.AccueilScene, Niveau02Builder.ScenePath, Niveau03Builder.ScenePath, StudioScene, Map1Scene, Map4Scene };
+            var scenes = new[] { ChameleoSetup.AccueilScene, Niveau02Builder.ScenePath, StudioScene, Map1Scene, Map4Scene };
             Directory.CreateDirectory("Builds/Tournage");
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

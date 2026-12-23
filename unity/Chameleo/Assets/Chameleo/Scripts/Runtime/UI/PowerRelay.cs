@@ -99,7 +99,7 @@ namespace Chameleo
 
         void BuildCard()
         {
-            forest = HudKit.Forest;
+            forest = HudKit.Dressed;
             card = UIFactory.Node(layer, "Frise", new Vector2(0.5f, 1f), new Vector2(0f, -UITheme.SafeMargin), new Vector2(Col + Pad * 2f, CardHeight));
             if (forest)                                                        // carte du kit Forêt : crème, contour vert foncé, ombre
             {

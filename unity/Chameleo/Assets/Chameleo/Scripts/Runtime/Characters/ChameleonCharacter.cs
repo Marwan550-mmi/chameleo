@@ -123,6 +123,10 @@ namespace Chameleo
         public ControllerKind ActiveKind => IsHuman ? HumanInput.Kind : ControllerKind.Bot;
         public CharacterInputFrame CurrentInput { get; private set; }
         public bool InputLocked { get; set; }
+        /// <summary>Saut retenu par une épreuve (le lotus de la map 2) : il marche et utilise son pouvoir, mais ne saute pas.</summary>
+        public bool JumpHeld { get; set; }
+        /// <summary>Appui sur Saut pendant qu'il est retenu : l'épreuve répond par un petit effet, jamais par un message.</summary>
+        public event Action JumpRefused;
 
         public CharacterState State { get; private set; } = CharacterState.Normal;
         public object StateOwner { get; private set; }
@@ -342,6 +346,11 @@ namespace Chameleo
             Power.Tick(dt);
             if (frame.powerPressed && State == CharacterState.Normal) Power.TryActivate();
             Tongue.Tick(frame, dt);
+            if (JumpHeld && frame.jumpPressed)
+            {
+                frame.jumpPressed = false;
+                JumpRefused?.Invoke();
+            }
             if (State == CharacterState.Normal) Motor.Tick(frame.move, frame.jumpPressed, dt);
             else Motor.RefreshGround();
             if (shield != null && !shield.Active) shield.End();

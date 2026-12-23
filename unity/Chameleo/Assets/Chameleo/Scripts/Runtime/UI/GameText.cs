@@ -24,7 +24,7 @@ namespace Chameleo
         {
             ["Niveau01_GrandeForet"] = new[]
             {
-                new Step("Les pierres de couleur", "Traversez le ruisseau sur les pierres qui tiennent !", "Le ruisseau est franchi !"),
+                new Step("Les pierres du ruisseau", "Traversez le ruisseau sur les pierres intactes !", "Le ruisseau est franchi !"),
                 new Step("La porte de ronces", "Trouvez le mécanisme caché qui ouvre la porte de ronces !", "La porte de ronces s'est ouverte !"),
                 new Step("La branche", "Balancez-vous à la branche, puis tirez le levier !", "Le pont-levis est baissé !"),
                 new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),
@@ -44,33 +44,23 @@ namespace Chameleo
                 new Step("Le fleuve aux poissons", "De rocher en rocher, serrés sous le dôme !", "Les poissons n'ont rien pu faire !"),
                 new Step("La Source des couleurs", "Rejoignez la Source tous les quatre !", ""),
             },
-            ["Niveau03_GrottesCristal"] = new[]
-            {
-                new Step("Le pont de cristal", "Tenez le cristal, le pont apparaît !", "Le pont de cristal a tenu bon !"),
-                new Step("Le cristal bloquant", "Caléo, brise le cristal !", "Le passage est libre !"),
-                new Step("Le gouffre de la cascade", "Balancez-vous au-dessus du gouffre !", "Vous avez franchi le gouffre !"),
-                new Step("Le pont effondré", "Passez de stalactite en stalactite !", "Plus aucun gouffre ne vous arrête !"),
-                new Step("La chose du noir", "Cachez-vous quand l'ombre surgit !", "La chose du noir vous a perdus de vue !"),
-                new Step("Le pont de pierre", "Trouvez le levier de cristal !", "Le pont de pierre est remonté !"),
-                new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
-            },
             ["Niveau03_GrottesLumiere"] = new[]
             {
-                new Step("Le pont de cristal", "Tenez le cristal violet : le pont apparaît !", "Le pont de cristal a tenu bon !"),
-                new Step("Le cristal bloquant", "Caléo, brise le cristal !", "Le passage est libre !"),
-                new Step("Les stalactites", "Hissez-vous à la langue, de stalactite en stalactite !", "Le gouffre est franchi !"),
-                new Step("Le sentier obscur", "Suivez les cristaux-guides, sans tomber !", "Le sentier est derrière vous !"),
-                new Step("La chose du noir", "Cachez-vous dans les niches quand l'ombre surgit !", "La chose du noir vous a perdus de vue !"),
-                new Step("Le pont vivant", "Trouvez le levier de cristal : Caléo le tire !", "Le pont de pierre est remonté !"),
+                new Step("Le pont des deux rives", "Restez sur une dalle : le pont apparaît !", "Le pont de cristal a tenu bon !"),
+                new Step("Les orgues de cristal", "Tenez les quatre dalles, puis Caléo brise le cristal !", "Le passage est libre !"),
+                new Step("Les deux piliers", "Passez à la langue, Caléane trouvera le dernier anneau !", "Le gouffre est franchi !"),
+                new Step("Le sentier obscur", "Caléa éclaire le chemin : suivez-le !", "Le sentier est derrière vous !"),
+                new Step("Le nid de la Lucioche", "Sortez du cercle rouge !", "La Lucioche s'est calmée !"),
+                new Step("Le pont vivant", "Caléo lève le pont : passez quand le trou est éteint !", "L'abîme de braise est franchi !"),
                 new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
             },
             ["Niveau04_Canopee"] = new[]
             {
-                new Step(Map4LeavesTitle, "Sautez de feuille verte en feuille verte : les fanées cèdent !", "Les feuilles ont tenu bon !"),
-                new Step("De cime en cime", "Grimpez sur la catapulte !", "Quel envol !"),
-                new Step("Le rôdeur des nuages", "Courez d'abri en abri !", "Le rapace est reparti bredouille !"),
-                new Step("Le pont dans le vent", "Traversez pendant l'accalmie !", "Vous avez dompté le vent !"),
-                new Step("Les couleurs de la canopée", "Réunissez-vous sur la souche !", ""),
+                new Step("Le ruisseau tari", "Ramenez l'eau dans le bassin !", "Le ruisseau chante de nouveau !"),
+                new Step("Le jardin de lune", "Trouvez comment monter la falaise !", "La lune veille sur le jardin !"),
+                new Step("Le défilé des épines", "D'abri en abri, jusqu'au bout de la branche !", "Les ronces ont refleuri !"),
+                new Step("L'ascension", "Montez tous sur le lotus !", "Vous voilà au sommet de l'Arbre-Mère !"),
+                new Step("La Couronne", "Réunissez-vous autour de la graine de lumière !", ""),
             },
         };
 
@@ -83,11 +73,10 @@ namespace Chameleo
 
         static readonly Dictionary<string, World> worlds = new Dictionary<string, World>
         {
-            ["Niveau01_GrandeForet"] = new World("La grande forêt", "Pierres de couleur, branches et un esprit invisible.", UIIcon.TreeEvergreen),
+            ["Niveau01_GrandeForet"] = new World("La grande forêt", "Pierres piégées, branches et un esprit invisible.", UIIcon.TreeEvergreen),
             ["Niveau02_ChutesEmeraude"] = new World("Les chutes d'émeraude", "Rivières colorées, nénuphars et serpents.", UIIcon.Waves),
-            ["Niveau03_GrottesCristal"] = new World("Les grottes de cristal", "Cristaux, gouffres et une ombre qui rôde.", UIIcon.Diamond),
             ["Niveau03_GrottesLumiere"] = new World("Les grottes de cristal", "Dans le noir, les cristaux montrent le chemin.", UIIcon.Diamond),
-            ["Niveau04_Canopee"] = new World("La canopée", "De cime en cime, au-dessus des nuages.", UIIcon.Tree),
+            ["Niveau04_Canopee"] = new World("La canopée", "Remontez le ruisseau jusqu'à la Source.", UIIcon.Tree),
             ["Salle_Temoin"] = new World("La clairière du gardien", "Un pont fragile, un serpent, une porte scellée.", UIIcon.Tree),
         };
 
@@ -95,9 +84,8 @@ namespace Chameleo
         {
             ["Niveau01_GrandeForet"] = "Les couleurs de la forêt se rallument !",
             ["Niveau02_ChutesEmeraude"] = "L'arc-en-ciel est de retour !",
-            ["Niveau03_GrottesCristal"] = "Le cœur de cristal brille à nouveau !",
             ["Niveau03_GrottesLumiere"] = "Tous les cristaux de la grotte se rallument !",
-            ["Niveau04_Canopee"] = "La canopée s'illumine de toutes ses couleurs !",
+            ["Niveau04_Canopee"] = "La Source coule de nouveau !",
             ["Salle_Temoin"] = "Le cœur de la clairière brille à nouveau !",
         };
 
@@ -306,7 +294,6 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ alertes
         public static string RescueTip(string name) => $"Lancez la langue à {name} pour le tirer du courant !";
-        public const string CollectiveFall = "Un de vous est tombé : on recommence ensemble.";
         public const string Spotted = "Repéré !";
         public const string Help = "À l'aide !";
         public const string ComeHere = "Par ici !";
@@ -325,7 +312,7 @@ namespace Chameleo
             if (counts.Count == 0) return $"{who} sent un danger tout près !";
             var parts = new System.Collections.Generic.List<string>();
             for (int i = 0; i < counts.Count && i < 3; i++) parts.Add(counts[i].n > 1 ? $"{counts[i].label} ×{counts[i].n}" : counts[i].label);
-            return $"{who} a repéré : {string.Join(", ", parts)}{(counts.Count > 3 ? "…" : "")} !";
+            return $"{who} a repéré : {string.Join(", ", parts)}{(counts.Count > 3 ? "…" : "")}\u00A0!";
         }
 
         public static string Rescued(string saved, string by) => by != null ? $"{by} a sauvé {saved} !" : $"{saved} est sauvé !";

@@ -1,0 +1,410 @@
+{
+ "bandeau": {
+  "box": [
+   56,
+   24,
+   648,
+   170
+  ],
+  "size": [
+   1296,
+   340
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "bandeau_etiquette": {
+  "box": [
+   266,
+   48,
+   228,
+   42
+  ],
+  "size": [
+   380,
+   84
+  ],
+  "border": [
+   188,
+   40,
+   188,
+   40
+  ],
+  "scale": 2
+ },
+ "pilule": {
+  "box": [
+   756,
+   92,
+   368,
+   64
+  ],
+  "size": [
+   580,
+   128
+  ],
+  "border": [
+   288,
+   62,
+   288,
+   62
+  ],
+  "scale": 2
+ },
+ "point_fait": {
+  "box": [
+   781,
+   111,
+   26,
+   26
+  ],
+  "size": [
+   52,
+   52
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "point_courant": {
+  "box": [
+   878,
+   106,
+   36,
+   36
+  ],
+  "size": [
+   72,
+   72
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "point_avenir": {
+  "box": [
+   917,
+   111,
+   26,
+   26
+  ],
+  "size": [
+   52,
+   52
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "drapeau": {
+  "box": [
+   996,
+   106,
+   30,
+   36
+  ],
+  "size": [
+   60,
+   72
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "losange": {
+  "box": [
+   1033,
+   107,
+   34,
+   34
+  ],
+  "size": [
+   68,
+   68
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "embleme": {
+  "box": [
+   1220.2,
+   52,
+   87.6,
+   100
+  ],
+  "size": [
+   175,
+   200
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "noeud": {
+  "box": [
+   1240.3,
+   78.3,
+   47.4,
+   47.4
+  ],
+  "size": [
+   95,
+   95
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "etiquette_jauge": {
+  "box": [
+   1308,
+   132,
+   158,
+   30
+  ],
+  "size": [
+   260,
+   60
+  ],
+  "border": [
+   128,
+   28,
+   128,
+   28
+  ],
+  "scale": 2
+ },
+ "alerte": {
+  "box": [
+   56,
+   244,
+   708,
+   120
+  ],
+  "size": [
+   820,
+   240
+  ],
+  "border": [
+   408,
+   118,
+   408,
+   118
+  ],
+  "scale": 2
+ },
+ "alerte_anneau": {
+  "box": [
+   75.2,
+   273,
+   61.6,
+   70
+  ],
+  "size": [
+   123,
+   140
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "alerte_pastille": {
+  "box": [
+   78.6,
+   277,
+   54.8,
+   62
+  ],
+  "size": [
+   110,
+   124
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "encart": {
+  "box": [
+   56,
+   464,
+   1108,
+   194
+  ],
+  "size": [
+   820,
+   388
+  ],
+  "border": [
+   408,
+   192,
+   408,
+   192
+  ],
+  "scale": 2
+ },
+ "avatar": {
+  "box": [
+   85.1,
+   493,
+   125.8,
+   144
+  ],
+  "size": [
+   252,
+   288
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "badge_point": {
+  "box": [
+   172,
+   814,
+   36,
+   36
+  ],
+  "size": [
+   72,
+   72
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "plaque": {
+  "box": [
+   76,
+   850,
+   148,
+   44
+  ],
+  "size": [
+   260,
+   88
+  ],
+  "border": [
+   128,
+   42,
+   128,
+   42
+  ],
+  "scale": 2
+ },
+ "badge_caleo": {
+  "box": [
+   90,
+   722,
+   120,
+   136
+  ],
+  "size": [
+   240,
+   272
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "badge_calea": {
+  "box": [
+   280,
+   722,
+   120,
+   136
+  ],
+  "size": [
+   240,
+   272
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "badge_caleon": {
+  "box": [
+   470,
+   722,
+   120,
+   136
+  ],
+  "size": [
+   240,
+   272
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "badge_caleane": {
+  "box": [
+   660,
+   722,
+   120,
+   136
+  ],
+  "size": [
+   240,
+   272
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "badge_fond": {
+  "box": [
+   106.2,
+   740,
+   87.6,
+   100
+  ],
+  "size": [
+   175,
+   200
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "gorge": {
+  "box": [
+   1296,
+   74,
+   324,
+   56
+  ],
+  "size": [
+   648,
+   112
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "etoile": {
+  "box": [
+   1600,
+   78,
+   48,
+   48
+  ],
+  "size": [
+   96,
+   96
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "etoile_pleine": {
+  "box": [
+   1579.9,
+   60,
+   80.2,
+   76.7
+  ],
+  "size": [
+   160,
+   153
+  ],
+  "border": null,
+  "scale": 2
+ },
+ "remplissage": {
+  "box": [
+   1316,
+   86,
+   284.4,
+   32
+  ],
+  "size": [
+   569,
+   64
+  ],
+  "border": null,
+  "scale": 2
+ }
+}

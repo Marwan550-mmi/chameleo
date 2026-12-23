@@ -17,13 +17,12 @@ namespace Chameleo
     /// </summary>
     public static class BotPacing
     {
-        public const float DiscoverySolo = 25f, DiscoveryGroup = 35f, OwnPowerDelay = 7f, HoldBubbleAfter = 2.5f, EngageTime = 3.5f, EngageRadius = 5f, Companion = 2.8f;
+        public const float DiscoverySolo = 25f, DiscoveryGroup = 35f, OwnPowerDelay = 7f, EngageTime = 3.5f, EngageRadius = 5f, Companion = 2.8f;
 
         static PuzzleZone zone;
         static float zoneSince;
         static readonly Dictionary<ChameleonCharacter, float> engagedSince = new Dictionary<ChameleonCharacter, float>();
         static readonly HashSet<PuzzleZone> helpAnnounced = new HashSet<PuzzleZone>();
-        static bool holdAnnounced;
 
         /// <summary>Nombre d'images où un bot a été retenu sur ce palier (tests, journal).</summary>
         public static int HeldBack { get; private set; }
@@ -44,7 +43,7 @@ namespace Chameleo
             }
         }
 
-        public static void ResetLevel() { zone = null; HeldBack = 0; helpAnnounced.Clear(); holdAnnounced = false; engagedSince.Clear(); reach.Clear(); }
+        public static void ResetLevel() { zone = null; HeldBack = 0; helpAnnounced.Clear(); engagedSince.Clear(); reach.Clear(); }
 
         /// <summary>L'ordre résout-il l'énigme (à laisser au joueur), ou n'est-ce qu'un déplacement / une protection ?</summary>
         public static bool Solves(ChameleonCharacter bot, BotOrder o)
@@ -75,12 +74,6 @@ namespace Chameleo
             if (t >= wait || SomeoneEngaged(o.point)) { AnnounceHelp(bot, force); return true; }
             HeldBack++;
             why = "laisse chercher";
-            if (!holdAnnounced && t > HoldBubbleAfter)
-            {
-                holdAnnounced = true;
-                WorldBubble.Say(bot, force ? "Regarde bien : ici, c'est ma Force qu'il faut !"
-                                           : "Je te laisse chercher… attends-moi près du mécanisme si tu as besoin de moi !", 3.6f);
-            }
             return false;
         }
 

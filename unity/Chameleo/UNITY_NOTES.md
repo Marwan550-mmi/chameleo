@@ -5,7 +5,7 @@ Unity **6.3 LTS (6000.3.27f1)**, URP. Projet : `unity/Chameleo`. Date : 27 novem
 ## Jouer
 
 - **Application Mac** : `~/Desktop/Chameleo_Jeu/Chameleo.app` (versions précédentes gardées dans `Chameleo_Jeu/Sauvegarde_version_*`). Fabriquée par (« Chaméléo > 6. Construire le jeu (Mac) », dossier `Builds/Mac` ou `CHAMELEO_BUILD_DIR`). Cmd + Q pour quitter.
-- **Dans Unity** : ouvrir `Assets/Chameleo/Scenes/Accueil.unity`, Play. Les scènes `Niveau02_ChutesEmeraude` et `Niveau03_GrottesCristal` peuvent aussi être lancées seules (clavier = Caléo, trois bots). La fin de la map 2 enchaîne sur la map 3 ; la fin de la map 3 revient à l'accueil.
+- **Dans Unity** : ouvrir `Assets/Chameleo/Scenes/Accueil.unity`, Play. Les scènes `Niveau02_ChutesEmeraude` et `Niveau03_GrottesLumiere` peuvent aussi être lancées seules (clavier = Caléo, trois bots). La fin de la map 2 enchaîne sur la map 3 ; la fin de la map 3 enchaîne sur la map 4, puis retour à l'accueil.
 - **Choix de la map** (accueil) : ↑ ↓ ou touches 2 / 3 / 4 sur la télévision, ◀ ▶ dans le salon d'un téléphone. La map 2 enchaîne sur la 3, la 3 sur la 4, la 4 revient à l'accueil.
 - **Téléphones** : même Wi-Fi que l'ordinateur, scanner le QR code (accueil ou coin du HUD), choisir son caméléon, « Jouer ». Les places libres sont jouées par des bots ; un téléphone déconnecté est remplacé tout de suite par un bot et retrouve son caméléon en se reconnectant (jeton gardé par le téléphone).
 - **Clavier (tests)** : accueil — Espace rejoindre (ZQSD), J rejoindre (flèches), ← → changer de caméléon, Entrée jouer. En jeu — ZQSD déplacement, Espace saut, E langue, F pouvoir, Maj gauche (maintenir) camouflage ; second joueur : flèches, J saut, K langue, L pouvoir, M camouflage.
@@ -189,7 +189,8 @@ Captures de contrôle : `-chameleo-visite DOSSIER` (menus), `-chameleo-pause-a S
 - **Map 3 « Les grottes de cristal »** : `Documents/Chaméléo/niveau_03.blend`. Le dossier ne contient que quatre maps (`niveau_01` à
   `niveau_04`) ; les maps 2 et 4 sont déjà en jeu et l'ancienne map 3 Unity venait d'un autre fichier (`Cameleo_Export/glb map 3`).
   `niveau_03.blend` est donc la seule map déjà réalisée qui pouvait la remplacer ; elle suit la fiche « Lumière · Prudence » prévue pour la
-  map 3. L'ancienne map 3 (`Niveau03_GrottesCristal`, `Niveau03Builder`) reste dans le projet et ses tests, hors de la campagne.
+  map 3. L'ancienne map 3 (`Niveau03_GrottesCristal`) a été retirée du projet le 22/12/2026 ; `Niveau03Builder` ne garde que les pièces de
+  décor partagées avec les autres maps.
 - Copies de travail : `blender/levels/niveau_01_reprise.blend`, `niveau_03_reprise.blend` (étapes dans `blender/levels/etapes/`).
 
 ### Chaîne

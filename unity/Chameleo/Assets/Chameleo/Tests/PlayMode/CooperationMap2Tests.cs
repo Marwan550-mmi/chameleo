@@ -126,16 +126,15 @@ namespace Chameleo.Tests
                 yield return TestKit.Press(b => inputs[i].Power = b);
                 Assert.AreEqual(i + 1, zone.RelayDone, $"pouvoir {i + 1} donné");
             }
-            Assert.IsFalse(zone.PadBRaised, "deux pouvoirs ne suffisent pas");
+            Assert.IsFalse(zone.ExitOpen, "deux pouvoirs ne suffisent pas");
             yield return TestKit.Wait(14.5f);                                       // recharge du dôme lancé trop tôt
-            Assert.AreEqual(0, zone.GroupFalls, "réunis, plus rien ne presse");
             foreach (int i in new[] { 2, 3 })
             {
                 yield return TestKit.Press(b => inputs[i].Power = b);
                 Assert.AreEqual(i + 1, zone.RelayDone, $"pouvoir {i + 1} donné");
             }
-            yield return TestKit.WaitUntil(() => zone.PadBRaised, 2f);
-            Assert.IsTrue(zone.PadBRaised, "le nénuphar de sortie remonte");
+            yield return TestKit.WaitUntil(() => zone.ExitOpen, 2f);
+            Assert.IsTrue(zone.ExitOpen, "le nénuphar de sortie remonte");
         }
 
         static Transform Leaf(string name, Vector3 position, float radius)

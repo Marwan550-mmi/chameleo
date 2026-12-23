@@ -21,7 +21,6 @@ namespace Chameleo.EditorTools
         public const string CharactersDir = Root + "/Art/Characters";
         public const string ResourcesDir = Root + "/Resources/Chameleo";
         public const string AccueilScene = ScenesDir + "/Accueil.unity";
-        public const string Map3Scene = ScenesDir + "/Niveau03_GrottesCristal.unity";
 
         /// <summary>Hauteur affichée et rotation du modèle de chaque caméléon (le 4e utilise un placeholder si son FBX manque).</summary>
         /// <summary>Foulées mesurées par SourceArt/convert_glb_to_fbx.py (m/s du modèle brut, hauteur brute) : Walk, Run, Hide.</summary>
@@ -42,9 +41,8 @@ namespace Chameleo.EditorTools
             ConfigureCharacters();
             Niveau01Builder.Build();
             Niveau02Builder.Build();
-            Niveau03Builder.Build();
             Niveau03LumiereBuilder.Build();
-            Niveau04Builder.Build();
+            CanopeeVivanteBuilder.Build();
             BuildMenuScenes();
             ConfigureBuildSettings();
             AssetDatabase.SaveAssets();
@@ -72,8 +70,8 @@ namespace Chameleo.EditorTools
         {
             ConfigureProject();
             ConfigureCharacters();
-            Niveau03Builder.Build();
-            Niveau04Builder.Build();
+            Niveau03LumiereBuilder.Build();
+            CanopeeVivanteBuilder.Build();
             BuildMenuScenes();
             ConfigureBuildSettings();
             AssetDatabase.SaveAssets();
@@ -365,8 +363,7 @@ namespace Chameleo.EditorTools
         public static void ConfigureBuildSettings()
         {
             // L'ancienne map 3 (décor GLB) reste chargeable dans l'éditeur (ses tests), mais n'est plus dans la campagne ni dans l'application.
-            EditorBuildSettings.scenes = BuildScenes.Select(p => new EditorBuildSettingsScene(p, true))
-                .Append(new EditorBuildSettingsScene(Map3Scene, true)).ToArray();
+            EditorBuildSettings.scenes = BuildScenes.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         }
 
         /// <summary>Scènes embarquées dans l'application : l'accueil puis les quatre maps de la campagne, dans l'ordre.</summary>

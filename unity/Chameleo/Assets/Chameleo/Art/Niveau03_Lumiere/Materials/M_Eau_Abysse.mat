@@ -26,6 +26,7 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
   - _ALPHAPREMULTIPLY_ON
+  - _DETAIL_MULX2
   - _EMISSION
   - _SURFACE_TYPE_TRANSPARENT
   m_InvalidKeywords: []
@@ -44,23 +45,23 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 0d6af99902f20412eaa728a33df74f7f, type: 3}
-        m_Scale: {x: 5, y: 5}
-        m_Offset: {x: 0.018597143, y: 0.037194286}
+        m_Texture: {fileID: 2800000, guid: 39e304337cbd24080bcc594072f32d18, type: 3}
+        m_Scale: {x: 3.9062498, y: 3.9062498}
+        m_Offset: {x: 0.51474065, y: 0.029481169}
     - _BumpMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
         m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
+        m_Scale: {x: 6.2499995, y: 6.2499995}
+        m_Offset: {x: 0.6911563, y: 0.18873823}
     - _DetailMask:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailNormalMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 2f40ed4a85db1408eb0ae0718b5fa277, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -68,9 +69,9 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 0d6af99902f20412eaa728a33df74f7f, type: 3}
-        m_Scale: {x: 5, y: 5}
-        m_Offset: {x: 0.018597143, y: 0.037194286}
+        m_Texture: {fileID: 2800000, guid: 39e304337cbd24080bcc594072f32d18, type: 3}
+        m_Scale: {x: 3.9062498, y: 3.9062498}
+        m_Offset: {x: 0.021276616, y: 0.04255323}
     - _MetallicGlossMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -112,7 +113,7 @@ Material:
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
-    - _DetailNormalMapScale: 1
+    - _DetailNormalMapScale: 0.45
     - _DstBlend: 10
     - _DstBlendAlpha: 10
     - _EnvironmentReflections: 1
@@ -125,7 +126,7 @@ Material:
     - _Parallax: 0.02
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _Smoothness: 0.9
+    - _Smoothness: 0.94
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
@@ -138,7 +139,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.02, g: 0.06, b: 0.14, a: 0.85}
     - _Color: {r: 0.02, g: 0.059999965, b: 0.13999996, a: 0.85}
-    - _EmissionColor: {r: 0.3, g: 0.3, b: 0.3, a: 0.3}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

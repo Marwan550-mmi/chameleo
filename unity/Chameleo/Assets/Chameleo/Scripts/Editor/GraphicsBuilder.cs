@@ -204,14 +204,18 @@ namespace Chameleo.EditorTools
             }
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             float peak = ProbePeak(AssetDatabase.LoadAssetAtPath<Texture>(path));
-            if (peak > ProbePeakLimit)                                     // pixels saturés : ils teinteraient toute la map, on recalcule
+            for (int retry = 1; peak > ProbePeakLimit && retry <= ProbeRetries; retry++)
             {
-                Debug.LogWarning($"REFONTE_REFLETS saturés (pic {peak:0}) : nouveau calcul de {path}");
+                // pixels saturés : ils teinteraient toute la map. La sonde est éteinte pendant le nouveau calcul, sinon le décor
+                // y serait éclairé par les reflets saturés du calcul précédent.
+                Debug.LogWarning($"REFONTE_REFLETS saturés (pic {peak:0}) : nouveau calcul {retry} de {path}");
+                p.intensity = 0f;
                 Lightmapping.BakeReflectionProbe(p, path);
+                p.intensity = intensity;
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
                 peak = ProbePeak(AssetDatabase.LoadAssetAtPath<Texture>(path));
-                if (peak > ProbePeakLimit) Debug.LogError($"REFONTE_REFLETS toujours saturés (pic {peak:0}) : {path} teintera la map");
             }
+            if (peak > ProbePeakLimit) Debug.LogError($"REFONTE_REFLETS toujours saturés (pic {peak:0}) : {path} teintera la map");
             p.mode = ReflectionProbeMode.Custom;
             p.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
             Debug.Log($"REFONTE_REFLETS {path} {(p.customBakedTexture ? "ok" : "absente")}, pic {peak:0.0}");
@@ -219,7 +223,8 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Au-delà, un pixel de la carte de reflets est aberrant (le plus vif légitime, un œil lumineux, vaut moins de 10).</summary>
-        const float ProbePeakLimit = 1000f;
+        const float ProbePeakLimit = 20f;
+        const int ProbeRetries = 4;
 
         /// <summary>
         /// Plus forte valeur (ou infini si un pixel est invalide) de la carte de reflets, vue comme un ciel dans les six directions

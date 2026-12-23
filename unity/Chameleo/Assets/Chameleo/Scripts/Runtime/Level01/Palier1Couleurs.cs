@@ -3,20 +3,18 @@ using UnityEngine;
 namespace Chameleo.Level01
 {
     /// <summary>
-    /// Palier 1 de la grande forêt — Les pierres de couleur : quatre pierres hexagonales au-dessus du ruisseau ; seules la violette
-    /// puis l'orange tiennent (Caléane les révèle, Caléa signale les deux pierres nues et fissurées, piégées). L'orange vacille : Caléo
-    /// s'y pose le premier et la stabilise. Premier palier du jeu : on y apprend à sauter, que chaque frère a un rôle et que chaque
-    /// couleur dit quel pouvoir sert (violet : révéler, orange : la force, bleu : les dangers).
+    /// Palier 1 de la grande forêt — Les pierres du ruisseau : quatre pierres hexagonales de la même roche au-dessus de l'eau. Les deux
+    /// intactes tiennent pour tout le monde (Caléane les révèle) ; les deux fissurées sont des pièges qui cèdent aussitôt (Caléa les
+    /// signale). Ordre libre (décision de décembre 2026) : personne n'attend Caléo, les deux pouvoirs sont des aides. Les pierres ne
+    /// portent la couleur d'aucun caméléon : elle laissait croire à un ordre entre eux.
     /// </summary>
     public class Palier1Couleurs : PuzzleZone, IPowerRelay
     {
-        public SinkingPlatform[] path = new SinkingPlatform[0];       // bonnes pierres, dans l'ordre (violette, orange)
+        public SinkingPlatform[] path = new SinkingPlatform[0];       // bonnes pierres, dans l'ordre
         public Transform startTakeoff, landing;
 
-        SinkingPlatform Orange => path.Length > 1 ? path[1] : null;
-
-        // ------------------------------------------------------------------ relais : Caléane révèle, Caléo stabilise
-        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Caleo };
+        // ------------------------------------------------------------------ repère : Caléane aide (rien n'est obligatoire)
+        static readonly CharacterId[] Relay = { CharacterId.Caleane };
         RevealHint[] hints;
         bool firstReached;
 
@@ -25,13 +23,37 @@ namespace Chameleo.Level01
         {
             get
             {
-                var orange = Orange;
-                if (orange && orange.Stable) return 2;
                 hints ??= GetComponentsInChildren<RevealHint>(true);
                 foreach (var h in hints) if (h && h.RevealCount > 0) return 1;
                 if (!firstReached) foreach (var c in ChameleonCharacter.All) if (StoneIndex(c) >= 0) { firstReached = true; break; }
                 return firstReached ? 1 : 0;                                // sans le prisme, la première pierre trouvée vaut révélation
             }
+        }
+
+        // ------------------------------------------------------------------ bots : un seul par pierre
+        const float ClaimLasts = 1.5f, ActiveHuman = 3f, ClaimReach = 4f, WaitBehind = 1.7f;
+        ChameleonCharacter[] holders = new ChameleonCharacter[0];
+        float[] heldAt = new float[0];
+
+        /// <summary>
+        /// Réserve la pierre pour ce bot (il y saute ou s'y tient) ; faux si un autre l'occupe. La réservation tombe dès qu'il passe à la
+        /// suite, ou d'elle-même s'il est tombé. Un joueur immobile sur la pierre ne bloque personne : on s'y pose à côté de lui.
+        /// </summary>
+        bool Claim(int stone, ChameleonCharacter bot)
+        {
+            if (holders.Length != path.Length) { holders = new ChameleonCharacter[path.Length]; heldAt = new float[path.Length]; }
+            var holder = holders[stone];
+            if (holder && holder != bot && Time.time - heldAt[stone] < ClaimLasts) return false;
+            foreach (var c in ChameleonCharacter.All)
+                if (c != bot && c.IsHuman && c.IdleTime < ActiveHuman && StoneIndex(c) == stone) return false;
+            holders[stone] = bot;
+            heldAt[stone] = Time.time;
+            return true;
+        }
+
+        void Release(ChameleonCharacter bot, int except)
+        {
+            for (int i = 0; i < holders.Length; i++) if (i != except && holders[i] == bot) holders[i] = null;
         }
 
         protected override void OnForceComplete() { foreach (var p in path) if (p) p.ForceStable(); }
@@ -47,29 +69,27 @@ namespace Chameleo.Level01
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
-            if (IsPastExit(bot)) return DefaultOrder(bot);
+            if (IsPastExit(bot)) { Release(bot, -1); return DefaultOrder(bot); }
             if (!bot.Motor.IsGrounded) return BotOrder.Idle();
-            int i = StoneIndex(bot);
-            var orange = Orange;
-            bool orangeOk = !orange || orange.Stable;
+            int i = StoneIndex(bot), last = path.Length - 1;
             if (i < 0)
             {
-                if (bot.Feet.z > Center(path[path.Length - 1]).z) return DefaultOrder(bot);   // déjà sur l'autre rive
-                if (Vector3.Distance(bot.Feet, startTakeoff.position) > 2.2f) return BotOrder.MoveTo(startTakeoff.position, 0.4f, note: "vers les pierres");
-                if (path[0].IsDown) return BotOrder.Idle("attend que la pierre remonte");
+                if (bot.Feet.z > Center(path[last]).z) { Release(bot, -1); return DefaultOrder(bot); }   // déjà sur l'autre rive
                 Vector3 d0 = Center(path[0]) - startTakeoff.position;
                 d0.y = 0f;
-                return BotOrder.Jump(startTakeoff.position, Center(path[0]) - d0.normalized * 0.75f + Vector3.up * 0.1f, "saute sur la pierre violette");
+                d0.Normalize();
+                Vector3 offset = bot.Feet - startTakeoff.position;
+                offset.y = 0f;
+                if (path[0].IsDown || offset.magnitude > ClaimReach || !Claim(0, bot))
+                    return BotOrder.Stay(startTakeoff.position - d0 * WaitBehind + Formation(bot) * 0.5f, Center(path[0]), "attend que la pierre se libère");
+                if (offset.magnitude > 2.2f) return BotOrder.MoveTo(startTakeoff.position, 0.4f, note: "vers les pierres");
+                return BotOrder.Jump(startTakeoff.position, Center(path[0]) - d0 * 0.75f + Vector3.up * 0.1f, "saute sur la première pierre");
             }
-            if (i == 0)
-            {
-                if (!orangeOk && bot.Id != CharacterId.Caleo)
-                    return BotOrder.Stay(Center(path[0]) + Formation(bot) * 0.45f, Center(orange), "attend que Caléo stabilise la pierre orange");
-                if (orange.IsDown) return BotOrder.Idle("attend que la pierre remonte");
-                return Jump(Center(path[0]), Center(orange), "saute sur la pierre orange");
-            }
-            if (!orangeOk) return BotOrder.Idle("stabilise la pierre");
-            return Jump(Center(path[i]), landing.position, "saute sur l'autre rive");
+            Release(bot, i);
+            Claim(i, bot);
+            if (i == last) return Jump(Center(path[i]), landing.position, "saute sur l'autre rive");
+            if (path[i + 1].IsDown || !Claim(i + 1, bot)) return BotOrder.Idle("attend que la pierre se libère");
+            return Jump(Center(path[i]), Center(path[i + 1]), "saute sur la pierre suivante");
         }
 
         static BotOrder Jump(Vector3 from, Vector3 to, string note)
@@ -92,15 +112,9 @@ namespace Chameleo.Level01
         public override string HintFor(ChameleonCharacter c)
         {
             if (IsPastExit(c)) return null;
-            var orange = Orange;
-            if (orange && !orange.Stable)
-            {
-                if (c.Id == CharacterId.Caleo) return "Caléo : pose-toi le premier sur la pierre orange, ton poids la stabilise !";
-                if (StoneIndex(c) == 0) return "La pierre orange vacille : laisse Caléo y aller d'abord.";
-            }
             if (c.Id == CharacterId.Caleane) return "Caléane : ton prisme montre les pierres qui tiennent.";
-            if (c.Id == CharacterId.Calea) return "Caléa : ton sixième sens repère les pierres piégées.";
-            return "Caléa sent les pierres piégées, Caléane révèle celles qui tiennent.";
+            if (c.Id == CharacterId.Calea) return "Caléa : ton sixième sens repère les pièges. Regarde les fissures !";
+            return "Les pierres fissurées cèdent tout de suite : passez par les pierres intactes.";
         }
     }
 }

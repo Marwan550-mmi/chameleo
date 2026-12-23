@@ -198,13 +198,16 @@ namespace Chameleo
             return victoryMusic;
         }
 
-        /// <summary>La musique de victoire est déjà calculée (aucun calcul au moment de la victoire).</summary>
-        public static bool VictoryMusicReady => victoryMusic;
+        /// <summary>
+        /// La musique de victoire est déjà calculée (aucun calcul au moment de la victoire). Longueur vérifiée : le son calculé peut être
+        /// vidé en cours de partie (vu une fois dans l'éditeur le 22/12/2026 : clip présent, 0 s) ; il est alors recalculé.
+        /// </summary>
+        public static bool VictoryMusicReady => victoryMusic && victoryMusic.length > 0f;
 
         /// <summary>Calcule la musique de victoire par petites tranches, une par image, pendant que l'on joue.</summary>
         public static IEnumerator PrepareVictoryMusic()
         {
-            while (!victoryMusic)
+            while (!VictoryMusicReady)
             {
                 FillVictoryMusic(VictorySamplesPerFrame);
                 yield return null;
@@ -213,7 +216,7 @@ namespace Chameleo
 
         static void FillVictoryMusic(int budget)
         {
-            if (victoryMusic) return;
+            if (VictoryMusicReady) return;
             float beat = VictoryBeat;
             var melody = VictoryMelody;
             var chords = VictoryChords;

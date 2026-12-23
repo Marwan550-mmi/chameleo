@@ -49,6 +49,15 @@ namespace Chameleo
         public float Duration => successTime + callTime + fusionTime + birthTime + rewardTime + bossTime;
         public FusionGauge Gauge => gauge;
         public FusionOverlay Overlay => overlay;
+        public FusionFx Fx => fx;
+        /// <summary>Présence de chaque frère autour du caméléon arc-en-ciel (0 : éteint, 1 : normal, plus : il appelle).</summary>
+        public readonly float[] SpiritGlow = { 1f, 1f, 1f, 1f };
+
+        /// <summary>Rend la caméra à la suite de la finale (combat de la map 4).</summary>
+        public void ReleaseCamera()
+        {
+            if (rig) rig.enabled = false;
+        }
 
         RainbowFinale finale;
         readonly List<ChameleonCharacter> walkers = new List<ChameleonCharacter>();
@@ -737,24 +746,27 @@ namespace Chameleo
         {
             float h = creature ? creature.Height : 2f;
             var orbs = new Transform[4];
+            var trails = new TrailRenderer[4];
             for (int i = 0; i < 4; i++)
             {
                 var o = fx.Glow("Esprit_" + i, PrimitiveType.Sphere, family[i], 1.5f, 1.2f, 0f);
                 orbs[i] = o.transform;
                 orbs[i].position = MeetPoint + Vector3.up * h * 0.5f;
                 orbs[i].localScale = Vector3.zero;
-                fx.Trail(orbs[i], Vector3.zero, family[i], 0.14f, 0.7f);
+                trails[i] = fx.Trail(orbs[i], Vector3.zero, family[i], 0.14f, 0.7f);
             }
             float radius = 0.3f, start = Time.time;
             while (this)
             {
                 float t = Time.time - start;
                 radius = Mathf.Lerp(radius, h * (Current == Step.Boss ? 0.52f : 0.68f), 1f - Mathf.Exp(-2f * Time.deltaTime));
+                Vector3 body = creature ? creature.transform.position : MeetPoint;       // elles suivent le caméléon s'il se déplace
                 for (int i = 0; i < 4; i++)
                 {
                     float a = t * 1.5f + i * Mathf.PI * 0.5f;
-                    orbs[i].position = MeetPoint + new Vector3(Mathf.Cos(a) * radius, h * (0.45f + 0.22f * Mathf.Sin(t * 1.1f + i * 1.7f)), Mathf.Sin(a) * radius);
-                    orbs[i].localScale = Vector3.one * 0.15f * SS(0f, 0.6f, t);
+                    orbs[i].position = body + new Vector3(Mathf.Cos(a) * radius, h * (0.45f + 0.22f * Mathf.Sin(t * 1.1f + i * 1.7f)), Mathf.Sin(a) * radius);
+                    orbs[i].localScale = Vector3.Lerp(orbs[i].localScale, Vector3.one * (0.15f * Mathf.Max(1f, h * 0.45f) * SpiritGlow[i] * SS(0f, 0.6f, t)), 1f - Mathf.Exp(-10f * Time.deltaTime));
+                    trails[i].emitting = SpiritGlow[i] > 0.05f;
                 }
                 yield return null;
             }

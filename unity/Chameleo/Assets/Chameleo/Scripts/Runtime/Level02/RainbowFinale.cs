@@ -29,7 +29,7 @@ namespace Chameleo.Level02
         public bool FinaleStarted { get; private set; }
         public float RainbowProgress { get; private set; }
 
-        void Start()
+        protected virtual void Start()
         {
             if (rainbow) rainbow.gameObject.SetActive(false);
             if (colorVolume) colorVolume.weight = 0f;
@@ -49,8 +49,14 @@ namespace Chameleo.Level02
                 if (d.magnitude <= gatherRadius && c.State == CharacterState.Normal) n++;
             }
             // la fusion attend ses sons (calculés par tranches) : jamais de calcul pendant la cinématique, même si l'équipe arrive très vite
-            if (active > 0 && n == active && (!fusion || fusion.Ready)) StartCoroutine(Finale());
+            if (active > 0 && n == active && (!fusion || fusion.Ready) && MayStart) StartCoroutine(Finale());
         }
+
+        /// <summary>Condition propre à une map, une fois la famille réunie (map 3 : chacun sur son socle).</summary>
+        protected virtual bool MayStart => true;
+
+        /// <summary>Suite propre à une map, entre la fusion et l'écran de victoire (map 4 : le combat contre Venon).</summary>
+        protected virtual IEnumerator AfterFusion(List<ChameleonCharacter> party) { yield break; }
 
         IEnumerator Finale()
         {
@@ -58,7 +64,11 @@ namespace Chameleo.Level02
             var party = new List<ChameleonCharacter>(ChameleonCharacter.All);
             foreach (var c in party) { c.InputLocked = true; c.ForceState(CharacterState.Scripted, this); }
             // fin du niveau 4 : les quatre réunis complètent la jauge (100 %), qui déclenche la fusion ; ailleurs, finale classique
-            if (fusion) yield return fusion.Play(this, party);
+            if (fusion)
+            {
+                yield return fusion.Play(this, party);
+                yield return AfterFusion(party);
+            }
             else
             {
                 NotificationCenter.Post(NoticeKind.Success, "Toute la famille est réunie !", UITheme.Gold);
@@ -155,7 +165,7 @@ namespace Chameleo.Level02
                     FxFactory.Burst(FxKind.Leaves, around + Vector3.up * Random.Range(1f, 4f), Color.Lerp(new Color(0.55f, 0.85f, 0.3f), new Color(1f, 0.8f, 0.3f), Random.value), 1.3f);
                     break;
                 case Staging.Falls:
-                    FxFactory.Burst(Random.value < 0.5f ? FxKind.Mist : FxKind.Bubbles, around + Vector3.up * 0.5f, new Color(0.75f, 0.95f, 1f), 1.4f);
+                    FxFactory.Burst(FxKind.Bubbles, around + Vector3.up * 0.5f, new Color(0.75f, 0.95f, 1f), 1.4f);   // pas de brume : elle cachait l'équipe
                     break;
                 case Staging.Cave:
                     if (Random.value < 0.4f) FxFactory.Pulse(source.position + Vector3.up * 0.05f, gatherRadius * Random.Range(0.6f, 1.1f), Family[Random.Range(0, 4)]);

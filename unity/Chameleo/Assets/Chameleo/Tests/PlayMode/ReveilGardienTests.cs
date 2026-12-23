@@ -89,7 +89,7 @@ namespace Chameleo.Tests
 
         /// <summary>
         /// Première démonstration (vu dans Chrome le 22/12/2026) : la consigne du milieu (« Retenez les signes du gardien… ») se posait
-        /// sur les cases du géant. Elle descend sous l'équipe tant que les cases sont derrière sa place : pendant toute la première
+        /// sur les cases du géant. Les messages sont depuis sur le côté droit (un message d'essai est tenu à l'écran) : pendant toute la première
         /// démonstration, aucune case ni gemme n'est sous un message. Les cases sont agrandies (télé vue de loin).
         /// </summary>
         [UnityTest, Timeout(120000)]
@@ -107,6 +107,7 @@ namespace Chameleo.Tests
             while (Time.time < end && (listening < 0f || Time.time < listening + 1f))
             {
                 if (listening < 0f && memory.State == GuardianMemory.Phase.Listening) listening = Time.time;
+                NotificationCenter.Post(NoticeKind.Info, "Message d'essai pendant la démonstration", null, "essai", 2.5f);
                 var toast = HUD.ToastArea;
                 if (toast.width > 0f)
                 {

@@ -12,6 +12,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Bois_Cerne
+    second: {fileID: 2100000, guid: 728cd15cf97f34471b61183b3498b136, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bois_Cerne_Clair
+    second: {fileID: 2100000, guid: d319dd4b2b0c14e398bfdb64ebac6cb8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Bois_Clair
     second: {fileID: 2100000, guid: 4e4b35e7a94ed4dc39e2b07623c93253, type: 2}
   - first:
@@ -19,6 +29,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_Bois_Sombre
     second: {fileID: 2100000, guid: e4e8fa9e637ed4423947bf26afb88fb9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bouillon
+    second: {fileID: 2100000, guid: 19697795bbf174ae08d52d3f0da2fe0f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -72,6 +87,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Nappe_Chute
+    second: {fileID: 2100000, guid: eabc1e0dab4204097bd948793d3ad541, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Nappe_Filets
+    second: {fileID: 2100000, guid: 17f78bb6dd4c34050b461cafc9a2286f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Nenuphar
     second: {fileID: 2100000, guid: fae87456856ee4a338a00816cd09a4f4, type: 2}
   - first:
@@ -87,13 +112,38 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Roche
+    second: {fileID: 2100000, guid: 05fd027835a064c27b09d20b5af4a234, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Roche_Mouillee
     second: {fileID: 2100000, guid: 425ad234fc1d7478299fd90dd246cb7f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Terre_Battue
+    second: {fileID: 2100000, guid: da2328b9bc14f48a380b7a4000ce1765, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Tronc
     second: {fileID: 2100000, guid: df0f1e406dff04199a0b452d1e023ad3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Tronc_Creux
+    second: {fileID: 2100000, guid: 588b924593f1e4b4d81ae915c5da0240, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Tronc_Rondin
+    second: {fileID: 2100000, guid: dce44de0b4bde463bada0042d9b76a63, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Vasque
+    second: {fileID: 2100000, guid: c9912959d79cd4bcb9dff15857c96dc1, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

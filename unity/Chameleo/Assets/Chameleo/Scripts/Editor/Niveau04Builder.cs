@@ -19,12 +19,13 @@ namespace Chameleo.EditorTools
     {
         const string RefontePrefix = "niveau_04_refonte";      // exports de la refonte 3D (blender/exports/niveau_04_refonte)
         public const string ScenePath = ChameleoSetup.ScenesDir + "/Niveau04_Canopee.unity";
+        const string OldScenePath = ChameleoSetup.ScenesDir + "/Archive_Niveau04_Canopee.unity";
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau04";
         const string GenDir = ArtDir + "/Genere";
         static Dictionary<string, Transform> inter, cols;
 
-        [MenuItem("Chaméléo/3 ter. Construire la map 4")]
-        public static void Build()
+        /// <summary>L'ancienne map 4 (avant la refonte du 23/12/2026 : CanopeeVivanteBuilder), gardée sans menu ni appel. Elle s'enregistre à part.</summary>
+        public static void BuildAncienne()
         {
             ground = LayerMask.NameToLayer(Layers.GroundName);
             gameplayLayer = LayerMask.NameToLayer(Layers.GameplayName);
@@ -82,10 +83,10 @@ namespace Chameleo.EditorTools
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             SnapPointsToNavMesh();
             EnsureReachable((RainbowFinale)zones[zones.Count - 1]);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorSceneManager.SaveScene(scene, OldScenePath);
             SaveNavMesh("NavMesh_Niveau04");
             Captures(rig, zones, "n4", new Vector3(70f, 110f, 40f), new Vector3(0f, 35f, 95f));
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorSceneManager.SaveScene(scene, OldScenePath);
             Debug.Log("NIVEAU04_BUILD_DONE");
         }
 

@@ -4,7 +4,7 @@ namespace Chameleo
 {
     /// <summary>Les maps de la campagne, dans l'ordre, et la map choisie à l'accueil (télévision ou téléphones).
     /// Depuis décembre 2026 : la grande forêt ouvre la campagne et la map 3 est la reprise de niveau_03.blend
-    /// (Niveau03_GrottesLumiere) ; l'ancienne map 3 (Niveau03_GrottesCristal, décor GLB) reste dans le projet, hors campagne.</summary>
+    /// (Niveau03_GrottesLumiere).</summary>
     public static class MapCatalog
     {
         public readonly struct Entry

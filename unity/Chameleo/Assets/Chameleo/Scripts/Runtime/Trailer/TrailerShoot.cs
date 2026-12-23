@@ -55,6 +55,12 @@ namespace Chameleo.Trailer
             var shots = TrailerShots.All.Where(s => only == null || only.Contains(s.name)).ToList();
             foreach (var shot in shots)
             {
+                if (!Application.CanStreamedLevelBeLoaded(shot.scene))
+                {
+                    // plans de l'ancienne map 3, retirée le 22/12/2026 (déjà filmés : Trailer/rushes)
+                    File.AppendAllText(Path.Combine(output, "journal.txt"), $"{shot.name} : scène {shot.scene} absente, plan sauté\n");
+                    continue;
+                }
                 float started = Time.realtimeSinceStartup;
                 yield return Play(shot);
                 File.AppendAllText(Path.Combine(output, "journal.txt"), $"{shot.name} : {Mathf.RoundToInt(shot.duration * ShotContext.Fps)} images, {Time.realtimeSinceStartup - started:0} s\n");

@@ -65,6 +65,9 @@ namespace Chameleo
         protected virtual void OnForceComplete() { }
         protected virtual void OnCompleted() { }
 
+        /// <summary>Essais réussis à l'intérieur de l'épreuve (manche gagnée, couleur juste…) : un de plus, l'équipe n'est pas bloquée.</summary>
+        public virtual int StepsDone => 0;
+
         /// <summary>Ordre pour un bot pendant ce palier.</summary>
         public virtual BotOrder GetOrder(ChameleonCharacter bot) => DefaultOrder(bot);
 
@@ -74,6 +77,9 @@ namespace Chameleo
         /// <summary>Vrai si le groupe semble bloqué et qu'un indice de Caléane aiderait.</summary>
         public virtual bool WantsReveal => false;
 
+        /// <summary>Voir les dangers cachés, c'est ici résoudre l'énigme : un bot Caléa laisse d'abord les joueurs chercher.</summary>
+        public virtual bool HoldsVigilance => false;
+
         /// <summary>Attendre sur un appui précaire fait partie de l'énigme (nénuphar circulaire, rochers aux poissons) :
         /// personne n'y est « isolé », et on ne propose pas de l'en tirer.</summary>
         public virtual bool WaitingOnUnsafeGroundExpected => false;
@@ -81,6 +87,9 @@ namespace Chameleo
         public virtual bool KeepsProgressOnFall => true;
         [Tooltip("Rayon coopératif supplémentaire (m) pendant ce palier : une énigme qui demande de s'écarter")] public float coopSpreadBonus;
         public virtual float CoopSpreadBonus => coopSpreadBonus;
+        [Tooltip("Place de la caméra pendant ce palier (nul : réglage commun) : plongée plus forte là où le décor cache l'équipe")] public Vector3 cameraOffset;
+        [Tooltip("Recul minimal pendant ce palier (0 : réglage commun) : l'équipe, le danger et le chemin dans la même image")] public float cameraMinZoom;
+        [Tooltip("Palier à étages : la caméra cadre la vraie hauteur de ceux qui sont posés en haut, pas seulement les premiers mètres")] public bool cameraFramesHeights;
 
         protected BotOrder DefaultOrder(ChameleonCharacter bot)
         {

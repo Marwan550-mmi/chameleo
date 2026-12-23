@@ -122,7 +122,7 @@ namespace Chameleo.Tests
         /// entièrement, la map se termine, et la carte suivante démarre sans état résiduel (guide, cinématique, temps).
         /// </summary>
         [UnityTest, Timeout(300000)]
-        public IEnumerator Fusion_complete_a_100_puis_venon_et_fin_propre()
+        public IEnumerator Fusion_complete_a_100_puis_combat_et_sortie_propre()
         {
             yield return StartFinale(1280, 720);
             var dir = LevelDirector.Current;
@@ -136,7 +136,6 @@ namespace Chameleo.Tests
             Assert.IsFalse(AffectionGauge.IsFull, "pas encore 100 % au premier instant");
             int fills = 0;
             GameEvents.AffectionChanged += v => { if (v >= AffectionGauge.Max) fills++; };
-            var ambient = RenderSettings.ambientLight;
             var cine = FusionCinematic.Playing;
             Assert.IsNotNull(cine, "la cinématique joue");
             var seen = new List<FusionCinematic.Step>();
@@ -144,7 +143,7 @@ namespace Chameleo.Tests
             int offscreen = 0;
             var view = Camera.main;
             float start = Time.time;
-            while (!(dir.LevelFinished && FusionCinematic.Current == FusionCinematic.Step.Done) && Time.time - start < 60f)
+            while (FusionCinematic.Current != FusionCinematic.Step.Done && Time.time - start < 60f)
             {
                 var step = FusionCinematic.Current;
                 if (seen.Count == 0 || seen[seen.Count - 1] != step) seen.Add(step);
@@ -169,13 +168,12 @@ namespace Chameleo.Tests
             if (seen.Count == 0 || seen[seen.Count - 1] != FusionCinematic.Current) seen.Add(FusionCinematic.Current);
             Debug.Log($"FUSION_TEST phases={string.Join(">", seen)} duree={Time.time - start:0.0}s ecart_echelles={worstSpread:0.000} jauge_cachee={hiddenBox:0.00}s hors_ecran={offscreen}");
             CollectionAssert.AreEqual(new[] { FusionCinematic.Step.Success, FusionCinematic.Step.Call, FusionCinematic.Step.Fusion,
-                                              FusionCinematic.Step.Birth, FusionCinematic.Step.Reward, FusionCinematic.Step.Boss, FusionCinematic.Step.Done }, seen, "les six phases, dans l'ordre");
+                                              FusionCinematic.Step.Birth, FusionCinematic.Step.Reward, FusionCinematic.Step.Done }, seen, "les cinq phases, dans l'ordre");
             Assert.Less(worstSpread, 0.02f, "les quatre fusionnent en même temps (aucun ne disparaît avant les autres)");
             Assert.AreEqual(0f, hiddenBox, 0.001f, "la jauge ATTACHEMENT reste affichée pendant toute la séquence");
             Assert.AreEqual(0, offscreen, "les quatre restent à l'écran pendant la réussite et le rassemblement");
-            Assert.IsTrue(dir.LevelFinished, "la map se termine");
+            Assert.IsFalse(dir.LevelFinished, "le combat contre Venon suit la fusion");
             Assert.AreEqual(1, fills, "100 % atteint une seule fois");
-            Assert.AreEqual(ambient, RenderSettings.ambientLight, "la lumière revient après l'ombre de Venon");
             var creature = cine.creature;
             Assert.IsTrue(creature && creature.Visible, "le caméléon arc-en-ciel est visible à la fin");
             Assert.AreEqual(1f, creature.Skin.GetFloat("_Reveal"), 0.001f, "sa peau est entièrement révélée");
@@ -242,8 +240,7 @@ namespace Chameleo.Tests
             Assert.GreaterOrEqual(closest, 1.6f, "personne ne traverse le socle du cristal");
             foreach (var p in places) Assert.AreEqual(cine.meetRadius, p.magnitude, 0.35f, "chacun est au pied du cristal, sur le cercle de rencontre");
             Assert.Greater(minGap, 1.5f, "chacun a sa place (pas deux au même endroit)");
-            yield return TestKit.WaitUntil(() => dir.LevelFinished, 40f);
-            Assert.IsTrue(dir.LevelFinished, "la map se termine");
+            yield return TestKit.WaitUntil(() => FusionCinematic.Current == FusionCinematic.Step.Done, 40f);
             Assert.IsTrue(cine.creature && cine.creature.Visible, "le caméléon arc-en-ciel est né");
         }
 
@@ -293,7 +290,6 @@ namespace Chameleo.Tests
                 (FusionCinematic.Step.Fusion, 0.8f), (FusionCinematic.Step.Fusion, 1.8f), (FusionCinematic.Step.Fusion, 2.6f), (FusionCinematic.Step.Fusion, 3.5f), (FusionCinematic.Step.Fusion, 3.95f),
                 (FusionCinematic.Step.Birth, 0.1f), (FusionCinematic.Step.Birth, 0.4f), (FusionCinematic.Step.Birth, 0.7f), (FusionCinematic.Step.Birth, 1.4f), (FusionCinematic.Step.Birth, 2.2f), (FusionCinematic.Step.Birth, 3.2f),
                 (FusionCinematic.Step.Reward, 0.6f), (FusionCinematic.Step.Reward, 1.4f), (FusionCinematic.Step.Reward, 2.4f), (FusionCinematic.Step.Reward, 4.0f),
-                (FusionCinematic.Step.Boss, 1.2f), (FusionCinematic.Step.Boss, 2.4f), (FusionCinematic.Step.Boss, 3.8f), (FusionCinematic.Step.Boss, 5.0f), (FusionCinematic.Step.Boss, 6.3f),
             };
             int index = 0;
             foreach (var shot in shots)
@@ -302,7 +298,7 @@ namespace Chameleo.Tests
                                                      || (FusionCinematic.Current == shot.step && Time.time - FusionCinematic.StepStart >= shot.at), 40f);
                 yield return Capture($"{format}_{index++:00}_{shot.step}_{shot.at:0.0}");
             }
-            yield return TestKit.WaitUntil(() => dir.LevelFinished, 20f);
+            yield return TestKit.WaitUntil(() => dir.LevelFinished, 420f);
             float done = Time.time;
             yield return TestKit.WaitUntil(() => Time.time - done > 2.5f, 10f);
             yield return Capture($"{format}_{index++:00}_Victoire");

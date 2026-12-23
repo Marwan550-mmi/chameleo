@@ -4,8 +4,23 @@ namespace Chameleo.Level04
 {
     /// <summary>Palier 1 — Les feuilles du vide : une seule feuille verte (solide) par rangée, les fanées cèdent (Caléane révèle la
     /// verte, Caléa signale les fanées), puis Caléo abaisse la branche flexible à la langue.</summary>
-    public class Palier1Feuilles : PuzzleZone
+    public class Palier1Feuilles : PuzzleZone, IPowerRelay
     {
+        static readonly CharacterId[] Relay = { CharacterId.Caleane };
+        RevealHint[] hints;
+        public CharacterId[] RelaySteps => Relay;
+        /// <summary>La feuille verte révélée, ou trouvée sans aide.</summary>
+        public int RelayDone
+        {
+            get
+            {
+                hints ??= GetComponentsInChildren<RevealHint>(true);
+                foreach (var h in hints) if (h && h.RevealCount > 0) return 1;
+                foreach (var c in ChameleonCharacter.All) if (LeafIndex(c) >= 0) return 1;
+                return branch && branch.IsLowered ? 1 : 0;
+            }
+        }
+
         public Transform[] solidLeaves = new Transform[0];
         public Transform startTakeoff, branchTop;
         public BendableBranch branch;

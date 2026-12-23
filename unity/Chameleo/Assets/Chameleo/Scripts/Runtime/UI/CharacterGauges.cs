@@ -21,6 +21,9 @@ namespace Chameleo
 
         public static CharacterGauges Instance { get; private set; }
 
+        /// <summary>Fond des pastilles : vert profond, ou la teinte sombre du kit sur les maps 3 et 4 (nuit de cristal, bois).</summary>
+        static Color Back => HudKit.Dressed && HudKit.DrawnBadges ? HudKit.Shade : UITheme.JungleDeep;
+
         class Widget
         {
             public ChameleonCharacter c;
@@ -92,20 +95,20 @@ namespace Chameleo
             w.camo = UIFactory.Node(w.root, "Camouflage", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(BarWidth + Badge, Badge));
             w.camo.pivot = new Vector2(0f, 0.5f);
             w.camoGroup = UIFactory.Group(w.camo);
-            var track = UIFactory.Panel(w.camo, "Piste", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(Badge * 0.6f, 0f), new Vector2(BarWidth, BarHeight + 6f), UITheme.WithAlpha(UITheme.JungleDeep, 0.85f));
+            var track = UIFactory.Panel(w.camo, "Piste", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(Badge * 0.6f, 0f), new Vector2(BarWidth, BarHeight + 6f), UITheme.WithAlpha(Back, 0.85f));
             track.sprite = UISprites.Rounded((BarHeight + 6f) * 0.5f);
             var fillBox = UIFactory.Stretch(track.transform, "Zone", 3f);
             w.camoFill = UIFactory.Panel(fillBox, "Energie", Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Success);
             w.camoFill.sprite = UISprites.Rounded(BarHeight * 0.5f);
             w.camoFill.rectTransform.offsetMin = Vector2.zero;
             w.camoFill.rectTransform.offsetMax = Vector2.zero;
-            w.camoBadge = UIFactory.Disc(w.camo, "Pastille", Badge, UITheme.JungleDeep, new Vector2(0f, 0.5f), Vector2.zero);   // pivot = ancre : bord gauche
+            w.camoBadge = UIFactory.Disc(w.camo, "Pastille", Badge, Back, new Vector2(0f, 0.5f), Vector2.zero);   // pivot = ancre : bord gauche
             w.camoIcon = UIFactory.Icon(w.camoBadge.transform, "Icone", UIIcon.EyeSlash, Badge * 0.58f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
 
             // pouvoir : anneau de recharge (à droite)
             w.power = UIFactory.Node(w.root, "Pouvoir", new Vector2(1f, 0.5f), Vector2.zero, new Vector2(Ring, Ring));          // bord droit de la jauge
             w.powerGroup = UIFactory.Group(w.power);
-            UIFactory.Disc(w.power, "Fond", Ring - 4f, UITheme.WithAlpha(UITheme.JungleDeep, 0.88f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            UIFactory.Disc(w.power, "Fond", Ring - 4f, UITheme.WithAlpha(Back, 0.88f), new Vector2(0.5f, 0.5f), Vector2.zero);
             UIFactory.RadialGauge(w.power, "Piste", Ring, 0.14f, UITheme.WithAlpha(col, 0.25f), new Vector2(0.5f, 0.5f), Vector2.zero);
             w.ring = UIFactory.RadialGauge(w.power, "Recharge", Ring, 0.14f, col, new Vector2(0.5f, 0.5f), Vector2.zero);
             w.powerIcon = UIFactory.Icon(w.power, "Icone", GameText.PowerIcon(c.Id), Ring * 0.44f, col, new Vector2(0.5f, 0.5f), Vector2.zero);
@@ -155,7 +158,7 @@ namespace Chameleo
             bool blink = Mathf.Repeat(Time.unscaledTime * LowBlink, 1f) > 0.5f;
             // couleurs neutres (crème) : l'orange, le bleu, le vert et le violet restent réservés aux quatre caméléons
             w.camoFill.color = camo.Locked ? UITheme.Danger : camo.IsLow ? (blink ? UITheme.Alert : UITheme.Danger) : w.c.IsCamouflaged ? UITheme.Paper : UITheme.WithAlpha(UITheme.PaperSoft, 0.7f);
-            w.camoBadge.color = camo.Locked ? UITheme.Danger : w.c.IsCamouflaged ? UITheme.Paper : UITheme.JungleDeep;   // actif : pastille claire
+            w.camoBadge.color = camo.Locked ? UITheme.Danger : w.c.IsCamouflaged ? UITheme.Paper : Back;   // actif : pastille claire
             w.camoIcon.color = w.c.IsCamouflaged && !camo.Locked ? UITheme.Ink : UITheme.Paper;
             string glyph = camo.Locked ? UIIcon.Lock : UIIcon.EyeSlash;
             if (w.camoIcon.text != glyph) w.camoIcon.text = glyph;
