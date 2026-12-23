@@ -467,4 +467,4 @@ Règle : une seule idée par épreuve, deux étapes au plus, compréhensible en 
 - **Tests dans l'éditeur** (bots et entrées simulées) : chaque palier, l'ordre du trou, le cercle figé, équipe qui esquive ou jamais, dôme ou non, joueur absent aux paliers 1 et 2, interface : tous réussis en version finale.
 - **Chrome, build final** (4 bots, 1280×720) : palier 1 à finale en 98 s, aucune chute, 60 images/s (49 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s. Mémoire irrégulière d'une partie à l'autre : 215 à 355 Mo sur l'une, 850 Mo au départ puis 495 Mo au palier 6 sur une autre. Elle redescend en jeu, la cause de l'écart n'est pas cherchée.
 - **Pas joué par une personne** : difficulté de l'esquive, temps de passage du pont, clavier, vrais téléphones.
-- **Toujours non publiés** (liste des fichiers interdits) : `M_Eau_Abysse`, `M_Cascade`, `M_Pont_Cristal`, `M_Predateur`, `M_Arc_En_Ciel_Grotte_Lumiere`, `M3L_Pont_Fantome`.
+- **Publiés ensuite, avec accord** (exception à la liste des fichiers interdits) : `M_Eau_Abysse`, `M_Cascade`, `M_Pont_Cristal`, `M_Predateur`, `M_Arc_En_Ciel_Grotte_Lumiere`, `M3L_Pont_Fantome`.
