@@ -486,3 +486,24 @@ Règle : une seule idée par épreuve, deux étapes au plus, compréhensible en 
 - **Tests dans l'éditeur** (bots et entrées simulées) : lotus (ni saut ni chute pendant 12 s d'appuis dans tous les sens à trois, puis reprise), lotus de 8 à 60 i/s et après une chute, serpent caché en 16:9, poissons, pont, rideau, repères visibles et équipe visible sur les maps 2 et 3.
 - **Chrome, build final** (4 bots, 1280×720) : map 2 complète en 161 s, aucune chute, 60 images/s (44 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s. Mémoire irrégulière : 679 Mo au départ, puis 206 à 309 Mo ; cause non cherchée.
 - **Non fait** : partie par de vraies personnes, clavier, vrais téléphones. Les bots ne prouvent pas que des débutants comprennent le lotus.
+
+## Map 3 : audit et finition (23/12/2026)
+
+Aucune épreuve modifiée : seulement le rendu et une alerte en double. Formes : `blender/scripts/refonte/n3_finition.py` ; matières : `Niveau03LumiereBuilder.Finition.cs`.
+
+| Défaut trouvé dans Chrome | Correction |
+|---|---|
+| Flaques : aplats bleu clair | Contour organique, bord mouillé, eau sombre, reflet en croissant ; une flaque mordait sur une dalle du palier 2, déplacée |
+| Sols : la couleur changeait en dents de scie entre deux galeries | Fondu en six bandes sur 4,8 m à chaque frontière, deux tons du sol rapprochés |
+| Voie claire : encoches au bord à chaque virage | Un seul trait continu, bouts arrondis aux gouffres |
+| Fleuve de braise : orange uni, arrêté au cordeau | Croûte et veines qui coulent lentement, berges de basalte, moins lumineux que l'équipe |
+| Huit cascades : colonnes de tirets bleus | Nappes bombées à filets blancs, même outil que la map 2 (`nappes.py`) |
+| Finale : anneaux de lumière coupés, à demi enterrés | Deux anneaux entiers, posés sur le plateau |
+| Finale : le cœur restait blanc à la fusion | Chaque côté s'allume à la couleur du socle qu'il regarde |
+| Pont de cristal : rectangle clair et uni | Plaques de glace de deux teintes, quelques veines |
+| Trous volcaniques : message et pastilles de Caléa en plus du cercle rouge | Le cercle rouge suffit (`ISelfAnnounced`) |
+
+- **Tests dans l'éditeur** (bots et entrées simulées) : 23 sur 23, dont les 21 de la map 3 (le test de la finale vérifie aussi les quatre couleurs du cœur) et les repères au sol jamais cachés ; équipe visible sur tout le parcours, avant la dernière retouche de la voie.
+- **Chrome, build final** (4 bots, 1280×720) : palier 1 à finale en 97 s, aucune chute, 60 images/s (49 en moyenne au palier 1, chargement compris), aucun à-coup de plus de 0,25 s.
+- **Mémoire** : les écarts notés plus haut (maps 2 et 3) étaient la mémoire vive que macOS laisse à l'onglet. La mémoire réservée par le jeu reste à 238 Mo et celle de la page entre 168 et 170 Mo, relevées toutes les 10 s sur les maps 2 et 3 enchaînées : pas de fuite visible sur cette durée (5 minutes).
+- **Non fait** : partie par de vraies personnes, clavier, vrais téléphones.
