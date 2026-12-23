@@ -1,0 +1,6 @@
+{
+    "name": "Chameleo.AR",
+    "rootNamespace": "Chameleo.AR",
+    "references": ["Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.XR.ARFoundation", "Unity.XR.ARSubsystems", "Unity.XR.CoreUtils", "Unity.XR.Management"],
+    "autoReferenced": true
+}

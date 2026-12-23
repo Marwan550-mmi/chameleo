@@ -1,0 +1,8 @@
+{
+    "name": "Chameleo.AR.Tests",
+    "references": ["Chameleo.AR", "UnityEngine.TestRunner", "UnityEditor.TestRunner", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

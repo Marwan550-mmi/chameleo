@@ -1,0 +1,9 @@
+{
+  "name": "chameleo-ar-serveur",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Serveur autoritaire du mode Chameleo AR (combat, salons, jusqu'à 8 téléphones). Aucune dépendance.",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "test": "node --test --test-force-exit --test-timeout=45000" }
+}

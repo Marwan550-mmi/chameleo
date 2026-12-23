@@ -1,0 +1,6 @@
+# Fichiers générés par les éditeurs de code (en plus du .gitignore racine)
+*.slnx
+# Scènes temporaires laissées par un test Unity interrompu
+Assets/InitTestScene*
+# Fichiers intermédiaires de la construction Android
+.utmp/

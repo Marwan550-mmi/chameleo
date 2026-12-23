@@ -1,0 +1,2 @@
+# petit fichier, gardé hors de LFS : le quota LFS du dépôt est épuisé
+*.png -filter -diff -merge binary

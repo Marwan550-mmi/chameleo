@@ -1,0 +1,5 @@
+{
+    "name": "Chameleo.AR.Editor",
+    "references": ["Chameleo.AR", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Editor", "Unity.XR.ARFoundation", "Unity.XR.ARSubsystems", "Unity.XR.ARSubsystems.Editor", "Unity.XR.ARCore.Editor", "Unity.XR.ARKit.Editor", "Unity.XR.Management", "Unity.XR.Management.Editor"],
+    "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90d135e78ce3540afb583276e0693fb2, type: 3}
+  m_Name: ARAssets
+  m_EditorClassIdentifier: Chameleo.AR::Chameleo.AR.ARAssets
+  models:
+  - {fileID: 919132149155446097, guid: a42081dd4f8cf4ae6b595440efc28cf3, type: 3}
+  - {fileID: 919132149155446097, guid: ba88a933fa1a148869d9446b104bdb3e, type: 3}
+  - {fileID: 919132149155446097, guid: 58329f99098b44c73a787696d4a205da, type: 3}
+  - {fileID: 919132149155446097, guid: c344b60dcba094846b994ac371ade8c1, type: 3}
+  skins:
+  - {fileID: 2100000, guid: 1d3ad93f0a8404e4abe85de2a5c0f07a, type: 2}
+  - {fileID: 2100000, guid: 0c381e23593a34092a0d841cacc59edc, type: 2}
+  - {fileID: 2100000, guid: da87c896afd6d4e68b55107d5b173eb9, type: 2}
+  - {fileID: 2100000, guid: 9f968c7c5e49445daa2859268912f489, type: 2}
+  lit: {fileID: 2100000, guid: 48df51b788c204f42a3e600e1e51aef0, type: 2}
+  glow: {fileID: 2100000, guid: 17d0a01ad5d0045a7ad93f85344274fd, type: 2}
+  silhouette: {fileID: 2100000, guid: 17d0a01ad5d0045a7ad93f85344274fd, type: 2}
+  occluder: {fileID: 2100000, guid: 89b48ef5fd5af49958ea7a0963a6cf9a, type: 2}
+  shadow: {fileID: 2100000, guid: 8f4e28014ed924736851794a2319d110, type: 2}
+  markers: {fileID: 11400000, guid: da5ff506a5f024e70b46da5eca6116ee, type: 2}

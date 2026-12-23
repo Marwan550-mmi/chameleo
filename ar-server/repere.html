@@ -1,0 +1,17 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Repère Chameleo AR</title>
+<style>
+body{margin:0;background:#fff;color:#1d2e2b;font:17px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px}
+#m{width:200mm;height:200mm;display:block}
+#bar{height:14px;background:#1d2e2b;width:85.6mm}
+.r{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:720px}
+@media print{.r,p{display:none}@page{size:A4;margin:0}body{padding:40mm 0 0}#m{width:200mm!important;height:200mm!important}}
+</style>
+<img id="m" src="/repere.png" alt="Repère à scanner avec chaque téléphone">
+<div class="r"><label>Taille à l'écran <input id="s" type="range" min="40" max="220" value="100"></label><div id="bar"></div>
+<span>La barre doit avoir exactement la largeur d'une carte bancaire (85,6 mm).</span><button onclick="print()">Imprimer en A4, à 100 %</button></div>
+<p>Pose le repère à plat au milieu de la zone, ou affiche-le bien droit. Il ne doit plus bouger pendant la partie.</p>
+<script>
+const s=document.getElementById("s"),k="chameleo.repere",f=()=>{const v=s.value/100;m.style.width=m.style.height=200*v+"mm";bar.style.width=85.6*v+"mm";localStorage[k]=s.value};
+const m=document.getElementById("m"),bar=document.getElementById("bar");if(localStorage[k])s.value=localStorage[k];s.oninput=f;f();
+</script></html>
