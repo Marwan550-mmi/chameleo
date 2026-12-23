@@ -42,7 +42,7 @@ namespace Chameleo.EditorTools
             Niveau01Builder.Build();
             Niveau02Builder.Build();
             Niveau03LumiereBuilder.Build();
-            Niveau04Builder.Build();
+            CanopeeVivanteBuilder.Build();
             BuildMenuScenes();
             ConfigureBuildSettings();
             AssetDatabase.SaveAssets();
@@ -71,7 +71,7 @@ namespace Chameleo.EditorTools
             ConfigureProject();
             ConfigureCharacters();
             Niveau03LumiereBuilder.Build();
-            Niveau04Builder.Build();
+            CanopeeVivanteBuilder.Build();
             BuildMenuScenes();
             ConfigureBuildSettings();
             AssetDatabase.SaveAssets();

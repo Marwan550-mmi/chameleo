@@ -55,13 +55,20 @@ namespace Chameleo.Level02
         /// <summary>Condition propre à une map, une fois la famille réunie (map 3 : chacun sur son socle).</summary>
         protected virtual bool MayStart => true;
 
+        /// <summary>Suite propre à une map, entre la fusion et l'écran de victoire (map 4 : le combat contre Venon).</summary>
+        protected virtual IEnumerator AfterFusion(List<ChameleonCharacter> party) { yield break; }
+
         IEnumerator Finale()
         {
             FinaleStarted = true;
             var party = new List<ChameleonCharacter>(ChameleonCharacter.All);
             foreach (var c in party) { c.InputLocked = true; c.ForceState(CharacterState.Scripted, this); }
             // fin du niveau 4 : les quatre réunis complètent la jauge (100 %), qui déclenche la fusion ; ailleurs, finale classique
-            if (fusion) yield return fusion.Play(this, party);
+            if (fusion)
+            {
+                yield return fusion.Play(this, party);
+                yield return AfterFusion(party);
+            }
             else
             {
                 NotificationCenter.Post(NoticeKind.Success, "Toute la famille est réunie !", UITheme.Gold);

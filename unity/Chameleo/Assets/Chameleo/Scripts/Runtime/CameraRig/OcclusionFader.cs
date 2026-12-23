@@ -31,6 +31,7 @@ namespace Chameleo
             public float alpha = 1f, until;
         }
 
+        const string CanopyShader = "Chameleo/Canopee/Vegetal";
         static Material template;
         static readonly Dictionary<Material, Material> fadeMaterials = new Dictionary<Material, Material>();
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), BaseMap = Shader.PropertyToID("_BaseMap");
@@ -226,6 +227,12 @@ namespace Chameleo
         {
             if (!original) return template;
             if (fadeMaterials.TryGetValue(original, out var m) && m) return m;
+            if (original.shader.name == CanopyShader)                  // couleurs par sommet : le shader de la canopée s'estompe lui-même
+            {
+                m = new Material(original) { name = original.name + " (estompé)" };
+                m.EnableKeyword("_ESTOMPE");
+                return fadeMaterials[original] = m;
+            }
             m = new Material(template) { name = original.name + " (estompé)" };
             if (original.HasProperty(BaseMap)) m.SetTexture(BaseMap, original.GetTexture(BaseMap));
             if (original.HasProperty(BaseColor)) m.SetColor(BaseColor, original.GetColor(BaseColor));

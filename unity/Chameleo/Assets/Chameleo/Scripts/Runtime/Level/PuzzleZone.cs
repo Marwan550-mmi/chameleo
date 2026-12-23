@@ -89,6 +89,7 @@ namespace Chameleo
         public virtual float CoopSpreadBonus => coopSpreadBonus;
         [Tooltip("Place de la caméra pendant ce palier (nul : réglage commun) : plongée plus forte là où le décor cache l'équipe")] public Vector3 cameraOffset;
         [Tooltip("Recul minimal pendant ce palier (0 : réglage commun) : l'équipe, le danger et le chemin dans la même image")] public float cameraMinZoom;
+        [Tooltip("Palier à étages : la caméra cadre la vraie hauteur de ceux qui sont posés en haut, pas seulement les premiers mètres")] public bool cameraFramesHeights;
 
         protected BotOrder DefaultOrder(ChameleonCharacter bot)
         {

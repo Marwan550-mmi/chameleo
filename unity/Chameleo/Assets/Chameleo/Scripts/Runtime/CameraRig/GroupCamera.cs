@@ -287,11 +287,13 @@ namespace Chameleo
             float ground = float.MaxValue;
             foreach (var ch in core) if (ch.Motor.IsGrounded) ground = Mathf.Min(ground, ch.Feet.y);
             if (ground == float.MaxValue) foreach (var ch in core) ground = Mathf.Min(ground, ch.Feet.y);
+            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+            bool heights = zone && zone.cameraFramesHeights;
             Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
             foreach (var ch in core)
             {
                 Vector3 p = ch.Feet;
-                p.y = Mathf.Min(p.y, ground + GameplayTuning.CameraMaxLift);     // en vol : on ne suit pas toute la hauteur
+                if (!heights) p.y = Mathf.Min(p.y, ground + GameplayTuning.CameraMaxLift);     // en vol : on ne suit pas toute la hauteur
                 framed.Add(p);
                 lo = Vector3.Min(lo, p);
                 hi = Vector3.Max(hi, p);

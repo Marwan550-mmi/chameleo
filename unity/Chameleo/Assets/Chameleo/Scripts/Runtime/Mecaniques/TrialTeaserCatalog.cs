@@ -36,13 +36,7 @@ namespace Chameleo
             // Map 1 : plus aucune présentation (retour de la professeure, décembre 2026 : ces pauses cassaient le rythme). Ce qu'il faut
             // actionner prend la couleur du caméléon dont le pouvoir sert, sans jamais retenir la caméra ni les commandes.
             // Maps 2 et 3 : même choix que la map 1 (décembre 2026) — les repères au sol montrent les pouvoirs, sans retenir personne.
-            ["Niveau04_Canopee"] = new Dictionary<int, Entry>
-            {
-                [1] = new Entry(CharacterId.Caleane, TrialTeaser.Style.Revelation, "Une seule feuille tient par rangée."),
-                [2] = new Entry(CharacterId.Caleo, TrialTeaser.Style.Lueur, "Tous sur la branche, et hop !"),
-                [3] = new Entry(CharacterId.Calea, TrialTeaser.Style.Lueur, "Le ciel n'est pas vide. D'abri en abri !"),
-                [4] = new Entry(CharacterId.Caleon, TrialTeaser.Style.Lueur, "Le vent se lève : restez sous le dôme."),
-            },
+            // Map 4 (refonte du 23/12/2026) : idem, chaque mécanisme respire dans la couleur du pouvoir attendu.
         };
 
         /// <summary>Ce palier a sa présentation en images : inutile de répéter la consigne par un message.</summary>

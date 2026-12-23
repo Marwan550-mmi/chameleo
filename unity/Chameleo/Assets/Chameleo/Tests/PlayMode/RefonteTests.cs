@@ -54,7 +54,7 @@ namespace Chameleo.Tests
         {
             TestKit.Setup();
             yield return TestKit.TvScreen();
-            yield return Load("Niveau04_Canopee");
+            yield return Load("Salle_Temoin");
             var kinds = new[] { ControllerKind.Phone, ControllerKind.Gamepad, ControllerKind.Keyboard, ControllerKind.Phone };
             var inputs = kinds.Select((k, i) => Play((CharacterId)i, k, out _)).ToArray();
             LevelDirector.Current.JumpToZone(1, true);
@@ -75,10 +75,8 @@ namespace Chameleo.Tests
             Assert.IsTrue(all.All(c => !c.InputLocked && !TrialTeaser.Holds(c)), "chacun reprend la main");
             foreach (var i in inputs) i.Move = Vector2.zero;
 
-            // même épreuve recommencée (map rechargée) : pas de seconde présentation
-            yield return Load("Niveau04_Canopee");
+            // même épreuve reprise : pas de seconde présentation (la salle témoin est hors campagne : la recharger serait une nouvelle partie)
             LevelDirector.Current.JumpToZone(1, true);
-            intro = Intro();
             bool again = false;
             for (float t = 0f; t < 9f; t += Time.deltaTime) { again |= intro.Playing; yield return null; }
             Assert.IsFalse(again, "jouée une seule fois par partie");
@@ -88,7 +86,7 @@ namespace Chameleo.Tests
         public IEnumerator Presentation_interrompue_les_commandes_sont_rendues()
         {
             TestKit.Setup();
-            yield return Load("Niveau04_Canopee");
+            yield return Load("Salle_Temoin");
             LevelDirector.Current.JumpToZone(1, true);
             var intro = Intro();
             yield return TestKit.WaitUntil(() => intro.Playing, 12f);
@@ -140,7 +138,7 @@ namespace Chameleo.Tests
         public IEnumerator Trailer_revient_au_cadrage_et_se_passe([Values(false, true)] bool skip)
         {
             TestKit.Setup();
-            yield return Load("Niveau04_Canopee");
+            yield return Load("Salle_Temoin");
             var dir = LevelDirector.Current;
             ProgrammableInputSource pad = null;
             for (int i = 0; i < 4; i++) { var p = Play((CharacterId)i, ControllerKind.Gamepad, out _); if (i == 0) pad = p; }

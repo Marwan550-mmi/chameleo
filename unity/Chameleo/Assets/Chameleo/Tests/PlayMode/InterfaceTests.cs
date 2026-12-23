@@ -177,20 +177,20 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// La carte d'épreuve (bas de l'écran, début de palier, maps 2 à 4) ne cache pas l'équipe : avec un caméléon derrière elle, elle devient
+        /// La carte d'épreuve (bas de l'écran, début de palier, salle témoin) ne cache pas l'équipe : avec un caméléon derrière elle, elle devient
         /// translucide ; sans personne derrière, elle reste pleinement lisible.
         /// </summary>
         [UnityTest]
         public IEnumerator Carte_d_epreuve_ne_cache_pas_l_equipe()
         {
             yield return TestKit.TvScreen();
-            SceneManager.LoadScene("Niveau04_Canopee");             // les maps 1 à 3 n'ont plus de présentation d'épreuve
+            SceneManager.LoadScene("Salle_Temoin");                 // les quatre maps n'ont plus de présentation d'épreuve
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
             yield return TestKit.Wait(4f);
             var card = Object.FindFirstObjectByType<HUD>().Teaser;
             var teaser = Object.FindObjectsByType<TrialTeaser>(FindObjectsSortMode.None).FirstOrDefault();
-            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la map 4");
+            Assert.IsNotNull(teaser, "une épreuve annoncée par une carte dans la salle témoin");
             foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;            // l'équipe ne bouge plus pendant la mesure
             teaser.Play();
             yield return TestKit.Wait(1f);

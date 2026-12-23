@@ -56,11 +56,11 @@ namespace Chameleo
             },
             ["Niveau04_Canopee"] = new[]
             {
-                new Step(Map4LeavesTitle, "Sautez de feuille verte en feuille verte : les fanées cèdent !", "Les feuilles ont tenu bon !"),
-                new Step("De cime en cime", "Grimpez sur la catapulte !", "Quel envol !"),
-                new Step("Le rôdeur des nuages", "Courez d'abri en abri !", "Le rapace est reparti bredouille !"),
-                new Step("Le pont dans le vent", "Traversez pendant l'accalmie !", "Vous avez dompté le vent !"),
-                new Step("Les couleurs de la canopée", "Réunissez-vous sur la souche !", ""),
+                new Step("Le ruisseau tari", "Ramenez l'eau dans le bassin !", "Le ruisseau chante de nouveau !"),
+                new Step("Le jardin de lune", "Trouvez comment monter la falaise !", "La lune veille sur le jardin !"),
+                new Step("Le défilé des épines", "D'abri en abri, jusqu'au bout de la branche !", "Les ronces ont refleuri !"),
+                new Step("L'ascension", "Montez tous sur le lotus !", "Vous voilà au sommet de l'Arbre-Mère !"),
+                new Step("La Couronne", "Réunissez-vous autour de la graine de lumière !", ""),
             },
         };
 
@@ -76,7 +76,7 @@ namespace Chameleo
             ["Niveau01_GrandeForet"] = new World("La grande forêt", "Pierres piégées, branches et un esprit invisible.", UIIcon.TreeEvergreen),
             ["Niveau02_ChutesEmeraude"] = new World("Les chutes d'émeraude", "Rivières colorées, nénuphars et serpents.", UIIcon.Waves),
             ["Niveau03_GrottesLumiere"] = new World("Les grottes de cristal", "Dans le noir, les cristaux montrent le chemin.", UIIcon.Diamond),
-            ["Niveau04_Canopee"] = new World("La canopée", "De cime en cime, au-dessus des nuages.", UIIcon.Tree),
+            ["Niveau04_Canopee"] = new World("La canopée", "Remontez le ruisseau jusqu'à la Source.", UIIcon.Tree),
             ["Salle_Temoin"] = new World("La clairière du gardien", "Un pont fragile, un serpent, une porte scellée.", UIIcon.Tree),
         };
 
@@ -85,7 +85,7 @@ namespace Chameleo
             ["Niveau01_GrandeForet"] = "Les couleurs de la forêt se rallument !",
             ["Niveau02_ChutesEmeraude"] = "L'arc-en-ciel est de retour !",
             ["Niveau03_GrottesLumiere"] = "Tous les cristaux de la grotte se rallument !",
-            ["Niveau04_Canopee"] = "La canopée s'illumine de toutes ses couleurs !",
+            ["Niveau04_Canopee"] = "La Source coule de nouveau !",
             ["Salle_Temoin"] = "Le cœur de la clairière brille à nouveau !",
         };
 
