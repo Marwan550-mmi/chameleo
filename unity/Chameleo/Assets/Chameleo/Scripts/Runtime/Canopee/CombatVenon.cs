@@ -61,7 +61,7 @@ namespace Chameleo.Canopee
             cam = view;
             boss = serpent;
             shadows = doubles;
-            venom = venomMaterial;
+            venom = Swamp(venomMaterial);
             hero.Punched += () => struck = true;
             hero.Called += OnCalled;
             seals = SceauxCombat.Create(transform);
@@ -71,8 +71,24 @@ namespace Chameleo.Canopee
             hero.Licked += CleanPool;
         }
 
+        /// <summary>
+        /// Venin du combat : eau noire à liseré acide. Le vert vif d'origine se confondait avec l'herbe de la Couronne : on ne voyait pas
+        /// un danger. Copie en mémoire, la matière du projet ne change pas.
+        /// </summary>
+        static Material Swamp(Material source)
+        {
+            var m = new Material(source) { name = "M_Venin_Combat" };
+            m.SetColor("_Deep", new Color(0.02f, 0.05f, 0.07f));
+            m.SetColor("_Shallow", new Color(0.05f, 0.17f, 0.15f));
+            m.SetColor("_FoamColor", new Color(0.72f, 1f, 0.12f));
+            m.SetFloat("_Venom", 0.12f);
+            m.SetFloat("_Alpha", 0.96f);
+            return m;
+        }
+
         void OnDestroy()
         {
+            if (venom) Destroy(venom);
             if (Current == this) Current = null;
             if (frozen > 0f && Mathf.Approximately(Time.timeScale, frozen)) Time.timeScale = resume;
         }

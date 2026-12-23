@@ -223,6 +223,8 @@ namespace Chameleo.Canopee
                 float s = Cue.Smooth(k), burst = 0.35f * Mathf.Sin(Mathf.Clamp01(k * 2f) * Mathf.PI);
                 venon.Tint(Color.Lerp(Color.white, Emerald, Mathf.Lerp(0.55f, 1f, s)), EmeraldGlow * s + new Color(burst, burst, burst));
                 venon.Jaw = 0.3f * (1f - s);
+                var hero = fusion.creature.transform;                                // il se tourne vers nous : on voit son visage à côté du sien
+                hero.rotation = Quaternion.Slerp(hero.rotation, Quaternion.LookRotation(new Vector3(-0.75f, 0f, -0.65f)), 1f - Mathf.Exp(-3.5f * Time.deltaTime));
                 Cue.Value(waters, VenomId, 0.3f * Tainted * (1f - s));
                 Cue.Value(waters, RainbowId, Mathf.Lerp(0.45f, 1f, s));
                 if (Time.time < nextPetal) return;

@@ -11,7 +11,7 @@ namespace Chameleo.Canopee
     public class MarqueSol : MonoBehaviour
     {
         const int Segments = 48;
-        const float Lift = 0.14f, FadeRate = 5f;
+        const float Lift = 0.14f, FadeRate = 5f, FloodDepth = 0.5f;
         static readonly Color Red = new Color(1f, 0.1f, 0.04f);
         static readonly int TintId = Shader.PropertyToID("_BaseColor");
 
@@ -82,13 +82,15 @@ namespace Chameleo.Canopee
             transform.SetPositionAndRotation(at + Vector3.up * Lift * 0.7f, Quaternion.identity);
             transform.localScale = Vector3.one;
             Radius = outer;
+            float deep = FloodDepth * Mathf.Clamp01((outer - inner) / 4f);
             shown = wanted = 1f;
             Clear();
-            foreach (var (r, foam, alpha) in new[] { (inner, 1f, 0f), (inner + 0.35f, 0.8f, 1f), (inner + 0.9f, 0f, 1f), (outer - 0.4f, 0f, 1f), (outer, 1f, 0f) }) Arc(r, 0f, 360f, new Color(foam, 0f, 0f, alpha));
+            foreach (var (r, foam, alpha) in new[] { (inner, 1f, 0f), (inner + 0.12f, 1f, 1f), (inner + 0.6f, 0.9f, 1f), (inner + 1.3f, 0f, 1f), (outer - 0.4f, 0f, 1f), (outer, 1f, 0f) }) Arc(r, 0f, 360f, new Color(foam, 0f, 0f, alpha));
             for (int i = 0; i < verts.Count; i++)
             {
                 float a = Mathf.Atan2(verts[i].z, verts[i].x);
                 verts[i] *= 1f + 0.025f * Mathf.Sin(a * 5f) + 0.015f * Mathf.Sin(a * 11f + 1f);
+                if (i > 2 * Segments + 1) verts[i] += Vector3.up * deep;                       // une nappe épaisse : l'herbe et les fleurs du bord y sont noyées
             }
             Upload();
         }
@@ -214,7 +216,7 @@ namespace Chameleo.Canopee
         void BuildPool(float radius)
         {
             Clear();
-            foreach (var (share, foam, alpha) in new[] { (0.02f, 0f, 1f), (0.7f, 0f, 1f), (0.92f, 0.6f, 1f), (1f, 1f, 0f) }) Arc(radius * share, 0f, 360f, new Color(foam, 0f, 0f, alpha));
+            foreach (var (share, foam, alpha) in new[] { (0.02f, 0f, 1f), (0.72f, 0f, 1f), (0.84f, 0.9f, 1f), (0.97f, 1f, 1f), (1f, 1f, 0f) }) Arc(radius * share, 0f, 360f, new Color(foam, 0f, 0f, alpha));
             for (int i = 0; i < verts.Count; i++)
             {
                 float a = Mathf.Atan2(verts[i].z, verts[i].x);
