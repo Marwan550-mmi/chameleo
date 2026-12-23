@@ -16,7 +16,8 @@ namespace Chameleo.Level03
         readonly List<Beam> beams = new List<Beam>();
         readonly List<Sleeper> sleepers = new List<Sleeper>();
         readonly Dictionary<Renderer, Material[]> stones = new Dictionary<Renderer, Material[]>();
-        Material awake;
+        const float HeartGlow = 0.42f, HeartPulse = 0.1f;
+        readonly List<(Material m, Color c)> awake = new List<(Material, Color)>();
         float wave = -1f, beganAt = -1f;
 
         /// <summary>Nombre de rais allumés (socles occupés par leur caméléon).</summary>
@@ -65,18 +66,26 @@ namespace Chameleo.Level03
         /// <summary>Le cœur s'éveille : son socle reste de pierre, tout le cristal s'illumine (il restait gris au milieu de la fête).</summary>
         void WakeHeart()
         {
-            awake = new Material(coloredMaterial) { name = "Coeur_Eveille" };
-            awake.SetColor("_BaseColor", new Color(1f, 0.95f, 0.86f));
-            awake.EnableKeyword("_EMISSION");
             foreach (var kv in stones)
             {
                 var mats = (Material[])kv.Value.Clone();
-                for (int i = mats.Length > 1 ? 1 : 0; i < mats.Length; i++) mats[i] = awake;
+                for (int i = mats.Length > 1 ? 1 : 0; i < mats.Length; i++) mats[i] = Awaken(mats[i]);
                 kv.Key.sharedMaterials = mats;
             }
         }
 
-        void OnDestroy() { if (awake) Destroy(awake); foreach (var b in beams) if (b.m) Destroy(b.m); }
+        /// <summary>Chaque côté du cœur prend la couleur du socle qu'il regarde : on voit les quatre lumières s'y rejoindre.</summary>
+        Material Awaken(Material asleep)
+        {
+            var c = ColorOf(asleep ? asleep.name : "");
+            var m = new Material(coloredMaterial) { name = "Coeur_Eveille" };
+            m.SetColor("_BaseColor", c);
+            m.EnableKeyword("_EMISSION");
+            awake.Add((m, c));
+            return m;
+        }
+
+        void OnDestroy() { foreach (var a in awake) if (a.m) Destroy(a.m); foreach (var b in beams) if (b.m) Destroy(b.m); }
 
         bool Standing(int i)
         {
@@ -103,7 +112,7 @@ namespace Chameleo.Level03
             base.Update();
             if (!FinaleStarted || RainbowProgress <= 0f) return;
             if (wave < 0f) { wave = 0f; WakeHeart(); }
-            awake.SetColor("_EmissionColor", new Color(1f, 0.86f, 0.62f) * (0.55f + 0.15f * Mathf.Sin(Time.time * 2.2f)));
+            foreach (var a in awake) a.m.SetColor("_EmissionColor", a.c * (HeartGlow + HeartPulse * Mathf.Sin(Time.time * 2.2f)));
             wave += Time.deltaTime * WaveSpeed;
             foreach (var s in sleepers)
             {

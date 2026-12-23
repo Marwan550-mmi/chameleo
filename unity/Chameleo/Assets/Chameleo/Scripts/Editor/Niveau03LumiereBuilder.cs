@@ -20,7 +20,7 @@ namespace Chameleo.EditorTools
     /// fusion de lumière. L'ancienne map 3 (décor GLB) reste dans le projet (Niveau03Builder) mais ne fait plus partie de la campagne.
     /// Coordonnées : Blender (x, y, z) → Unity (x, z, y).
     /// </summary>
-    public static class Niveau03LumiereBuilder
+    public static partial class Niveau03LumiereBuilder
     {
         public const string SceneName = "Niveau03_GrottesLumiere";
         public const string ScenePath = ChameleoSetup.ScenesDir + "/" + SceneName + ".unity";
@@ -88,6 +88,7 @@ namespace Chameleo.EditorTools
                 if (t.name.StartsWith("COL_PLACEHOLDER_") || t.name.StartsWith("COL_TRIGGER_") || noCollision.Contains(t.name))
                     t.gameObject.SetActive(false);
             FinishEnvironment(env);
+            Finish(env);
             Physics.SyncTransforms();
             var check = I("INT_Z3_Niche_Orange");
             Debug.Log($"NIVEAU03L_AXES niche orange {(check ? check.position.ToString() : "?")} (attendu ≈ (-9.4, 4, 115))");
@@ -194,14 +195,14 @@ namespace Chameleo.EditorTools
                     m.EnableKeyword("_EMISSION");
                     m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * (n == "M_Lumineux_Veine" ? 2.2f : 1.8f));
                 }
-                else if (n == "M_Pont_Cristal" || n == "M_Pont_Givre" || n == "M_Predateur" || n == "M_Rayon_Lumiere")
+                else if (n == "M_Pont_Cristal" || n.StartsWith("M_Pont_Givre") || n == "M_Predateur" || n == "M_Rayon_Lumiere")
                 {
                     var c = m.GetColor("_BaseColor");
                     c.a = n.StartsWith("M_Pont_") ? 0.8f : n == "M_Predateur" ? 0.6f : 0.05f;     // rais : un voile, plus des pans blancs
                     m.SetColor("_BaseColor", c);
                     MaterialLibrary.MakeTransparent(m, false);
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", c * (n == "M_Predateur" ? 0.2f : n == "M_Pont_Givre" ? 0.08f : n == "M_Rayon_Lumiere" ? 0.35f : 0.9f));
+                    m.SetColor("_EmissionColor", c * (n == "M_Predateur" ? 0.2f : n.StartsWith("M_Pont_Givre") ? 0.08f : n == "M_Rayon_Lumiere" ? 0.35f : 0.9f));
                 }
                 else if (n.StartsWith("M_Cristal_Sur"))
                 {
@@ -225,7 +226,7 @@ namespace Chameleo.EditorTools
         /// </summary>
         static float ZoneGlow(string n)
         {
-            if (n == "M_Lumi_Braise") return 0.9f;
+            if (n == "M_Rune") return 0.6f;                                    // à 1,6 les anneaux de la finale étaient des traits blancs
             if (n == "M_Lumi_Miel") return 1.2f;
             if (n == "M_Rune_Mecanisme") return 0.7f;
             if (n.StartsWith("M_Cristal_Orgue_")) return 0.12f;

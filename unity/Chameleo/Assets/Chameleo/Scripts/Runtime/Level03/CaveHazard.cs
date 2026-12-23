@@ -9,7 +9,7 @@ namespace Chameleo.Level03
     /// est noir et fume un peu : on passe. Il suffit de regarder et d'attendre ; la Vigilance de Caléa montre le coup d'avance et le dôme de
     /// Caléon arrête les cailloux, sans être obligatoires.
     /// </summary>
-    public class CaveHazard : MonoBehaviour, IDanger
+    public class CaveHazard : MonoBehaviour, IDanger, ISelfAnnounced
     {
         public enum Phase { Out, Warning, Erupting }
         public const float WarningTime = 1.7f, SpitTime = 1.2f, EruptTime = SpitTime + RockBurst.LongestLife, OutTime = 8f, Period = WarningTime + EruptTime + OutTime;

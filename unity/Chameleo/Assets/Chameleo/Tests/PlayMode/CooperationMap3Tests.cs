@@ -300,6 +300,8 @@ namespace Chameleo.Tests
             Debug.Log($"M3L_FIN victoire {done}, chutes {falls.Count} {string.Join(" / ", falls)}");
             Assert.IsTrue(done, "victoire");
             Assert.AreEqual(0, falls.Count, string.Join(" / ", falls));
+            var heart = Object.FindAnyObjectByType<FusionLumiere>().sourceRenderers.SelectMany(r => r.sharedMaterials).Where(m => m.name.StartsWith("Coeur_Eveille")).ToList();
+            Assert.AreEqual(4, heart.Select(m => m.GetColor("_BaseColor")).Distinct().Count(), "le cœur s'allume aux quatre couleurs");
         }
 
         /// <summary>
