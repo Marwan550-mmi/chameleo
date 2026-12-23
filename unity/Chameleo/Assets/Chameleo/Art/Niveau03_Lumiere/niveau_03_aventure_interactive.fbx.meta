@@ -92,6 +92,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Pont_Givre_Plaque
+    second: {fileID: 2100000, guid: 08bb7425124e3483b9dd5743c872939b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Pont_Givre_Veine
+    second: {fileID: 2100000, guid: ab73e1cc7b24e4c059df01e1593bf64c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Roche
     second: {fileID: 2100000, guid: 8b0b4d4a3c62c4610af5fecf64bc1ce4, type: 2}
   - first:
@@ -144,6 +154,26 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_Source_Eteinte
     second: {fileID: 2100000, guid: ab494797691924ed8a2501aa98993a05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Source_Eteinte_Bleu
+    second: {fileID: 2100000, guid: cb8cc3204b64948f6bf08e8b0531c32a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Source_Eteinte_Orange
+    second: {fileID: 2100000, guid: 99f6ca7c16e624295a0e6f3f02f068ae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Source_Eteinte_Vert
+    second: {fileID: 2100000, guid: bd6134613ce76455ba4c2d07f78863fe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Source_Eteinte_Violet
+    second: {fileID: 2100000, guid: 267adbcc15bc6497a9aced9a6f11bd94, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
