@@ -1,133 +1,70 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Chameleo.Level03
 {
     /// <summary>
-    /// Palier 5 — Le nid de la Lucioche. Trois éclats de sa lumière dorment dans des cocons de cristal, un par paire. À chaque manche,
-    /// les quatre pouvoirs s'enchaînent : Caléane voit quel cocon renferme la lumière, Caléa voit où la Lucioche va frapper, Caléon l'arrête
-    /// de son dôme, et Caléo n'a que le temps où elle est sonnée pour briser le cocon. Un cocon vide la réveille.
-    /// Au troisième éclat, elle est libre : elle ouvre le rideau de cristal et guide l'équipe jusqu'au bout.
+    /// Palier 5 — Le nid de la Lucioche : sortir du cercle rouge avant qu'elle ne tombe. Après trois piqués esquivés, elle se calme et le
+    /// rideau de cristal s'ouvre. On ne l'attaque jamais, et une équipe qui se fait souvent toucher passe quand même, un peu plus tard.
     /// </summary>
-    public class NidLucioche : PuzzleZone, IPowerRelay
+    public class NidLucioche : PuzzleZone
     {
-        static readonly CharacterId[] Relay = { CharacterId.Caleane, CharacterId.Calea, CharacterId.Caleon, CharacterId.Caleo };
-        const float RevealPatience = 45f, NextRoundReveal = 7f, StandOff = 1.95f, Dodge = 3.4f, CurtainTime = 1.6f, Spacing = 0.75f;
+        public const int DodgesNeeded = 3, DivesAtMost = 6;
+        const float CurtainTime = 1.6f, DodgeMargin = 0.9f;
+        static readonly Color Everyone = new Color(1f, 0.86f, 0.55f);
 
         public LuciocheDuNid lucioche;
-        [Tooltip("Cocons par paires (gauche, droite), dans l'ordre des manches")] public Cocoon[] cocoons = new Cocoon[0];
-        public RevealHint hint;
+        [Tooltip("Où l'équipe et la Lucioche se tiennent, un point par piqué esquivé")] public Transform[] places = new Transform[0];
         public Transform curtain;
         public Collider curtainBody;
 
-        public int Round { get; private set; }
-        public int Rounds => cocoons.Length / 2;
-        public bool Freed { get; private set; }
-        public bool Seen { get; private set; }
-        public Cocoon Truth { get; private set; }
-        public override int StepsDone => Round;
-        public CharacterId[] RelaySteps => Relay;
-        public int RelayDone => Freed ? 4 : !Seen ? 0 : lucioche.Stunned ? 3 : lucioche.Foreseen ? 2 : 1;
-        float roundSince;
-        int revealsBefore;
+        public bool Calm { get; private set; }
+        public override int StepsDone => Mathf.Min(lucioche.Dodged, DodgesNeeded);
+        Renderer[] curtainParts = new Renderer[0];
+        int shownSteps = -1;
 
-        Vector3 Center => (cocoons[Round * 2].transform.position + cocoons[Round * 2 + 1].transform.position) * 0.5f;
+        Vector3 Place => places[Mathf.Min(StepsDone, places.Length - 1)].position;
 
         void Start()
         {
-            foreach (var c in cocoons) c.Opened += OnOpened;
-            if (!Freed) Prepare(0);
-        }
-
-        void Prepare(int round)
-        {
-            Round = round;
-            Seen = false;
-            roundSince = Time.time;
-            revealsBefore = hint.RevealCount;
-            Truth = cocoons[round * 2 + Random.Range(0, 2)];
-            Truth.Holds = true;
-            hint.transform.position = Truth.transform.position + Vector3.up;
-            lucioche.Nest = Center;
+            if (curtain) curtainParts = curtain.GetComponentsInChildren<Renderer>();
+            if (!Calm) lucioche.Nest = Place;
         }
 
         public override void Begin()
         {
             base.Begin();
-            roundSince = Time.time;
-            if (!Freed) lucioche.Wake();
-        }
-
-        static bool CaleaneIdle
-        {
-            get { var c = ChameleonCharacter.Find(CharacterId.Caleane); return !c || c.IsHuman && c.IdleTime > 20f; }
+            if (!Calm) lucioche.Wake();
         }
 
         protected override void Update()
         {
             base.Update();
-            if (Freed || !IsStarted) return;
-            if (!Seen && (hint.RevealCount > revealsBefore || Time.time - roundSince > RevealPatience && CaleaneIdle))
-            {
-                Seen = true;
-                AudioManager.Play(Sfx.Reveal, Truth.transform.position);
-                FxFactory.Burst(FxKind.Sparkle, Truth.transform.position + Vector3.up, hint.color, 1.6f);
-            }
-            bool open = lucioche.Stunned;
-            float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f);
-            for (int i = 0; i < 2; i++)
-            {
-                var c = cocoons[Round * 2 + i];
-                c.Unlocked = open;
-                Color glow = Seen && c == Truth ? hint.color * (0.4f + 0.2f * beat) : Color.black;
-                if (open && (!Seen || c == Truth)) glow = Color.Lerp(glow, Level01.PowerColors.Orange * 0.9f, beat);        // orange : à Caléo, maintenant
-                c.Glow(glow);
-            }
+            if (Calm || !IsStarted) return;
+            lucioche.Nest = Place;
+            if (StepsDone != shownSteps) ShowProgress();
+            bool settled = lucioche.Now == LuciocheDuNid.Mood.Rising;                // on la voit d'abord atterrir
+            if (settled && (lucioche.Dodged >= DodgesNeeded || lucioche.Dives >= DivesAtMost)) CalmDown(true);
         }
 
-        void OnOpened(Cocoon c)
+        /// <summary>Le rideau de cristal s'éclaire un peu plus à chaque piqué esquivé.</summary>
+        void ShowProgress()
         {
-            foreach (var other in cocoons) other.Unlocked = false;
-            if (!c.Holds)
-            {
-                lucioche.Rouse();
-                c.CloseWhenClear();
-                return;
-            }
-            StartCoroutine(GiveBack(c));
+            bool gained = shownSteps >= 0;
+            shownSteps = StepsDone;
+            foreach (var r in curtainParts) MaterialLibrary.SetEmission(r, Everyone * (0.05f + 0.22f * shownSteps));
+            if (!gained) return;
+            AudioManager.Play(Sfx.Ring, lucioche.transform.position, 0.8f);
+            lucioche.rig.Shine(0.45f + 0.12f * shownSteps);
         }
 
-        /// <summary>L'éclat de lumière rejoint la Lucioche ; au dernier, elle est libre.</summary>
-        IEnumerator GiveBack(Cocoon c)
+        void CalmDown(bool show)
         {
-            int done = Round + 1;
-            bool last = done >= Rounds;
-            var heart = c.heart;
-            Vector3 from = heart ? heart.position : c.transform.position;
-            for (float t = 0f; t < 0.9f; t += Time.deltaTime)
-            {
-                if (heart) heart.position = Vector3.Lerp(from, lucioche.transform.position, t / 0.9f) + Vector3.up * Mathf.Sin(t / 0.9f * Mathf.PI) * 1.6f;
-                yield return null;
-            }
-            if (heart) heart.gameObject.SetActive(false);
-            lucioche.rig.Shine(0.45f + 0.15f * done);
-            FxFactory.Burst(FxKind.Sparkle, lucioche.transform.position, lucioche.light_, 1.8f);
-            AudioManager.Play(Sfx.Ring, lucioche.transform.position);
-            if (last) { Free(true); yield break; }
-            Prepare(done);
-            lucioche.Rouse();
-            Refine(done == 1 ? "Encore deux éclats de lumière à lui rendre !" : "Plus qu'un éclat de lumière !");
-        }
-
-        void Free(bool show)
-        {
-            Freed = true;
-            Round = Rounds - 1;
-            foreach (var c in cocoons) { c.Unlocked = false; c.Glow(Color.black); }
-            hint.gameObject.SetActive(false);
+            Calm = true;
             lucioche.SetFree(show);
             if (curtainBody) curtainBody.enabled = false;
-            if (show && isActiveAndEnabled) { StartCoroutine(OpenCurtain()); Refine("La Lucioche est libre ! Suivez-la."); }
+            if (show && isActiveAndEnabled) { StartCoroutine(OpenCurtain()); Refine("La Lucioche est calmée, le passage est ouvert !"); }
             else if (curtain) curtain.gameObject.SetActive(false);
         }
 
@@ -143,58 +80,33 @@ namespace Chameleo.Level03
             curtain.gameObject.SetActive(false);
         }
 
-        protected override void OnForceComplete() { StopAllCoroutines(); Free(false); }
+        protected override void OnForceComplete() { StopAllCoroutines(); CalmDown(false); }
 
-        // ------------------------------------------------------------------ bots, indices
-
-        public override bool WantsReveal => IsStarted && !Freed && !Seen && (CavePace.BotsMaySolve && (Round == 0 || Time.time - roundSince > NextRoundReveal));
+        // ------------------------------------------------------------------ bots, indice
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
-            if (Freed || IsPastExit(bot)) return DefaultOrder(bot);
-            Vector3 center = Center;
-            Vector3 place = center + (bot.Id == CharacterId.Caleon ? Vector3.zero : Formation(bot) * Spacing);
-            if (lucioche.Stunned)
-            {
-                if (bot.Id == CharacterId.Caleo && Seen && !Truth.IsOpen)
-                {
-                    Vector3 at = Truth.transform.position;
-                    return BotOrder.Power(at + Vector3.right * Mathf.Sign(center.x - at.x) * StandOff, at, "brise le cocon");
-                }
-                return BotOrder.Stay(place, lucioche.transform.position, "laisse faire Caléo");
-            }
-            bool aimed = lucioche.TimeToImpact < 90f;
-            if (aimed && bot.Id == CharacterId.Calea && !lucioche.Foreseen && bot.Power.IsReady && CavePace.BotsMaySolve)
-                return BotOrder.Power(bot.Feet, lucioche.Impact, "voit venir la Lucioche");
-            if (aimed && lucioche.MarkVisible && !DomeComing(bot))
-            {
-                Vector3 away = bot.Feet - lucioche.Impact;
-                away.y = 0f;
-                if (away.magnitude < lucioche.impactRadius + 0.5f)
-                {
-                    if (away.sqrMagnitude < 0.05f) away = Formation(bot);
-                    return BotOrder.MoveTo(lucioche.Impact + away.normalized * Dodge, 0.4f, direct: true, note: "esquive la Lucioche");
-                }
-                return BotOrder.Stay(bot.Feet, lucioche.transform.position, "guette la Lucioche");
-            }
-            return BotOrder.MoveTo(place, 0.5f, note: "reste près du dôme");
+            if (Calm || IsPastExit(bot)) return DefaultOrder(bot);
+            if (!lucioche.MarkVisible) return BotOrder.MoveTo(Place + Formation(bot) * 1.4f, 0.6f, note: "guette la Lucioche");
+            Vector3 away = bot.Feet - lucioche.Impact;
+            away.y = 0f;
+            if (away.magnitude > lucioche.impactRadius + 0.5f) return BotOrder.Stay(bot.Feet, lucioche.transform.position, "reste hors du cercle");
+            return BotOrder.MoveTo(WayOut(bot, away), 0.3f, direct: true, note: "sort du cercle rouge");
         }
 
-        /// <summary>Un dôme couvre ce bot, ou Caléon tout proche peut le lever à temps : inutile de fuir.</summary>
-        static bool DomeComing(ChameleonCharacter bot)
+        /// <summary>La sortie du cercle la plus proche où l'on peut marcher (jamais dans une paroi).</summary>
+        Vector3 WayOut(ChameleonCharacter bot, Vector3 away)
         {
-            if (bot.IsShielded) return true;
-            var guard = ChameleonCharacter.Find(CharacterId.Caleon);
-            return guard && !guard.IsRespawning && !guard.IsHuman && guard.Power.IsReady && Vector3.Distance(guard.Feet, bot.Feet) < 2.8f;
+            if (away.sqrMagnitude < 0.05f) away = Formation(bot);
+            float reach = lucioche.impactRadius + DodgeMargin;
+            foreach (float turn in new[] { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f })
+            {
+                Vector3 p = lucioche.Impact + Quaternion.Euler(0f, turn, 0f) * away.normalized * reach;
+                if (NavMesh.SamplePosition(p, out var hit, 0.4f, NavMesh.AllAreas)) return hit.position;
+            }
+            return lucioche.Impact + away.normalized * reach;
         }
 
-        public override string HintFor(ChameleonCharacter c)
-        {
-            if (Freed) return null;
-            if (!Seen) return c.Id == CharacterId.Caleane ? "Caléane : ton prisme voit quel cocon garde la lumière." : "Un des deux cocons garde sa lumière : Caléane peut le voir.";
-            if (lucioche.Stunned) return c.Id == CharacterId.Caleo ? "Caléo : maintenant, brise le cocon qui luit !" : "Elle est sonnée : à Caléo !";
-            return c.Id == CharacterId.Caleon ? "Caléon : lève ton dôme quand elle plonge, elle sera sonnée."
-                 : c.Id == CharacterId.Calea ? "Caléa : ta Vigilance montre où elle va plonger." : "Restez sous le dôme de Caléon quand elle plonge.";
-        }
+        public override string HintFor(ChameleonCharacter c) => Calm ? null : "Sortez du cercle rouge avant qu'elle ne tombe.";
     }
 }

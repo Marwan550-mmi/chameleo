@@ -5,205 +5,173 @@ using UnityEngine.Rendering;
 namespace Chameleo.Level03
 {
     /// <summary>
-    /// Danger régulier de la grotte : aiguille qui se décroche de la voûte (sentier obscur) ou jet de braise (pont vivant).
-    /// Toujours le même rythme : calme, avertissement (la voûte s'effrite, l'évent gronde), coup. Trois façons de passer :
-    /// attendre le bon moment, voir venir les coups grâce à la Vigilance de Caléa (le cercle bleu se remplit dès le calme), ou
-    /// traverser sans attendre sous le dôme de Caléon.
+    /// Trou volcanique du pont (palier 6). Toujours le même ordre : il vibre et gronde, il crache des cailloux, puis il s'éteint. Éteint, il
+    /// est noir et fume un peu : on passe. Il suffit de regarder et d'attendre ; la Vigilance de Caléa montre le coup d'avance et le dôme de
+    /// Caléon arrête les cailloux, sans être obligatoires.
     /// </summary>
     public class CaveHazard : MonoBehaviour, IDanger
     {
-        public enum Kind { Needle, Geyser }
-        const float NeedleHeight = 6.5f, NeedleFall = 0.38f, GeyserBurn = 1.1f, LateMark = 0.9f, HitHeight = 3f, HoldMargin = 0.55f;
+        public enum Phase { Out, Warning, Erupting }
+        public const float WarningTime = 1.7f, SpitTime = 1.2f, EruptTime = SpitTime + RockBurst.LongestLife, OutTime = 8f, Period = WarningTime + EruptTime + OutTime;
+        const float HitHeight = 3f, HoldMargin = 0.55f, Knock = 5f, Shake = 0.045f, DustEvery = 0.3f, SmokeEvery = 0.45f, SmokeTime = 2.4f, ForeseenLead = 2f;
+        static readonly Color Danger = new Color(1f, 0.12f, 0.18f), Dust = new Color(0.5f, 0.44f, 0.42f, 0.7f), Smoke = new Color(0.68f, 0.66f, 0.72f, 0.5f),
+                              Lava = new Color(1f, 0.3f, 0.07f), DeadHole = new Color(0.035f, 0.03f, 0.04f);
 
-        public Kind kind;
         [Tooltip("Il ne menace que pendant ce palier")] public PuzzleZone zone;
-        public float radius = 1.45f, period = 6.5f, warning = 1.8f, phase;
-        [Tooltip("Aiguille (modèle Blender) : elle pend à la voûte, puis tombe")] public Transform needle;
-        static readonly Color Danger = new Color(1f, 0.16f, 0.24f);      // rouge : l'orange est la couleur de Caléo
-        public Color hot = new Color(1f, 0.42f, 0.12f);
+        [Tooltip("Cercle où les cailloux retombent : c'est exactement la zone touchée")] public float radius = 1.35f;
+        [Tooltip("Secondes entre la mise en place du pont et le premier grondement")] public float delay;
+        [Tooltip("Le trou et ses pierres (modèle Blender)")] public Transform vent;
 
         readonly HashSet<ChameleonCharacter> struck = new HashSet<ChameleonCharacter>();
-        float revealedUntil = -1f, nextDust;
-        int cycleDone = -1;
-        Transform mark, fill, column;
-        Material markMaterial, fillMaterial, columnMaterial;
-        ParticleSystem sparks;
-        Light glow;
+        readonly List<Material> hole = new List<Material>();
+        RockBurst rocks;
+        Transform mark;
+        Material markMaterial;
+        Vector3 ventRest;
+        Quaternion ventTurn;
+        float armedAt = -1f, revealedUntil = -1f, nextPuff, heat, outSince = -99f;
+        Phase shown = Phase.Out;
 
-        float Blow => kind == Kind.Needle ? NeedleFall : GeyserBurn;
-        float Cycle => Mathf.Repeat(Time.time + phase, period);
-        int CycleIndex => Mathf.FloorToInt((Time.time + phase) / period);
-        /// <summary>Faux tant que son support n'est pas en place (pont encore au fond de l'abîme).</summary>
-        public bool Armed { get; set; } = true;
+        /// <summary>Faux tant que le pont est au fond de l'abîme ; le rythme commence quand il est en place.</summary>
+        public bool Armed
+        {
+            get => armedAt >= 0f;
+            set { if (value != Armed) armedAt = value ? Time.time : -1f; }
+        }
         public bool Live => Armed && zone && zone.IsStarted && !zone.IsComplete;
-        public bool IsStriking => Live && Cycle >= period - Blow;
-        public bool IsWarning => Live && !IsStriking && Cycle >= period - Blow - warning;
+        float Clock => Time.time - armedAt - delay;
+        float Cycle => Mathf.Repeat(Clock, Period);
+        public Phase Now => !Live || Clock < 0f ? Phase.Out : Cycle < WarningTime ? Phase.Warning : Cycle < WarningTime + EruptTime ? Phase.Erupting : Phase.Out;
         /// <summary>Temps avant que l'endroit soit dangereux.</summary>
-        public float TimeToStrike => IsStriking ? 0f : period - Blow - Cycle;
-        /// <summary>Caléa l'a montré à l'équipe (au moins une fois).</summary>
-        public bool Foreseen { get; private set; }
+        public float TimeToStrike => !Live ? 99f : Now == Phase.Erupting ? 0f : Clock < 0f ? WarningTime - Clock : Now == Phase.Warning ? WarningTime - Cycle : Period - Cycle + WarningTime;
+        /// <summary>Il va bientôt gronder : c'est ce que la Vigilance fait gagner.</summary>
+        bool Soon => TimeToStrike < WarningTime + ForeseenLead;
+        public int RocksInAir => rocks ? rocks.Visible : 0;
         public int Hits { get; private set; }
         public int Blocked { get; private set; }
 
         public Vector3 DangerPosition => transform.position + Vector3.up * 0.2f;
-        public bool IsDangerActive => isActiveAndEnabled && Live;
-        public string DangerLabel => kind == Kind.Needle ? "Aiguille de la voûte" : "Jet de braise";
+        public bool IsDangerActive => isActiveAndEnabled && Live && (Now != Phase.Out || Soon);          // éteint : on passe
+        public string DangerLabel => "Trou volcanique";
         void OnEnable() => Registry<IDanger>.Add(this);
         void OnDisable() => Registry<IDanger>.Remove(this);
-
-        public void Anticipate(float duration, ChameleonCharacter by)
-        {
-            Foreseen = true;
-            revealedUntil = Time.time + duration + 2f;
-        }
+        public void Anticipate(float duration, ChameleonCharacter by) => revealedUntil = Time.time + duration + 2f;
 
         public bool Threatens(Vector3 position, float horizon) =>
             Live && TimeToStrike < horizon && Mathf.Abs(position.y - transform.position.y) < HitHeight && Flat(position - transform.position) < radius + 0.4f;
 
         void Start()
         {
-            if (needle) needleScale = needle.localScale;
-            mark = Disc("Cercle", ProceduralMeshes.Ring(0.88f, 1f, 48), out markMaterial, 0.05f);
-            fill = Disc("Compte_A_Rebours", ProceduralMeshes.Disc(1f, 40), out fillMaterial, 0.04f);
-            if (kind != Kind.Geyser) return;
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(go.GetComponent<Collider>());
-            go.name = "Colonne_De_Braise";
-            column = go.transform;
-            column.SetParent(transform, false);
-            columnMaterial = new Material(MaterialLibrary.Unlit(hot));
-            MaterialLibrary.MakeTransparent(columnMaterial, true);
-            var r = go.GetComponent<Renderer>();
-            r.sharedMaterial = columnMaterial;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            sparks = FxFactory.CreateLoop(FxKind.Sparkle, transform, hot, 1.6f);
-            sparks.Stop();
-            glow = new GameObject("Lueur_Braise").AddComponent<Light>();
-            glow.transform.SetParent(transform, false);
-            glow.transform.localPosition = Vector3.up * 1.2f;
-            glow.type = LightType.Point;
-            glow.color = hot;
-            glow.range = 7f;
-            glow.shadows = LightShadows.None;
-            glow.intensity = 0f;
-            column.gameObject.SetActive(false);
-        }
-
-        Transform Disc(string name, Mesh mesh, out Material material, float lift)
-        {
-            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = Vector3.up * lift;
-            go.transform.localScale = Vector3.one * radius;
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            material = new Material(MaterialLibrary.Unlit(Color.white));
-            MaterialLibrary.MakeTransparent(material, false);
+            rocks = new GameObject("Cailloux").AddComponent<RockBurst>();
+            rocks.transform.SetParent(transform, false);
+            rocks.transform.localPosition = Vector3.up * 0.05f;
+            var go = new GameObject("Cercle", typeof(MeshFilter), typeof(MeshRenderer));
+            mark = go.transform;
+            mark.SetParent(transform, false);
+            mark.localPosition = Vector3.up * 0.06f;
+            mark.localScale = Vector3.one * radius;
+            go.GetComponent<MeshFilter>().sharedMesh = ProceduralMeshes.Ring(0.9f, 1f, 48);
+            markMaterial = new Material(MaterialLibrary.Unlit(Color.white));
+            MaterialLibrary.MakeTransparent(markMaterial, false);
             var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = material;
+            r.sharedMaterial = markMaterial;
             r.shadowCastingMode = ShadowCastingMode.Off;
             go.SetActive(false);
-            return go.transform;
+            if (!vent) return;
+            ventRest = vent.localPosition;
+            ventTurn = vent.localRotation;
+            foreach (var part in vent.GetComponentsInChildren<Renderer>())
+            {
+                var all = part.materials;                                   // copies : chaque trou s'allume et s'éteint seul
+                foreach (var m in all) if (m.name.StartsWith("M_Lumi_Braise")) hole.Add(m);
+            }
+            Heat(0f);
         }
 
         void OnDestroy()
         {
-            foreach (var m in new[] { markMaterial, fillMaterial, columnMaterial }) if (m) Destroy(m);
+            if (markMaterial) Destroy(markMaterial);
+            foreach (var m in hole) if (m) Destroy(m);
+        }
+
+        void Heat(float k)
+        {
+            heat = k;
+            foreach (var m in hole)
+            {
+                m.SetColor("_BaseColor", Color.Lerp(DeadHole, Lava * 0.8f, k));
+                m.SetColor("_EmissionColor", Lava * (0.7f * k));
+            }
         }
 
         void Update()
         {
-            bool striking = IsStriking, warned = IsWarning, foreseen = Live && Time.time < revealedUntil;
-            Mark(foreseen, warned && TimeToStrike < LateMark || striking);
-            if (kind == Kind.Needle) MoveNeedle(striking, warned); else MoveGeyser(striking, warned);
-            if (warned && Time.time >= nextDust)
+            var now = Now;
+            if (now != shown) Enter(now);
+            // l'extinction est nette : le trou devient noir en une demi-seconde
+            float want = now == Phase.Erupting ? 1f : now == Phase.Warning ? 0.45f : 0f;
+            if (!Mathf.Approximately(heat, want)) Heat(Mathf.MoveTowards(heat, want, Time.deltaTime * (now == Phase.Out ? 5f : 3f)));
+            Tremble(now == Phase.Warning ? 1f : now == Phase.Erupting ? 0.5f : 0f);
+            Circle(now);
+            if (Time.time >= nextPuff)
             {
-                nextDust = Time.time + 0.35f;
-                Vector3 at = kind == Kind.Needle ? transform.position + Vector3.up * 2.2f : transform.position + Vector3.up * 0.2f;
-                FxFactory.Burst(FxKind.Dust, at, kind == Kind.Needle ? new Color(0.7f, 0.72f, 0.85f) : hot, 0.55f);
+                if (now == Phase.Warning) { nextPuff = Time.time + DustEvery; FxFactory.Burst(FxKind.Dust, transform.position + Vector3.up * 0.15f, Dust, 0.45f); }
+                else if (now == Phase.Out && Time.time - outSince < SmokeTime) { nextPuff = Time.time + SmokeEvery; FxFactory.Burst(FxKind.Dust, transform.position + Vector3.up * 0.7f, Smoke, 0.5f); }
             }
-            if (!striking) { if (struck.Count > 0) struck.Clear(); return; }
-            if (kind == Kind.Geyser || TimeInBlow > NeedleFall * 0.75f) Strike();
+            if (now == Phase.Erupting) Strike();
         }
 
-        float TimeInBlow => Cycle - (period - Blow);
-
-        void Mark(bool foreseen, bool imminent)
+        void Enter(Phase now)
         {
-            bool on = foreseen || imminent;
-            if (mark.gameObject.activeSelf != on) { mark.gameObject.SetActive(on); fill.gameObject.SetActive(on); }
-            if (!on) return;
-            // bleu : c'est Caléa qui le montre ; braise : le coup part maintenant
-            Color c = imminent ? Danger : PowerBlue;
-            float beat = 0.7f + 0.3f * Mathf.Sin(Time.time * (imminent ? 18f : 5f));
-            markMaterial.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.9f * beat));
-            fillMaterial.SetColor("_BaseColor", new Color(c.r, c.g, c.b, imminent ? 0.4f : 0.24f));
-            fill.localScale = Vector3.one * radius * Mathf.Clamp01(1f - TimeToStrike / (period - Blow));
+            if (shown == Phase.Erupting) { outSince = Time.time; AudioManager.Play(Sfx.Hiss, transform.position, 0.5f); }
+            shown = now;
+            nextPuff = 0f;
+            if (now == Phase.Warning) AudioManager.Play(Sfx.Rumble, transform.position, 0.8f);
+            if (now != Phase.Erupting) return;
+            struck.Clear();
+            rocks.Erupt(SpitTime, radius);
+            AudioManager.Play(Sfx.Launch, transform.position, 0.8f);
+            GroupCamera.Shake(0.05f, 0.3f);
         }
 
-        static readonly Color PowerBlue = Level01.PowerColors.Bleu;
-
-        void MoveNeedle(bool striking, bool warned)
+        void Tremble(float k)
         {
-            if (!needle) return;
-            // elle sort du noir de la voûte à l'avertissement, tremble, puis tombe ; rien ne flotte au-dessus du chemin le reste du temps
-            float shown = Mathf.MoveTowards(needleShown, striking || warned ? 1f : 0f, Time.deltaTime * 4f);
-            if (needle.gameObject.activeSelf != shown > 0f) needle.gameObject.SetActive(shown > 0f);
-            needleShown = shown;
-            if (shown <= 0f) return;
-            float y = NeedleHeight, x = 0f;
-            if (striking) { float k = Mathf.Clamp01(TimeInBlow / NeedleFall); y = Mathf.Lerp(NeedleHeight, 2.1f, k * k); }
-            else if (warned) x = 0.05f * Mathf.Sin(Time.time * 55f);
-            else y = 2.1f;                                                     // plantée, elle s'effrite
-            needle.localPosition = new Vector3(x, y, 0f);
-            needle.localScale = needleScale * shown;
+            if (!vent) return;
+            float t = Time.time * 47f;
+            vent.localPosition = ventRest + new Vector3(Mathf.Sin(t), Mathf.Abs(Mathf.Sin(t * 1.3f)) * 1.4f, Mathf.Cos(t * 0.9f)) * (Shake * k);
+            vent.localRotation = ventTurn * Quaternion.Euler(0f, 3.5f * k * Mathf.Sin(t * 0.7f), 0f);
         }
 
-        float needleShown;
-        Vector3 needleScale = Vector3.one;
-
-        void MoveGeyser(bool striking, bool warned)
+        /// <summary>Rouge : n'y restez pas. Bleu : Caléa sait, un peu avant tout le monde, qu'il va gronder. Éteint : aucun cercle.</summary>
+        void Circle(Phase now)
         {
-            if (column.gameObject.activeSelf != striking) column.gameObject.SetActive(striking);
-            glow.intensity = Mathf.MoveTowards(glow.intensity, striking ? 3.2f : warned ? 1.2f : 0.25f, Time.deltaTime * 9f);
-            if (striking)
-            {
-                float k = Mathf.Sin(Mathf.Clamp01(TimeInBlow / GeyserBurn) * Mathf.PI), h = 3.6f * Mathf.Sqrt(k) + 0.1f;
-                float wide = radius * 1.35f * (0.92f + 0.08f * Mathf.Sin(Time.time * 40f));
-                column.localScale = new Vector3(wide, h * 0.5f, wide);
-                column.localPosition = Vector3.up * h * 0.5f;
-                columnMaterial.SetColor("_BaseColor", new Color(hot.r, hot.g * (0.8f + 0.3f * k), hot.b, 0.55f * k));
-                if (!sparks.isPlaying) { sparks.Play(); AudioManager.Play(Sfx.Hiss, transform.position, 0.7f); }
-            }
-            else if (sparks.isPlaying) sparks.Stop();
+            bool danger = now != Phase.Out, foreseen = Live && !danger && Soon && Time.time < revealedUntil;
+            if (mark.gameObject.activeSelf != (danger || foreseen)) mark.gameObject.SetActive(danger || foreseen);
+            if (!danger && !foreseen) return;
+            Color c = danger ? Danger : Level01.PowerColors.Bleu;
+            markMaterial.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.75f + 0.25f * Mathf.Sin(Time.time * (danger ? 14f : 5f))));
         }
 
         void Strike()
         {
-            if (cycleDone != CycleIndex)
-            {
-                cycleDone = CycleIndex;
-                if (kind == Kind.Needle)
-                {
-                    AudioManager.Play(Sfx.Crumble, transform.position, 0.8f);
-                    FxFactory.Burst(FxKind.Dust, transform.position + Vector3.up * 0.3f, new Color(0.75f, 0.78f, 0.92f), 1.7f);
-                    GroupCamera.Shake(0.06f, 0.18f);
-                }
-            }
+            if (rocks.Visible == 0) return;                                        // seulement pendant que des cailloux volent
             foreach (var c in ChameleonCharacter.All.ToArray())
             {
                 if (!c || c.IsRespawning || struck.Contains(c)) continue;
-                if (Flat(c.Feet - transform.position) > radius || Mathf.Abs(c.Feet.y - transform.position.y) > HitHeight) continue;
+                Vector3 d = c.Feet - transform.position;
+                if (Flat(d) > radius || Mathf.Abs(d.y) > HitHeight) continue;
                 struck.Add(c);
-                if (c.ReceiveHit(new HitInfo { origin = transform.position, source = kind == Kind.Needle ? "aiguille" : "braise", sendToCheckpoint = true })) Hits++;
-                else Blocked++;
+                // repoussé dans l'axe du pont, jamais par-dessus bord
+                Vector3 origin = c.transform.position - Vector3.forward * (d.z > 0f ? 1f : -1f);
+                if (c.ReceiveHit(new HitInfo { origin = origin, source = "cailloux", knockback = Knock })) Hits++; else Blocked++;
             }
         }
 
         // ------------------------------------------------------------------ bots
 
         /// <summary>
-        /// Un bot attend devant un danger qu'il n'a pas le temps de franchir (sauf sous le dôme, qui dure assez) : comme un joueur
-        /// prudent, il passe juste après le coup. Celui qui est déjà dedans continue.
+        /// Un bot attend devant un trou qu'il n'a pas le temps de franchir (sauf sous le dôme, s'il dure assez) : comme un joueur prudent, il
+        /// passe une fois le trou éteint. Celui qui est déjà dedans continue.
         /// </summary>
         public static bool MustWait(ChameleonCharacter bot, Vector3 next, CaveHazard[] hazards)
         {
@@ -211,8 +179,7 @@ namespace Chameleo.Level03
             foreach (var h in hazards)
             {
                 if (!h || !h.Live) continue;
-                float here = Flat(bot.Feet - h.transform.position);
-                if (here < h.radius + 0.25f) continue;                              // dedans : sortir, pas s'arrêter
+                if (Flat(bot.Feet - h.transform.position) < h.radius + 0.25f) continue;         // dedans : sortir, pas s'arrêter
                 Vector3 to = next - bot.Feet, d = h.transform.position - bot.Feet;
                 to.y = d.y = 0f;
                 float length = to.magnitude;
@@ -220,10 +187,10 @@ namespace Chameleo.Level03
                 Vector3 dir = to / length;
                 float along = Vector3.Dot(d, dir);
                 if (along < 0f || along > length + h.radius || (d - dir * along).magnitude > h.radius + 0.35f) continue;
-                if (along - h.radius > 1.6f) continue;                               // encore loin : on avance
+                if (along - h.radius > 1.2f) continue;                               // encore loin : on avance
                 float cross = (along + h.radius) / Mathf.Max(1f, bot.Stats.walkSpeed) + HoldMargin;
                 bool covered = bot.IsShielded && bot.Shield != null && bot.Shield.until - Time.time > cross;
-                if (!covered && (h.IsStriking || h.TimeToStrike < cross)) return true;
+                if (!covered && h.TimeToStrike < cross) return true;
             }
             return false;
         }

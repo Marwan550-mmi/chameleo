@@ -46,12 +46,12 @@ namespace Chameleo
             },
             ["Niveau03_GrottesLumiere"] = new[]
             {
-                new Step("Le pont des deux rives", "Une roche cache la dalle du pont : trouvez-la !", "Le pont de cristal a tenu bon !"),
-                new Step("Les orgues de cristal", "Répondez aux orgues, chacun sa couleur !", "Quel accord ! Le passage est libre !"),
-                new Step("Les piliers jumeaux", "Un pilier est creux : trouvez lequel avant de sauter !", "Le gouffre est franchi !"),
-                new Step("Le sentier obscur", "Éveillez le chemin et passez entre les aiguilles !", "Le sentier est derrière vous !"),
-                new Step("Le nid de la Lucioche", "Rendez-lui ses trois éclats de lumière !", "La Lucioche est libre !"),
-                new Step("Le pont vivant", "Trouvez le levier, puis passez entre les jets de braise !", "L'abîme de braise est franchi !"),
+                new Step("Le pont des deux rives", "Restez sur une dalle : le pont apparaît !", "Le pont de cristal a tenu bon !"),
+                new Step("Les orgues de cristal", "Tenez les quatre dalles, puis Caléo brise le cristal !", "Le passage est libre !"),
+                new Step("Les deux piliers", "Passez à la langue, Caléane trouvera le dernier anneau !", "Le gouffre est franchi !"),
+                new Step("Le sentier obscur", "Caléa éclaire le chemin : suivez-le !", "Le sentier est derrière vous !"),
+                new Step("Le nid de la Lucioche", "Sortez du cercle rouge !", "La Lucioche s'est calmée !"),
+                new Step("Le pont vivant", "Caléo lève le pont : passez quand le trou est éteint !", "L'abîme de braise est franchi !"),
                 new Step("Fusion de lumière", "Chacun sur le socle de sa couleur !", ""),
             },
             ["Niveau04_Canopee"] = new[]

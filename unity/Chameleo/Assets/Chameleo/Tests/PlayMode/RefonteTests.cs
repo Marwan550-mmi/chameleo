@@ -171,9 +171,9 @@ namespace Chameleo.Tests
             if (skip) Assert.Less(took, 3f, "passé par un saut"); else Assert.IsTrue(ghost, "la silhouette a montré le geste");
         }
 
-        /// <summary>Serrure de couleurs : le bon ordre ouvre, une erreur recommence, Caléo ne peut pas frapper avant.</summary>
+        /// <summary>Orgues de cristal : quatre dalles tenues ensemble, par n'importe qui, puis Caléo brise le cristal.</summary>
         [UnityTest]
-        public IEnumerator Serrure_de_couleurs()
+        public IEnumerator Orgues_quatre_dalles_puis_Caleo()
         {
             TestKit.Setup();
             yield return Load("Niveau03_GrottesLumiere");
@@ -181,43 +181,24 @@ namespace Chameleo.Tests
             for (int i = 0; i < 4; i++) Play((CharacterId)i, ControllerKind.Gamepad, out _);
             dir.JumpToZone(1, true);
             var zone = (Level03.Palier2CristalBloquant)dir.zones[1];
-            var k = zone.Lock;
-            yield return TestKit.WaitUntil(() => k.Listening, 25f);
-            Assert.IsTrue(k.Listening, "la suite a été jouée");
-            Assert.IsTrue(zone.wall.locked, "cristal verrouillé");
-            zone.wall.ApplyForce(ChameleonCharacter.Find(CharacterId.Caleo), Vector3.forward);
+            var k = zone.chord;
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            yield return TestKit.Wait(0.5f);
+            zone.wall.ApplyForce(caleo, Vector3.forward);
             Assert.IsFalse(zone.wall.IsBroken, "la force seule ne suffit pas");
-            yield return TestKit.WaitUntil(() => k.Listening, 8f);
-            yield return Answer(k, k.Sequence[1]);
-            Assert.AreEqual(1, k.Mistakes, "mauvais ordre");
-            Assert.AreEqual(0, k.Step);
-            yield return TestKit.WaitUntil(() => k.Listening, 10f);
-            for (int i = 0; i < 4; i++) yield return Answer(k, k.Sequence[i]);
-            Assert.IsTrue(k.Chord && !k.Solved, "bon ordre : reste l'accord, tous ensemble");
-            yield return TestKit.WaitUntil(() => k.Listening, 8f);
-            for (int i = 0; i < 3; i++) ChameleonCharacter.Find((CharacterId)i).Teleport(k.PadOf((CharacterId)i) + Vector3.up * 0.1f, Quaternion.identity);
-            yield return TestKit.Wait(1.6f);
+            // dalles prises dans le désordre : aucune n'est réservée
+            for (int i = 0; i < 3; i++) ChameleonCharacter.Find((CharacterId)i).Teleport(k.plates[3 - i].transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.Wait(1.5f);
+            Assert.AreEqual(3, k.Held);
             Assert.IsFalse(k.Solved, "à trois, l'accord ne sonne pas");
-            ChameleonCharacter.Find(CharacterId.Caleane).Teleport(k.PadOf(CharacterId.Caleane) + Vector3.up * 0.1f, Quaternion.identity);
-            yield return TestKit.WaitUntil(() => k.Solved, 8f);
-            Assert.IsTrue(k.Solved, "à quatre : ouvert");
-            Assert.IsFalse(zone.wall.locked);
-            zone.wall.ApplyForce(ChameleonCharacter.Find(CharacterId.Caleo), Vector3.forward);
+            ChameleonCharacter.Find((CharacterId)3).Teleport(k.plates[0].transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.WaitUntil(() => k.Solved, 4f);
+            Assert.IsTrue(k.Solved && !zone.wall.locked, "à quatre : fissuré");
+            zone.wall.ApplyForce(caleo, Vector3.forward);
             Assert.IsTrue(zone.wall.IsBroken, "Caléo le brise");
         }
 
-        static IEnumerator Answer(Level03.ColorLock k, CharacterId id)
-        {
-            var c = ChameleonCharacter.Find(id);
-            c.Teleport(k.PadOf(id) + Vector3.back * 1.6f + Vector3.up * 0.1f, c.transform.rotation);
-            yield return TestKit.Wait(0.4f);
-            c.Teleport(k.PadOf(id) + Vector3.up * 0.1f, c.transform.rotation);
-            yield return TestKit.Wait(0.4f);
-            c.Teleport(k.PadOf(id) + Vector3.back * 1.6f + Vector3.up * 0.1f, c.transform.rotation);
-            yield return TestKit.Wait(0.2f);
-        }
-
-        /// <summary>Le sentier reste noir tant que Caléa ne l'éveille pas, puis se rendort.</summary>
+        /// <summary>Le sentier reste noir tant que Caléa ne l'éveille pas, puis reste allumé.</summary>
         [UnityTest]
         public IEnumerator Sentier_eveille_par_Calea()
         {
@@ -239,8 +220,8 @@ namespace Chameleo.Tests
             Assert.IsTrue(zone.IsLit, "éveillé par sa Vigilance");
             int on = zone.GetComponentsInChildren<Renderer>().Count(r => r.name.StartsWith("Lumiere_Guide") && r.enabled);
             Assert.Greater(on, 5, "les lumières courent le long du sentier");
-            yield return TestKit.WaitUntil(() => !zone.IsLit, 20f);
-            Assert.IsFalse(zone.IsLit, "puis il se rendort");
+            yield return TestKit.Wait(12f);
+            Assert.IsTrue(zone.IsLit, "et il reste allumé");
         }
 
         /// <summary>Le bouton montré est celui de la manette utilisée.</summary>

@@ -1,59 +1,59 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Chameleo.Level03
 {
     /// <summary>
-    /// La Lucioche du nid (palier 5) : on lui a pris sa lumière, elle attaque tout ce qui bouge. Ronde, visée, piqué. Son ombre ne
-    /// se dessine qu'au dernier instant, sauf si Caléa l'a vue venir. Si le dôme de Caléon l'arrête, elle reste longtemps sonnée ; si elle
-    /// ne touche que le sol, un court instant. Un caméléon camouflé, ou dans la niche de sa couleur, lui échappe.
-    /// Une fois sa lumière rendue, elle se calme et accompagne l'équipe jusqu'au cœur.
+    /// La Lucioche du nid (palier 5). Elle ne fait qu'une chose : foncer au sol. Un cercle rouge, visible de tous dès le début, montre où elle
+    /// va tomber ; il suit un instant sa cible, puis se fige assez longtemps pour en sortir. Touché, on est repoussé, rien de plus.
+    /// Une fois calmée, elle accompagne l'équipe jusqu'au cœur.
     /// </summary>
     public class LuciocheDuNid : MonoBehaviour, IDanger
     {
-        public enum Mood { Asleep, Circling, Aiming, Diving, Stunned, Rising, Free }
-        const float CircleTime = 4.2f, AimTime = 2.3f, AimFollow = 1.4f, DiveTime = 0.5f, LateMark = 0.95f, RiseTime = 1.1f, LongStun = 7f, ShortStun = 3.4f,
-                    Orbit = 4.6f, Height = 4.8f, Knock = 8f, NicheRadius = 1.9f, FallDownHeight = 0.75f;
+        public enum Mood { Asleep, Circling, Aiming, Diving, Landed, Rising, Free }
+        const float CircleTime = 2.6f, AimTime = 2.6f, FollowTime = 1f, DiveTime = 0.5f, LandedTime = 1f, RiseTime = 1.1f,
+                    Orbit = 4.6f, Height = 4.8f, Knock = 7f, LandHeight = 0.75f, LowestInView = 1.6f;
+        static readonly Color Danger = new Color(1f, 0.12f, 0.18f);
 
         public LuciocheRig rig;
-        public Transform[] niches = new Transform[4];
         public float impactRadius = 2.1f;
         public Color light_ = new Color(1f, 0.78f, 0.35f);
 
         public Mood Now { get; private set; } = Mood.Asleep;
-        public bool Stunned => Now == Mood.Stunned;
-        public bool Foreseen { get; private set; }
         public Vector3 Impact { get; private set; }
+        /// <summary>Piqués terminés, et parmi eux ceux qui n'ont touché personne.</summary>
+        public int Dives { get; private set; }
+        public int Dodged { get; private set; }
         public int Hits { get; private set; }
-        public int Blocks { get; private set; }
+        /// <summary>Point autour duquel elle tourne entre deux piqués.</summary>
         public Vector3 Nest { get; set; }
         public float TimeToImpact => Now == Mood.Aiming ? AimTime - since + DiveTime : Now == Mood.Diving ? DiveTime - since : 99f;
-        public bool MarkVisible => (Now == Mood.Aiming || Now == Mood.Diving) && (Foreseen || TimeToImpact < LateMark);
-        public event Action WokeUp;
+        /// <summary>Le cercle rouge est au sol : toute la visée et tout le piqué.</summary>
+        public bool MarkVisible => Now == Mood.Aiming || Now == Mood.Diving;
+        /// <summary>Le cercle ne bouge plus : c'est là qu'elle tombera.</summary>
+        public bool Frozen => Now == Mood.Diving || Now == Mood.Aiming && since >= FollowTime;
 
-        float since, stunFor, angle, foreseenUntil;
+        float since, angle;
         Vector3 from, velocity;
         ChameleonCharacter target;
         Transform ring, fill;
         Material ringMaterial, fillMaterial;
         Light glow;
 
-        // ------------------------------------------------------------------ danger (Caléa, bots)
+        // ------------------------------------------------------------------ danger (pouvoirs, bots)
 
-        public Vector3 DangerPosition => Now == Mood.Aiming || Now == Mood.Diving ? Impact + Vector3.up * 0.2f : transform.position;
-        public bool IsDangerActive => isActiveAndEnabled && (Now == Mood.Circling || Now == Mood.Aiming || Now == Mood.Diving);
+        public Vector3 DangerPosition => MarkVisible ? Impact + Vector3.up * 0.2f : transform.position;
+        public bool IsDangerActive => isActiveAndEnabled && MarkVisible;
         public string DangerLabel => "Lucioche";
         void OnEnable() => Registry<IDanger>.Add(this);
         void OnDisable() => Registry<IDanger>.Remove(this);
-        public void Anticipate(float duration, ChameleonCharacter by) { Foreseen = true; foreseenUntil = Time.time + duration; }
+        public void Anticipate(float duration, ChameleonCharacter by) { }              // rien de caché : tout le monde voit déjà le cercle
         public bool Threatens(Vector3 p, float horizon) => TimeToImpact < horizon && Flat(p - Impact) < impactRadius + 0.6f;
 
         void Start()
         {
-            ring = Disc("Ombre_Cercle", ProceduralMeshes.Ring(0.88f, 1f, 48), out ringMaterial);
-            fill = Disc("Ombre_Pleine", ProceduralMeshes.Disc(1f, 40), out fillMaterial);
+            ring = Disc("Cercle_Rouge", ProceduralMeshes.Ring(0.86f, 1f, 48), out ringMaterial);
+            fill = Disc("Cercle_Compte", ProceduralMeshes.Disc(1f, 40), out fillMaterial);
             glow = new GameObject("Lueur").AddComponent<Light>();
             glow.transform.SetParent(transform, false);
             glow.type = LightType.Point;
@@ -93,9 +93,7 @@ namespace Chameleo.Level03
 
         public void Wake() { if (Now == Mood.Asleep) { Enter(Mood.Circling); AudioManager.Play(Sfx.Hiss, transform.position); } }
 
-        /// <summary>Elle se relève (cocon ouvert, bon ou mauvais) sans attendre la fin de son étourdissement.</summary>
-        public void Rouse() { if (Now == Mood.Stunned) { rig.Play("take_off", false); Enter(Mood.Rising); WokeUp?.Invoke(); } }
-
+        /// <summary>Calmée : elle ne pique plus et suit l'équipe.</summary>
         public void SetFree(bool show)
         {
             Enter(Mood.Free);
@@ -105,21 +103,15 @@ namespace Chameleo.Level03
             FxFactory.Burst(FxKind.Sparkle, transform.position, light_, 2.4f);
         }
 
-        /// <summary>Camouflé, ou blotti dans la niche de sa couleur : elle ne le voit pas.</summary>
-        public bool Hidden(ChameleonCharacter c)
-        {
-            int i = (int)c.Id;
-            return c.IsCamouflaged || i < niches.Length && niches[i] && Flat(c.Feet - niches[i].position) < NicheRadius;
-        }
-
-        ChameleonCharacter Prey()
+        /// <summary>Chacun son tour : le plus proche du nid, mais jamais deux fois de suite le même.</summary>
+        ChameleonCharacter NextTarget()
         {
             ChameleonCharacter best = null;
             float bestD = float.MaxValue;
             foreach (var c in ChameleonCharacter.All)
             {
-                if (!c || c.IsRespawning || c.State != CharacterState.Normal || Hidden(c)) continue;
-                float d = Flat(c.Feet - Nest);
+                if (!c || c.IsRespawning) continue;
+                float d = Flat(c.Feet - Nest) + (c == target ? 1000f : 0f);
                 if (d < bestD) { bestD = d; best = c; }
             }
             return best;
@@ -128,14 +120,13 @@ namespace Chameleo.Level03
         void Update()
         {
             since += Time.deltaTime;
-            if (Foreseen && Time.time > foreseenUntil && Now != Mood.Aiming && Now != Mood.Diving) Foreseen = false;
             switch (Now)
             {
                 case Mood.Asleep: Fly(Nest + Vector3.up * Height, 3f); break;
                 case Mood.Circling: Circle(); break;
                 case Mood.Aiming: Aim(); break;
                 case Mood.Diving: Dive(); break;
-                case Mood.Stunned: if (since >= stunFor) Rouse(); break;
+                case Mood.Landed: if (since >= LandedTime) { rig.Play("take_off", false); Enter(Mood.Rising); } break;
                 case Mood.Rising:
                     transform.position = Vector3.Lerp(from, Nest + Vector3.up * Height, Mathf.SmoothStep(0f, 1f, since / RiseTime));
                     if (since >= RiseTime) Enter(Mood.Circling);
@@ -143,13 +134,12 @@ namespace Chameleo.Level03
                 case Mood.Free: Accompany(); break;
             }
             Mark();
-            if (glow) glow.intensity = Mathf.MoveTowards(glow.intensity, Now == Mood.Free ? 2.6f : Now == Mood.Stunned ? 0.6f : 1.4f, Time.deltaTime * 3f);
+            if (glow) glow.intensity = Mathf.MoveTowards(glow.intensity, Now == Mood.Free ? 2.6f : 1.4f, Time.deltaTime * 3f);
         }
 
         void Fly(Vector3 to, float speed)
         {
-            Vector3 before = transform.position;
-            transform.position = Vector3.SmoothDamp(before, to, ref velocity, 0.45f, speed * 3f);
+            transform.position = Vector3.SmoothDamp(transform.position, to, ref velocity, 0.45f, speed * 3f);
             Face(velocity);
         }
 
@@ -165,9 +155,9 @@ namespace Chameleo.Level03
             angle += Time.deltaTime * 1.5f;
             Fly(Nest + new Vector3(Mathf.Cos(angle) * Orbit, Height + 0.4f * Mathf.Sin(angle * 2f), Mathf.Sin(angle) * Orbit), 4f);
             if (since < CircleTime) return;
-            target = Prey();
-            if (!target) { since = CircleTime - 0.6f; return; }                     // personne en vue : elle cherche encore
-            Impact = target.Feet;
+            target = NextTarget();
+            if (!target) return;
+            Impact = Aimed(target.Feet);
             Enter(Mood.Aiming);
             rig.Play("lock_on");
             AudioManager.Play(Sfx.Alert, transform.position, 0.8f);
@@ -175,13 +165,20 @@ namespace Chameleo.Level03
 
         void Aim()
         {
-            if (since < AimFollow && target && !target.IsRespawning && !Hidden(target)) Impact = Grounded(target.Feet);
+            if (since < FollowTime && target && !target.IsRespawning) Impact = Aimed(target.Feet);
             Face(Impact - transform.position);
-            transform.position = Vector3.Lerp(transform.position, Impact + Vector3.up * (Height + 0.8f) - Flattened(Impact - Nest).normalized * 1.5f, Time.deltaTime * 2f);
+            transform.position = Vector3.Lerp(transform.position, Impact + Vector3.up * (Height + 0.8f) + Vector3.forward * 1.5f, Time.deltaTime * 2f);
             if (since < AimTime) return;
             Enter(Mood.Diving);
             rig.Play("dive", false);
             AudioManager.Play(Sfx.Launch, transform.position);
+        }
+
+        /// <summary>Jamais si bas dans l'image que les portraits cacheraient le cercle.</summary>
+        static Vector3 Aimed(Vector3 p)
+        {
+            if (GroupCamera.Main) p.z = Mathf.Max(p.z, GroupCamera.Main.Focus.z - LowestInView);
+            return Grounded(p);
         }
 
         static Vector3 Grounded(Vector3 p) =>
@@ -190,44 +187,30 @@ namespace Chameleo.Level03
         void Dive()
         {
             float k = Mathf.Clamp01(since / DiveTime);
-            transform.position = Vector3.Lerp(from, Impact + Vector3.up * FallDownHeight, k * k);
+            transform.position = Vector3.Lerp(from, Impact + Vector3.up * LandHeight, k * k);
             Face(Impact - from);
             if (k >= 1f) Land();
         }
 
         void Land()
         {
-            bool blocked = false, bitten = false;
-            foreach (var pool in ShieldPool.Live.ToArray())
-                if (pool != null && pool.Covers(Impact)) { pool.Absorb(Impact); blocked = true; break; }
-            if (!blocked)
-                foreach (var c in ChameleonCharacter.All.ToArray())
-                {
-                    if (!c || c.IsRespawning || Flat(c.Feet - Impact) > impactRadius || Hidden(c)) continue;
-                    if (c.ReceiveHit(new HitInfo { origin = Impact, source = "Lucioche", knockback = Knock })) { bitten = true; Hits++; } else blocked = true;
-                }
-            GroupCamera.Shake(0.1f, 0.25f);
-            if (bitten && !blocked)
+            bool touched = false;
+            foreach (var c in ChameleonCharacter.All.ToArray())
             {
-                rig.Play("bite", false);
-                Enter(Mood.Rising);
-                return;
+                if (!c || c.IsRespawning || Flat(c.Feet - Impact) > impactRadius) continue;
+                if (c.ReceiveHit(new HitInfo { origin = Impact, source = "Lucioche", knockback = Knock })) { touched = true; Hits++; }
             }
-            // arrêtée net par le dôme, ou plantée dans le sol : à l'équipe de jouer
-            if (blocked) Blocks++;
-            stunFor = blocked ? LongStun : ShortStun;
-            AudioManager.Play(blocked ? Sfx.ShieldBlock : Sfx.Thud, Impact);
-            FxFactory.Burst(blocked ? FxKind.ShieldPop : FxKind.Dust, Impact + Vector3.up * 0.5f, blocked ? Level01.PowerColors.Vert : new Color(0.8f, 0.7f, 0.55f), 1.8f);
-            rig.Play(blocked ? "hit" : "stuck", !blocked);
-            stuckLoopAt = blocked ? rig.Length("hit") : -1f;
-            Enter(Mood.Stunned);
+            Dives++;
+            if (!touched) Dodged++;
+            GroupCamera.Shake(0.08f, 0.22f);
+            AudioManager.Play(Sfx.Thud, Impact);
+            FxFactory.Burst(FxKind.Dust, Impact + Vector3.up * 0.3f, new Color(0.7f, 0.6f, 0.5f), 1.8f);
+            rig.Play(touched ? "bite" : "stuck", !touched);
+            Enter(Mood.Landed);
         }
-
-        float stuckLoopAt = -1f;
 
         void LateUpdate()
         {
-            if (Now == Mood.Stunned && stuckLoopAt >= 0f && since >= stuckLoopAt) { stuckLoopAt = -1f; rig.Play("stuck"); }
             if (Now == Mood.Free && rig.Playing == "freed" && since > rig.Length("freed")) rig.Play("fly");
         }
 
@@ -236,16 +219,16 @@ namespace Chameleo.Level03
             bool on = MarkVisible;
             if (ring.gameObject.activeSelf != on) { ring.gameObject.SetActive(on); fill.gameObject.SetActive(on); }
             if (!on) return;
-            bool now = TimeToImpact < LateMark;
-            Color c = now ? new Color(1f, 0.16f, 0.24f) : Level01.PowerColors.Bleu;
-            ring.position = Impact + Vector3.up * 0.06f;
-            fill.position = Impact + Vector3.up * 0.05f;
+            ring.position = Impact + Vector3.up * 0.07f;
+            fill.position = Impact + Vector3.up * 0.055f;
+            // il se remplit jusqu'au choc ; figé, il bat plus vite
             fill.localScale = Vector3.one * impactRadius * Mathf.Clamp01(1f - TimeToImpact / (AimTime + DiveTime));
-            ringMaterial.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.7f + 0.25f * Mathf.Sin(Time.time * (now ? 20f : 6f))));
-            fillMaterial.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.3f));
+            float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * (Frozen ? 16f : 5f));
+            ringMaterial.SetColor("_BaseColor", new Color(Danger.r, Danger.g, Danger.b, 0.8f + 0.2f * beat));
+            fillMaterial.SetColor("_BaseColor", new Color(Danger.r, Danger.g, Danger.b, Frozen ? 0.5f : 0.38f));
         }
 
-        /// <summary>Libre : elle vole devant l'équipe, puis tourne autour du cœur pendant la finale.</summary>
+        /// <summary>Calmée : elle vole devant l'équipe, puis tourne autour du cœur pendant la finale.</summary>
         void Accompany()
         {
             if (since < 1.2f) return;
@@ -261,10 +244,14 @@ namespace Chameleo.Level03
             foreach (var c in ChameleonCharacter.All) if (c && !c.IsRespawning) { sum += c.Feet; n++; }
             if (n == 0) return;
             angle += Time.deltaTime;
+            if (zone is Palier6PontPierre)                                             // à côté du pont : elle ne cache ni les trous ni l'équipe
+            {
+                Fly(sum / n + new Vector3(6.2f, 2f + 0.3f * Mathf.Sin(angle * 2f), 1.5f), 5f);
+                return;
+            }
             Fly(sum / n + new Vector3(Mathf.Sin(angle * 0.8f) * 2.4f, 3.1f + 0.3f * Mathf.Sin(angle * 2f), 3.2f), 5f);
         }
 
-        static Vector3 Flattened(Vector3 v) { v.y = 0f; return v; }
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
     }
 }

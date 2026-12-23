@@ -1,10 +1,11 @@
+using System.Linq;
 using UnityEngine;
 
 namespace Chameleo.Level03
 {
     /// <summary>
-    /// Palier 2 — Le cristal bloquant : un amas de cristal ferme le couloir. Il joue une suite de couleurs : chaque frère répond sur
-    /// sa dalle, dans l'ordre (<see cref="ColorLock"/>) ; le cristal se fissure, et Caléo le brise (Force, au contact).
+    /// Palier 2 — Les orgues de cristal : l'équipe tient les quatre dalles en même temps (<see cref="ChordLock"/>), le cristal qui ferme le
+    /// couloir se fissure, et Caléo le brise.
     /// </summary>
     public class Palier2CristalBloquant : PuzzleZone, IPowerRelay
     {
@@ -12,51 +13,47 @@ namespace Chameleo.Level03
         public CharacterId[] RelaySteps => Relay;
         public int RelayDone => WallUp ? 0 : 1;
 
-        const float PadsBeforeWall = 3.6f, WaitBehind = 1.5f;
         public BreakableCrystal wall;
+        public ChordLock chord;
         public Transform caleoStand, waitPoint;
-        public ColorLock Lock { get; private set; }
-        [Tooltip("Orgues de cristal, dans l'ordre des caméléons")] public Transform[] organs = new Transform[0];
-        public Mesh slab;
-        public override int StepsDone => Lock ? Lock.Step + (Lock.Chord ? 1 : 0) : 0;
-
-        Vector3 Forward => exitLine ? exitLine.forward : Vector3.forward;
-
-        void Start()
-        {
-            if (!wall || !caleoStand) return;
-            Lock = ColorLock.Build(this, wall, caleoStand.position - Forward * (PadsBeforeWall - 0.75f), Forward, organs, slab);
-            if (IsComplete) Lock.Open();
-        }
+        public override int StepsDone => chord && chord.Solved ? 1 : 0;
 
         protected override void OnForceComplete()
         {
-            if (Lock) Lock.Open();
+            if (chord) chord.Open(false);
             if (wall && !wall.IsBroken) wall.gameObject.SetActive(false);
         }
 
         bool WallUp => wall && wall.gameObject.activeInHierarchy && !wall.IsBroken;
 
+        protected override void Update()
+        {
+            base.Update();
+            if (IsStarted && !IsComplete && !chord.Solved && Elapsed > CavePace.NeverStuck && chord.Held > 0) chord.Open(true);
+        }
+
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
             if (IsPastExit(bot) || !WallUp) return DefaultOrder(bot);
-            if (Lock && !Lock.Solved)
+            if (!chord.Solved)
             {
-                Vector3 pad = Lock.PadOf(bot.Id);
-                if (Lock.Chord) return BotOrder.MoveTo(pad, 0.3f, direct: true, note: "tient l'accord");
-                return Lock.IsTurnOf(bot.Id) ? BotOrder.MoveTo(pad, 0.3f, direct: true, note: "répond au cristal")
-                                             : BotOrder.Stay(pad - Forward * WaitBehind, wall.transform.position, "écoute le cristal");
+                var plate = PlateFor(bot);
+                return plate ? BotOrder.MoveTo(plate.transform.position, 0.3f, direct: Flat(plate.transform.position - bot.Feet) < 3f, note: "tient une dalle")
+                             : BotOrder.Stay(waitPoint.position + Formation(bot), wall.transform.position, "attend l'accord");
             }
             return bot.Id == CharacterId.Caleo ? BotOrder.Power(caleoStand.position, wall.transform.position, "brise le cristal")
-                                               : BotOrder.Stay(waitPoint.position - Forward * 1.5f + Formation(bot), wall.transform.position, "attend Caléo");
+                                               : BotOrder.Stay(waitPoint.position + Formation(bot), wall.transform.position, "attend Caléo");
         }
 
-        public override string HintFor(ChameleonCharacter c)
+        /// <summary>Les joueurs choisissent leur dalle ; les bots se partagent celles qui restent, toujours dans le même ordre.</summary>
+        PressurePlate PlateFor(ChameleonCharacter bot)
         {
-            if (IsPastExit(c) || !WallUp) return null;
-            if (Lock && Lock.Chord && !Lock.Solved) return "L'accord ! Tous sur vos dalles, en même temps.";
-            if (Lock && !Lock.Solved) return "Écoutez les orgues, puis chacun sa dalle, dans le même ordre.";
-            return c.Id == CharacterId.Caleo ? "Le cristal est fissuré : brise-le, Caléo !" : "Le cristal est fissuré : à Caléo !";
+            var free = chord.plates.Where(p => !(p.IsPressed && p.Presser && p.Presser.IsHuman)).ToArray();
+            int rank = ChameleonCharacter.All.Where(c => c && !c.IsHuman).OrderBy(c => c.Id).ToList().IndexOf(bot);
+            return rank >= 0 && rank < free.Length ? free[rank] : null;
         }
+
+        public override string HintFor(ChameleonCharacter c) => IsPastExit(c) || !WallUp ? null : "Tenez les quatre dalles ensemble, puis Caléo brise le cristal.";
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
     }
 }
