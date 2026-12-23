@@ -51,7 +51,9 @@ namespace Chameleo
 
         /// <summary>Depuis combien de secondes ce caméléon est éloigné du groupe (0 s'il ne l'est pas).</summary>
         public float FarFor(ChameleonCharacter c) => c && farSince.TryGetValue(c, out float t) ? Time.time - t : 0f;
-        public float MaxZoomLimit => Mathf.Min(maxZoom, CameraFrameLimit.LimitZoom);
+        public float MaxZoomLimit => Mathf.Min(maxZoom, CameraFrameLimit.LimitZoom) + ExtraZoom;
+        /// <summary>Recul accordé par le palier au-delà du maximum commun (équipe séparée par une falaise) ; nul partout ailleurs.</summary>
+        static float ExtraZoom { get { var d = LevelDirector.Current; return d && d.CurrentZone ? d.CurrentZone.CameraExtraZoom : 0f; } }
         /// <summary>Caméra réelle (champ, format) : sert au calcul de la limite de déplacement.</summary>
         public Camera View => cam ? cam : cam = GetComponent<Camera>();
         /// <summary>Anticipation actuelle du cadrage (le centre de l'image a cette avance sur le milieu du groupe).</summary>

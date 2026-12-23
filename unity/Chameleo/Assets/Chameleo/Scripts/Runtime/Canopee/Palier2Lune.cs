@@ -41,7 +41,7 @@ namespace Chameleo.Canopee
         public Light moonLight;
         public float window = 13f, plateauY = 9f;
 
-        const float Reach = 2.15f, Upright = 38f, HopTime = 0.62f, HopArc = 1.9f, LastArc = 2.4f, RefusalGap = 1.2f, Blinking = 3f;
+        const float Reach = 2.6f, Upright = 38f, HopTime = 0.62f, HopArc = 1.9f, LastArc = 2.4f, RefusalGap = 1.2f, Blinking = 3f, SplitZoom = 0.4f;
 
         public bool Lit { get; private set; }
         public int PoisonedChain { get; private set; } = -1;
@@ -50,6 +50,8 @@ namespace Chameleo.Canopee
         public bool Visible => Lit || Time.time < shownUntil;
         public override int StepsDone => (Bounces > 0 ? 1 : 0) + (Lit ? 1 : 0);
         public override bool WantsReveal => !Lit && !Visible && AnyoneBelow;
+        /// <summary>L'équipe séparée par la falaise : la caméra peut reculer un peu plus, celle qui reste au jardin garde sa place à l'image.</summary>
+        public override float CameraExtraZoom => IsStarted && !IsComplete && (flying.Count > 0 || AnyoneUp && !EveryoneUp) ? SplitZoom : 0f;
         public override bool HoldsVigilance => !Visible || PoisonKnown;
 
         float shownUntil = -1f, grown, bow, nextRefusal;

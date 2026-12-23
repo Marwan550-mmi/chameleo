@@ -66,17 +66,25 @@ namespace Chameleo.Tests
             float hidden = 0f;
             var who = new Dictionary<string, float>();
             var falls = new List<string>();
+            var outside = new HashSet<ChameleonCharacter>();
             void Fell(ChameleonCharacter c) => falls.Add($"{c.DisplayName} depuis {c.FallSpot} « {c.Bot.Status} » {c.LastFallReason} à {Time.time - start:0} s");
             GameEvents.CharacterFell += Fell;
             while (!zone.IsComplete && Time.time - start < timeout)
             {
                 var lost = Time.time - start > 3f ? ChameleonCharacter.All.Where(c => !c.IsRespawning && !InImage(c)).ToList() : new List<ChameleonCharacter>();
                 if (lost.Count > 0) hidden += Time.deltaTime;
+                var now = new HashSet<ChameleonCharacter>(lost);
                 foreach (var c in lost)
                 {
+                    if (!outside.Contains(c))
+                    {
+                        var v = Camera.main.WorldToViewportPoint(c.Center);
+                        Debug.Log($"MAP4 SORTIE {c.DisplayName} « {c.Bot.Status} » à {Time.time - start:0.0} s, image ({v.x:0.00} ; {v.y:0.00}), pieds {c.Feet}, recul {GroupCamera.Main.Zoom:0.00}/{GroupCamera.Main.MaxZoomLimit:0.00}, écartés [{string.Join(",", GroupCamera.Main.Stragglers.Select(x => x.DisplayName))}], autres [{string.Join(" ", ChameleonCharacter.All.Where(x => x != c).Select(x => $"{x.DisplayName} {x.Feet}"))}]");
+                    }
                     string key = $"{c.DisplayName} « {c.Bot.Status} »";
                     who[key] = who.TryGetValue(key, out float t) ? t + Time.deltaTime : Time.deltaTime;
                 }
+                outside = now;
                 yield return null;
             }
             Time.timeScale = 1f;
@@ -88,7 +96,7 @@ namespace Chameleo.Tests
         }
 
         [UnityTest] public IEnumerator M4_Palier1_le_ruisseau_tari() { yield return PlayZone(0, 150f); }
-        [UnityTest] public IEnumerator M4_Palier2_le_jardin_de_lune() { yield return PlayZone(1, 200f); }
+        [UnityTest] public IEnumerator M4_Palier2_le_jardin_de_lune([Values(1, 2, 3, 4, 5, 6)] int essai) { yield return PlayZone(1, 200f); }
         [UnityTest] public IEnumerator M4_Palier3_le_defile_des_epines([Values(1, 2, 3, 4, 5, 6)] int essai) { yield return PlayZone(2, 220f); }
         [UnityTest] public IEnumerator M4_Palier4_l_ascension() { yield return PlayZone(3, 220f); }
 
