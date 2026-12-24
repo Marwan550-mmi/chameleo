@@ -215,6 +215,7 @@ namespace Chameleo.EditorTools
                     m.EnableKeyword("_EMISSION");
                     m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * glow);
                 }
+                if (n == "M_Lumi_Miel") m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // cœur du cocon de la Lucioche : sa lueur doit survivre au build
                 if (n.StartsWith("M_Roche_") || n.StartsWith("M_Dalle_Voie")) m.SetFloat("_Smoothness", n.StartsWith("M_Dalle") ? 0.35f : 0.14f);
                 EditorUtility.SetDirty(m);
             }
@@ -686,6 +687,7 @@ namespace Chameleo.EditorTools
             z.sourceRenderers = heart.GetComponentsInChildren<Renderer>();
             var colored = ChameleoSetup.SaveMaterial("M_Coeur_Lumiere_Colore", new Color(0.48f, 0.78f, 1f), 0.9f);
             colored.EnableKeyword("_EMISSION");
+            colored.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // sinon URP retire la lueur (voir Niveau01Builder.KeepGlowing)
             colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 0.35f);   // finition : un cœur coloré, pas un disque blanc saturé
             z.coloredMaterial = colored;
             string[] names = { "Orange", "Bleu", "Vert", "Violet" };

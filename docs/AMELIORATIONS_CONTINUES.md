@@ -670,3 +670,11 @@ Map 3 filmée en entier dans Chrome (4 bots, 1280×720, une image toutes les 3 s
 - **Reste imparfait** : au palier 3, le bas des deux plateformes de départ passe sous les portraits. Les anneaux et les caméléons restent visibles.
 - **Pas vu dans Chrome** : ces trois corrections, vues seulement sur des photos prises dans l'éditeur.
 - **Non fait** : partie par de vraies personnes. 97 s est le temps de bots qui savent quoi faire.
+
+## Lueurs des matériaux (24/12/2026)
+
+- **Constat** : 79 matériaux du projet ont une couleur de lueur qui ne s'allume pas (mot-clé `_EMISSION` absent). Aucun ne l'a jamais eue dans l'historique du dépôt.
+- **Essai** : chaque palier des maps 2 et 3 photographié avec et sans ces lueurs, sur la même image arrêtée. Rallumées, elles abîment le jeu : la chute de la map 2 devient un aplat blanc, ses serpents pâlissent, les cristaux rouges de la map 3 virent au rose et les cyan au blanc. **Elles restent donc éteintes**. Le point 5 de « Autres maps » (étendre `KeepGlowing` à toutes les maps) est à abandonner.
+- **Vrai risque corrigé** : cinq matériaux brillent aujourd'hui mais portaient le drapeau « émission noire », qui a déjà fait perdre leur lueur à ceux de la map 1 dans le build : cœurs colorés des finales (maps 2 et 3, salle témoin), glyphes de la salle témoin, cœur du cocon de la Lucioche. Drapeau corrigé dans les fichiers et dans les constructeurs.
+- **À savoir** : reconstruire la scène de la map 3 redemande la lueur des cristaux. Comparer les couleurs après une reconstruction.
+- **Tests** : `Coeur_de_la_finale_garde_sa_lueur` (maps 2 et 3) et `M1_Reperes_lumineux_ont_leur_emission`, 3 sur 3. Pas encore vu dans Chrome.

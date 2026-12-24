@@ -797,6 +797,20 @@ namespace Chameleo.Tests
             Assert.IsEmpty(dull, "repères lumineux sans émission : " + string.Join(", ", dull));
         }
 
+        /// <summary>Maps 2 et 3 : le cœur coloré de la finale et celui du cocon de la Lucioche gardent leur lueur au build. Les cristaux et les
+        /// chutes n'en ont volontairement pas : essayée le 24/12, elle les faisait virer au blanc.</summary>
+        [UnityTest]
+        public IEnumerator Coeur_de_la_finale_garde_sa_lueur([Values("Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)
+        {
+            yield return Load(scene);
+            var glowing = LevelDirector.Current.zones.OfType<RainbowFinale>().Select(f => f.coloredMaterial).Where(m => m)
+                .Concat(Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).SelectMany(r => r.sharedMaterials)
+                    .Where(m => m && m.name == "M_Lumi_Miel")).Distinct().ToList();
+            Assert.IsNotEmpty(glowing, "cœur coloré trouvé");
+            foreach (var m in glowing)
+                Assert.IsTrue(m.IsKeywordEnabled("_EMISSION") && (m.globalIlluminationFlags & MaterialGlobalIlluminationFlags.EmissiveIsBlack) == 0, m.name + " perdrait sa lueur au build");
+        }
+
 #if UNITY_EDITOR
         static bool Saved(Material m) => UnityEditor.AssetDatabase.Contains(m);
 #else

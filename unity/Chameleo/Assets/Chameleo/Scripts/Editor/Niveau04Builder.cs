@@ -389,6 +389,7 @@ namespace Chameleo.EditorTools
             z.sourceRenderers = src ? src.GetComponentsInChildren<Renderer>() : new Renderer[0];
             var colored = ChameleoSetup.SaveMaterial("M_Source_Coloree_Unity", new Color(0.42f, 0.82f, 1f), 0.9f);
             colored.EnableKeyword("_EMISSION");
+            colored.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // sinon URP retire la lueur (voir Niveau01Builder.KeepGlowing)
             colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 0.35f);   // finition : un cœur coloré, pas un disque blanc saturé
             z.coloredMaterial = colored;
             string[] socles = { "INT_Z5_Socle_Orange", "INT_Z5_Socle_Bleu", "INT_Z5_Socle_Vert", "INT_Z5_Socle_Violet" };

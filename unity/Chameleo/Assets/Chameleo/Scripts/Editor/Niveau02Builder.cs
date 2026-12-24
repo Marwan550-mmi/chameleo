@@ -1077,6 +1077,7 @@ namespace Chameleo.EditorTools
                 .Select(t => t ? Empty("Place_" + t.name.Substring(13), z.transform, t.position + Vector3.up * 0.3f).transform : null).ToArray();
             var colored = ChameleoSetup.SaveMaterial("M_Source_Coloree_Unity", new Color(0.42f, 0.82f, 1f), 0.9f);
             colored.EnableKeyword("_EMISSION");
+            colored.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // sinon URP retire la lueur (voir Niveau01Builder.KeepGlowing)
             colored.SetColor("_EmissionColor", new Color(0.9f, 0.6f, 1.3f) * 0.35f);   // finition : un cœur coloré, pas un disque blanc saturé
             z.coloredMaterial = colored;
             var rainbow = new GameObject("Arc_En_Ciel", typeof(MeshFilter), typeof(MeshRenderer));

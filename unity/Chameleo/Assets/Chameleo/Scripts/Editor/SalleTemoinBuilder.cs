@@ -352,6 +352,7 @@ namespace Chameleo.EditorTools
             obstacle.carving = true;
             door.obstacle = obstacle;
             var glyphMat = Niveau03Builder.Glow("M_Salle_Glyphe", Color.white, 1f);
+            glyphMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             for (int step = 0; step < SymbolDoor.Steps; step++)
             {
                 var slot = new Vector3((step - 1) * 1.05f, 2.75f, DoorZ - 0.31f);
@@ -416,6 +417,7 @@ namespace Chameleo.EditorTools
             z.sourceRenderers = heart.GetComponentsInChildren<Renderer>();
             var colored = ChameleoSetup.SaveMaterial("M_Salle_Coeur_Colore", new Color(0.55f, 0.95f, 0.45f), 0.9f);
             colored.EnableKeyword("_EMISSION");
+            colored.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // sinon URP retire la lueur (voir Niveau01Builder.KeepGlowing)
             colored.SetColor("_EmissionColor", new Color(0.9f, 1.2f, 0.6f) * 0.35f);
             z.coloredMaterial = colored;
             Color[] colors = { Orange, Bleu, Vert, Violet };
