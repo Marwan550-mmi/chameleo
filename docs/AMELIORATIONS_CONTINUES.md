@@ -823,3 +823,6 @@ Remplace les règles du 16 et du 18/12 (une seule fois, map 1 seulement, saut pa
 - **Pas vérifié** : la manette USB ou Bluetooth pendant l'histoire, de vrais téléphones, et le son à l'oreille (Chrome de test muet).
 - **Les quatre maps avec bots dans ce build** (Chrome, RTX 4060, 1280×720) : chacune va jusqu'à sa victoire, aucune exception, aucun onglet planté. 116 à 207 images/s en moyenne par tranche de 5 s sur les maps 1 à 4, jusqu'à 240 pendant le combat final ; un à-coup de 2 s au chargement et quelques-uns de 0,1 s aux grands effets. Combat final vu en entier : sceaux, textes, purification, écran de victoire. Les bots ne disent rien du plaisir de jeu.
 - `HistoireTests` 10/10 et `ManettesTelephoneTests` 6/6 sur le code de ce build.
+- **Campagne enchaînée** (Chrome, bots, une seule page, `WebGL/site`) : maps 1, 2, 3, 4 puis retour à l'accueil en 10 min 45 s, aucune erreur, mémoire du jeu stable à 239 Mo de la map 2 à la fin.
+- **Quatre téléphones simulés en pleine partie** : coupure annoncée et bot à la place, retour en 2,8 s, page du téléphone rechargée, télé rechargée ; chacun retrouve son caméléon.
+- **Reste à voir** : le « 2/2 » du pont-levis n'a pas été cherché dans ces films.
