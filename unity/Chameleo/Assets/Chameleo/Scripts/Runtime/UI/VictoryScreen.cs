@@ -182,6 +182,8 @@ namespace Chameleo
             if (!cam) yield break;
             var from = cam.offset;
             var to = Quaternion.Euler(0f, UIMotion.Reduced ? 0f : 26f, 0f) * new Vector3(from.x, from.y * 0.56f, from.z * 0.74f);
+            var finale = FindFirstObjectByType<Level02.RainbowFinale>();
+            if (finale && finale.ShowsRainbow) to = new Vector3(from.x, from.y * 0.34f, from.z * 1.15f);
             float duration = Mathf.Min(total, 8f), t = 0f;
             while (t < duration && cam)
             {

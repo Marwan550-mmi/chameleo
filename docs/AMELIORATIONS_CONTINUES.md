@@ -702,7 +702,7 @@ Essai unique arrêté faute de mémoire au bout de quelques minutes, avant la fi
 - **Défaut vu dans Chrome** : à la finale, la « Source des couleurs » était un disque blanc, et quatre rayons jaunes posés devant voilaient les caméléons.
 - **Correction** : une nappe aux quatre couleurs de la famille grandit depuis le centre et tourne en spirale. Les rayons s'effacent pendant la fête.
 - **Tests dans l'éditeur** : toutes les finales des maps 1 à 4, 9 sur 9. Photos comparées avant et après.
-- **Reste imparfait** : l'arc-en-ciel, derrière la Source, sort du cadre sur l'écran de victoire. La phrase « L'arc-en-ciel est de retour ! » n'est donc pas illustrée à ce moment-là.
+- **Arc-en-ciel** : il dépassait hors de l'image pendant que l'écran disait « L'arc-en-ciel est de retour ! ». Il est plus petit et plus proche de la Source, et la caméra se couche. Ses deux pieds se voient, son sommet reste caché derrière le titre.
 - **Pas vu dans Chrome.**
 
 ## Les quatre maps à la suite dans Chrome (24/12/2026)

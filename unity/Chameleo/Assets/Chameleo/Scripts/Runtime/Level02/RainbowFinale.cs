@@ -26,6 +26,9 @@ namespace Chameleo.Level02
         public float rainbowRise = 9f, duration = 8f;
         [Tooltip("Cinématique de fusion des quatre caméléons (dernière map seulement) ; vide : finale classique")] public FusionCinematic fusion;
 
+        /// <summary>L'arc-en-ciel se dresse derrière la source : à l'écran de victoire, la caméra se couche pour le faire entrer dans l'image.</summary>
+        public bool ShowsRainbow => staging == Staging.Falls && rainbow && rainbow.gameObject.activeInHierarchy;
+
         public bool FinaleStarted { get; private set; }
         public float RainbowProgress { get; private set; }
 
@@ -126,6 +129,8 @@ namespace Chameleo.Level02
             var gems = ShardGems();
             if (rainbow) rainbow.gameObject.SetActive(true);
             Vector3 rainbowEnd = rainbow ? rainbow.position : Vector3.zero;
+            float rainbowSize = 1f;
+            if (ShowsRainbow) { rainbowEnd = source.position + new Vector3(0f, -0.6f, 10f); rainbowSize = 0.68f; }   // il entoure la Source au lieu de la dépasser hors de l'image
             Vector3 rainbowStart = rainbowEnd - Vector3.up * rainbowRise;
             var lightStart = new float[finaleLights.Length];
             for (int i = 0; i < finaleLights.Length; i++) lightStart[i] = finaleLights[i] ? finaleLights[i].intensity : 0f;
@@ -136,7 +141,7 @@ namespace Chameleo.Level02
                 if (rainbow)
                 {
                     rainbow.position = Vector3.Lerp(rainbowStart, rainbowEnd, k);
-                    rainbow.localScale = Vector3.one * Mathf.Lerp(0.15f, 1f, Mathf.Sqrt(k));
+                    rainbow.localScale = Vector3.one * (rainbowSize * Mathf.Lerp(0.15f, 1f, Mathf.Sqrt(k)));
                 }
                 for (int i = 0; i < finaleLights.Length; i++) if (finaleLights[i]) finaleLights[i].intensity = Mathf.Lerp(lightStart[i], lightStart[i] * 1.25f + 0.4f, k);   // éclat sans surexposition
                 if (colorVolume) colorVolume.weight = k;

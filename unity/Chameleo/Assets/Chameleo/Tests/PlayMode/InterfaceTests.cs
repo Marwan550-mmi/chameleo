@@ -480,6 +480,8 @@ namespace Chameleo.Tests
                     float feet = cam.WorldToViewportPoint(c.Feet).y;
                     Assert.IsTrue(feet > 0.38f && feet < 0.62f, $"{c.DisplayName} fêté entre le bilan et le titre, pas caché derrière (hauteur {feet:0.00})");
                 }
+            yield return new WaitForSecondsRealtime(5f);                          // la caméra a fini sa course
+            Shoot(cam, target, "Victoire_" + scene + "_fin");
             cam.targetTexture = null;
             Object.Destroy(target);
             var finale = dir.zones.OfType<Level02.RainbowFinale>().First();
