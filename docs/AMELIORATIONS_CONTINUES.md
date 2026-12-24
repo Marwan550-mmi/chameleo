@@ -904,3 +904,10 @@ Signalé en jouant : « au niveau de la montée de la montagne, il y a un trou j
 - **CoreCopy** : copie dans `Shaders/Web/CoreCopyWeb.shader`, identique, avec une deuxième version sans la copie multi-échantillons, que WebGL 2 n'a pas. **HDRDebugView et StencilDitherMaskSeed** : jamais utilisés par le jeu, remplacés par `PasseInutilisee.shader`. À revoir si le paquet URP change de version.
 - **Rendu comparé dans Unity** sur les quatre maps, même image figée, shaders d'origine puis remplacés : map 1, 0 pixel différent ; maps 2, 3 et 4, 0,1 à 1,1 % de pixels, autant qu'entre deux images prises avec les mêmes shaders. Captures : `unity/Chameleo/Logs/Shaders/*_avant.png` et `*_apres.png`.
 - **Pas vérifié dans Chrome** : que l'avertissement a disparu, ni le rendu dans le navigateur.
+
+## 24/12/2026 — Manettes simulées de 1 à 4 téléphones
+
+- **Essai** : vrai jeu dans Chrome, relais local, téléphones simulés de 320×568, 390×844, 360×640 et 430×932, en portrait et en paysage, à 1, 2, 3 puis 4.
+- **Connexion** : tous les téléphones coupés en même temps préviennent le joueur en 5 s au plus, puis retrouvent le même caméléon en 0,5 à 7,5 s. Même résultat après une page rechargée, 12 s sans réseau, et la télé rechargée (retour au salon, caméléon gardé).
+- **Deux défauts corrigés** : téléphone couché, le champ du prénom était sous le bas de l'écran ; le bouton « Changer » ne faisait que 33 px de haut sous le doigt sur un petit téléphone. Contrôle automatique : en défaut avant, rien à signaler après.
+- **Pas vérifié** : de vrais téléphones (clavier ouvert, encoche, Safari).

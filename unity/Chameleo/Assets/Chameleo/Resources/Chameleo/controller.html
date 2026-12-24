@@ -146,6 +146,16 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
   .bar2 .btn { flex:1; }
   .bar2 .btn.big { min-height:48px; padding-top:8px; padding-bottom:8px; font-size:18px; }
   .bar2 .note { flex:0 1 36%; text-align:left; }
+  /* prénom : le champ et le bouton tiennent dans l'écran, sans défiler */
+  #hello { gap:8px; }
+  #hello .faces, #hello .field label { display:none; }
+  #hello .pill { min-height:26px; font-size:13px; }
+  #hello .logo { font-size:30px; margin-top:0; }
+  #hello h1 { font-size:21px; }
+  #hello .field, #hello .foot { max-width:460px; }
+  #hello #name { height:48px; }
+  #hello .foot { gap:8px; }
+  #hello .btn.big { min-height:48px; font-size:19px; }
 }
 
 /* ---------------- manette (07 · paysage) */
@@ -170,6 +180,8 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
 .plaque .chg { display:flex; align-items:center; gap:5px; height:calc(32px * var(--s)); padding:0 calc(12px * var(--s)); border-radius:999px; background:rgba(255,247,230,.14);
   font-size:calc(14px * var(--s)); font-weight:900; }
 .plaque .chg svg { width:calc(16px * var(--s)); height:calc(16px * var(--s)); }
+/* zone touchable plus haute que le dessin (44 px au moins, même sur un petit téléphone) */
+.plaque::after { content:''; position:absolute; inset:-6px -6px -8px; }
 .plaque:active { transform:translateX(-50%) scale(.96); }
 
 /* bulle « Active ton pouvoir ! » / « Force : pouvoir activé ! » : petit texte + vibration */
