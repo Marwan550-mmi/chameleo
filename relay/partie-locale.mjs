@@ -22,6 +22,15 @@ const server = http.createServer((request, response) => {
   let name;
   try { name = decodeURIComponent(new URL(request.url, "http://local").pathname); } catch { response.writeHead(400).end(); return; }
   if (name.endsWith("/")) name += "index.html";
+  if (name === "/config.js") {
+    // le QR code ne porte pas l'adresse du relais : la manette la lit ici. Le fichier du site, lui, reste vide.
+    // Par « localhost », le QR code mènerait les téléphones à eux-mêmes : pas de relais, sauf si ADRESSE le demande.
+    const host = (request.headers.host || "").replace(/:\d+$/, "");
+    const usable = /^[\w.-]+$/.test(host) && (!/^(localhost|127\.[\d.]+)$/i.test(host) || host === process.env.ADRESSE);
+    const relay = usable ? `ws://${host}:${process.env.PORT}` : "";
+    response.writeHead(200, { "Content-Type": types[".js"], "Cache-Control": "no-store" }).end(`window.CHAMELEO_RELAY = ${JSON.stringify(relay)};\n`);
+    return;
+  }
   const file = path.join(site, name);
   let info = null;
   if (file.startsWith(site + path.sep)) try { info = fs.statSync(file); } catch { /* absent */ }

@@ -3,16 +3,19 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import fs from "node:fs";
+import http from "node:http";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const PORT = 18000 + Math.floor(Math.random() * 2000);
 const BASE = `ws://127.0.0.1:${PORT}/`;
 const relay = spawn(process.execPath, [fileURLToPath(new URL("./server.mjs", import.meta.url))], { env: { ...process.env, PORT: String(PORT) }, stdio: "pipe" });
 await once(relay.stdout, "data");
 
-function client(query) {
-  const ws = new WebSocket(BASE + query);
+function client(query, base = BASE) {
+  const ws = new WebSocket(base + query);
   const box = [];
   const waiters = [];
   ws.onmessage = e => {
@@ -105,4 +108,45 @@ test("le relais répond lui-même au signe de vie d'une manette, sans déranger 
   p.close();
 });
 
-test.after(() => relay.kill());
+// ---- partie à la maison (partie-locale.mjs)
+
+const GAME = PORT + 2000, LOCAL = PORT + 4000;
+const home = spawn(process.execPath, [fileURLToPath(new URL("./partie-locale.mjs", import.meta.url))],
+  { env: { ...process.env, PORT: String(LOCAL), JEU_PORT: String(GAME), ADRESSE: "127.0.0.1", SITE: "" }, stdio: "pipe" });
+const homeReady = (async () => { let said = ""; for await (const d of home.stdout) { said += d; if (said.includes("QR code")) return; } throw new Error("le lanceur s'est arrêté"); })();
+
+/** Fichier servi par le lanceur, demandé comme le ferait une page ouverte à l'adresse « host ». */
+const served = (path, host) => new Promise((resolve, reject) =>
+  http.get({ host: "127.0.0.1", port: GAME, path, headers: { host } }, async r => { let body = ""; for await (const d of r) body += d; resolve({ status: r.statusCode, body }); }).on("error", reject));
+const relayGiven = async host => { const window = {}; vm.runInNewContext((await served("/config.js", host)).body, { window }); return window.CHAMELEO_RELAY; };
+
+test("partie locale : /config.js donne l'adresse du relais, le fichier du site reste vide", async () => {
+  await homeReady;
+  assert.equal(await relayGiven(`192.168.1.35:${GAME}`), `ws://192.168.1.35:${LOCAL}`, "la même adresse que la page ouverte");
+  assert.equal(await relayGiven(`localhost:${GAME}`), "", "un QR code vers « localhost » ne mènerait nulle part");
+  assert.equal(await relayGiven('x";alert(1);"'), "", "adresse douteuse refusée");
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(new URL("../WebGL/site/config.js", import.meta.url), "utf8"), { window });
+  assert.equal(window.CHAMELEO_RELAY, "", "aucun relais écrit dans le dépôt");
+});
+
+test("partie locale : une manette ouverte avec la seule adresse du QR code rejoint le salon", async () => {
+  await homeReady;
+  const tv = client("?role=host", `ws://127.0.0.1:${LOCAL}/`);
+  const room = await tv.next(m => m.t === "room");
+  const qr = new URL(`http://127.0.0.1:${GAME}/manette/?salon=${room.code}&acces=${encodeURIComponent(room.acces)}`);   // comme RelayTransport.JoinUrl
+  const page = (await served(qr.pathname + qr.search, qr.host)).body;
+  // ce que fait le navigateur : config.js, puis le vrai code de la manette qui choisit l'adresse de connexion
+  const window = {}, config = new URL(/<script src="([^"]*config\.js)">/.exec(page)[1], qr);
+  vm.runInNewContext((await served(config.pathname, config.host)).body, { window });
+  const code = page.slice(page.indexOf("const PARAMS ="), page.indexOf("function connect()"));
+  const address = vm.runInNewContext(`${code}; socketUrl()`, { window, location: qr, URLSearchParams, $: () => ({ style: {} }) });
+  assert.ok(address.startsWith(`ws://127.0.0.1:${LOCAL}/`), `la manette vise le relais : ${address.split("?")[0]}`);
+  const phone = client("", address);
+  await tv.next(m => m.t === "open");
+  await opened(phone);
+  phone.close();
+  tv.close();
+});
+
+test.after(() => { relay.kill(); home.kill(); });

@@ -869,3 +869,11 @@ Demandé après une partie. La suite de la map 4 revient à Marwan. Le combat co
 - **Nouveau build, contrôlé dans Chrome** : campagne 1 → 4 par des bots, 0 chute, aucune exception, retour à l'accueil. Map 4 avec quatre téléphones simulés : choix de la map, déplacement, relais par les bots pendant une coupure, retour des quatre pendant la fusion, fin, victoire, salon retrouvé avec les mêmes caméléons.
 - **Poids** : 93,66 → 93,12 Mo. Relevé complet et pistes, aucune appliquée : `docs/POIDS_DU_JEU.md`.
 - **Pas vérifié** : vrais téléphones, vrais joueurs, son à l'oreille. Les paliers de la map 4 ont été franchis par les bots, pas par les téléphones.
+- **Version jouable** (`WebGL/site`) remplacée par ce build (`bbefa03`), recontrôlée dans Chrome depuis ce dossier.
+
+## 24/12/2026 — Partie à la maison : le QR code ne menait pas les téléphones au jeu
+
+- **Constat** : sur un iPhone, « Connexion perdue » en boucle après avoir scanné. Le QR code ne porte pas l'adresse du relais, et `config.js` est vide. Mes essais précédents ajoutaient cette adresse à la main : ils ne pouvaient pas voir le défaut.
+- **Correction** dans `relay/partie-locale.mjs` : il répond lui-même à `/config.js` avec l'adresse du relais. Le fichier du site reste vide, le jeu n'est pas reconstruit. Par `localhost`, pas de relais : le QR code ne mènerait nulle part.
+- **Contrôlé** : deux tests ajoutés (6 sur 6, et ils échouent sans la correction) ; dans Chrome avec le vrai jeu, un téléphone simulé ouvre la seule adresse du QR et va jusqu'à la manette en partie.
+- **Pas vérifié** : un vrai téléphone.
