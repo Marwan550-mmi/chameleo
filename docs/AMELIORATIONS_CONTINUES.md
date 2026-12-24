@@ -891,3 +891,7 @@ Signalé en jouant : « au niveau de la montée de la montagne, il y a un trou j
 - **Tests ajoutés** : la montée longée à pied sur toute sa hauteur, paroi opaque puis transparente (échoue sur l'ancienne scène, passe sur la nouvelle) ; retour depuis quatre fonds de fente, en 4,6 à 5,2 s ; personne n'est déplacé s'il est plus bas mais sur le parcours.
 - **Non-régression** : les quatre maps jouées en entier par des bots, 0 chute, et le secours ne s'est jamais déclenché à tort ; paliers des maps 1 à 4, coopération, serpents 27, cadrage, refonte, pouvoirs. Un seul échec, **déjà là avant** : `Serpents_un_joueur_meurt…`, un joueur retenu 4,4 s au bord de l'image pour 4 s au plus (4,39 s avec l'ancien jeu). Test laissé tel quel.
 - **Pas vérifié** : de vrais joueurs à cet endroit.
+
+## 24/12/2026 — Map 1 : pont-levis et golem, lisibilité
+
+- **Pont-levis (palier 3)**, vérifié dans Unity : anneau doré sur la branche et sur la poignée, cadenas et « 2/2 passés » quand deux sont déjà de l'autre côté, pont abaissé ensuite. La note était grise sur fond sombre : elle passe en crème, le cadenas reste gris. Captures : `unity/Chameleo/Logs/PontGolem/pont_*.jpg`. Pas vérifié dans Chrome.

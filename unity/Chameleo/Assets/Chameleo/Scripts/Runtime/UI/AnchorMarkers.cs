@@ -135,7 +135,7 @@ namespace Chameleo
                 if (human)
                 {
                     string label = note ?? TonguePrompt.Label(who);
-                    m.chipText.color = note != null ? Shut : Gold;
+                    m.chipText.color = note != null ? UITheme.Paper : Gold;     // la note se lit de loin ; seul le cadenas est gris
                     if (m.chipText.text != label)
                     {
                         m.chipText.text = label;
