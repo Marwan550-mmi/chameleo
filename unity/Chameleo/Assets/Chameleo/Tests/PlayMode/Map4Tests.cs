@@ -163,6 +163,29 @@ namespace Chameleo.Tests
             Assert.AreEqual(6, fight.Hits);
         }
 
+        /// <summary>Photo de ce que voit la caméra. Sans fenêtre, pas de capture d'écran : la caméra seule, donc sans les textes ni les sceaux.</summary>
+        static void Photo(RenderTexture target, string folder, float at)
+        {
+            var cam = Camera.main;
+            cam.targetTexture = target;
+            cam.Render();
+            cam.targetTexture = null;
+            RenderTexture.active = target;
+            var tex = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, at.ToString("000.0", System.Globalization.CultureInfo.InvariantCulture) + ".jpg"), tex.EncodeToJPG(88));
+            Object.Destroy(tex);
+        }
+
+        static string PhotoFolder(string name)
+        {
+            string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Logs/" + name));
+            System.IO.Directory.CreateDirectory(folder);
+            return folder;
+        }
+
         /// <summary>Photos du combat à vitesse réelle, pour juger le cadrage et la lisibilité à l'œil (Logs/Combat, hors du dépôt).</summary>
         [UnityTest, Timeout(400000)]
         public IEnumerator Diag_Combat_captures()
@@ -172,8 +195,7 @@ namespace Chameleo.Tests
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(4, true);
-            string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Logs/Combat"));
-            System.IO.Directory.CreateDirectory(folder);
+            string folder = PhotoFolder("Combat");
             Time.timeScale = 3f;
             yield return TestKit.WaitUntil(() => CombatVenon.Current, 90f);
             Time.timeScale = 1f;
@@ -182,22 +204,35 @@ namespace Chameleo.Tests
             for (int i = 0; !dir.LevelFinished && Time.time - start < 150f; i++)
             {
                 while (Time.time - start < i * 1.2f) yield return null;
-                yield return null;
-                var cam = Camera.main;                                // sans fenêtre, pas de capture d'écran : la caméra seule, donc sans les textes ni les sceaux
-                cam.targetTexture = target;
-                cam.Render();
-                cam.targetTexture = null;
-                RenderTexture.active = target;
-                var tex = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
-                tex.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-                tex.Apply();
-                RenderTexture.active = null;
-                System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, $"{i * 1.2f:000.0}.jpg".Replace(',', '.')), tex.EncodeToJPG(88));
-                Object.Destroy(tex);
+                Photo(target, folder, i * 1.2f);
                 yield return null;
             }
             Object.Destroy(target);
             Assert.IsTrue(dir.LevelFinished, "le combat va jusqu'au bout");
+        }
+
+        /// <summary>
+        /// Photos d'un palier joué par les bots à vitesse réelle (Logs/Palier_n, hors du dépôt).
+        /// </summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Diag_Palier_captures([Values(1, 2, 3, 4)] int palier)
+        {
+            yield return TestKit.TvScreen(1280, 720);
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(palier - 1, true);
+            string folder = PhotoFolder("Palier_" + palier);
+            var target = new RenderTexture(1280, 720, 24);
+            float start = Time.time;
+            for (int i = 0; !dir.zones[palier - 1].IsComplete && Time.time - start < 90f; i++)
+            {
+                while (Time.time - start < i * 1.2f) yield return null;
+                Photo(target, folder, i * 1.2f);
+                yield return null;
+            }
+            Object.Destroy(target);
+            Assert.IsTrue(dir.zones[palier - 1].IsComplete, "le palier va jusqu'au bout");
         }
 
         /// <summary>Ordre imposé : les quatre se réunissent, la fusion, puis seulement le combat, en trois actes et un dernier geste, puis la fin.</summary>

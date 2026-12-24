@@ -539,9 +539,11 @@ L'ancienne map reste dans `Art/Niveau04` et dans l'archive de scènes. Formes : 
 | Palier 2 : Caléane hors de l'image jusqu'à 2,3 s | Recul de caméra un peu plus grand, seulement quand la falaise sépare l'équipe |
 | Palier 2 : un bot pouvait sauter sans fin au pied du champignon (1 cm hors de portée) | Portée de 2,15 à 2,6 m |
 | Palier 3 : Caléon coincé derrière la deuxième coquille, puis replacé loin de l'équipe | Corniche sans issue fermée ; après une chute, reprise près d'un coéquipier |
+| Palier 4 : une racine passait devant l'équipe pendant tout le premier étage | Deux des six racines tournées vers l'arrière ; le nœud barre toujours le puits |
 
 - **Tests dans l'éditeur, version finale** (bots et entrées simulées) : map 4, 21 sur 21, dont six passages du palier 2 et six du palier 3, sans chute et 0 s hors de l'image. Cadrage, caméra et fusion communs : 18 sur 18 (16:9, 21:9, 4:3), avant les dernières retouches du venin et de la fin.
 - **Durée du combat** : 82 s avec quatre bots ; 156 s, 7 blessures et 1 reprise d'acte avec quatre joueurs simulés lents ; 466 s sans aucun appui, jamais bloqué.
 - **Chrome** : une version intermédiaire du combat a été filmée (1280×720, environ 215 images/s, aucune chute). **La version finale n'a pas été vue dans Chrome** : le build a été interrompu, le PC manquait de mémoire. Elle a été contrôlée sur des photos prises par la caméra du jeu dans l'éditeur, donc sans les textes ni les sceaux.
 - **Le jeu publié dans `WebGL/` n'est pas à jour** : il date d'avant ces changements.
-- **Non fait** : racines du palier 4, creux d'images par seconde du palier 1, partie par de vraies personnes, vrais téléphones.
+- **Fluidité de la map 4 entière dans Chrome** (version intermédiaire, RTX 4060) : 207 s, aucune chute, 120 à 230 images/s en moyenne ; le creux du palier 1 n'apparaît que pendant le chargement, deux à-coups de 100 et 130 ms au palier 2. Un PC moins puissant n'a pas été mesuré.
+- **Non fait** : partie par de vraies personnes, vrais téléphones.

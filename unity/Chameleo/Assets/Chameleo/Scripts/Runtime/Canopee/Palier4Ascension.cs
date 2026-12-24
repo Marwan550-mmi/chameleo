@@ -73,6 +73,17 @@ namespace Chameleo.Canopee
         readonly HashSet<PullBulb> pulled = new HashSet<PullBulb>();
         Vector3 lotusRest;
         Vector3[] rootOut;
+
+        /// <summary>
+        /// La racine tournée vers la caméra passait devant l'équipe pendant tout le premier étage : elle rejoint l'arrière gauche, et sa
+        /// voisine de droite s'écarte. Le nœud garde ses six racines et barre toujours le puits.
+        /// </summary>
+        void ClearView()
+        {
+            if (knotRoots.Length < 6) return;
+            knotRoots[4].RotateAround(lotus.position, Vector3.up, 90f);
+            knotRoots[5].RotateAround(lotus.position, Vector3.up, -30f);
+        }
         Renderer[][] moorRenderers;
 
         bool AllCovered => Cue.Everyone(c => c.IsShielded);
@@ -82,6 +93,7 @@ namespace Chameleo.Canopee
         {
             lotusRest = lotus.position;
             Height = baseY;
+            ClearView();
             rootOut = Array.ConvertAll(knotRoots, r => Vector3.ProjectOnPlane(r.position - lotus.position, Vector3.up).normalized);
             moorRenderers = Array.ConvertAll(moors, m => m.GetComponentsInChildren<Renderer>(true));
             foreach (var m in moorRenderers) Cue.Show(m, false);
