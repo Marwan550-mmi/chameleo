@@ -722,3 +722,9 @@ Build **intermédiaire** de cette nuit, 1280×720, 4 bots, un seul onglet par pa
 - **Défaut vu dans Chrome** : à la fin de la map 4, le bilan cachait les quatre caméléons.
 - **Correction** : la caméra descend et se rapproche. La famille tient entre le bilan et le titre, Venon se penche derrière elle. Un test contrôle que personne n'est caché.
 - **Pas vu dans Chrome.**
+
+## Tests intermittents stabilisés (24/12/2026)
+
+- `M1_Esprit_lucioche_opaque_qui_plonge` et `M1_Calea_decompte_vraiment_le_plongeon` échouaient selon le moment : les bots finissaient le palier avant le plongeon attendu, et l'esprit cessait de chasser. Les bots restent maintenant immobiles.
+- `Carte_d_epreuve_ne_cache_pas_l_equipe` (salle témoin, aucune des quatre maps) regardait la carte une seule fois, 0,6 s après le déplacement. Elle a maintenant 1,5 s pour se dégager.
+- Rejoués 5 fois de suite : tout réussi. `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` reste intermittent, non corrigé.

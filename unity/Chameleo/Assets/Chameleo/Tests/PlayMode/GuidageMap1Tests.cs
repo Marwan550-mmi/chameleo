@@ -58,6 +58,7 @@ namespace Chameleo.Tests
             dir.autoTransition = false;
             dir.JumpToZone(Esprit, true);
             var spirit = ((ShelterCrossing)dir.zones[Esprit]).predator;
+            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;            // sinon ils finissent le palier, et l'esprit cesse de chasser avant le plongeon attendu
             yield return TestKit.WaitUntil(() => spirit.IsDangerActive && spirit.TimeToDive > 2.6f && spirit.TimeToDive < 3.4f, 30f);
             var calea = ChameleonCharacter.Find(CharacterId.Calea);
             spirit.Anticipate(6f, calea);
@@ -90,6 +91,7 @@ namespace Chameleo.Tests
             dir.JumpToZone(Esprit, true);
             var zone = (ShelterCrossing)dir.zones[Esprit];
             var spirit = zone.predator;
+            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;            // sinon ils finissent le palier, et l'esprit cesse de chasser avant le plongeon attendu
             yield return TestKit.Wait(1f);
             var look = spirit.body.GetComponent<LuciocheModel>();
             Assert.IsNotNull(look, "l'esprit porte le modèle de la lucioche");

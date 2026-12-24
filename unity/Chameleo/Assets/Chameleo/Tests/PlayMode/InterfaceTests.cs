@@ -207,7 +207,7 @@ namespace Chameleo.Tests
             var ray = cam.ScreenPointToRay(centre);
             Assert.IsTrue(Physics.Raycast(ray, out var ground, 200f, Layers.SolidMask, QueryTriggerInteraction.Ignore), "sol derrière la carte");
             caleo.Teleport(ground.point + Vector3.up * 0.05f, caleo.transform.rotation);
-            yield return TestKit.Wait(0.6f);
+            yield return TestKit.WaitUntil(() => card.ClearsTeam, 1.5f);               // le temps que la caméra suive et que la carte glisse
             Debug.Log($"HUD_CARTE Caléo derrière la carte : opacité {card.Opacity:0.00}");
             Assert.IsTrue(card.ClearsTeam, "la carte ne cache plus le caméléon (descendue, sinon estompée)");
             if (card.Lowered && card.Opacity > 0.9f) Debug.Log("HUD_CARTE descendue et pleinement lisible");
