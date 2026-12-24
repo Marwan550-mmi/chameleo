@@ -616,7 +616,7 @@ Le réglage précédent (83 s, 0 blessure) était trop facile pour un boss final
 
 | Joueurs simulés, réglage final | Résultat |
 |---|---|
-| Lents, 6 parties | 103 à 133 s, 3 à 6 blessures, 0 reprise |
+| Lents, 5 parties (une sixième arrêtée avant le combat, mémoire du PC trop juste) | 103 à 133 s, 3 à 6 blessures, 0 reprise |
 | Aucun appui | 397 s, 15 blessures, 2 reprises, jamais bloqué |
 
 - **Plus longue attente sans rien à faire** : 4,7 s.
