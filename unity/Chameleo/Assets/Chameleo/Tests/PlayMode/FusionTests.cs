@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace Chameleo.Tests
 {
     /// <summary>
-    /// Cinématique de la fin du niveau 4 : jauge à 100 %, fusion des quatre caméléons et naissance du caméléon arc-en-ciel, annonce de Venon.
+    /// Cinématique de la fin du niveau 4 : jauge à 100 %, fusion des quatre caméléons et naissance du caméléon arc-en-ciel.
     /// Les tests jouent la vraie finale avec les bots (dernier palier), au format de la télévision.
     /// </summary>
     public class FusionTests
@@ -122,7 +122,7 @@ namespace Chameleo.Tests
         /// entièrement, la map se termine, et la carte suivante démarre sans état résiduel (guide, cinématique, temps).
         /// </summary>
         [UnityTest, Timeout(300000)]
-        public IEnumerator Fusion_complete_a_100_puis_combat_et_sortie_propre()
+        public IEnumerator Fusion_complete_a_100_puis_sortie_propre()
         {
             yield return StartFinale(1280, 720);
             var dir = LevelDirector.Current;
@@ -172,7 +172,7 @@ namespace Chameleo.Tests
             Assert.Less(worstSpread, 0.02f, "les quatre fusionnent en même temps (aucun ne disparaît avant les autres)");
             Assert.AreEqual(0f, hiddenBox, 0.001f, "la jauge ATTACHEMENT reste affichée pendant toute la séquence");
             Assert.AreEqual(0, offscreen, "les quatre restent à l'écran pendant la réussite et le rassemblement");
-            Assert.IsFalse(dir.LevelFinished, "le combat contre Venon suit la fusion");
+            Assert.IsFalse(dir.LevelFinished, "la fin de la map suit la fusion");
             Assert.AreEqual(1, fills, "100 % atteint une seule fois");
             var creature = cine.creature;
             Assert.IsTrue(creature && creature.Visible, "le caméléon arc-en-ciel est visible à la fin");

@@ -7,49 +7,27 @@ using UnityEngine;
 namespace Chameleo.Canopee
 {
     /// <summary>
-    /// Palier 5, « La Couronne ». Les quatre se réunissent autour de la graine de lumière et fusionnent ; leur lumière réveille Venon, le
-    /// serpent enroulé sous la Source ; le combat ; puis il est libéré : ses écailles redeviennent émeraude, l'arc-en-ciel redescend dans
-    /// les ruisseaux et la Couronne refleurit. Ordre imposé : épreuves, fusion, combat, fin.
+    /// Palier 5, « La Couronne ». Les quatre se réunissent autour de la graine de lumière et fusionnent ; leur lumière fait refleurir la
+    /// Couronne, les couleurs redescendent dans les ruisseaux et l'arc-en-ciel se lève ; les quatre se retrouvent côte à côte.
     /// </summary>
     public class FinaleCouronne : RainbowFinale
     {
-        [Header("Combat")]
-        public Venon venon;
-        public Venon[] shadows = Array.Empty<Venon>();
         public Transform arena, seed;
-        public Material venomMaterial;
-        [Header("Couronne")]
         public Transform[] buds = Array.Empty<Transform>(), blooms = Array.Empty<Transform>();
         public Renderer[] waters = Array.Empty<Renderer>();
         [Tooltip("Arc-en-ciel de la toute fin (pas celui de la fusion)")] public Transform lastRainbow;
 
-        static readonly int RainbowId = Shader.PropertyToID("_Rainbow"), VenomId = Shader.PropertyToID("_Venom");
-        static readonly Color Emerald = new Color(0.75f, 2.6f, 1.25f), EmeraldGlow = new Color(0.02f, 0.1f, 0.05f), Gold = new Color(1f, 0.85f, 0.45f);
-        const float SeedOpens = 1.4f, Heal = 5f, Tainted = 0.55f;
+        static readonly int RainbowId = Shader.PropertyToID("_Rainbow");
+        static readonly Color Gold = new Color(1f, 0.85f, 0.45f);
+        const float SeedOpens = 1.4f, Bloomed = 5f;
 
-        public CombatVenon Fight { get; private set; }
-        public Combattant Hero { get; private set; }
-        CameraCombat view;
         Vector3[] bloomSize;
-        readonly Renderer[] ties = new Renderer[4];
 
         void Awake()
         {
             bloomSize = Array.ConvertAll(blooms, b => b.localScale);
             foreach (var b in blooms) b.gameObject.SetActive(false);
             if (lastRainbow) lastRainbow.gameObject.SetActive(false);
-        }
-
-        protected override void Start()
-        {
-            base.Start();
-            StartCoroutine(PrepareMusic());
-        }
-
-        IEnumerator PrepareMusic()
-        {
-            while (!ProceduralAudio.VictoryMusicReady || !fusion.Ready) yield return null;      // un seul calcul à la fois
-            yield return MusiqueVenon.Prepare();
         }
 
         protected override void Update()
@@ -67,169 +45,34 @@ namespace Chameleo.Canopee
 
         protected override IEnumerator AfterFusion(List<ChameleonCharacter> party)
         {
-            Debug.Log($"VENON réveil t={Time.time:0.0}");
-            var cam = GroupCamera.Main ? GroupCamera.Main.View : Camera.main;
-            Hero = new GameObject("Combattant").AddComponent<Combattant>();
-            Hero.Init(fusion, party, arena.position);
-            view = cam.gameObject.AddComponent<CameraCombat>();
-            view.hero = Hero;
-            view.boss = venon;
-            view.Begin(cam);
-            fusion.ReleaseCamera();
-            Fight = new GameObject("Combat_Venon").AddComponent<CombatVenon>();
-            Fight.Init(this, fusion, Hero, view, venon, shadows, venomMaterial);
-            yield return Awakening();
-            yield return Fight.Fight();
-            yield return Peace(party);
-        }
-
-        /// <summary>La lumière tombe, la Couronne tremble ; Venon s'enroule autour de l'arbre et dresse sa tête au-dessus de nous.</summary>
-        IEnumerator Awakening()
-        {
+            Debug.Log($"COURONNE elle refleurit t={Time.time:0.0}");
             Vector3 c = arena.position;
-            fusion.Overlay.ShowBars(true);
-            if (MusiqueVenon.Clip) AudioManager.PlayMusic(MusiqueVenon.Clip, true);
-            AmbianceCanopee.Main.Storm = 1f;
-            Cue.Value(waters, VenomId, Tainted);
-            AudioManager.Play(Sfx.Rumble, c);
-            view.Shake(0.22f, 2f);
-            view.Plan(c + new Vector3(-10f, 19f, -29f), c + new Vector3(0f, 1.5f, 1f), 50f, 2.4f);       // de haut : tout le corps se referme sur la Couronne
-            venon.Rise = 0f;
-            venon.BaseAngle = 230f;
-            venon.Guard(Hero.Heart, 21f, -12f);
-            venon.Snap();
-            venon.Show(true);
-            yield return Cue.Over(3f, k =>
-            {
-                venon.Rise = Cue.Smooth(k);
-                venon.BaseAngle = Mathf.Lerp(230f, 105f, Cue.Smooth(k));              // il fait le tour de l'arbre avant de se dresser
-                venon.Guard(Hero.Heart, 21f, Mathf.Lerp(-12f, 3f, k));
-            });
-            view.Plan(c + new Vector3(5f, 2.6f, -13.5f), c + new Vector3(0f, 7.5f, 9f), 50f, 3.4f);
-            yield return Cue.Over(1.5f, k =>
-            {
-                float s = Cue.Smooth(k);
-                venon.BaseAngle = Mathf.Lerp(105f, 90f, s);
-                venon.Guard(Hero.Heart, Mathf.Lerp(21f, 13f, s), Mathf.Lerp(3f, 11f, s));
-            });
-            venon.Jaw = venon.Flare = 1f;
-            AudioManager.Play(Sfx.Hiss, venon.Head);
-            AudioManager.Play(Sfx.Rumble, venon.Head);
-            view.Shake(0.4f, 1.1f);
-            fusion.Overlay.Say("<color=#A6FF5C>VENON</color>, l'ombre de la Source", 1.8f);
-            Cue.Buzz(PhoneFeedback.Strength.Strong);
-            FxFactory.Burst(FxKind.Leaves, c + Vector3.up * 3f, new Color(0.4f, 0.5f, 0.25f), 4f);
-            yield return new WaitForSeconds(1.9f);
-            fusion.Overlay.ShowBars(false);
-            view.Follow();
-            yield return new WaitForSeconds(0.7f);
-        }
-
-        // ------------------------------------------------------------------ la Couronne refleurit à chaque coup
-
-        public void Bloom(int i)
-        {
-            if (i < 0 || i >= blooms.Length) return;
-            buds[i].gameObject.SetActive(false);
-            blooms[i].gameObject.SetActive(true);
-            FxFactory.Burst(FxKind.Sparkle, blooms[i].position + Vector3.up, Gold, 2.4f);
-            AudioManager.Play(Sfx.Success, blooms[i].position, 0.6f);
-            StartCoroutine(Cue.Over(0.9f, k => blooms[i].localScale = bloomSize[i] * Mathf.Max(0.02f, Cue.Pop(k))));
-        }
-
-        /// <summary>Acte repris : ses dernières fleurs se referment.</summary>
-        public void Wilt(int count)
-        {
-            for (int i = Fight.Hits - 1; i >= Mathf.Max(0, Fight.Hits - count); i--)
-            {
-                blooms[i].gameObject.SetActive(false);
-                buds[i].gameObject.SetActive(true);
-            }
-        }
-
-        /// <summary>
-        /// La victoire approche (0 → 1) : ses écailles retrouvent leur émeraude, le venin quitte l'eau, le soleil perce l'orage.
-        /// </summary>
-        public void Progress(float k)
-        {
-            venon.Tint(Color.Lerp(Color.white, Emerald, 0.55f * k), EmeraldGlow * (0.6f * k));
-            Cue.Value(waters, VenomId, Tainted * (1f - 0.7f * k));
-            Cue.Value(waters, RainbowId, 0.45f * k);
-            AmbianceCanopee.Main.Dawn = 0.55f * k;
-        }
-
-        /// <summary>Le geste n'était pas commun : les rubans retombent, on recommence ensemble.</summary>
-        public void Untie()
-        {
-            for (int i = 0; i < ties.Length; i++)
-            {
-                if (ties[i]) Destroy(ties[i].gameObject);
-                ties[i] = null;
-            }
-        }
-
-        /// <summary>Un ruban de lumière par couleur donnée, du caméléon arc-en-ciel au front de Venon.</summary>
-        public void Unite(HashSet<CharacterId> colours, Vector3 brow)
-        {
-            for (int i = 0; i < ties.Length; i++)
-            {
-                if (!colours.Contains((CharacterId)i)) continue;
-                if (!ties[i])
-                {
-                    ties[i] = fusion.Fx.Glow("Lien_" + i, PrimitiveType.Cylinder, Cue.Of((CharacterId)i), 1.2f, 1.4f, 1f);
-                    FxFactory.Burst(FxKind.Sparkle, brow, Cue.Of((CharacterId)i), 2.4f);
-                    AudioManager.Play(Sfx.Charge, brow, 0.5f);
-                }
-                Vector3 side = Quaternion.Euler(0f, 90f * i + Time.time * 120f, 0f) * Vector3.forward * 0.5f, from = Hero.Heart + side, to = brow + side * 0.4f;
-                float width = 0.24f + 0.08f * Mathf.Sin(Time.time * 14f + i);
-                ties[i].transform.SetPositionAndRotation((from + to) * 0.5f, Quaternion.FromToRotation(Vector3.up, to - from));
-                ties[i].transform.localScale = new Vector3(width, Vector3.Distance(from, to) * 0.5f, width);
-            }
-        }
-
-        // ------------------------------------------------------------------ la paix
-
-        IEnumerator Peace(List<ChameleonCharacter> party)
-        {
-            Vector3 c = arena.position;
-            fusion.Overlay.ShowBars(true);
-            fusion.Overlay.Flash(0.4f, 0.8f);
-            view.Shake(0.3f, 0.8f);
-            Untie();
-            AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
-            AmbianceCanopee.Main.Storm = 0f;
             AmbianceCanopee.Main.Dawn = 1f;
-            view.Plan(c + new Vector3(-9f, 6f, -12f), c + new Vector3(0f, 2.5f, 3f), 44f, 1.1f);
-            for (int i = 0; i < ties.Length; i++) FxFactory.Burst(FxKind.Confetti, venon.Brow, Cue.Of((CharacterId)i), 3f);
-            for (int i = 0; i < blooms.Length; i++) if (!blooms[i].gameObject.activeSelf) Bloom(i);
-            yield return HealVenon(c);
+            float side = Camera.main && Camera.main.transform.position.x < c.x ? -1f : 1f;       // on reste du côté de son visage
+            fusion.Film((1.8f, c + new Vector3(9f * side, 6f, -12f), c + new Vector3(0f, 2.5f, 3f), 44f),
+                        (Bloomed + 1f, c + new Vector3(7.5f * side, 6f, -13.5f), c + new Vector3(0f, 2.8f, 3f), 46f));
+            yield return Reflower(c);
             yield return Part(party);
-            // Venon relève la tête derrière eux : le gardien de la Source veille de nouveau
+            // de loin et de face : toute la Couronne en fleurs, l'arc-en-ciel au-dessus d'eux
             if (lastRainbow) StartCoroutine(RaiseRainbow());
-            fusion.Overlay.Say("Venon était le gardien de la Source. Il l'est de nouveau.", 3f);
-            view.Plan(c + new Vector3(0f, 6.5f, -21f), c + new Vector3(0f, 6f, 6f), 50f, 0.7f);
-            yield return Cue.Over(3.4f, k => venon.Guard(c + new Vector3(0f, 2f, -4f), Mathf.Lerp(4.5f, 13f, Cue.Smooth(k)), Mathf.Lerp(1.6f, 7.5f, Cue.Smooth(k))));
+            fusion.Film((3f, c + new Vector3(0f, 6.5f, -21f), c + new Vector3(0f, 6f, 6f), 50f));
+            yield return new WaitForSeconds(3.4f);
             foreach (var p in party) FxFactory.Burst(FxKind.Confetti, p.Center, p.Definition.color, 1f);
             yield return new WaitForSeconds(1.2f);
             fusion.Overlay.ShowBars(false);
-            // dernière image du jeu : le bilan couvre le bas, le titre le haut ; la famille tient entre les deux, Venon penché sur elle
-            view.Plan(c + new Vector3(0f, 2.2f, -15f), c + new Vector3(0f, -0.3f, 5f), 50f, 1.1f);
-            StartCoroutine(Cue.Over(2.5f, k => venon.Guard(c + new Vector3(0f, 2f, -4f), 13f, Mathf.Lerp(7.5f, 3.2f, Cue.Smooth(k)))));
+            // dernière image du jeu : le bilan couvre le bas, le titre le haut ; la famille tient entre les deux
+            fusion.Film((2.6f, c + new Vector3(0f, 2.2f, -15f), c + new Vector3(0f, -0.3f, 5f), 50f));
         }
 
-        /// <summary>Le venin quitte ses écailles et l'eau ; l'arc-en-ciel redescend dans les ruisseaux, des pétales tombent.</summary>
-        IEnumerator HealVenon(Vector3 c)
+        /// <summary>Les six boutons s'ouvrent l'un après l'autre, les couleurs redescendent dans les ruisseaux, des pétales tombent.</summary>
+        IEnumerator Reflower(Vector3 c)
         {
             float nextPetal = 0f;
-            yield return Cue.Over(Heal, k =>
+            int open = 0;
+            yield return Cue.Over(Bloomed, k =>
             {
-                float s = Cue.Smooth(k), burst = 0.35f * Mathf.Sin(Mathf.Clamp01(k * 2f) * Mathf.PI);
-                venon.Tint(Color.Lerp(Color.white, Emerald, Mathf.Lerp(0.55f, 1f, s)), EmeraldGlow * s + new Color(burst, burst, burst));
-                venon.Jaw = 0.3f * (1f - s);
-                var hero = fusion.creature.transform;                                // il se tourne vers nous : on voit son visage à côté du sien
-                hero.rotation = Quaternion.Slerp(hero.rotation, Quaternion.LookRotation(new Vector3(-0.75f, 0f, -0.65f)), 1f - Mathf.Exp(-3.5f * Time.deltaTime));
-                Cue.Value(waters, VenomId, 0.3f * Tainted * (1f - s));
-                Cue.Value(waters, RainbowId, Mathf.Lerp(0.45f, 1f, s));
+                while (open < blooms.Length && k >= (open + 0.5f) / (blooms.Length + 1f)) Bloom(open++);
+                Cue.Value(waters, RainbowId, Cue.Smooth(k));
                 if (Time.time < nextPetal) return;
                 nextPetal = Time.time + 0.22f;
                 Vector3 p = c + Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward * UnityEngine.Random.Range(3f, 14f);
@@ -237,11 +80,19 @@ namespace Chameleo.Canopee
             });
         }
 
-        /// <summary>La fusion se défait en douceur : les quatre retrouvent leur corps, côte à côte devant Venon.</summary>
+        void Bloom(int i)
+        {
+            buds[i].gameObject.SetActive(false);
+            blooms[i].gameObject.SetActive(true);
+            FxFactory.Burst(FxKind.Sparkle, blooms[i].position + Vector3.up, Gold, 2.4f);
+            AudioManager.Play(Sfx.Success, blooms[i].position, 0.6f);
+            StartCoroutine(Cue.Over(0.9f, k => blooms[i].localScale = bloomSize[i] * Mathf.Max(0.02f, Cue.Pop(k))));
+        }
+
+        /// <summary>La fusion se défait en douceur : les quatre retrouvent leur corps, côte à côte.</summary>
         IEnumerator Part(List<ChameleonCharacter> party)
         {
             var creature = fusion.creature;
-            Hero.Release();
             for (int i = 0; i < fusion.SpiritGlow.Length; i++) fusion.SpiritGlow[i] = 2f;
             creature.Play("magic_nova", 0.2f);
             yield return Cue.Over(1.1f, k => creature.SetReveal(1f - Cue.Smooth(k), k));

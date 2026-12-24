@@ -423,7 +423,7 @@ namespace Chameleo.EditorTools
             rainbow.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             z.rainbow = rainbow.transform;
             z.colorVolume = null;
-            if (src) z.fusion = ArcEnCielBuilder.Build(z.transform, src.position);   // fin de la campagne : la jauge atteint 100 %, fusion, puis l'ombre de Venon
+            if (src) z.fusion = ArcEnCielBuilder.Build(z.transform, src.position);   // fin de la campagne : la jauge atteint 100 %, puis la fusion
             return z;
         }
     }

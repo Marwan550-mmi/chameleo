@@ -198,110 +198,7 @@ namespace Chameleo.Tests
             Assert.Less(hidden, 1.5f, "et reste à l'image");
         }
 
-        /// <summary>
-        /// Quatre joueurs simulés : lents (ils répondent 0,9 à 2,1 s après l'appel de leur pouvoir, voient un danger 0,6 s après son annonce,
-        /// sautent la queue avec une erreur de ±0,35 s, et l'un des quatre tire parfois du mauvais côté) ou absents (aucune touche). Le combat
-        /// doit toujours se terminer ; la durée des lents donne une idée d'un groupe débutant, sans la prouver.
-        /// </summary>
-        [UnityTest, Timeout(900000)]
-        public IEnumerator M4_Combat_quatre_joueurs([Values("lents", "absents")] string groupe)
-        {
-            yield return LoadLevel();
-            var dir = LevelDirector.Current;
-            dir.autoTransition = false;
-            dir.JumpToZone(4, true);
-            Time.timeScale = 3f;
-            yield return TestKit.WaitUntil(() => CombatVenon.Current && CombatVenon.Current.Act == CombatVenon.Acte.Morsure, 150f);
-            var fight = CombatVenon.Current;
-            Assert.IsNotNull(fight, "le combat commence");
-            var hero = ((FinaleCouronne)dir.zones[4]).Hero;
-            var inputs = new Dictionary<CharacterId, ProgrammableInputSource>();
-            foreach (var c in ChameleonCharacter.All) c.SetHumanInput(inputs[c.Id] = new ProgrammableInputSource(ControllerKind.Phone));
-            var since = new float[4];
-            var reply = new float[4];
-            var hand = new SlowHand(hero);
-            float start = Time.time, alone = 0f, idle = 0f;
-            var acts = new Dictionary<CombatVenon.Acte, float>();
-            var waits = new List<(float time, CombatVenon.Acte act, float at)>();                    // attentes : personne n'a rien d'utile à faire
-            while (!dir.LevelFinished && Time.time - start < 600f)
-            {
-                bool any = false;
-                foreach (var pair in inputs)
-                {
-                    int i = (int)pair.Key;
-                    bool asked = hero.IsAsked(pair.Key);
-                    any |= asked;
-                    if (asked && since[i] <= 0f) reply[i] = Random.Range(0.9f, 2.1f);
-                    since[i] = asked ? since[i] + Time.deltaTime : 0f;
-                    pair.Value.Power = groupe == "lents" && since[i] > reply[i] && Mathf.Repeat(since[i], 0.6f) < 0.3f;
-                }
-                if (groupe == "lents") hand.Steer(inputs);                                         // sans joystick, le jeu esquiverait à leur place
-                if (any) alone += Time.deltaTime;
-                if (!fight) { yield return null; continue; }
-                acts.TryGetValue(fight.Act, out float spent);
-                acts[fight.Act] = spent + Time.deltaTime;
-                any |= hero.JumpAt > Time.time || hero.Threats.Exists(t => t.radius > 3f);               // une morsure à esquiver, la queue à sauter
-                if (!any) idle += Time.deltaTime;
-                else { if (idle > 2f) waits.Add((idle, fight.Act, Time.time - start - idle)); idle = 0f; }
-                yield return null;
-            }
-            Time.timeScale = 1f;
-            Debug.Log($"MAP4 COMBAT joueurs {groupe} : {(dir.LevelFinished ? "gagné" : "NON TERMINÉ")} en {Time.time - start:0} s — coups {fight.Hits}, blessures {fight.Wounds}, reprises {fight.Restarts}, un pouvoir attendu pendant {alone:0} s");
-            Debug.Log($"MAP4 COMBAT actes {groupe} : " + string.Join(", ", acts.Select(a => $"{a.Key} {a.Value:0} s")));
-            Debug.Log($"MAP4 COMBAT attentes {groupe} (plus de 2 s, la fin à part) : " + string.Join(", ", waits.OrderByDescending(w => w.time).Select(w => $"{w.time:0.0} s à {w.at:0} s ({w.act})")));
-            Assert.IsTrue(dir.LevelFinished, "jamais bloqué, même sans réponse");
-            Assert.AreEqual(6, fight.Hits);
-        }
-
-        /// <summary>Quatre pouces de débutants sur les joysticks du combat.</summary>
-        class SlowHand
-        {
-            const float Late = 0.6f, JumpError = 0.35f, WrongTurn = 0.7f, Margin = 1.2f;
-            readonly Combattant hero;
-            readonly System.Random dice = new System.Random() /* maladresses différentes à chaque essai */;
-            readonly Dictionary<Vector3, float> seen = new Dictionary<Vector3, float>();
-            readonly Vector3 center;
-            float plannedFor = -1f, jumpAt = -1f, wrongUntil, nextDoubt;
-            CharacterId wrong;
-
-            public SlowHand(Combattant fighter) { hero = fighter; center = fighter.Position; }
-
-            public void Steer(Dictionary<CharacterId, ProgrammableInputSource> inputs)
-            {
-                float now = Time.time;
-                Vector3 flee = Vector3.zero;
-                foreach (var gone in seen.Keys.Where(k => !hero.Threats.Exists(t => t.at == k)).ToArray()) seen.Remove(gone);
-                foreach (var t in hero.Threats)
-                {
-                    if (!seen.TryGetValue(t.at, out float at)) seen[t.at] = at = now;
-                    if (now - at < Late) continue;
-                    Vector3 d = Vector3.ProjectOnPlane(hero.Position - t.at, Vector3.up);
-                    if (d.magnitude < t.radius + Margin) flee += (d.sqrMagnitude > 0.05f ? d.normalized : Vector3.right) + (center - hero.Position) * 0.05f;
-                }
-                Vector3 to = Vector3.ProjectOnPlane((hero.Prey ?? center) - hero.Position, Vector3.up);
-                Vector3 wish = flee.sqrMagnitude > 0.01f ? flee.normalized : to.magnitude > (hero.Prey.HasValue ? hero.PunchReach - 1.2f : 2f) ? to.normalized : Vector3.zero;
-                if (now > nextDoubt)                                                          // l'un d'eux part du mauvais côté un court instant
-                {
-                    nextDoubt = now + 2.5f;
-                    wrong = (CharacterId)dice.Next(4);
-                    wrongUntil = now + WrongTurn;
-                }
-                if (hero.JumpAt > 0f && !Mathf.Approximately(hero.JumpAt, plannedFor))
-                {
-                    plannedFor = hero.JumpAt;
-                    jumpAt = hero.JumpAt - 0.2f + ((float)dice.NextDouble() * 2f - 1f) * JumpError;
-                }
-                bool jump = jumpAt > 0f && now >= jumpAt && now < jumpAt + 0.15f;
-                foreach (var pair in inputs)
-                {
-                    Vector2 stick = CharacterMotor.WorldToInput(wish);
-                    pair.Value.Move = pair.Key == wrong && now < wrongUntil ? -stick : stick;
-                    pair.Value.Jump = jump && pair.Key == CharacterId.Caleon;
-                }
-            }
-        }
-
-        /// <summary>Photo de ce que voit la caméra. Sans fenêtre, pas de capture d'écran : la caméra seule, donc sans les textes ni les sceaux.</summary>
+        /// <summary>Photo de ce que voit la caméra. Sans fenêtre, pas de capture d'écran : la caméra seule, donc sans les textes.</summary>
         static void Photo(RenderTexture target, string folder, float at)
         {
             var cam = Camera.main;
@@ -324,29 +221,28 @@ namespace Chameleo.Tests
             return folder;
         }
 
-        /// <summary>Photos du combat à vitesse réelle, pour juger le cadrage et la lisibilité à l'œil (Logs/Combat, hors du dépôt).</summary>
+        /// <summary>Photos de la fin à vitesse réelle, textes compris : fusion, Couronne en fleurs, écran de victoire (Logs/Fin, hors du dépôt).</summary>
         [UnityTest, Timeout(400000)]
-        public IEnumerator Diag_Combat_captures()
+        public IEnumerator Diag_Fin_captures()
         {
             yield return TestKit.TvScreen(1280, 720);
             yield return LoadLevel();
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(4, true);
-            string folder = PhotoFolder("Combat");
-            Time.timeScale = 3f;
-            yield return TestKit.WaitUntil(() => CombatVenon.Current, 90f);
-            Time.timeScale = 1f;
-            var target = new RenderTexture(1280, 720, 24);
-            float start = Time.time;
-            for (int i = 0; !dir.LevelFinished && Time.time - start < 150f; i++)
+            string folder = PhotoFolder("Fin");
+            yield return TestKit.WaitUntil(() => FusionCinematic.Current == FusionCinematic.Step.Birth, 90f);
+            float start = Time.time, over = float.MaxValue;
+            for (int i = 0; Time.time < over + 5f && Time.time - start < 60f; i++)
             {
-                while (Time.time - start < i * 1.2f) yield return null;
-                Photo(target, folder, i * 1.2f);
+                while (Time.time - start < i * 0.9f) yield return null;
+                if (dir.LevelFinished && over > 1e30f) over = Time.time;
                 yield return null;
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, (i * 0.9f).ToString("00.0", System.Globalization.CultureInfo.InvariantCulture) + ".jpg"), tex.EncodeToJPG(88));
+                Object.Destroy(tex);
             }
-            Object.Destroy(target);
-            Assert.IsTrue(dir.LevelFinished, "le combat va jusqu'au bout");
+            Assert.IsTrue(dir.LevelFinished, "la fin va jusqu'au bout");
         }
 
         /// <summary>
@@ -373,39 +269,46 @@ namespace Chameleo.Tests
             Assert.IsTrue(dir.zones[palier - 1].IsComplete, "le palier va jusqu'au bout");
         }
 
-        /// <summary>Ordre imposé : les quatre se réunissent, la fusion, puis seulement le combat, en trois actes et un dernier geste, puis la fin.</summary>
-        [UnityTest, Timeout(600000)]
-        public IEnumerator M4_Finale_fusion_puis_combat_de_Venon_puis_fin()
+        /// <summary>
+        /// Les quatre se réunissent, la fusion, puis la fin paisible : la Couronne refleurit, l'eau prend les couleurs, l'arc-en-ciel se
+        /// lève, les quatre sont côte à côte, à l'image ; ni combat, ni serpent, ni mot sur eux.
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator M4_Finale_fusion_puis_fin_paisible()
         {
             yield return LoadLevel();
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(4, true);
             var finale = (FinaleCouronne)dir.zones[4];
-            Time.timeScale = 2f;
-            yield return TestKit.WaitUntil(() => FusionCinematic.Current == FusionCinematic.Step.Birth, 90f);
-            Assert.IsNull(CombatVenon.Current, "pas de combat avant la fusion");
-            Assert.IsFalse(finale.venon.Shown, "Venon dort encore");
-            yield return TestKit.WaitUntil(() => CombatVenon.Current && CombatVenon.Current.Act == CombatVenon.Acte.Morsure, 60f);
-            var fight = CombatVenon.Current;
-            Assert.IsNotNull(fight, "le combat suit la fusion");
-            Assert.AreEqual(FusionCinematic.Step.Done, FusionCinematic.Current, "la fusion est terminée avant le combat");
-            Assert.IsTrue(finale.venon.Shown && finale.fusion.creature.Visible, "les deux adversaires sont là");
-            var acts = new List<CombatVenon.Acte>();
+            Assert.IsFalse(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(t => t.name.Contains("Venon") || t.name.StartsWith("Ombre_")), "plus de serpent dans la scène");
+            var texts = new HashSet<string>();
+            void Read() { foreach (var t in Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None)) if (t.isActiveAndEnabled) texts.Add(t.text); }
+            yield return TestKit.WaitUntil(() => { Read(); return FusionCinematic.Current == FusionCinematic.Step.Done; }, 90f);
+            Assert.AreEqual(FusionCinematic.Step.Done, FusionCinematic.Current, "la fusion va au bout");
+            Assert.IsFalse(dir.LevelFinished, "la fin vient après la fusion");
             float start = Time.time;
-            while (!dir.LevelFinished && Time.time - start < 420f)
-            {
-                if (fight && (acts.Count == 0 || acts[acts.Count - 1] != fight.Act)) acts.Add(fight.Act);
-                yield return null;
-            }
-            Time.timeScale = 1f;
-            Debug.Log($"MAP4 COMBAT {(dir.LevelFinished ? "gagné" : "NON TERMINÉ")} en {Time.time - start:0} s — actes {string.Join(">", acts)} — coups {fight.Hits}, blessures {fight.Wounds}, reprises {fight.Restarts}, pouvoirs [{string.Join(" ; ", fight.Roles.Select(r => $"{r.Key} : {string.Join(",", r.Value)}"))}]");
-            CollectionAssert.AreEqual(new[] { CombatVenon.Acte.Morsure, CombatVenon.Acte.Venin, CombatVenon.Acte.Brume, CombatVenon.Acte.Coeur, CombatVenon.Acte.Paix }, acts);
-            Assert.AreEqual(6, fight.Hits, "six coups réussis, six fleurs");
-            foreach (var act in new[] { CombatVenon.Acte.Morsure, CombatVenon.Acte.Venin, CombatVenon.Acte.Brume, CombatVenon.Acte.Coeur })
-                Assert.AreEqual(4, fight.Roles.TryGetValue(act, out var who) ? who.Count : 0, $"les quatre pouvoirs servent pendant l'acte {act}");
-            Assert.IsTrue(finale.blooms.All(b => b.gameObject.activeSelf), "la Couronne a refleuri");
+            yield return TestKit.WaitUntil(() => { Read(); return dir.LevelFinished; }, 40f);
+            float length = Time.time - start;
             Assert.IsTrue(dir.LevelFinished, "la map 4 se termine");
+            Assert.That(length, Is.InRange(6f, 20f), "une fin courte");
+            yield return TestKit.Wait(4f);
+            Read();
+            Assert.IsTrue(finale.blooms.All(b => b.gameObject.activeSelf) && finale.buds.All(b => !b.gameObject.activeSelf), "la Couronne a refleuri");
+            Assert.IsTrue(finale.lastRainbow.gameObject.activeInHierarchy, "l'arc-en-ciel est levé");
+            var block = new MaterialPropertyBlock();
+            foreach (var w in finale.waters) { w.GetPropertyBlock(block); Assert.AreEqual(1f, block.GetFloat("_Rainbow"), 0.001f, "l'eau a retrouvé ses couleurs"); }
+            Assert.AreEqual(1f, AmbianceCanopee.Main.Dawn, "la lumière de l'aube");
+            var cam = Camera.main;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                var v = cam.WorldToViewportPoint(c.Center);
+                Assert.IsTrue(v.z > 0f && v.x > 0.05f && v.x < 0.95f && v.y > 0.05f && v.y < 0.95f, $"{c.DisplayName} est à l'image ({v})");
+                Assert.AreEqual(finale.arena.position.z - 3.5f, c.Feet.z, 0.3f, "côte à côte");
+            }
+            Assert.IsFalse(texts.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t ?? "", "venon|combat|venin|serpent", System.Text.RegularExpressions.RegexOptions.IgnoreCase)), "aucun texte n'annonce un combat");
+            Assert.AreEqual("Accueil", dir.NextScene, "puis retour à l'accueil");
+            Debug.Log($"MAP4 FIN : {length:0.0} s entre la fusion et la victoire ; textes : {string.Join(" | ", texts.Where(t => !string.IsNullOrWhiteSpace(t)).Take(60))}");
         }
 
         [Test]

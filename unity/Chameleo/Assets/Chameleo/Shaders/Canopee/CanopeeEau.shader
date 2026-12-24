@@ -13,7 +13,6 @@ Shader "Chameleo/Canopee/Eau"
         _Lines ("Lignes de courant", Range(0, 1)) = 0.45
         _Reveal ("Avancée de l'eau (0 à 1)", Range(0, 1)) = 1
         _Rainbow ("Arc-en-ciel", Range(0, 1)) = 0
-        _Venom ("Venin", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -34,7 +33,7 @@ Shader "Chameleo/Canopee/Eau"
             #include "CanopeeCommun.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Shallow, _Deep, _FoamColor;
-                float _Speed, _FallSpeed, _Alpha, _Lines, _Reveal, _Rainbow, _Venom;
+                float _Speed, _FallSpeed, _Alpha, _Lines, _Reveal, _Rainbow;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; half4 color : TEXCOORD2; float3 uvFog : TEXCOORD3; };
@@ -79,12 +78,11 @@ Shader "Chameleo/Canopee/Eau"
                 half fres = pow(1 - saturate(dot(n, vdir)), 4);
                 half3 col = lerp(_Deep.rgb, _Shallow.rgb, saturate(0.25 + 0.6 * a + 0.35 * slope));
                 col = lerp(col, Hue(uv.x * 0.09 + i.positionWS.z * 0.03 - t * 0.12 + a * 0.15) * 0.9 + 0.1, _Rainbow * 0.72);
-                col = lerp(col, half3(0.42, 0.72, 0.08) * (0.4 + 0.8 * a), _Venom * 0.85);
                 half3 amb = SampleSH(half3(0, 1, 0));
                 // l'eau garde sa couleur : la lumière du lieu l'éclaire plus qu'elle ne la teinte
                 half3 warm = lerp(sun.color, dot(sun.color, half3(0.3, 0.59, 0.11)).xxx, 0.65);
                 amb = lerp(amb, dot(amb, half3(0.3, 0.59, 0.11)).xxx, 0.5);
-                col = col * (warm * shade * 0.75 + amb * 0.75) + col * (_Rainbow * 0.5 + _Venom * 0.25);
+                col = col * (warm * shade * 0.75 + amb * 0.75) + col * (_Rainbow * 0.5);
                 col = lerp(col, _FoamColor.rgb * (warm * shade * 0.7 + amb * 0.6 + _Rainbow * 0.2), foam);
                 col += fres * unity_FogColor.rgb * 0.45;
                 half spark = pow(saturate(dot(n, normalize(sun.direction + vdir))), 140) * sun.shadowAttenuation;

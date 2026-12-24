@@ -6,7 +6,7 @@ namespace Chameleo.Canopee
     /// <summary>
     /// Lumière et brume de chaque lieu de la map 4 : matin doré du ruisseau, nuit bleue du jardin, ambre du défilé, cœur de l'arbre, puis
     /// soleil de la Couronne. On passe de l'une à l'autre sans coupure ; dans le tronc, la lumière revient à mesure que le lotus monte.
-    /// Le combat ajoute l'orage de Venon et sa brume ; la fin, l'aube.
+    /// La fin ajoute l'aube.
     /// </summary>
     public class AmbianceCanopee : MonoBehaviour
     {
@@ -24,18 +24,16 @@ namespace Chameleo.Canopee
             };
         }
 
-        const float Rate = 1.1f, StormRate = 0.9f, DawnRate = 0.35f, CanopyBreak = 0.6f, MistDensity = 0.013f;
+        const float Rate = 1.1f, DawnRate = 0.35f, CanopyBreak = 0.6f;
 
         [Tooltip("Un ton par palier")] public Ton[] places = Array.Empty<Ton>();
-        public Ton storm, dawn;
+        public Ton dawn;
         public Light sun;
         public Palier4Ascension lift;
 
         public static AmbianceCanopee Main { get; private set; }
-        public float Storm { get; set; }
-        public float Mist { get; set; }
         public float Dawn { get; set; }
-        float stormK, mistK, dawnK;
+        float dawnK;
         Ton now;
         Camera view;
 
@@ -70,12 +68,8 @@ namespace Chameleo.Canopee
             if (places.Length == 0) return;
             float dt = Time.deltaTime;
             now = Ton.Mix(now, Wanted(), 1f - Mathf.Exp(-Rate * dt));
-            stormK = Mathf.MoveTowards(stormK, Storm, dt * StormRate);
-            mistK = Mathf.MoveTowards(mistK, Mist, dt * StormRate);
             dawnK = Mathf.MoveTowards(dawnK, Dawn, dt * DawnRate);
-            var t = Ton.Mix(Ton.Mix(now, storm, Cue.Smooth(stormK)), dawn, Cue.Smooth(dawnK));
-            t.density += MistDensity * mistK;
-            Apply(t);
+            Apply(Ton.Mix(now, dawn, Cue.Smooth(dawnK)));
         }
 
         void Apply(Ton t)

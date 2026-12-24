@@ -12,13 +12,13 @@ namespace Chameleo.EditorTools
 {
     /// <summary>
     /// Construit la map 4 « La canopée vivante » (refonte de décembre 2026) sur l'export de blender/scripts/niveau_04_vivante : le ruisseau
-    /// tari, le jardin de lune, le défilé des épines, l'ascension dans l'Arbre-Mère, puis la Couronne (fusion, combat contre Venon, paix).
+    /// tari, le jardin de lune, le défilé des épines, l'ascension dans l'Arbre-Mère, puis la Couronne (fusion, fin paisible).
     /// Matériaux et ambiances : CanopeeVivanteBuilder.Matieres.cs. L'ancienne map 4 reste constructible (Niveau04Builder.BuildAncienne).
     /// </summary>
     public static partial class CanopeeVivanteBuilder
     {
         const string ArtDir = ChameleoSetup.Root + "/Art/Niveau04_Canopee", GenDir = ArtDir + "/Genere", Prefix = "niveau_04_vivante", Look = "canopee_vivante";
-        const float PlateauY = 9f, HeartY = 14f, CrownY = 44f, VenonScale = 1.28f;
+        const float PlateauY = 9f, HeartY = 14f, CrownY = 44f;
         static readonly Vector3 Lotus = new Vector3(0f, 14.05f, 120.6f), Arena = new Vector3(0f, CrownY, 148f);
         static Transform inter;
         static readonly Dictionary<string, Transform> units = new Dictionary<string, Transform>();
@@ -33,7 +33,6 @@ namespace Chameleo.EditorTools
             units.Clear();
             ChameleoSetup.EnsureFolder(GenDir);
             PrepareImportersAt(ArtDir, Prefix);
-            PrepareVenon();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             level = new GameObject("Niveau04_Canopee").transform;
             var env = PlaceAt($"{ArtDir}/{Prefix}_environment.fbx");
@@ -449,12 +448,8 @@ namespace Chameleo.EditorTools
             z.buds = Enumerable.Range(1, 6).Select(i => U("INT_Couronne_Bouton_" + i, z.transform)).ToArray();
             z.blooms = Enumerable.Range(1, 6).Select(i => U("INT_Couronne_Fleur_" + i, z.transform)).ToArray();
             z.waters = level.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Z5_Eau_") || r.name.StartsWith("Z5_Chute_Source") && r.name.EndsWith("Chute")).ToArray();
-            z.venomMaterial = Pool();
-            z.venon = Serpent("Venon", z);
-            z.shadows = new[] { Serpent("Ombre_1", z), Serpent("Ombre_2", z) };
             z.lastRainbow = Rainbow(z.transform);
             z.fusion = ArcEnCielBuilder.Build(z.transform, Arena);
-            z.fusion.bossTime = 0f;                                    // le combat suit : plus d'annonce
             z.fusion.meetForward = 4.5f;
             z.fusion.creature.height = HeroHeight;
             z.fusion.veils = new Renderer[0];
@@ -464,29 +459,12 @@ namespace Chameleo.EditorTools
             {
                 float a = -90f + 360f * i / 22f;
                 if (Mathf.Abs(Mathf.DeltaAngle(a, -90f)) < 24f) continue;                   // l'arrivée du lotus
-                Wall("Rebord_" + i, z.transform, Arena + Venon.Dir(a) * 16.6f + Vector3.up * 1.6f, new Vector3(0.4f, 4f, 5f), -a);
+                Wall("Rebord_" + i, z.transform, Arena + Quaternion.Euler(0f, 90f - a, 0f) * Vector3.forward * 16.6f + Vector3.up * 1.6f, new Vector3(0.4f, 4f, 5f), -a);
             }
             return z;
         }
 
         const float HeroHeight = 4.6f;
-
-        static Venon Serpent(string name, FinaleCouronne z)
-        {
-            var root = At(name, z.transform, Arena);
-            root.localScale = Vector3.one * VenonScale;
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(VenonFbx), root);
-            go.name = "Modele";
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-            {
-                r.sharedMaterials = r.sharedMaterials.Select(m => m && m.name.Contains("Lueur") ? venomGlow : venomSkin).ToArray();
-                r.gameObject.layer = gameplayLayer;
-                r.enabled = false;
-            }
-            var v = root.gameObject.AddComponent<Venon>();
-            v.arena = z.arena;
-            return v;
-        }
 
         static Transform Rainbow(Transform parent)
         {

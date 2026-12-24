@@ -8,11 +8,10 @@ using static Chameleo.EditorTools.Niveau02Builder;
 
 namespace Chameleo.EditorTools
 {
-    /// <summary>Map 4 : matières peintes (couleurs par sommet), eau, peau de Venon, ambiance de chaque lieu et vues de contrôle.</summary>
+    /// <summary>Map 4 : matières peintes (couleurs par sommet), eau, ambiance de chaque lieu et vues de contrôle.</summary>
     public static partial class CanopeeVivanteBuilder
     {
-        const string VenonFbx = ArtDir + "/venon.fbx", Textures = ChameleoSetup.Root + "/Art/Refonte/Textures/T_";
-        static Material venomSkin, venomGlow;
+        const string Textures = ChameleoSetup.Root + "/Art/Refonte/Textures/T_";
 
         static Texture2D Tex(string path, bool normal)
         {
@@ -70,7 +69,7 @@ namespace Chameleo.EditorTools
             EditorUtility.SetDirty(m);
         }
 
-        static void Stream(Material m, Color shallow, Color deep, float alpha, float lines, float venom = 0f)
+        static void Stream(Material m, Color shallow, Color deep, float alpha, float lines)
         {
             m.shader = Shader.Find("Chameleo/Canopee/Eau");
             m.shaderKeywords = new string[0];
@@ -79,7 +78,6 @@ namespace Chameleo.EditorTools
             m.SetColor("_Deep", deep);
             m.SetFloat("_Alpha", alpha);
             m.SetFloat("_Lines", lines);
-            m.SetFloat("_Venom", venom);
             m.SetFloat("_Reveal", 1f);
             m.SetFloat("_Rainbow", 0f);
             EditorUtility.SetDirty(m);
@@ -132,27 +130,6 @@ namespace Chameleo.EditorTools
                     case "M_Nappe_Ruisseau": Stream(m, new Color(0.10f, 0.56f, 0.50f), new Color(0.02f, 0.34f, 0.33f), 0.84f, 0.8f); break;
                     case "M_Nappe_Chute": Stream(m, new Color(0.34f, 0.80f, 0.70f), new Color(0.10f, 0.52f, 0.48f), 0.88f, 1f); break;
                 }
-            venomSkin = Asset("M_Venon_Peau", new Material(Shader.Find("Chameleo/Canopee/Vegetal")));
-            Plant(venomSkin, ArtDir + "/Textures/T_Ecailles", 0.35f, 0f, 0f, 0f, 0.15f, 0.12f, true);
-            venomGlow = Asset("M_Venon_Lueur", new Material(Shader.Find("Chameleo/Canopee/Vegetal")));
-            Plant(venomGlow, null, 0f, 0f, 0f, 1.5f, 0.3f, 0.3f, true);
-        }
-
-        static Material Pool()
-        {
-            var m = Asset("M_Venon_Flaque", new Material(Shader.Find("Chameleo/Canopee/Eau")));
-            Stream(m, new Color(0.5f, 0.9f, 0.2f), new Color(0.12f, 0.3f, 0.05f), 0.9f, 0.2f, 1f);
-            return m;
-        }
-
-        static void PrepareVenon()
-        {
-            var mi = (ModelImporter)AssetImporter.GetAtPath(VenonFbx);
-            if (mi.animationType == ModelImporterAnimationType.Generic && !mi.importAnimation && !mi.importLights) return;
-            mi.animationType = ModelImporterAnimationType.Generic;
-            mi.optimizeGameObjects = false;
-            mi.importAnimation = mi.importLights = mi.importCameras = false;
-            mi.SaveAndReimport();
         }
 
         // ------------------------------------------------------------------ ambiances
@@ -194,7 +171,6 @@ namespace Chameleo.EditorTools
                 Tone(C(0.46f, 0.58f, 0.56f), 0.0060f, C(0.60f, 0.72f, 0.78f), C(0.46f, 0.52f, 0.46f), C(0.24f, 0.23f, 0.19f), C(1f, 0.92f, 0.78f), 1.35f),
                 Tone(C(0.66f, 0.82f, 0.86f), 0.0042f, C(0.62f, 0.78f, 0.90f), C(0.45f, 0.58f, 0.50f), C(0.22f, 0.26f, 0.20f), C(1f, 0.95f, 0.85f), 1.45f),
             };
-            a.storm = Tone(C(0.30f, 0.42f, 0.46f), 0.0070f, C(0.46f, 0.56f, 0.66f), C(0.34f, 0.43f, 0.42f), C(0.16f, 0.20f, 0.17f), C(0.82f, 0.94f, 0.92f), 1.15f);
             a.dawn = Tone(C(1f, 0.78f, 0.66f), 0.0050f, C(0.92f, 0.80f, 0.84f), C(0.80f, 0.60f, 0.52f), C(0.38f, 0.30f, 0.24f), C(1f, 0.82f, 0.58f), 1.7f);
             a.Preview(0);
             return a;

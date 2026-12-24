@@ -127,41 +127,6 @@ namespace Chameleo
             return r;
         }
 
-        /// <summary>Grande ombre au sol, aux bords doux (Venon) : disque sombre transparent.</summary>
-        public Renderer Shadow(string name)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(go.GetComponent<Collider>());
-            go.name = name;
-            go.transform.SetParent(transform, false);
-            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var m = Own(new Material(MaterialLibrary.Unlit(Color.clear)) { name = "M_" + name });
-            MaterialLibrary.MakeTransparent(m, false);
-            m.SetTexture("_BaseMap", ShadowTexture());
-            var r = go.GetComponent<Renderer>();
-            r.sharedMaterial = m;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            return r;
-        }
-
-        static Texture2D shadowTexture;
-
-        static Texture2D ShadowTexture()
-        {
-            if (shadowTexture) return shadowTexture;
-            const int n = 64;
-            shadowTexture = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "Ombre_Douce", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float d = new Vector2((x + 0.5f) / n * 2f - 1f, (y + 0.5f) / n * 2f - 1f).magnitude;
-                    shadowTexture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.35f, 0.98f, d))));
-                }
-            shadowTexture.Apply(false, true);
-            return shadowTexture;
-        }
-
         /// <summary>Passe de lumière posée sur un caméléon (couleur, remplissage, contour).</summary>
         public Material Overlay(Color color)
         {

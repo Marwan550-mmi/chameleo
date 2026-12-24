@@ -58,8 +58,12 @@ namespace Chameleo.Level02
         /// <summary>Condition propre à une map, une fois la famille réunie (map 3 : chacun sur son socle).</summary>
         protected virtual bool MayStart => true;
 
-        /// <summary>Suite propre à une map, entre la fusion et l'écran de victoire (map 4 : le combat contre Venon).</summary>
-        protected virtual IEnumerator AfterFusion(List<ChameleonCharacter> party) { yield break; }
+        /// <summary>Suite propre à une map, entre la fusion et l'écran de victoire (map 4 : la Couronne refleurit). Elle retire les bandes de cinéma.</summary>
+        protected virtual IEnumerator AfterFusion(List<ChameleonCharacter> party)
+        {
+            fusion.Overlay.ShowBars(false);
+            yield break;
+        }
 
         IEnumerator Finale()
         {

@@ -463,7 +463,7 @@ namespace Chameleo.Tests
             dir.autoTransition = false;
             dir.JumpToZone(dir.zones.Length - 1, true);
             Time.timeScale = 3f;
-            yield return TestKit.WaitUntil(() => dir.LevelFinished, 420f);              // map 4 : le combat final compris
+            yield return TestKit.WaitUntil(() => dir.LevelFinished, 420f);              // map 4 : la fusion et la fin comprises
             Assert.IsTrue(dir.LevelFinished, "map finie");
             Time.timeScale = 1f;
             yield return TestKit.WaitUntil(() => GameObject.Find("Bilan"), 30f);
