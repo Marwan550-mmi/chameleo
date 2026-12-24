@@ -80,6 +80,13 @@ namespace Chameleo
             var ribbon = ribbonBody.transform.parent;
             UIFactory.Icon(ribbonBody.transform, "Trophee", UIIcon.Trophy, 34f, UITheme.Ink, new Vector2(0f, 0.5f), new Vector2(26f, 0f));
             UIFactory.TextFill(ribbonBody.transform, "Texte", "Monde réussi !", TextRole.Heading, UITheme.Ink, TextAlignmentOptions.Center, new Vector4(60f, 0f, 20f, 0f)).fontSize = 32f;
+            // ombre douce derrière le nom du monde : devant des cristaux clairs, une bête ou un caméléon, il se perdait
+            var veil = UIFactory.Panel(root, "Ombre_Titre", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -225f), new Vector2(1500f, 420f), UITheme.WithAlpha(UITheme.JungleDeep, 0.85f));
+            veil.sprite = DesignKit.Radial;
+            veil.type = Image.Type.Simple;
+            var veilGroup = UIFactory.Group(veil);
+            veilGroup.alpha = 0f;
+            UIMotion.Fade(veilGroup, 1f, 0.6f);
             var title = UIFactory.Text(root, "Monde", GameText.MapName(scene), TextRole.Display, UITheme.Paper, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(720f, 110f), TextFx.Shadow);
             title.enableAutoSizing = true;                                  // jamais sous la carte d'avis, quel que soit le nom du monde
@@ -132,7 +139,7 @@ namespace Chameleo
             }
             UIFactory.Panel(body.transform, "Separateur", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(650f, 4f), new Vector2(3f, 170f), UITheme.CreamShade, false);
 
-            int zones = dir && dir.zones != null ? dir.zones.Length : 0;
+            int zones = dir && dir.zones != null ? dir.zones.Length - 1 : 0;   // la finale n'est pas un palier : on annonce « Palier 6 sur 6 », puis « Finale »
             int totalRescues = 0;
             foreach (var r in rescues.Values) totalRescues += r;
             float seconds = Time.time - startTime;

@@ -406,8 +406,6 @@ namespace Chameleo.Tests
             cam.cullingMask = 1 << 5 | 1;
             foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
                 if (canvas.isRootCanvas) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 5f; }
-            string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Logs/Menus"));
-            System.IO.Directory.CreateDirectory(folder);
             foreach (var page in new[] { TitleScreen.Page.Home, TitleScreen.Page.Team })
             {
                 menu.Go(page);
@@ -432,16 +430,54 @@ namespace Chameleo.Tests
                     Vector2 lo = cam.WorldToScreenPoint(t.transform.TransformPoint(b.min)), hi = cam.WorldToScreenPoint(t.transform.TransformPoint(b.max));
                     Assert.IsFalse(card.Overlaps(Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y)), $"{page} : la carte recouvre « {t.text} »");
                 }
-                cam.Render();
-                RenderTexture.active = target;
-                var shot = new Texture2D(w, h, TextureFormat.RGB24, false);
-                shot.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-                RenderTexture.active = null;
-                System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, $"{page}_{format}.jpg"), shot.EncodeToJPG(90));
-                Object.Destroy(shot);
+                Shoot(cam, target, $"{page}_{format}");
             }
             Object.Destroy(cam.gameObject);
             Object.Destroy(target);
+        }
+
+        /// <summary>Photo de ce que voit la caméra, menus compris s'ils passent par elle (Logs/Menus, hors du dépôt).</summary>
+        static void Shoot(Camera cam, RenderTexture target, string name)
+        {
+            string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Logs/Menus"));
+            System.IO.Directory.CreateDirectory(folder);
+            cam.targetTexture = target;
+            cam.Render();
+            RenderTexture.active = target;
+            var shot = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            shot.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = null;
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, name + ".jpg"), shot.EncodeToJPG(90));
+            Object.Destroy(shot);
+        }
+
+        /// <summary>Fin de map : le compte des paliers est celui annoncé pendant la partie (« Palier 6 sur 6 », puis « Finale »).</summary>
+        [UnityTest, Timeout(200000)]
+        public IEnumerator Victoire_compte_des_paliers_et_titre([Values("Niveau01_GrandeForet", "Niveau03_GrottesLumiere")] string scene)
+        {
+            yield return TestKit.TvScreen(1280, 720);
+            SceneManager.LoadScene(scene);
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(dir.zones.Length - 1, true);
+            Time.timeScale = 3f;
+            yield return TestKit.WaitUntil(() => dir.LevelFinished, 120f);
+            Assert.IsTrue(dir.LevelFinished, "map finie");
+            Time.timeScale = 1f;
+            yield return TestKit.WaitUntil(() => GameObject.Find("Bilan"), 30f);
+            yield return new WaitForSecondsRealtime(2f);
+            var cam = Camera.main;
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (canvas.isRootCanvas && canvas.renderMode == RenderMode.ScreenSpaceOverlay) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = cam.nearClipPlane + 0.2f; }
+            yield return null;
+            var target = new RenderTexture(1280, 720, 24);
+            Shoot(cam, target, "Victoire_" + scene);
+            cam.targetTexture = null;
+            Object.Destroy(target);
+            string said = $"{dir.zones.Length - 1} sur {dir.zones.Length - 1}";
+            Assert.IsTrue(Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None).Any(t => t.text == said), $"le bilan dit « {said} »");
         }
 
         static Rect On(Camera cam, RectTransform rt)

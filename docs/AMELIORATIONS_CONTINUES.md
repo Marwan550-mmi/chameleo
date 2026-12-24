@@ -655,3 +655,18 @@ Accueil, choix des personnages et une vue de chaque map photographiés dans Chro
 - **Test intermittent** : « la carte d'épreuve ne cache pas l'équipe » (salle témoin, pas une map du jeu) a échoué une fois dans une série, puis réussi trois fois sur trois seul. Cause non cherchée.
 - **Pas vu dans Chrome** : le QR code agrandi. Dans l'éditeur, sa place est vide, faute de relais.
 - **À juger sur la vraie télé** : scanner le code depuis le canapé. La taille s'écarte de la maquette.
+
+## Map 3 : revue complète comme un débutant (24/12/2026)
+
+Map 3 filmée en entier dans Chrome (4 bots, 1280×720, une image toutes les 3 s) avec le build **intermédiaire** de cette nuit : 97 s, aucune chute, aucune erreur, 130 à 150 images/s en moyenne sur une RTX 4060. Les épreuves sont inchangées : simples, comme demandé.
+
+| Défaut constaté | Correction |
+|---|---|
+| Palier 5 (la Lucioche) : un grand sol brun terne, presque vide | Mousse émeraude, fondue avec les galeries voisines. Trois teintes comparées sur la même vue (miel, mousse, prune) |
+| Écran de victoire : le nom du monde se perdait devant les cristaux, un caméléon ou la Lucioche | Ombre douce derrière le titre, sur toutes les maps |
+| « Palier 6 sur 6 » pendant la partie, puis « 7 sur 7 » au bilan | Le bilan compte comme la partie : la finale n'est pas un palier |
+
+- **Tests dans l'éditeur** : coopération et mécaniques de la map 3, 26 sur 26 ; habillage des maps, 2 sur 2 ; nouveau contrôle de l'écran de victoire (maps 1 et 3), 2 sur 2.
+- **Reste imparfait** : au palier 3, le bas des deux plateformes de départ passe sous les portraits. Les anneaux et les caméléons restent visibles.
+- **Pas vu dans Chrome** : ces trois corrections, vues seulement sur des photos prises dans l'éditeur.
+- **Non fait** : partie par de vraies personnes. 97 s est le temps de bots qui savent quoi faire.

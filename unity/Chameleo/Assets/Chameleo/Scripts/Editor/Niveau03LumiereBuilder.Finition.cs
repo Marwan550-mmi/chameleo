@@ -19,6 +19,7 @@ namespace Chameleo.EditorTools
             Tune("M_Flaque_Bord", new Color(0.1f, 0.13f, 0.22f), 0f, 0.55f);
             Tune("M_Flaque_Eau", new Color(0.15f, 0.29f, 0.4f), 0.12f, 0.92f);
             Tune("M_Flaque_Reflet", new Color(0.55f, 0.74f, 0.86f), 0.25f, 0.6f);
+            Moss();
             foreach (var floor in mats.Where(m => m.Value && m.Key.StartsWith("M_Sol_Grotte_Z") && m.Key.EndsWith("_Clair")).ToList())
             {
                 if (!mats.TryGetValue(floor.Key.Replace("_Clair", ""), out var dark) || !dark) continue;
@@ -39,10 +40,37 @@ namespace Chameleo.EditorTools
             Flow("Courant_Cascades", env, fall, new Vector2(0f, 0.3f), "AVN_Cascade_", "ENV_Cascade_");
         }
 
+        /// <summary>
+        /// Galerie de la Lucioche : mousse émeraude au lieu du brun terne d'origine. Le fichier Blender garde encore l'ancienne teinte :
+        /// sans ce passage, une reconstruction la ramènerait.
+        /// </summary>
+        static void Moss()
+        {
+            Color moss = Hex("#3A7446"), before = Hex("#34365E"), after = Hex("#4C3436");
+            Paint("M_Sol_Grotte_Z5", moss);
+            Paint("M_Sol_Grotte_Voie_Z5", Hex("#A9C795"));
+            Paint("M_Dalle_Voie_Z5", Hex("#A9C795"));
+            Paint("M_Roche_Z5", Hex("#33473F"));
+            for (int i = 1; i <= 6; i++)
+            {
+                Paint("M_Sol_Grotte_Fondu_Z4_" + i, Color.Lerp(before, moss, i / 7f));
+                Paint("M_Sol_Grotte_Fondu_Z5_" + i, Color.Lerp(moss, after, i / 7f));
+            }
+        }
+
+        static void Paint(string name, Color color)
+        {
+            if (!mats.TryGetValue(name, out var m) || !m) return;
+            m.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(m);
+        }
+
+        static Color Hex(string html) => ColorUtility.TryParseHtmlString(html, out var c) ? c : Color.magenta;
+
         /// <summary>Teintes claires des sols par galerie (n3_aventure.py, colonne « sol clair »).</summary>
         static Color LightFloor(string material)
         {
-            var tones = new[] { "#5A6E92", "#6F5472", "#3B7073", "#40436F", "#6E5644", "#5E4041", "#6A6E8E" };
+            var tones = new[] { "#5A6E92", "#6F5472", "#3B7073", "#40436F", "#4A8456", "#5E4041", "#6A6E8E" };
             int gallery = material["M_Sol_Grotte_Z".Length] - '1';
             return gallery >= 0 && gallery < tones.Length && ColorUtility.TryParseHtmlString(tones[gallery], out var c) ? c : Color.gray;
         }
