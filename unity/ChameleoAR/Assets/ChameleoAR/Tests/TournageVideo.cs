@@ -46,7 +46,7 @@ namespace Chameleo.AR.Tests
             float next;
             public async Task Open(int port, string name, string room)
             {
-                await ws.ConnectAsync(new Uri($"ws://localhost:{port}/?v=1&name={Uri.EscapeDataString(name)}&room={room}"), CancellationToken.None);
+                await ws.ConnectAsync(new Uri($"ws://localhost:{port}/?v=2&name={Uri.EscapeDataString(name)}&room={room}"), CancellationToken.None);
                 _ = Task.Run(async () => { var b = new byte[65536]; try { while (ws.State == WebSocketState.Open) await ws.ReceiveAsync(new ArraySegment<byte>(b), CancellationToken.None); } catch { } });
             }
             public async void Send(string json)
@@ -173,7 +173,7 @@ namespace Chameleo.AR.Tests
         void Record(string name)
         {
             film = new Recorder($"{dir}/{name}_ecran.mp4", 1480, 666);
-            back = new Recorder($"{dir}/{name}_piece.mp4", 1280, 720);
+            back = new Recorder($"{dir}/{name}_piece.mp4", 640, 360);
             app.Ar.Camera.targetTexture = film.rt;
             wide.targetTexture = back.rt;
             log = new StreamWriter($"{dir}/{name}.txt");
@@ -434,6 +434,126 @@ namespace Chameleo.AR.Tests
             yield return For(6.3f); yield return Fire();
             yield return For(8.3f);
             Cut("equipes");
+        }
+
+        // ------------------------------------------------------------------ nouveautés : chaque effet est confirmé par le serveur
+
+        readonly List<string> seen = new List<string>();
+        void Listen()
+        {
+            seen.Clear();
+            C.HitLanded += (n, blocked) => { seen.Add(C.LastHit); Mark($"coup {C.LastHit} {n:0}"); };
+            C.Noticed += n => { seen.Add(n); Mark("avis " + n); };
+            C.Net.Snapshot += s => { foreach (var e in s.ev) { seen.Add(e.k); Mark($"serveur {e.k} {e.s} de {e.a} vers {e.b} en {e.p}"); } };
+        }
+
+        /// <summary>Les premiers rendus figent l'image assez longtemps pour déclencher la pause de sécurité : on les fait avant de tourner.</summary>
+        IEnumerator Warm()
+        {
+            app.Ar.Camera.Render();
+            wide.Render();
+            yield return Run(1f);
+            yield return Until(() => !C.Last.paused, 6f, "reprise");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Nouveautes()
+        {
+            yield return Enter();
+            C.Lobby.SendArena(C.Lobby.Survey(2.75f, Vector3.zero, out _));
+            C.Lobby.Custom.hp = 120; C.Lobby.Custom.score = 0; C.Lobby.Custom.respawn = true; C.Lobby.Custom.time = 120;
+            C.Lobby.SetMode("creatif");
+            C.Lobby.SetChar(3);
+            yield return Join("Léa", new Vector3(0.75f, 1.3f, 1.25f), 0);
+            var lea = extras[0];
+            yield return Run(0.4f);
+            lea.Send("{\"t\":\"ready\",\"ok\":true}");
+            C.Lobby.SetReady(true);
+            yield return Until(() => string.IsNullOrEmpty(C.Lobby.State.block), 4f, "prêts : " + C.Lobby.State.block);
+            C.Lobby.StartMatch();
+            int foe = -1;
+            foreach (var p in C.Lobby.State.players) if (p.id != C.MyId) foe = p.id;
+            lookGoal = new Vector3(0.75f, 0.8f, 1.25f);
+            bool Hold() { if (C.Avatar(foe) && C.Avatar(foe).Visible) lookGoal = Chest(foe); lea.aim = Cam.position + Vector3.down * 0.25f; return true; }
+            yield return Until(() => Hold() && C.Match.Phase == "live", 9f, "combat");
+            Record("nouveau");
+            yield return Warm();
+            float live = Time.time;
+            IEnumerator For(float s) => Until(() => Hold() && Time.time - live >= s, 20f, "plan");
+            Roll();
+            Listen();
+            yield return For(0.9f); Mark("contre");
+            yield return For(1.5f); lea.Act("tongue");
+            yield return Run(0.05f); C.Abilities.Use(Slot.Shield);
+            yield return For(2.7f); yield return Fire();
+            yield return For(4.0f); Mark("surprise"); Assert.IsTrue(C.Abilities.Use(Slot.Camo), "camouflage refusé");
+            lea.speed = 0.7f; lea.goal = new Vector3(0.2f, 1.3f, 1.4f);
+            yield return For(5.7f); yield return Fire();
+            yield return For(7.3f);
+            Mark("luciole");
+            yield return Until(() => Hold() && C.Firefly.Shown, 8f, "luciole");
+            Mark("apparue");
+            float since = Time.time;
+            lea.Act("tongue");
+            yield return Until(() =>
+            {
+                if (!C.Firefly.Shown) return true;
+                lookGoal = C.Firefly.Position;
+                if (Time.time - since > 1.7f && C.Firefly.Aimed) C.Abilities.Use(Slot.Tongue);
+                return false;
+            }, 11f, "luciole prise");
+            Mark("prise");
+            yield return Run(1.7f);
+            Cut("nouveau");
+            CollectionAssert.Contains(seen, "Contre parfait !");
+            CollectionAssert.Contains(seen, "ambush");
+            Assert.IsTrue(seen.Exists(x => x.StartsWith("Luciole")), "luciole prise par la langue");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator NouveauxCombos()
+        {
+            yield return Enter();
+            C.Lobby.SendArena(C.Lobby.Survey(3f, Vector3.zero, out _));
+            C.Lobby.SetMode("equipe");
+            C.Lobby.SetChar(2);
+            yield return Join("Léa", new Vector3(1.05f, 1.3f, 1.5f), 0);
+            yield return Join("Noé", new Vector3(-1.0f, 1.3f, -0.55f), 1);
+            yield return Join("Sam", new Vector3(-0.05f, 1.25f, 1.95f), 2);
+            yield return Join("Zoé", new Vector3(1.75f, 1.3f, -0.55f), 3);
+            Extra lea = extras[0], noe = extras[1], sam = extras[2], zoe = extras[3];
+            C.Lobby.SetTeam(0);
+            noe.Send("{\"t\":\"team\",\"n\":0}"); zoe.Send("{\"t\":\"team\",\"n\":0}"); lea.Send("{\"t\":\"team\",\"n\":1}"); sam.Send("{\"t\":\"team\",\"n\":1}");
+            yield return Run(0.4f);
+            foreach (var e in extras) e.Send("{\"t\":\"ready\",\"ok\":true}");
+            C.Lobby.SetReady(true);
+            yield return Until(() => string.IsNullOrEmpty(C.Lobby.State.block), 4f, "prêts : " + C.Lobby.State.block);
+            C.Lobby.StartMatch();
+            int idS = -1;
+            foreach (var p in C.Lobby.State.players) if (p.name == "Sam") idS = p.id;
+            Vector3 ally = new Vector3(0.35f, 1.0f, 1.7f), focus = new Vector3(0.1f, 0.7f, 1.2f);
+            void Aims() { noe.aim = zoe.aim = ally; lea.aim = sam.aim = Cam.position + Vector3.down * 0.25f; lookGoal = focus; }
+            at = atGoal = new Vector3(0.25f, 1.5f, -2.2f);
+            yield return Until(() => { Aims(); return C.Match.Phase == "live"; }, 9f, "combat");
+            Record("combos");
+            yield return Warm();
+            float live = Time.time;
+            IEnumerator For(float s) => Until(() => { Aims(); return Time.time - live >= s; }, 20f, "plan");
+            Roll();
+            Listen();
+            yield return For(0.7f); Mark("onde"); ally = noe.aim = new Vector3(0.15f, 0f, 0.3f); yield return Run(0.1f); noe.Act("power");
+            focus = new Vector3(0.15f, 0f, -0.1f);
+            yield return For(2.0f); Mark("mur"); Assert.IsTrue(C.Abilities.Use(Slot.Power), "mur végétal refusé");
+            focus = new Vector3(0.1f, 0.65f, 1.0f);
+            yield return For(3.1f); sam.Act("tongue");
+            yield return For(5.4f); Mark("cache"); sam.Act("camo"); ally = new Vector3(0.35f, 1.0f, 1.7f);
+            focus = new Vector3(sam.pos.x, 0.75f, sam.pos.z);
+            yield return For(6.3f); Mark("prisme"); zoe.Act("power");
+            yield return For(7.4f); yield return Fire();
+            yield return For(9.6f);
+            Cut("combos");
+            CollectionAssert.Contains(seen, "thorns");
+            CollectionAssert.Contains(seen, "combo");
         }
     }
 }

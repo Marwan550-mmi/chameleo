@@ -18,9 +18,10 @@ namespace Chameleo.AR
             Object.Destroy(g);
             // le shader multiplie par la couleur de sommet : on la fixe à blanc
             var copy = Object.Instantiate(m);
-            var c = new Color[copy.vertexCount];
-            for (int i = 0; i < c.Length; i++) c[i] = Color.white;
-            copy.colors = c;
+            // en octets (colors32) : les particules lisent ce canal ainsi, des flottants y deviennent un violet sombre
+            var c = new Color32[copy.vertexCount];
+            for (int i = 0; i < c.Length; i++) c[i] = new Color32(255, 255, 255, 255);
+            copy.colors32 = c;
             return copy;
         }
 
