@@ -185,7 +185,7 @@ namespace Chameleo
             }
             if (p.connection >= 0 && p.connection != connection) byConnection.Remove(p.connection);
             p.connection = connection;
-            p.name = string.IsNullOrEmpty(m.name) ? "Joueur" : m.name.Substring(0, Mathf.Min(16, m.name.Length));
+            p.name = CleanName(m.name);
             p.lastSeen = Time.unscaledTime;
             byConnection[connection] = p;
             if (p.character.HasValue && p.source != null)
@@ -197,6 +197,16 @@ namespace Chameleo
                 Say($"{p.name} est de retour avec {Name(p.character.Value)}", NoticeKind.Joined);
             }
             BroadcastLobby();
+        }
+
+        /// <summary>Prénom tapé par un joueur : 16 caractères au plus, sur une ligne, sans chevrons (une balise changerait le texte à l'écran).</summary>
+        public static string CleanName(string typed)
+        {
+            var clean = new System.Text.StringBuilder();
+            foreach (char c in typed ?? "")
+                if (clean.Length < 16) clean.Append(c == '<' ? '(' : c == '>' ? ')' : char.IsControl(c) ? ' ' : c);
+            string name = clean.ToString().Trim();
+            return name.Length > 0 ? name : "Joueur";
         }
 
         void Pick(Player p, string key)

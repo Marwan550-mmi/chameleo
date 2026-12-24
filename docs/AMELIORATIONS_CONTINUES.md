@@ -803,3 +803,12 @@ Remplace les règles du 16 et du 18/12 (une seule fois, map 1 seulement, saut pa
 - **Téléphone** : un écran à part pendant l'histoire, avec « Page suivante » (grand, en bas) et « Passer l'histoire » (en haut). Chaque appui porte la page affichée : deux joueurs qui appuient ensemble ne sautent pas deux pages. Les boutons de la manette (pouvoir, saut) ne font plus rien pendant l'histoire.
 - **Son refusé par le navigateur** : si personne n'a touché au PC (tous les joueurs sur téléphone), Chrome refuse une vidéo avec du son et l'image restait figée. L'histoire se lit alors sans son après 2,5 s, un message l'explique, et le son revient au premier appui sur le PC. Image figée 12 s : le jeu continue.
 - Tests : `HistoireTests` 10/10 et `ManettesTelephoneTests` 6/6 dans l'éditeur, avec la vraie vidéo ; images des huit pages regardées (`Logs/Histoire`). Pas encore vu dans Chrome ni sur de vrais téléphones.
+
+## 24/12/2026 — Le prénom des joueurs sous leur portrait, en jeu
+
+- Sous la plaque du caméléon, une petite pastille sombre porte le prénom du joueur (`PlayerTag`), dans le style du salon, sur les quatre maps et les trois habillages. Personne : « Bot », comme au salon. Pendant une coupure, le prénom reste, en orange : sa place lui est gardée.
+- Il suit l'arrivée en cours de partie, le changement de prénom ou de caméléon, la coupure, le retour et la télé rechargée.
+- Texte brut : les chevrons tapés deviennent des parenthèses dès l'arrivée du prénom (`PhoneLobby.CleanName`), donc une balise ne change rien, ni ici ni dans les messages.
+- Un prénom long rapetisse pour tenir : 16 lettres ordinaires en taille 17,6 au lieu de 21 ; seize « W », le pire cas, tiennent mais sont très petits (8,6). En 4:3, toute l'interface est plus petite, prénoms compris.
+- Portraits un peu plus écartés (184 au lieu de 150) et bloc plus haut de 32 : `HUD.TeamArea` suit tout seul, donc la caméra garde les caméléons au-dessus.
+- Tests : `PrenomsTests` 13/13 (quatre maps × 16:9, 21:9, 4:3) ; `HudMapsTests` 2/2 ; `CadrageTests` 7/7 (une partie sans affichage) ; pastilles, cartes d'épreuve, bulle, pause, accueil et palier 2 de la map 4 réussis. Photos regardées (`Logs/Prenoms`). Pas encore vu dans Chrome.

@@ -96,6 +96,7 @@ namespace Chameleo
             public TMP_Text deviceIcon, stateIcon;
             public bool wasReady = true;
             public string shownState;
+            public PlayerTag player;
             public ControllerKind shownKind = (ControllerKind)(-1);
         }
 
@@ -127,7 +128,7 @@ namespace Chameleo
             BuildObjective();
             BuildGroup();
             teamBox = UIFactory.Node(root, "Equipe", new Vector2(0.5f, 0f), new Vector2(0f, M - 14f),
-                                     dressed ? new Vector2(HudForet.BadgeSpacing * 4f, HudForet.BadgeHeight) : new Vector2(560f, 150f));
+                                     dressed ? new Vector2(HudForet.BadgeSpacing * 4f, HudForet.BadgeHeight) : new Vector2(HudForet.BadgeSpacing * 4f, 150f + PlayerTag.Row));
             teamGroup = UIFactory.Group(teamBox);
             // messages sur le côté droit, sous la jauge d'attachement : jamais au milieu ni en haut, un seul à la fois
             toastLayer = UIFactory.Node(root, "Notifications", new Vector2(1f, 1f), ToastHome, new Vector2(ToastWidth, 200f));
@@ -310,7 +311,7 @@ namespace Chameleo
             if (dressed) return BuildKitChip(c, i, count);
             var def = c.Definition;
             var chip = new Chip { c = c };
-            chip.box = UIFactory.Node(teamBox, "Joueur_" + c.DisplayName, new Vector2(0.5f, 0f), new Vector2((i - (count - 1) * 0.5f) * 136f, 0f), new Vector2(128f, 150f));
+            chip.box = UIFactory.Node(teamBox, "Joueur_" + c.DisplayName, new Vector2(0.5f, 0f), new Vector2((i - (count - 1) * 0.5f) * HudForet.BadgeSpacing, 0f), new Vector2(128f, 150f + PlayerTag.Row));
             chip.box.pivot = new Vector2(0.5f, 0f);
             chip.glow = UIFactory.Picture(chip.box, "Lueur", UISprites.Glow, new Vector2(0.5f, 1f), new Vector2(0f, 30f), new Vector2(180f, 180f));
             chip.glow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -328,13 +329,14 @@ namespace Chameleo
             chip.state = UIFactory.Disc(chip.portrait.transform, "Etat", 40f, UITheme.Info, new Vector2(1f, 1f), new Vector2(10f, 8f));
             chip.stateIcon = UIFactory.Icon(chip.state.transform, "Icone", UIIcon.Drop, 22f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
             chip.state.gameObject.SetActive(false);
-            var nameBack = UIFactory.Panel(chip.box, "Nom_Fond", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 1f), new Vector2(118f, 28f), UITheme.WithAlpha(UITheme.JungleDeep, 0.62f));
+            var nameBack = UIFactory.Panel(chip.box, "Nom_Fond", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, PlayerTag.Row + 1f), new Vector2(118f, 28f), UITheme.WithAlpha(UITheme.JungleDeep, 0.62f));
             nameBack.sprite = UISprites.Rounded(14f);
             var label = UIFactory.TextFill(nameBack.transform, "Nom", c.DisplayName, TextRole.Caption, UITheme.Paper, TextAlignmentOptions.Center);
             label.fontStyle = FontStyles.Bold;
             nameBack.rectTransform.sizeDelta = new Vector2(Mathf.Max(70f, label.GetPreferredValues(c.DisplayName).x + 24f), 28f);
+            chip.player = new PlayerTag(chip.box, HudForet.BadgeSpacing);
             // jauge du camouflage : visible seulement quand elle sert (camouflé, ou en recharge)
-            chip.camoTrack = UIFactory.Panel(chip.box, "Camouflage", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 36f), new Vector2(84f, 8f), UITheme.WithAlpha(UITheme.JungleDeep, 0.7f));
+            chip.camoTrack = UIFactory.Panel(chip.box, "Camouflage", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, PlayerTag.Row + 36f), new Vector2(84f, 8f), UITheme.WithAlpha(UITheme.JungleDeep, 0.7f));
             chip.camoTrack.sprite = UISprites.Rounded(4f);
             chip.camoFill = UIFactory.Panel(chip.camoTrack.transform, "Energie", Vector2.zero, new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Paper);
             chip.camoFill.sprite = UISprites.Rounded(4f);
@@ -382,8 +384,9 @@ namespace Chameleo
             chip.stateIcon = UIFactory.Icon(chip.state.transform, "Icone", UIIcon.Drop, 22f, UITheme.Paper, new Vector2(0.5f, 0.5f), Vector2.zero);
             chip.state.gameObject.SetActive(false);
             HudForet.NamePlate(chip.box, c.DisplayName);
+            chip.player = new PlayerTag(chip.box, HudForet.BadgeSpacing);
             // jauge du camouflage, entre l'anneau et la plaque : visible seulement quand elle sert (camouflé, ou en recharge)
-            chip.camoTrack = UIFactory.Panel(chip.box, "Camouflage", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(84f, 8f), UITheme.WithAlpha(HudKit.Shade, 0.8f));
+            chip.camoTrack = UIFactory.Panel(chip.box, "Camouflage", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, PlayerTag.Row + 40f), new Vector2(84f, 8f), UITheme.WithAlpha(HudKit.Shade, 0.8f));
             chip.camoTrack.sprite = UISprites.Rounded(4f);
             chip.camoFill = UIFactory.Panel(chip.camoTrack.transform, "Energie", Vector2.zero, new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, UITheme.Paper);
             chip.camoFill.sprite = UISprites.Rounded(4f);
@@ -688,6 +691,7 @@ namespace Chameleo
             {
                 var c = chip.c;
                 if (!c) continue;
+                chip.player.Show(GameSession.Instance ? GameSession.Instance.Slot(c.Id) : null);
                 var p = c.Power;
                 float fill = p ? 1f - p.CooldownNormalized : 1f;
                 if (Mathf.Abs(chip.gauge.fillAmount - fill) > 0.004f) chip.gauge.fillAmount = fill;

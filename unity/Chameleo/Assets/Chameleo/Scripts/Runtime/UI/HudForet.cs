@@ -314,7 +314,7 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ badges des joueurs (maquette : anneau 112, plaque 140 × 36)
 
-        public const float BadgeSpacing = 150f, BadgeWidth = 140f, BadgeHeight = 156f, Ring = 112f, RingWidth = 9f;
+        public const float BadgeSpacing = 184f, BadgeWidth = 140f, BadgeHeight = 156f + PlayerTag.Row, Ring = 112f, RingWidth = 9f;
 
         static readonly Vector2 BadgeTop = new Vector2(0.5f, 1f);
 
@@ -376,7 +376,7 @@ namespace Chameleo
         public static void NamePlate(RectTransform chip, string name)
         {
             var shape = new Rect(80f, 854f, 140f, 36f);
-            var plate = UIFactory.Rect(chip, "Nom_Fond", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, shape.size);
+            var plate = UIFactory.Rect(chip, "Nom_Fond", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, PlayerTag.Row), shape.size);
             HudKit.Fill(plate, "plaque", HudKit.Outset("plaque", shape));
             var label = UIFactory.TextFill(plate, "Nom", name, TextRole.Caption, HudKit.PlateInk, TextAlignmentOptions.Center);
             label.fontStyle = FontStyles.Bold;
