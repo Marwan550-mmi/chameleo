@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.WebSockets;
@@ -503,10 +504,84 @@ namespace Chameleo.Tests
             Assert.AreEqual(!plays, zone.sunken.Raised, plays ? "le pont attend une joueuse active" : "le pont remonte sans elle");
         }
 
+        /// <summary>La pastille d'un caméléon resté derrière (bas de l'image) ne recouvre pas les portraits de l'équipe.</summary>
+        [UnityTest]
+        public IEnumerator Pastille_d_un_retardataire_au_dessus_des_portraits()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(3, true);
+            var team = ChameleonCharacter.All.ToArray();
+            foreach (var c in team) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
+            var late = team[3];
+            yield return TestKit.Wait(1f);
+            Vector3 mid = (team[0].Feet + team[1].Feet + team[2].Feet) / 3f;
+            float worst = 0f, shown = 0f;
+            var corners = new Vector3[4];
+            for (float x = -8f; x <= 8f; x += 4f)
+            {
+                for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+                {
+                    late.Teleport(mid + new Vector3(x, 1f, -45f), Quaternion.identity);        // loin derrière, sous le bas de l'image
+                    yield return null;
+                    var tag = UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "Vers_" + late.DisplayName);
+                    if (!tag || HUD.TeamArea.width <= 0f) continue;
+                    shown += Time.deltaTime;
+                    tag.GetWorldCorners(corners);
+                    var box = Rect.MinMaxRect(corners[0].x / Screen.width, corners[0].y / Screen.height, corners[2].x / Screen.width, corners[2].y / Screen.height);
+                    if (!box.Overlaps(HUD.TeamArea)) continue;
+                    worst = Mathf.Max(worst, Mathf.Min(box.yMax, HUD.TeamArea.yMax) - Mathf.Max(box.yMin, HUD.TeamArea.yMin));
+                }
+            }
+            Debug.Log($"M2_PASTILLE retardataires [{string.Join(",", GroupCamera.Main.Stragglers.Select(c => c.DisplayName))}], {late.DisplayName} {late.Feet:F1} {late.State}, groupe {mid:F1}, montrée {shown:0.0} s, recouvre au pire {worst:0.000} de l'écran, portraits {HUD.TeamArea}");
+            Assert.Greater(shown, 2f, "la pastille du retardataire est montrée");
+            Assert.AreEqual(0f, worst, 0.001f, "la pastille ne recouvre jamais les portraits");
+        }
+
         [UnityTest] public IEnumerator Palier1_bots_passent_par_le_pont() { yield return PlayZone(0, 90f); }
         [UnityTest] public IEnumerator Palier2_Caleo_bot_pousse_les_rondins() { yield return PlayZone(1, 120f); }
         [UnityTest] public IEnumerator Palier3_bots_traversent_avec_les_langues() { yield return PlayZone(2, 240f); }
         [UnityTest] public IEnumerator Palier4_bots_se_camouflent_devant_les_serpents() { yield return PlayZone(3, 150f); }
+        /// <summary>
+        /// Des paliers 1 à 4, aucun bot ne reste planté loin de son but : Caléa attendait 8 m derrière les autres (Chrome, 24/12), ce
+        /// qui reculait l'image et collait les accroches dorées au bord haut. Un arrêt compte s'il dure et si le but est à plus de 3 m.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Paliers_1_a_4_aucun_bot_plante_loin_de_son_but([Values(1, 2, 3)] int essai)
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            Time.timeScale = essai;
+            const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            object Read(BotBrain b, string field) => typeof(BotBrain).GetField(field, Hidden)?.GetValue(b);
+            var last = new Dictionary<ChameleonCharacter, Vector3>();
+            var since = new Dictionary<ChameleonCharacter, float>();
+            var worst = new Dictionary<ChameleonCharacter, float>();
+            float start = Time.time;
+            while (!dir.zones[3].IsComplete && Time.time - start < 300f)
+            {
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    float gap = Vector3.ProjectOnPlane(c.Bot.CurrentOrder.point - c.Feet, Vector3.up).magnitude;
+                    bool moved = !last.TryGetValue(c, out var from) || Vector3.Distance(from, c.Feet) > 0.6f;
+                    if (moved || gap < 3f || c.IsRespawning) { last[c] = c.Feet; since[c] = Time.time; continue; }
+                    float still = Time.time - since[c];
+                    worst.TryGetValue(c, out float w);
+                    if (still > 2f && w <= 2f || still > w + 4f)
+                        Debug.Log($"M2_PLANTE {c.DisplayName} {c.Feet:F1} depuis {still:0.0} s, but {c.Bot.CurrentOrder.point:F1} « {c.Bot.Status} », chemin complet {Read(c.Bot, "pathComplete")}, "
+                                  + $"coin {Read(c.Bot, "corner")} de {string.Join(" ", ((Vector3[])Read(c.Bot, "corners")).Select(v => v.ToString("F1")))}, refus {Read(c.Bot, "refusedSince")}, bord {CameraFrameLimit.Held(c):0.00}");
+                    if (still > w) worst[c] = still;
+                }
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            string all = string.Join(", ", worst.Select(kv => $"{kv.Key.DisplayName} {kv.Value:0.0} s"));
+            Debug.Log($"M2_PLANTE bilan en {Time.time - start:0} s : {all}");
+            Assert.IsTrue(dir.zones[3].IsComplete, "paliers 3 et 4 terminés");
+            Assert.IsTrue(worst.Values.All(v => v < 3f), "aucun bot planté plus de 3 s loin de son but : " + all);
+        }
+
         /// <summary>
         /// Au format du navigateur (16:9), le bord de l'image retenait Caléo à 3 m du serpent caché pendant que l'équipe attendait à
         /// l'abri (Chrome, 22/12) : camouflage vidé, repéré, renvoyé en arrière. Il doit l'atteindre et l'assommer du premier coup.

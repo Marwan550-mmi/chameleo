@@ -583,3 +583,19 @@ Mesure avec quatre joueurs simulés lents (1,3 s de réaction, ils n'utilisent q
 - **À juger par de vraies personnes** : le combat est peut-être devenu trop facile. De vrais débutants réagissent moins régulièrement que ces joueurs simulés.
 - **Tests communs** : guidage, couleurs, lisibilité, réveil du gardien, 17 sur 17 ; gardien, personnalité, salle témoin, découverte, livre, avis, 24 sur 24.
 - **Build** : un essai allégé (deux tâches parallèles) a été arrêté au bout de 64 s, à la compilation du code : il restait 0,9 Go au PC, Unity en utilisait 4,5.
+
+## Map 2 : revue complète comme un débutant (24/12/2026)
+
+Map 2 filmée en entier dans Chrome (4 bots, 1280×720, une image toutes les 3 s) avec le build **intermédiaire** de cette nuit : 176 s, aucune chute, 105 à 155 images/s sur une RTX 4060. Les corrections ci-dessous n'y sont pas encore : elles ont été contrôlées dans l'éditeur.
+
+| Défaut constaté | Correction |
+|---|---|
+| Paliers 3 et 4 : l'herbe monte de 40 à 50 cm d'un coup à la jonction de deux terrains, sans que cela se voie. Un bot y restait planté 9 à 13 s, l'image reculait avec lui ; un joueur bute au même endroit | Trois rampes invisibles : montée vers les lianes, deux bords du passage vers les serpents. Plus long arrêt loin du but : 1,6 s |
+| La pastille d'un caméléon hors de l'image recouvrait les portraits de l'équipe | Elle reste au-dessus des portraits ; elle suit aussi les vrais bords de l'écran en 21:9 et en 4:3 |
+| Devant le serpent caché, l'image retenait encore Caléo jusqu'à 0,5 s | L'image recule un peu plus pendant ce coup seulement : 0,1 à 0,2 s |
+
+- **Essai rejeté** : faire enjamber 45 cm au lieu de 35 à tous les personnages réglait aussi le problème, mais ouvrait le pont-levis dressé et le socle bleu de la map 1 (deux tests en échec). La hauteur reste à 35 cm.
+- **Lotus et serpents** : les huit retouches demandées sont toujours là, aucune n'a été défaite.
+- **Tests dans l'éditeur** (bots et entrées simulées) : map 2, 39 sur 39. Nouveaux contrôles : bots plantés, pastille sur les portraits, petites marches sur les quatre maps.
+- **Il reste** des petites marches à l'écart du chemin (64 points sur 115 599 sur la map 2) : on les saute, elles ne bloquent personne.
+- **Non fait** : partie par de vraies personnes, vrais téléphones.

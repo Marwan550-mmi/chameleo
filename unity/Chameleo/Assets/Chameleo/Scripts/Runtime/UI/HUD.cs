@@ -743,6 +743,8 @@ namespace Chameleo
         }
 
         /// <summary>Caméléon éloigné du groupe (hors du cadrage) : une flèche à sa couleur au bord de l'écran, vers lui.</summary>
+        const float ArrowGap = 74f;                                     // rayon de la pastille, plus sa flèche
+
         void UpdateArrows()
         {
             var cam = GroupCamera.Main;
@@ -766,9 +768,15 @@ namespace Chameleo
                 if (v.z < 0f) dir = -dir;
                 if (dir.sqrMagnitude < 1e-4f) dir = Vector2.up;
                 dir.Normalize();
-                float hx = 960f - 110f, hy = 540f - 120f;
+                // bords de l'écran réel (en 21:9 ou en 4:3, le canevas est plus large ou plus haut que 1920×1080)
+                float unit = Mathf.Max(0.001f, arrows.lossyScale.x), halfW = Screen.width * 0.5f / unit, halfH = Screen.height * 0.5f / unit;
+                float hx = halfW - 110f, hy = halfH - 120f;
                 float k = Mathf.Min(hx / Mathf.Max(0.001f, Mathf.Abs(dir.x)), hy / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
-                a.anchoredPosition = dir * k;
+                Vector2 at = dir * k;
+                // jamais sur les portraits de l'équipe : la pastille d'un retardataire en bas de l'image cachait celui d'un autre joueur
+                if (TeamArea.width > 0f && at.x > (TeamArea.xMin * 2f - 1f) * halfW - ArrowGap && at.x < (TeamArea.xMax * 2f - 1f) * halfW + ArrowGap)
+                    at.y = Mathf.Max(at.y, (TeamArea.yMax * 2f - 1f) * halfH + ArrowGap);
+                a.anchoredPosition = at;
                 var arrow = a.Find("Fleche");
                 if (arrow)
                 {

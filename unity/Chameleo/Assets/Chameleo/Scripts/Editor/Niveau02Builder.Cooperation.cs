@@ -148,6 +148,20 @@ namespace Chameleo.EditorTools
                 var wall = Box("Corniche_" + i, root, (a + b) * 0.5f, new Vector3(0.2f, 6f, Vector3.Distance(a, b) + 0.15f), null, ground, true, Quaternion.LookRotation(b - a));
                 Object.DestroyImmediate(wall.GetComponent<MeshRenderer>());
             }
+            Ramps(root);
+        }
+
+        /// <summary>
+        /// Jonctions de terrains : l'herbe y monte de 40 à 50 cm d'un coup, sans que cela se voie. Un joueur butait dessus, un bot y restait
+        /// planté 12 s (24/12). Trois rampes invisibles : montée vers les lianes, bord gauche et bord droit du passage vers les serpents.
+        /// </summary>
+        static void Ramps(Transform root)
+        {
+            void Ramp(string name, Vector3 center, Vector3 size, Vector3 euler) =>
+                Object.DestroyImmediate(Box(name, root, center, size, null, ground, true, Quaternion.Euler(euler)).GetComponent<MeshRenderer>());
+            Ramp("Rampe_Passage_Est", new Vector3(12.72f, 4.244f, 81.7f), new Vector3(1.316f, 0.1f, 1.6f), new Vector3(0f, 0f, 24.2f));
+            Ramp("Rampe_Lianes", new Vector3(-11.3f, 3.69f, 60.571f), new Vector3(1.9f, 0.1f, 1.32f), new Vector3(-24.6f, 0f, 0f));
+            Ramp("Rampe_Passage_Droite", new Vector3(17.382f, 4.168f, 79.1f), new Vector3(1.181f, 0.1f, 2.4f), new Vector3(0f, 0f, -21.35f));
         }
 
         // ------------------------------------------------------------------ palier 6 : lotus

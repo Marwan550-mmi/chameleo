@@ -264,6 +264,12 @@ namespace Chameleo
             GameEvents.RaiseAllyPushed(this, by);
         }
 
+        /// <summary>
+        /// Hauteur enjambée sans sauter (m). Ne pas l'augmenter : à 0,45, on traverse le pont-levis dressé et le socle bleu de la map 1 (essai
+        /// du 24/12). Un ressaut d'herbe trop haut s'adoucit sur place par une rampe (Niveau02Builder.Ramps).
+        /// </summary>
+        public const float StepHeight = 0.35f;
+
         /// <summary>Monte les composants d'un personnage à partir de sa fiche (même code pour les quatre).</summary>
         public void Setup(CharacterDefinition def, CharacterStats commonStats)
         {
@@ -275,7 +281,7 @@ namespace Chameleo
             cc.height = 1f;
             cc.radius = 0.32f;
             cc.center = new Vector3(0f, 0.5f, 0f);
-            cc.stepOffset = 0.35f;
+            cc.stepOffset = StepHeight;
             cc.slopeLimit = 45f;
             cc.skinWidth = 0.03f;
             cc.minMoveDistance = 0f;
