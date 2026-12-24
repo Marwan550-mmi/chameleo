@@ -678,3 +678,21 @@ Map 3 filmée en entier dans Chrome (4 bots, 1280×720, une image toutes les 3 s
 - **Vrai risque corrigé** : cinq matériaux brillent aujourd'hui mais portaient le drapeau « émission noire », qui a déjà fait perdre leur lueur à ceux de la map 1 dans le build : cœurs colorés des finales (maps 2 et 3, salle témoin), glyphes de la salle témoin, cœur du cocon de la Lucioche. Drapeau corrigé dans les fichiers et dans les constructeurs.
 - **À savoir** : reconstruire la scène de la map 3 redemande la lueur des cristaux. Comparer les couleurs après une reconstruction.
 - **Tests** : `Coeur_de_la_finale_garde_sa_lueur` (maps 2 et 3) et `M1_Reperes_lumineux_ont_leur_emission`, 3 sur 3. Pas encore vu dans Chrome.
+
+## Map 1 : revue complète dans Chrome (24/12/2026)
+
+Map 1 filmée en entier dans Chrome (4 bots, 1280×720) avec le build **intermédiaire** de cette nuit : 102 s, aucune chute, aucune erreur.
+
+| Défaut constaté | Correction |
+|---|---|
+| Finale : le grand cristal restait gris alors que « les couleurs de la forêt se rallument ». Seul son socle de pierre changeait, en vert pâle | Le cristal prend sa couleur, le socle reste de pierre |
+| Palier 4 : la bulle de Caléa disait encore « Il plonge dans 3 s » pendant le plongeon | Vrai décompte : 3, 2, 1, « Il plonge ! » |
+
+- **Tests dans l'éditeur** : finale, victoire et décompte réussis ; pont-levis 1 à 4 joueurs réussi, y compris la note « 2/2 passés ».
+- **« 2/2 passés » pas vu dans Chrome** : les bots n'essaient jamais de passer à trois, donc la note ne s'affiche pas dans leur partie.
+- **Test intermittent** : `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` a échoué une fois en série, puis réussi 3 fois sur 3 seul. Piste non prouvée : l'esprit bouscule le caméléon que le test laisse à découvert.
+- **Pas vu dans Chrome** : les deux corrections ci-dessus.
+
+## Build final : essai sans fenêtre graphique (24/12/2026)
+
+Essai unique arrêté faute de mémoire au bout de quelques minutes, avant la fin de la compilation. `WebGL/` n'est donc **pas à jour** : le jeu publié n'a aucune des corrections de cette nuit.

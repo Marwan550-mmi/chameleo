@@ -77,6 +77,14 @@ namespace Chameleo
             return b;
         }
 
+        /// <summary>Change les mots d'une bulle déjà affichée (compte à rebours), sans la faire réapparaître ni la prolonger.</summary>
+        public void Reword(string message)
+        {
+            if (IsAlert || Message == message) return;
+            Message = message;
+            text.text = GameText.TintNames(message, true);
+        }
+
         /// <summary>Durée minimale pour lire une bulle à plusieurs devant la télévision (selon sa longueur).</summary>
         public static float ReadTime(string message) => Mathf.Min(ReadMax, ReadBase + ReadPerChar * (message?.Length ?? 0));
 

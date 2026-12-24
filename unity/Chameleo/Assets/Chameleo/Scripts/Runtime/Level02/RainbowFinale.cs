@@ -118,7 +118,7 @@ namespace Chameleo.Level02
         /// </summary>
         public IEnumerator Celebrate(float length, bool music)
         {
-            if (coloredMaterial) foreach (var r in sourceRenderers) if (r) r.sharedMaterial = coloredMaterial;
+            ColourSource();
             if (music) AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
             FxFactory.Burst(FxKind.Confetti, source.position + Vector3.up, Color.white, 2f);
             GroupCamera.Shake(0.12f, 0.35f);
@@ -148,6 +148,20 @@ namespace Chameleo.Level02
             foreach (var g in gems)
                 if (g) { FxFactory.Burst(FxKind.Sparkle, g.position, Color.white, 1.4f); Destroy(g.gameObject); }
             RainbowProgress = 1f;
+        }
+
+        /// <summary>Le cristal prend sa couleur, son socle de pierre reste de pierre. Quand l'objet a deux matières, la première est le
+        /// socle : on ne changeait qu'elle, et le cœur de la forêt restait gris au milieu de la fête.</summary>
+        void ColourSource()
+        {
+            if (!coloredMaterial) return;
+            foreach (var r in sourceRenderers)
+            {
+                if (!r) continue;
+                var mats = r.sharedMaterials;
+                for (int i = mats.Length > 1 ? 1 : 0; i < mats.Length; i++) mats[i] = coloredMaterial;
+                r.sharedMaterials = mats;
+            }
         }
 
         float nextStage;

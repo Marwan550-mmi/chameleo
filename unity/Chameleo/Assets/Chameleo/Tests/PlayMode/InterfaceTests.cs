@@ -476,6 +476,9 @@ namespace Chameleo.Tests
             Shoot(cam, target, "Victoire_" + scene);
             cam.targetTexture = null;
             Object.Destroy(target);
+            var finale = dir.zones.OfType<Level02.RainbowFinale>().First();
+            foreach (var r in finale.sourceRenderers)
+                Assert.IsFalse(r.sharedMaterials.Any(m => m && m.name.Contains("Eteint")), "le cristal de la finale a pris sa couleur");
             string said = $"{dir.zones.Length - 1} sur {dir.zones.Length - 1}";
             Assert.IsTrue(Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None).Any(t => t.text == said), $"le bilan dit « {said} »");
         }

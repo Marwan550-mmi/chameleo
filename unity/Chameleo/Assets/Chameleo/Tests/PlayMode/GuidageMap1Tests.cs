@@ -49,6 +49,38 @@ namespace Chameleo.Tests
         static bool Opaque(Renderer r) => r.enabled && r.gameObject.activeInHierarchy && r.sharedMaterials.All(m => m && m.renderQueue < 2500
             && (!m.HasProperty("_BaseColor") || m.GetColor("_BaseColor").a > 0.99f));
 
+        /// <summary>La bulle de Caléa décompte avec l'esprit : jamais « 3 s » alors qu'il plonge déjà (vu dans Chrome le 24/12).</summary>
+        [UnityTest, Timeout(200000)]
+        public IEnumerator M1_Calea_decompte_vraiment_le_plongeon()
+        {
+            yield return Load();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(Esprit, true);
+            var spirit = ((ShelterCrossing)dir.zones[Esprit]).predator;
+            yield return TestKit.WaitUntil(() => spirit.IsDangerActive && spirit.TimeToDive > 2.6f && spirit.TimeToDive < 3.4f, 30f);
+            var calea = ChameleonCharacter.Find(CharacterId.Calea);
+            spirit.Anticipate(6f, calea);
+            WorldBubble Bubble() => Object.FindObjectsByType<WorldBubble>(FindObjectsSortMode.None).FirstOrDefault(b => b.Message.StartsWith("Il plonge"));
+            Assert.IsNotNull(Bubble(), "Caléa prévient");
+            var said = new List<string>();
+            string late = null;
+            while (!spirit.IsDiving && spirit.IsDangerActive)
+            {
+                yield return null;
+                var b = Bubble();
+                if (!b) break;                                               // une autre phrase de Caléa a pris la place
+                if (!said.Contains(b.Message)) said.Add(b.Message);
+                if (spirit.TimeToDive < 1.4f && b.Message.Contains("3 s")) late = $"{b.Message} à {spirit.TimeToDive:0.0} s du plongeon";
+            }
+            yield return null; yield return null;                              // la bulle se met à jour en fin d'image
+            Debug.Log("M1_DECOMPTE " + string.Join(" | ", said));
+            Assert.IsNull(late, late);
+            Assert.GreaterOrEqual(said.Count, 3, "le compte descend : " + string.Join(" | ", said));
+            var last = Bubble();
+            if (last) Assert.AreEqual("Il plonge !", last.Message, "pendant le plongeon");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator M1_Esprit_lucioche_opaque_qui_plonge()
         {

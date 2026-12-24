@@ -275,7 +275,21 @@ namespace Chameleo
         {
             revealedUntil = Time.time + duration;
             WorldBubble.ShowAlert(shadow.gameObject.activeSelf ? shadow : transform, duration, 1.4f);
-            WorldBubble.Say(by, IsWarning || IsDiving ? "Il plonge !" : $"Il plonge dans {TimeToDive:0} s", duration);
+            told = WorldBubble.Say(by, toldText = DiveText(), duration);
+        }
+
+        WorldBubble told;
+        string toldText;
+
+        string DiveText() => IsDiving || TimeToDive < 0.5f ? "Il plonge !" : $"Il plonge dans {Mathf.Max(1, Mathf.RoundToInt(TimeToDive))} s";
+
+        /// <summary>La bulle de Caléa décompte pour de vrai : elle annonçait encore « 3 s » pendant le plongeon. Elle s'arrête à
+        /// « Il plonge ! », ou si une autre phrase a pris sa place.</summary>
+        void LateUpdate()
+        {
+            if (!told) return;
+            if (!Hunting || told.Message != toldText || toldText == "Il plonge !") { told = null; return; }
+            told.Reword(toldText = DiveText());
         }
 
         public bool Threatens(Vector3 position, float horizon) =>
