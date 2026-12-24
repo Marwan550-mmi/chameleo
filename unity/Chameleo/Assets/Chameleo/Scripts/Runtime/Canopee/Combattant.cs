@@ -21,6 +21,8 @@ namespace Chameleo.Canopee
 
         public Vector3 Position => body.transform.position;
         public Vector3 Heart => Position + Vector3.up * body.Height * 0.5f;
+        /// <summary>Course en cours (m/s, au sol) : Venon vise là où l'équipe va.</summary>
+        public Vector3 Drift => velocity;
         public bool Airborne => height > AirborneAt;
         public bool Domed => Time.time < domeUntil;
         public bool Vigilant => Time.time < sightUntil;

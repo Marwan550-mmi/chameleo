@@ -133,8 +133,9 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// Quatre joueurs simulés : lents (ils répondent 1,3 s après l'appel de leur pouvoir) ou absents (aucune touche). Le combat doit
-        /// toujours se terminer ; la durée des lents donne une idée d'un groupe débutant, sans la prouver.
+        /// Quatre joueurs simulés : lents (ils répondent 0,9 à 2,1 s après l'appel de leur pouvoir, voient un danger 0,6 s après son annonce,
+        /// sautent la queue avec une erreur de ±0,35 s, et l'un des quatre tire parfois du mauvais côté) ou absents (aucune touche). Le combat
+        /// doit toujours se terminer ; la durée des lents donne une idée d'un groupe débutant, sans la prouver.
         /// </summary>
         [UnityTest, Timeout(900000)]
         public IEnumerator M4_Combat_quatre_joueurs([Values("lents", "absents")] string groupe)
@@ -151,6 +152,8 @@ namespace Chameleo.Tests
             var inputs = new Dictionary<CharacterId, ProgrammableInputSource>();
             foreach (var c in ChameleonCharacter.All) c.SetHumanInput(inputs[c.Id] = new ProgrammableInputSource(ControllerKind.Phone));
             var since = new float[4];
+            var reply = new float[4];
+            var hand = new SlowHand(hero);
             float start = Time.time, alone = 0f, idle = 0f;
             var acts = new Dictionary<CombatVenon.Acte, float>();
             var waits = new List<(float time, CombatVenon.Acte act, float at)>();                    // attentes : personne n'a rien d'utile à faire
@@ -162,13 +165,16 @@ namespace Chameleo.Tests
                     int i = (int)pair.Key;
                     bool asked = hero.IsAsked(pair.Key);
                     any |= asked;
+                    if (asked && since[i] <= 0f) reply[i] = Random.Range(0.9f, 2.1f);
                     since[i] = asked ? since[i] + Time.deltaTime : 0f;
-                    pair.Value.Power = groupe == "lents" && since[i] > 1.3f && Mathf.Repeat(since[i], 0.6f) < 0.3f;
+                    pair.Value.Power = groupe == "lents" && since[i] > reply[i] && Mathf.Repeat(since[i], 0.6f) < 0.3f;
                 }
+                if (groupe == "lents") hand.Steer(inputs);                                         // sans joystick, le jeu esquiverait à leur place
                 if (any) alone += Time.deltaTime;
                 if (!fight) { yield return null; continue; }
                 acts.TryGetValue(fight.Act, out float spent);
                 acts[fight.Act] = spent + Time.deltaTime;
+                any |= hero.JumpAt > Time.time || hero.Threats.Exists(t => t.radius > 3f);               // une morsure à esquiver, la queue à sauter
                 if (!any) idle += Time.deltaTime;
                 else { if (idle > 2f) waits.Add((idle, fight.Act, Time.time - start - idle)); idle = 0f; }
                 yield return null;
@@ -179,6 +185,54 @@ namespace Chameleo.Tests
             Debug.Log($"MAP4 COMBAT attentes {groupe} (plus de 2 s, la fin à part) : " + string.Join(", ", waits.OrderByDescending(w => w.time).Select(w => $"{w.time:0.0} s à {w.at:0} s ({w.act})")));
             Assert.IsTrue(dir.LevelFinished, "jamais bloqué, même sans réponse");
             Assert.AreEqual(6, fight.Hits);
+        }
+
+        /// <summary>Quatre pouces de débutants sur les joysticks du combat.</summary>
+        class SlowHand
+        {
+            const float Late = 0.6f, JumpError = 0.35f, WrongTurn = 0.7f, Margin = 1.2f;
+            readonly Combattant hero;
+            readonly System.Random dice = new System.Random() /* maladresses différentes à chaque essai */;
+            readonly Dictionary<Vector3, float> seen = new Dictionary<Vector3, float>();
+            readonly Vector3 center;
+            float plannedFor = -1f, jumpAt = -1f, wrongUntil, nextDoubt;
+            CharacterId wrong;
+
+            public SlowHand(Combattant fighter) { hero = fighter; center = fighter.Position; }
+
+            public void Steer(Dictionary<CharacterId, ProgrammableInputSource> inputs)
+            {
+                float now = Time.time;
+                Vector3 flee = Vector3.zero;
+                foreach (var gone in seen.Keys.Where(k => !hero.Threats.Exists(t => t.at == k)).ToArray()) seen.Remove(gone);
+                foreach (var t in hero.Threats)
+                {
+                    if (!seen.TryGetValue(t.at, out float at)) seen[t.at] = at = now;
+                    if (now - at < Late) continue;
+                    Vector3 d = Vector3.ProjectOnPlane(hero.Position - t.at, Vector3.up);
+                    if (d.magnitude < t.radius + Margin) flee += (d.sqrMagnitude > 0.05f ? d.normalized : Vector3.right) + (center - hero.Position) * 0.05f;
+                }
+                Vector3 to = Vector3.ProjectOnPlane((hero.Prey ?? center) - hero.Position, Vector3.up);
+                Vector3 wish = flee.sqrMagnitude > 0.01f ? flee.normalized : to.magnitude > (hero.Prey.HasValue ? hero.PunchReach - 1.2f : 2f) ? to.normalized : Vector3.zero;
+                if (now > nextDoubt)                                                          // l'un d'eux part du mauvais côté un court instant
+                {
+                    nextDoubt = now + 2.5f;
+                    wrong = (CharacterId)dice.Next(4);
+                    wrongUntil = now + WrongTurn;
+                }
+                if (hero.JumpAt > 0f && !Mathf.Approximately(hero.JumpAt, plannedFor))
+                {
+                    plannedFor = hero.JumpAt;
+                    jumpAt = hero.JumpAt - 0.2f + ((float)dice.NextDouble() * 2f - 1f) * JumpError;
+                }
+                bool jump = jumpAt > 0f && now >= jumpAt && now < jumpAt + 0.15f;
+                foreach (var pair in inputs)
+                {
+                    Vector2 stick = CharacterMotor.WorldToInput(wish);
+                    pair.Value.Move = pair.Key == wrong && now < wrongUntil ? -stick : stick;
+                    pair.Value.Jump = jump && pair.Key == CharacterId.Caleon;
+                }
+            }
         }
 
         /// <summary>Photo de ce que voit la caméra. Sans fenêtre, pas de capture d'écran : la caméra seule, donc sans les textes ni les sceaux.</summary>

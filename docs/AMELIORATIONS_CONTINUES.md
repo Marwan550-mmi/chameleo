@@ -599,3 +599,27 @@ Map 2 filmée en entier dans Chrome (4 bots, 1280×720, une image toutes les 3 s
 - **Tests dans l'éditeur** (bots et entrées simulées) : map 2, 39 sur 39. Nouveaux contrôles : bots plantés, pastille sur les portraits, petites marches sur les quatre maps.
 - **Il reste** des petites marches à l'écart du chemin (64 points sur 115 599 sur la map 2) : on les saute, elles ne bloquent personne.
 - **Non fait** : partie par de vraies personnes, vrais téléphones.
+
+## Combat final : la menace remonte (24/12/2026)
+
+Le réglage précédent (83 s, 0 blessure) était trop facile pour un boss final. Les quatre joueurs simulés ont aussi été rendus plus maladroits : pouvoir donné 0,9 à 2,1 s après l'appel, danger vu 0,6 s après son annonce, saut de la queue avec ±0,35 s d'erreur, l'un d'eux tire par moments du mauvais côté. Avant, sans joystick, le jeu esquivait à leur place : le « 0 blessure » venait en partie de là.
+
+| Acte | Ce qui change |
+|---|---|
+| 1, apprendre | Rien : une morsure, puis une feinte et une morsure |
+| 2, surprendre | Une à deux petites boules de plus, visées là où l'équipe court. La queue traverse enfin toute l'arène (elle s'arrêtait à la moitié). Au deuxième coup, elle revient en sens inverse, et Venon mord avant de cracher la grande boule |
+| 3, tendu | Venon plonge dans la brume et ressort sur un côté pour mordre : une fois, puis deux de suite. Le dernier coup demande d'arrêter deux charges |
+
+- **Toujours annoncé** : cercle, zone ou couloir rouge au sol avant chaque attaque. L'appel de Caléon arrive plus tôt pour la grande boule et la charge.
+- **Un groupe en difficulté est aidé** : après une ouverture manquée ou une reprise, les attaques en plus disparaissent et la grande boule ralentit.
+- **Réglage rejeté** : sans cette aide, des groupes simulés montaient à 220 et 247 s, avec 20 blessures et 3 reprises.
+
+| Joueurs simulés, réglage final | Résultat |
+|---|---|
+| Lents, 6 parties | 103 à 133 s, 3 à 6 blessures, 0 reprise |
+| Aucun appui | 397 s, 15 blessures, 2 reprises, jamais bloqué |
+
+- **Plus longue attente sans rien à faire** : 4,7 s.
+- **Tests dans l'éditeur** : finale, scène et paliers 1 et 4 de la map 4, 4 sur 4 ; fusion, 8 sur 8. Paliers 2 et 3 non rejoués, ils n'ont pas changé.
+- **Pas vu dans Chrome** : photos prises par la caméra du jeu dans l'éditeur.
+- **À juger par de vraies personnes** : ces joueurs simulés ne prouvent ni que le combat est amusant, ni qu'il est bien dosé.
