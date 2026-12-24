@@ -256,13 +256,14 @@ namespace Chameleo.EditorTools
             z.garden = At("Jardin", z.transform, V(0f, 36.2f, 0.55f));
             z.veil = Reveal("Champignons_Caches", z.transform, new Vector3(0f, 2.2f, 41f));
             z.leaf = Tread("INT_Feuille_Lune", z.transform, new Color(0.45f, 0.7f, 1f));
+            z.leaf.transform.position = new Vector3(3f, PlateauY + 0.04f, 46.2f);   // au bord de la falaise : l'équipe séparée tient dans un cadre plus serré
             z.flower = U("INT_Fleur_Lune", z.transform);
             z.flowerGlow = Glowing(z.flower);
             z.bell = Force("Tige_De_Lune", z.transform, new Vector3(0f, PlateauY + 0.9f, 48f), 1.3f, z.flowerGlow);
             z.caleoStand = At("Place_Caleo", z.transform, V(-0.3f, 46f, PlateauY));
             z.moonLight = Niveau03Builder.PointLight("Clair_De_Lune", z.transform, new Vector3(0f, 12.6f, 44.6f), new Color(0.7f, 0.84f, 1f), 0.6f, 24f);
             z.underCliff = At("Sous_Falaise", z.transform, V(0f, 40.2f, 0.55f));
-            z.cameraOffset = new Vector3(0f, 12.5f, -9f);          // la falaise : ceux du haut et Caléane, restée en bas, dans la même image
+            z.cameraOffset = new Vector3(0f, 10.5f, -12f);         // la falaise vue de face : ceux du haut et Caléane, restée en bas, dans la même image, plus grands que vus de dessus
             z.cameraFramesHeights = true;
             z.coopSpreadBonus = 10f;         // recul maximal 2,1 : 9 m de falaise plus la distance à la feuille
             return z;
@@ -283,7 +284,7 @@ namespace Chameleo.EditorTools
                     return new Tremplin { model = m, renderers = R(m), top = top };
                 }).ToArray(),
                 foot = At("Pied_" + side, zone, V(x * 0.92f, 38.7f, 0.55f)),
-                landing = At("Arrivee_" + side, zone, V(x * 0.85f, 47.2f, PlateauY)),
+                landing = At("Arrivee_" + side, zone, V(x * 0.85f, 46.4f, PlateauY)),
                 poison = Danger("Poison_" + side, zone, new Vector3(x, 1.6f, 40.6f), "champignon vénéneux"),
                 stem = stem,
             };

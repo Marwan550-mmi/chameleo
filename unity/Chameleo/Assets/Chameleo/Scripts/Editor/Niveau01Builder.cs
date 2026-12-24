@@ -208,7 +208,12 @@ namespace Chameleo.EditorTools
                 EditorUtility.SetDirty(m);
             }
             foreach (var r in level.GetComponentsInChildren<Renderer>(true))
-                if (r.sharedMaterials.Any(x => x && x.name == "M_Brume_Rayon")) r.shadowCastingMode = ShadowCastingMode.Off;
+                if (r.sharedMaterials.Any(x => x && x.name == "M_Brume_Rayon"))
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    // celui du Gardien tombait entre la caméra et l'équipe : il voilait les caméléons et la combinaison à lire
+                    if (r.name == "REP_Rai_Lumiere_05") r.transform.position = W(101f, 6.5f, -0.2f);
+                }
         }
 
         static void SetupLighting1()

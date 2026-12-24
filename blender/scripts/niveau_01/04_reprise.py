@@ -174,7 +174,7 @@ def details(ground):
 
 def sunbeams(ground):
     made = 0
-    for x, y in ((3.0, 6.5), (27.0, 4.5), (39.0, 6.0), (73.0, 4.5), (93.0, -4.5), (116.0, 6.0)):
+    for x, y in ((3.0, 6.5), (27.0, 4.5), (39.0, 6.0), (73.0, 4.5), (101.0, 6.5), (116.0, 6.0)):
         h = ground.hit(x, y, 2.0)
         z = h[0].z if h else 0.0
         mb = P.beam_builder(17.0, 2.6, 1.1, sides=8, mat=0)

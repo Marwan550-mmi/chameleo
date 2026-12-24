@@ -26,7 +26,7 @@ namespace Chameleo.Tests
             for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 var s = SceneManager.GetSceneAt(i);
-                if (s != empty && s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
+                if (s != empty && s.isLoaded && !s.name.StartsWith("InitTestScene")) yield return SceneManager.UnloadSceneAsync(s);
             }
             if (ScreenFader.Instance) yield return ScreenFader.Instance.Fade(0f, 0.01f);
         }
@@ -62,6 +62,34 @@ namespace Chameleo.Tests
             return !c.IsRespawning && v.z > 0f && v.y > 0f && area.width > 0f && area.Contains(new Vector2(v.x, v.y));
         }
 
+        /// <summary>Hauteur à l'écran (pixels, télé de 1080 lignes) d'un caméléon debout.</summary>
+        static float ScreenHeight(ChameleonCharacter c)
+        {
+            var cam = Camera.main;
+            return (cam.WorldToViewportPoint(c.Feet + Vector3.up * 1.2f).y - cam.WorldToViewportPoint(c.Feet).y) * 1080f;
+        }
+
+        /// <summary>Photo prise par la caméra du jeu, dans Logs/Map4 (hors dépôt).</summary>
+        static void Photo(string name)
+        {
+            var cam = Camera.main;
+            var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+            var previous = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = previous;
+            var active = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            RenderTexture.active = active;
+            string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Logs/Map4"));
+            System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, name + ".jpg"), tex.EncodeToJPG(88));
+            Object.Destroy(tex);
+            rt.Release();
+        }
+
         static IEnumerator PlayZone(int index, float timeout)
         {
             yield return LoadLevel();
@@ -71,7 +99,7 @@ namespace Chameleo.Tests
             Time.timeScale = 3f;
             var zone = dir.zones[index];
             float start = Time.time;
-            float hidden = 0f, covered = 0f;
+            float hidden = 0f, covered = 0f, split = 0f, sizes = 0f, smallest = 999f, shot = 999f;
             var who = new Dictionary<string, float>();
             var falls = new List<string>();
             var outside = new HashSet<ChameleonCharacter>();
@@ -83,6 +111,16 @@ namespace Chameleo.Tests
                 if (lost.Count > 0) hidden += Time.deltaTime;
                 if (Time.time - start > 3f && ChameleonCharacter.All.Any(UnderPortraits)) covered += Time.deltaTime;
                 var now = new HashSet<ChameleonCharacter>(lost);
+                // l'équipe séparée par une hauteur : c'est là que la caméra recule le plus
+                var standing = ChameleonCharacter.All.Where(c => !c.IsRespawning).ToList();
+                if (Time.time - start > 3f && standing.Count == 4 && standing.Max(c => c.Feet.y) - standing.Min(c => c.Feet.y) > 5f)
+                {
+                    float px = standing.Min(ScreenHeight);
+                    split += Time.deltaTime;
+                    sizes += px * Time.deltaTime;
+                    smallest = Mathf.Min(smallest, px);
+                    if (px < shot * 0.93f) { shot = px; Photo($"palier{index + 1}_plus_petit"); }
+                }
                 foreach (var c in lost)
                 {
                     if (!outside.Contains(c))
@@ -100,6 +138,7 @@ namespace Chameleo.Tests
             GameEvents.CharacterFell -= Fell;
             string status = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot.Status} »"));
             Debug.Log($"MAP4 PALIER {zone.index} ({zone.title}) : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — chutes {dir.Falls} [{string.Join(" ; ", falls)}] — quelqu'un sous les portraits {covered:0.0} s, hors image {hidden:0.0} s [{string.Join(", ", who.Select(w => $"{w.Key} {w.Value:0.0} s"))}] — {status}");
+            if (split > 0f) Debug.Log($"MAP4 TAILLE palier {zone.index} : équipe séparée {split:0} s, plus petit caméléon {sizes / split:0.0} px en moyenne, {smallest:0.0} px au pire (télé 1080)");
             Assert.Less(hidden, 2.5f, "les quatre restent à l'image");
             Assert.IsTrue(zone.IsComplete, $"map 4, palier {zone.index} « {zone.title} » non terminé par les bots. État : {status}");
         }

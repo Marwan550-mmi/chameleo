@@ -297,6 +297,16 @@ namespace Chameleo.Tests
             Assert.Less(branchBeacon.Shown, 0.1f, "le levier tiré s'éteint");
         }
 
+        /// <summary>Les rais de lumière tombent derrière le chemin : aucun ne voile l'équipe ni ce qu'elle doit lire (caméra côté x positif).</summary>
+        [UnityTest]
+        public IEnumerator M1_Rais_de_lumiere_derriere_le_chemin()
+        {
+            yield return Load();
+            var beams = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("REP_Rai_Lumiere")).ToArray();
+            Assert.IsNotEmpty(beams, "la forêt a ses rais de lumière");
+            foreach (var b in beams) Assert.Less(b.transform.position.x, -3f, $"{b.name} tombe derrière le chemin");
+        }
+
         // ------------------------------------------------------------------ buissons de camouflage
 
         /// <summary>
@@ -329,6 +339,8 @@ namespace Chameleo.Tests
 
             foreach (var c in ChameleonCharacter.All)
             {
+                // les essais à découvert durent 1,4 s : on les commence loin d'un plongeon, qui ramènerait ce caméléon au point de contrôle
+                yield return TestKit.WaitUntil(() => !c.IsRespawning && !spirit.IsDiving && spirit.TimeToDive > 2.6f, 20f);
                 var own = colored.Single(b => b.owner == c.Id);
                 yield return Put(c, own.transform.position);
                 Assert.IsTrue(spirit.IsHidden(c), $"{c.DisplayName} est caché dans son buisson ({own.name})");

@@ -26,7 +26,7 @@ namespace Chameleo.Tests
             for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 var s = SceneManager.GetSceneAt(i);
-                if (s != empty && s.isLoaded) yield return SceneManager.UnloadSceneAsync(s);
+                if (s != empty && s.isLoaded && !s.name.StartsWith("InitTestScene")) yield return SceneManager.UnloadSceneAsync(s);
             }
         }
 

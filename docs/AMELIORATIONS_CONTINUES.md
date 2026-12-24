@@ -728,3 +728,26 @@ Build **intermédiaire** de cette nuit, 1280×720, 4 bots, un seul onglet par pa
 - `M1_Esprit_lucioche_opaque_qui_plonge` et `M1_Calea_decompte_vraiment_le_plongeon` échouaient selon le moment : les bots finissaient le palier avant le plongeon attendu, et l'esprit cessait de chasser. Les bots restent maintenant immobiles.
 - `Carte_d_epreuve_ne_cache_pas_l_equipe` (salle témoin, aucune des quatre maps) regardait la carte une seule fois, 0,6 s après le déplacement. Elle a maintenant 1,5 s pour se dégager.
 - Rejoués 5 fois de suite : tout réussi. `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon` reste intermittent, non corrigé.
+
+## Map 1 : l'équipe voilée devant le Gardien, et le test des buissons (24/12/2026)
+
+| Défaut constaté | Correction |
+|---|---|
+| Palier du Gardien : un rai de lumière tombait entre la caméra et l'équipe ; il pâlissait les caméléons et la combinaison à lire | Ce rai tombe maintenant derrière le chemin, au-dessus du ravin ; les cinq autres n'ont pas bougé |
+| Test des buissons de couleur : échec de temps en temps | Le test promène exprès chaque caméléon à découvert ; si l'esprit plongeait à cet instant, le caméléon était ramené au point de contrôle, à 7,5 m du buisson. Les essais commencent maintenant loin d'un plongeon |
+
+- **Un joueur peut-il subir le défaut des buissons ?** Non. Séquence rejouée à 15 moments du cycle : les 4 échecs sont tous des caméléons renvoyés au point de contrôle, donc loin du buisson. Un caméléon qui se camoufle dans un buisson vert 0,15 s avant le plongeon est épargné.
+- **Tests** : lisibilité de la map 1, 9 sur 9, dont un contrôle qui interdit un rai devant le chemin.
+- **À faire avec les fichiers de Marwan** : l'écume au pied des cascades (`M_Ecume`) est un aplat crème presque sans relief aux paliers 5 et 6. Matière réservée, non modifiée.
+
+## Map 4 : caméléons plus grands au jardin de lune (24/12/2026)
+
+| | Avant | Après |
+|---|---|---|
+| Plus petit caméléon quand la falaise sépare l'équipe (télé de 1080 lignes) | 27 px en moyenne, 25 au pire | 39 px en moyenne, 35 au pire |
+| Temps hors de l'image, ou sous les portraits | 0 s (6 passages) | 0 s (12 passages) |
+
+- La feuille de lune passe de 4,8 m à 1,8 m du bord de la falaise, les arrivées de 2,8 à 2 m : les deux groupes sont plus proches à l'écran.
+- La caméra regarde la falaise plus de face (41° au lieu de 54°) : les caméléons ne sont plus écrasés par la vue de dessus. Elle ne recule pas davantage.
+- La mesure et une photo du pire moment sont maintenant faites à chaque test du palier.
+- **À juger sur une vraie télé** : 39 px restent petits. Aller plus loin demande une falaise moins haute, donc un nouveau modèle.
