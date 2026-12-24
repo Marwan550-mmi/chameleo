@@ -41,7 +41,7 @@ namespace Chameleo.Canopee
         public Light moonLight;
         public float window = 13f, plateauY = 9f;
 
-        const float Reach = 2.6f, Upright = 38f, HopTime = 0.62f, HopArc = 1.9f, LastArc = 2.4f, RefusalGap = 1.2f, Blinking = 3f, SplitZoom = 0.4f;
+        const float Reach = 2.6f, Upright = 38f, HopTime = 0.62f, HopArc = 1.9f, LastArc = 2.4f, RefusalGap = 1.2f, Blinking = 3f, SplitZoom = 0.6f;
 
         public bool Lit { get; private set; }
         public int PoisonedChain { get; private set; } = -1;

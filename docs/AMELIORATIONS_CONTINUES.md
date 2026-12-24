@@ -547,3 +547,20 @@ L'ancienne map reste dans `Art/Niveau04` et dans l'archive de scènes. Formes : 
 - **Le jeu publié dans `WebGL/` n'est pas à jour** : il date d'avant ces changements.
 - **Fluidité de la map 4 entière dans Chrome** (version intermédiaire, RTX 4060) : 207 s, aucune chute, 120 à 230 images/s en moyenne ; le creux du palier 1 n'apparaît que pendant le chargement, deux à-coups de 100 et 130 ms au palier 2. Un PC moins puissant n'a pas été mesuré.
 - **Non fait** : partie par de vraies personnes, vrais téléphones.
+
+## Map 4 : ce qu'un débutant ne comprenait pas (24/12/2026)
+
+| Défaut constaté | Correction |
+|---|---|
+| Palier 4 : les branches qui tombent s'annonçaient par des cercles presque invisibles sur le lotus vert | La place exacte de la chute se dessine en rouge et se remplit jusqu'à l'impact : plusieurs secondes avant avec Caléa, 1,2 s sans elle |
+| Palier 1 : rien ne montrait où l'eau était retenue | L'eau suinte entre les rochers fendus et la caméra y jette un œil quand l'équipe approche (au plus tard après 7 s) |
+| Palier 2 : Caléane passait encore sous les portraits ou hors de l'image, un essai sur six | Recul supplémentaire de 0,4 à 0,6 ; la grande fleur, but du palier, est maintenant entière à l'image |
+| Palier 3 : la rivière s'arrêtait net au-dessus du vide | Rivière élargie, son bord n'apparaît plus |
+| Palier 4 : le dessus du lotus était un aplat vert | Nervures et quartiers nuancés |
+
+- **Tests dans l'éditeur** (bots et entrées simulées) : paliers, finale et objectifs de la map 4 réussis, sans chute ; après le dernier réglage de caméra, palier 2 rejoué 12 fois, 0 s sous les portraits et 0 s hors de l'image.
+- **Maps 1 à 3 après les changements communs** : map 1, 38 sur 38 ; map 2, 31 sur 31 ; map 3, 34 sur 34.
+- **Tests communs** : le test du pouvoir de Caléa attendait encore 8 m et 5 s ; il suit maintenant la règle du jeu (10 m, 7 s). Il échouait déjà avant ces travaux.
+- **À éclaircir** : deux tests de la map 2 (regard des serpents, repère de couleur) ont échoué dans une longue série, mais réussissent lancés seuls, avant comme après ces travaux. Cause non trouvée.
+- **À juger sur une vraie télé** : au palier 2, les personnages sont petits quand la falaise sépare l'équipe. C'est le prix pour garder tout le monde à l'image.
+- **Pas vu dans Chrome** : photos prises par la caméra du jeu dans l'éditeur, sans les textes ni les portraits.

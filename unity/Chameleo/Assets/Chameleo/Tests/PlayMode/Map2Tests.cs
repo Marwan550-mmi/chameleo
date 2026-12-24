@@ -139,20 +139,20 @@ namespace Chameleo.Tests
         }
 
         [UnityTest]
-        public IEnumerator Anticipation_de_Calea_signale_les_dangers_a_8_metres_pendant_5_secondes()
+        public IEnumerator Anticipation_de_Calea_signale_les_dangers_a_10_metres_pendant_7_secondes()
         {
             TestKit.FlatGround();
             var calea = TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.05f, 0f), out var input);
             var near = TestKit.Empty("Danger_7m", new Vector3(0f, 0.5f, 7f)).AddComponent<DangerMarker>();
-            var far = TestKit.Empty("Danger_9m", new Vector3(0f, 0.5f, 9f)).AddComponent<DangerMarker>();
+            var far = TestKit.Empty("Danger_12m", new Vector3(0f, 0.5f, 12f)).AddComponent<DangerMarker>();
             yield return TestKit.Wait(0.3f);
             yield return TestKit.Press(b => input.Power = b);
             Assert.That(near.AnticipatedUntil, Is.GreaterThan(Time.time), "danger à 7 m signalé");
-            Assert.That(far.AnticipatedUntil, Is.LessThan(Time.time), "danger à 9 m ignoré");
+            Assert.That(far.AnticipatedUntil, Is.LessThan(Time.time), "danger à 12 m ignoré");
             Assert.IsTrue(WorldBubble.HasAlert(near.transform), "bulle « ! »");
             Assert.That(calea.Power.CooldownRemaining, Is.EqualTo(10f).Within(0.1f));
-            yield return TestKit.Wait(5.1f);
-            Assert.IsFalse(calea.Power.IsActive, "durée 5 s");
+            yield return TestKit.Wait(7.1f);
+            Assert.IsFalse(calea.Power.IsActive, "durée 7 s");
         }
 
         /// <summary>Règle de la refonte (décembre 2026) : dôme collectif de 3,2 m, 4 coups au total, 6 s, recharge 14 s.</summary>

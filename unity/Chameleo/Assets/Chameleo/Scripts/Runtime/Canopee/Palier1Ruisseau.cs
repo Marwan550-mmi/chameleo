@@ -21,6 +21,7 @@ namespace Chameleo.Canopee
         public WaterVolume water;
         public float dryY = -2.15f, fullY = -0.22f, fillTime = 5f;
 
+        const float SeepEvery = 0.55f, PeekAfter = 1.2f, PeekNear = 10f, PeekLatest = 7f, PeekTime = 3f, PeekPull = 0.75f;
         const float Trickle = 0.16f, HeldOnly = 0.62f, GateOpen = -1.9f, Caught = 0.45f, PadSolid = 0.93f;
 
         public bool Broken { get; private set; }
@@ -30,7 +31,8 @@ namespace Chameleo.Canopee
         public override int StepsDone => (Broken ? 1 : 0) + (Woken ? 1 : 0) + (Risen ? 1 : 0);
         bool GateHeld => Risen || corollas.Length > 0 && Array.TrueForAll(corollas, c => c.IsPressed);
 
-        float gateK, flowK, bloom;
+        float gateK, flowK, bloom, nextSeep;
+        bool shown;
         Vector3 gateRest;
         Vector3[] padRest, budRest;
 
@@ -44,6 +46,27 @@ namespace Chameleo.Canopee
             Cue.Show(jet, false);
             Cue.Show(stream, false);
             Apply();
+        }
+
+        /// <summary>L'eau suinte entre les rochers fendus et la caméra y jette un œil : on voit où elle est retenue, sans un mot.</summary>
+        void Seep()
+        {
+            if (!IsStarted || Broken) return;
+            if (!shown && Elapsed > PeekAfter && (Elapsed > PeekLatest || SomeoneNear()))        // de trop loin, le barrage serait coupé en haut de l'image
+            {
+                shown = true;
+                if (GroupCamera.Main) GroupCamera.Main.Peek(dam.transform.position, PeekTime, PeekPull);
+            }
+            if (Time.time < nextSeep) return;
+            nextSeep = Time.time + SeepEvery;
+            Vector3 crack = dam.transform.position + new Vector3(0.9f, UnityEngine.Random.Range(-0.3f, 0.8f), UnityEngine.Random.Range(-1.1f, 1.1f));
+            FxFactory.Burst(FxKind.Splash, crack, new Color(0.75f, 0.95f, 1f), 0.7f);
+        }
+
+        bool SomeoneNear()
+        {
+            foreach (var c in ChameleonCharacter.All) if (c && Cue.Flat(c.Feet, dam.transform.position) < PeekNear) return true;
+            return false;
         }
 
         IEnumerator BreakDam(ChameleonCharacter by)
@@ -86,6 +109,7 @@ namespace Chameleo.Canopee
         protected override void Update()
         {
             float dt = Time.deltaTime;
+            Seep();
             bool held = GateHeld;
             gateK = Mathf.MoveTowards(gateK, held ? 1f : 0f, dt * 1.4f);
             flowK = Mathf.MoveTowards(flowK, Broken ? 1f : 0f, dt / 3f);

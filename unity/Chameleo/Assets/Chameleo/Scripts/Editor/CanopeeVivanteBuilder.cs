@@ -44,6 +44,7 @@ namespace Chameleo.EditorTools
             CollectMaterials(env, interGo);
             Materials();
             Shadows(env);
+            WidenGorge(env);
             Shadows(interGo);
             foreach (var t in interGo.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameplayLayer;     // jamais estompé par la caméra
             SolidDecor(env, col.transform);
@@ -102,6 +103,17 @@ namespace Chameleo.EditorTools
         static Renderer[] R(Transform t) => t.GetComponentsInChildren<Renderer>(true);
         static Renderer[] Glowing(Transform t) => R(t).Where(r => r.sharedMaterials.Any(m => m && m.name == "M_Canopee_Lueur")).ToArray();
         static Vector3 V(float x, float z, float y) => Niveau04Builder.G(x, z, y);
+
+        /// <summary>La rivière au fond de la gorge (palier 3) s'arrêtait net au-dessus du vide : élargie autour de son centre, son bord sort du cadre.</summary>
+        static void WidenGorge(GameObject env)
+        {
+            const float Wide = 3f;
+            var river = env.GetComponentsInChildren<Transform>(true).First(t => t.name.StartsWith("Z3_Riviere_Gorge"));
+            river.localScale = new Vector3(Wide, 1f, Wide);
+            Vector3 middle = river.GetComponent<MeshFilter>().sharedMesh.bounds.center;                       // le décor est tourné : on part du maillage lui-même
+            river.localPosition = new Vector3(middle.x, 0f, middle.z) * (1f - Wide);
+        }
+
         static Transform At(string name, Transform parent, Vector3 p) => Empty(name, parent, p).transform;
         static Vector3[] Marks(string prefix) => inter.Cast<Transform>().Where(t => t.name.StartsWith(prefix)).OrderBy(t => t.name).Select(t => t.position).ToArray();
 

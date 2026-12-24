@@ -54,6 +54,14 @@ namespace Chameleo.Tests
             return v.z > 0f && v.x > 0f && v.x < 1f && v.y > 0f && v.y < 1f;
         }
 
+        /// <summary>Caché par les portraits de l'équipe, en bas de l'écran.</summary>
+        static bool UnderPortraits(ChameleonCharacter c)
+        {
+            var v = Camera.main.WorldToViewportPoint(c.Center);
+            var area = HUD.TeamArea;
+            return !c.IsRespawning && v.z > 0f && v.y > 0f && area.width > 0f && area.Contains(new Vector2(v.x, v.y));
+        }
+
         static IEnumerator PlayZone(int index, float timeout)
         {
             yield return LoadLevel();
@@ -63,7 +71,7 @@ namespace Chameleo.Tests
             Time.timeScale = 3f;
             var zone = dir.zones[index];
             float start = Time.time;
-            float hidden = 0f;
+            float hidden = 0f, covered = 0f;
             var who = new Dictionary<string, float>();
             var falls = new List<string>();
             var outside = new HashSet<ChameleonCharacter>();
@@ -73,6 +81,7 @@ namespace Chameleo.Tests
             {
                 var lost = Time.time - start > 3f ? ChameleonCharacter.All.Where(c => !c.IsRespawning && !InImage(c)).ToList() : new List<ChameleonCharacter>();
                 if (lost.Count > 0) hidden += Time.deltaTime;
+                if (Time.time - start > 3f && ChameleonCharacter.All.Any(UnderPortraits)) covered += Time.deltaTime;
                 var now = new HashSet<ChameleonCharacter>(lost);
                 foreach (var c in lost)
                 {
@@ -90,7 +99,7 @@ namespace Chameleo.Tests
             Time.timeScale = 1f;
             GameEvents.CharacterFell -= Fell;
             string status = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.State} {c.Feet} « {c.Bot.Status} »"));
-            Debug.Log($"MAP4 PALIER {zone.index} ({zone.title}) : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — chutes {dir.Falls} [{string.Join(" ; ", falls)}] — quelqu'un hors image {hidden:0.0} s [{string.Join(", ", who.Select(w => $"{w.Key} {w.Value:0.0} s"))}] — {status}");
+            Debug.Log($"MAP4 PALIER {zone.index} ({zone.title}) : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s de jeu — chutes {dir.Falls} [{string.Join(" ; ", falls)}] — quelqu'un sous les portraits {covered:0.0} s, hors image {hidden:0.0} s [{string.Join(", ", who.Select(w => $"{w.Key} {w.Value:0.0} s"))}] — {status}");
             Assert.Less(hidden, 2.5f, "les quatre restent à l'image");
             Assert.IsTrue(zone.IsComplete, $"map 4, palier {zone.index} « {zone.title} » non terminé par les bots. État : {status}");
         }

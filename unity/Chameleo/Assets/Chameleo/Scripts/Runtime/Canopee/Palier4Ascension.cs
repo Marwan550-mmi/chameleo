@@ -18,6 +18,7 @@ namespace Chameleo.Canopee
         [NonSerialized] public Vector3 offset, dir;
         [NonSerialized] public float lands;
         [NonSerialized] public bool falling;
+        [NonSerialized] public MarqueSol sign;
 
         /// <summary>Ce qu'un joueur voit : la ligne annoncée par Caléa, ou l'ombre de la dernière seconde.</summary>
         public bool Seen => falling && (danger.IsKnown || lands - Time.time < ShadowTime);
@@ -106,6 +107,7 @@ namespace Chameleo.Canopee
             knot.Struck += (by, d) => StrikeKnot(by);
             moorVeil.Revealed += (d, by) => { if (Stage == Etage.Amarres) moorsUntil = Time.time + RevealTime; };
             foreach (var b in bulbs) b.Pulled += who => Pull(b, who);
+            NervuresLotus.Draw(lotus, radius);
         }
 
         static void Raise(Transform t, float y) => t.position = new Vector3(t.position.x, y, t.position.z);
@@ -297,21 +299,29 @@ namespace Chameleo.Canopee
                 Cue.Show(b.renderers, left < FallTime);
                 b.model.position = mark + Vector3.up * (0.35f + DropHeight * Mathf.Pow(Mathf.Clamp01(left / FallTime), 1.4f));
                 if (Time.time > nextSign) { nextSign = Time.time + 0.35f; Announce(b, mark); }
+                Sign(b, 1f - left / WarnTime);
                 yield return null;
             }
             b.danger.armed = false;
+            b.sign.Hide();
             yield return Smash(b);
             Cue.Show(b.renderers, false);
             b.falling = false;
         }
 
-        /// <summary>Tout le monde voit tomber quelques feuilles sèches ; avec Caléa, la ligne de chute entière s'allume.</summary>
+        /// <summary>Place exacte de la chute, en rouge, qui se remplit jusqu'à l'impact : bien plus tôt avec Caléa, la dernière seconde sans elle.</summary>
+        void Sign(BrancheTombante b, float k)
+        {
+            if (!b.sign) b.sign = MarqueSol.Create(transform, null);
+            if (!b.Seen) { b.sign.Hide(); return; }
+            b.sign.Lane(lotus.position + b.offset - b.dir * b.half + Vector3.up * 0.06f, b.dir, b.width, 2f * b.half, k);
+        }
+
+        /// <summary>Tout le monde voit tomber quelques feuilles sèches.</summary>
         static void Announce(BrancheTombante b, Vector3 mark)
         {
             float along = UnityEngine.Random.Range(-b.half, b.half);
             FxFactory.Burst(FxKind.Leaves, mark + b.dir * along + Vector3.up * 2.5f, new Color(0.7f, 0.55f, 0.35f), 0.5f);
-            if (!b.Seen) return;
-            for (int k = -1; k <= 1; k++) FxFactory.Pulse(mark + b.dir * (k * b.half * 0.7f), b.width, Cue.Danger);
         }
 
         IEnumerator Smash(BrancheTombante b)
