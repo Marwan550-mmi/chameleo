@@ -918,7 +918,7 @@ namespace Chameleo.Tests
         }
 
         /// <summary>Faux relais : un salon avec son code, des téléphones simulés par des messages.</summary>
-        class FakeRelay : IPhoneTransport
+        internal class FakeRelay : IPhoneTransport
         {
             public string room;
             public readonly Queue<NetEvent> inbox = new Queue<NetEvent>();

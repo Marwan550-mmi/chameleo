@@ -138,8 +138,10 @@ namespace Chameleo
         public string t = "lobby";
         public string token, assigned, palier, map, mapKey;
         public bool ready;
-        /// <summary>L'histoire d'introduction est à l'écran : le téléphone propose « Passer l'histoire ».</summary>
-        public bool story;
+        /// <summary>L'histoire d'introduction est à l'écran : le téléphone propose « Page suivante » et « Passer l'histoire ».</summary>
+        public bool story, lastPage;
+        /// <summary>Page du livre à l'écran ; -1 : le choix « Passer / Voir l'histoire » avant le livre.</summary>
+        public int page;
         public PhoneSlotInfo[] slots;
     }
 

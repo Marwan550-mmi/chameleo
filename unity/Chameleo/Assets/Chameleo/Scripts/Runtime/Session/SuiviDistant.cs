@@ -171,7 +171,12 @@ namespace Chameleo
             string scene = c.action == "accueil" ? MapCatalog.Home
                 : c.action == "lancer" && c.niveau >= 0 && c.niveau < MapCatalog.Maps.Length ? MapCatalog.Maps[c.niveau].scene : null;
             if (scene == null || !Application.CanStreamedLevelBeLoaded(scene)) yield break;
-            if (c.action == "lancer") MapCatalog.Select(c.niveau);
+            if (c.action == "lancer")
+            {
+                MapCatalog.Select(c.niveau);
+                var title = FindFirstObjectByType<TitleScreen>();
+                if (title) { title.Launch(scene); yield break; }   // à l'accueil : même départ que le bouton « Jouer », histoire comprise
+            }
             yield return ScreenFader.Instance.Fade(1f, 0.5f);
             Time.timeScale = 1f;                                   // le jeu était peut-être en pause
             AudioListener.pause = false;

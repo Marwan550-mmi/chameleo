@@ -2,6 +2,8 @@
 
 Le livre s'ouvre **une seule fois**, avant la première map de la campagne (clé PlayerPrefs `chameleo.histoire.vue`). Il peut être passé en deux appuis (Pouvoir / Échap / B). Il ne se rejoue pas aux maps suivantes.
 
+> Depuis le 24/12/2026, ce livre est remplacé par la vidéo `intro.mp4` (`IntroVideo`), avec d'autres règles : voir « L'histoire : à chaque ouverture du jeu, page par page » dans `AMELIORATIONS_CONTINUES.md`.
+
 Code : `unity/Chameleo/Assets/Chameleo/Scripts/Runtime/UI/StoryBook.cs` (écran), `UI/StoryText.cs` (texte), `Audio/StoryMusic.cs` (berceuse de boîte à musique générée par le code).
 
 ## État de la voix off

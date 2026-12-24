@@ -333,8 +333,14 @@ namespace Chameleo
 
         // ------------------------------------------------------------------ lancement
 
-        public void Launch()
+        string ordered;                                         // map demandée par le tableau de bord (SuiviDistant)
+
+        public void Launch() => Launch(null);
+
+        /// <summary>Lance <paramref name="scene"/> (null : la map choisie à l'écran). Pendant l'histoire, un nouvel ordre change seulement la map qui suivra.</summary>
+        public void Launch(string scene)
         {
+            if (scene != null) ordered = scene;
             if (starting) return;
             starting = true;
             UIBlur.Set(0f, UITheme.Fast);
@@ -345,14 +351,15 @@ namespace Chameleo
         {
             AudioManager.PlayUI(Sfx.UiConfirm);
             yield return ScreenFader.Instance.Fade(1f, 0.7f);
-            string scene = MapCatalog.Current.scene;
-            if (IntroVideo.ShouldPlay(scene))                  // première partie de la campagne : la vidéo d'intro, une seule fois
+            if (IntroVideo.ShouldPlay(ordered ?? MapCatalog.Current.scene))   // premier départ depuis l'ouverture du jeu, sur n'importe quelle map
             {
                 var book = IntroVideo.Open();
                 yield return ScreenFader.Instance.Fade(0f, 0.5f);
                 while (book && !book.Finished) yield return null;
+                if (!this) yield break;                        // retour à l'accueil demandé à distance pendant l'histoire : la scène a changé
                 yield return ScreenFader.Instance.Fade(1f, 0.8f);
             }
+            string scene = ordered ?? MapCatalog.Current.scene;
             SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(scene) ? scene : firstLevel);
             yield return null;
             yield return ScreenFader.Instance.Fade(0f, 0.8f);

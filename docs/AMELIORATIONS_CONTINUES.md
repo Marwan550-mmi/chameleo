@@ -792,3 +792,14 @@ Neuf plans montrent les anciennes maps ; rien n'a été modifié.
 - **Ancienne map 3** : `m3_vue`, `m3_pont_cristal`, `m3_cristal_brise`, `m3_balancier`, `m3_chose_du_noir`, `m3_pont_de_pierre`, `m3_fusion`. Dans le montage : 46 à 57 s, une partie de l'intro (0 à 9 s) et du final (72 à 83 s).
 - **Ancienne map 4** : `m4_vue`, `m4_exploration`. Dans le montage : 57 à 62 s.
 - La scène de tournage `Niveau03_GrottesCristal` n'existe plus : ces plans de la map 3 ne peuvent pas être retournés sans réécrire la liste.
+
+## 24/12/2026 — L'histoire : à chaque ouverture du jeu, page par page
+
+Remplace les règles du 16 et du 18/12 (une seule fois, map 1 seulement, saut par cinquièmes de la durée, pouvoir du téléphone = passer).
+
+- **Quand** : au premier départ en partie après chaque ouverture ou rechargement de la page, sur n'importe laquelle des quatre maps. Jamais en passant à la map suivante, en recommençant ou en revenant à l'accueil. La règle est en mémoire (`IntroVideo.ShouldPlay`), rien n'est écrit sur le disque. Le lancement à distance (`SuiviDistant`) passe maintenant par le même départ que « Jouer ». Sans histoire, exprès : démo des bots (`?demo`), tournage, salle témoin.
+- **Déjà vue sur ce navigateur** (`chameleo.intro.vue`) : « Passer l'histoire » ou « Voir l'histoire » avant le livre ; sans réponse en 10 s, l'histoire commence.
+- **Page suivante** : débuts relevés image par image, la page posée à plat et la voix pas encore reprise (elle reprend environ 0,6 s après) : 0 ; 11,4 ; 39,6 ; 65,0 ; 92,2 ; 130,2 ; 160,8 ; 191,2 ; 225,2 s. À relever de nouveau si la vidéo change (`IntroVideo.Starts`). La vidéo n'a pas été touchée. À la dernière page, le bouton devient « Jouer ». Les appuis sont ignorés pendant que la page change et 0,6 s après.
+- **Téléphone** : un écran à part pendant l'histoire, avec « Page suivante » (grand, en bas) et « Passer l'histoire » (en haut). Chaque appui porte la page affichée : deux joueurs qui appuient ensemble ne sautent pas deux pages. Les boutons de la manette (pouvoir, saut) ne font plus rien pendant l'histoire.
+- **Son refusé par le navigateur** : si personne n'a touché au PC (tous les joueurs sur téléphone), Chrome refuse une vidéo avec du son et l'image restait figée. L'histoire se lit alors sans son après 2,5 s, un message l'explique, et le son revient au premier appui sur le PC. Image figée 12 s : le jeu continue.
+- Tests : `HistoireTests` 10/10 et `ManettesTelephoneTests` 6/6 dans l'éditeur, avec la vraie vidéo ; images des huit pages regardées (`Logs/Histoire`). Pas encore vu dans Chrome ni sur de vrais téléphones.

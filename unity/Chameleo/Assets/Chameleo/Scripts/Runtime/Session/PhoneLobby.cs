@@ -79,13 +79,14 @@ namespace Chameleo
             if (MapCatalog.Selected != shownMap) { shownMap = MapCatalog.Selected; BroadcastLobby(); }   // map choisie au clavier ou par un téléphone
             string phase = CurrentPalier();
             if (phase != shownPhase) { shownPhase = phase; BroadcastLobby(); }   // début ou fin de partie : le téléphone passe seul en manette ou au salon
-            bool story = IntroVideo.IsPlaying;
-            if (story != shownStory) { shownStory = story; BroadcastLobby(); }  // le bouton « Passer l'histoire » paraît et disparaît avec l'intro
+            int story = IntroVideo.IsPlaying ? IntroVideo.Current.PhonePage : NoStory;
+            if (story != shownStory) { shownStory = story; BroadcastLobby(); }  // les deux boutons de l'histoire paraissent, suivent la page et s'en vont
         }
 
         int shownMap = -1;
         string shownPhase;
-        bool shownStory;
+        const int NoStory = -2;
+        int shownStory = NoStory;
 
         void Handle(NetEvent e)
         {
@@ -122,6 +123,9 @@ namespace Chameleo
                     }
                     break;
                 case "start": if (p != null && p.character.HasValue) StartRequested?.Invoke(); break;
+                case "next":                                                // « Page suivante » : la page que montrait ce téléphone (deux joueurs ensemble : une seule page)
+                    if (p != null && IntroVideo.IsPlaying) IntroVideo.Current.RequestNext(m.b);
+                    break;
                 case "skip":                                                // « Passer l'histoire » du téléphone : un seul passage, même en double appui
                     if (p != null && IntroVideo.IsPlaying) IntroVideo.Current.RequestSkip();
                     break;
@@ -266,6 +270,8 @@ namespace Chameleo
                     mapKey = MapCatalog.Current.scene,
                     ready = p.ready,
                     story = IntroVideo.IsPlaying,
+                    page = IntroVideo.IsPlaying ? IntroVideo.Current.PhonePage : 0,
+                    lastPage = IntroVideo.IsPlaying && IntroVideo.Current.OnLastPage,
                     slots = BuildSlots(p)
                 };
                 server.Send(p.connection, JsonUtility.ToJson(msg));
