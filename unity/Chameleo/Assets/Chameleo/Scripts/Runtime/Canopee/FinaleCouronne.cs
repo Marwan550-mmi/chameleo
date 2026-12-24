@@ -212,6 +212,9 @@ namespace Chameleo.Canopee
             foreach (var p in party) FxFactory.Burst(FxKind.Confetti, p.Center, p.Definition.color, 1f);
             yield return new WaitForSeconds(1.2f);
             fusion.Overlay.ShowBars(false);
+            // dernière image du jeu : le bilan couvre le bas, le titre le haut ; la famille tient entre les deux, Venon penché sur elle
+            view.Plan(c + new Vector3(0f, 2.2f, -15f), c + new Vector3(0f, -0.3f, 5f), 50f, 1.1f);
+            StartCoroutine(Cue.Over(2.5f, k => venon.Guard(c + new Vector3(0f, 2f, -4f), 13f, Mathf.Lerp(7.5f, 3.2f, Cue.Smooth(k)))));
         }
 
         /// <summary>Le venin quitte ses écailles et l'eau ; l'arc-en-ciel redescend dans les ruisseaux, des pétales tombent.</summary>

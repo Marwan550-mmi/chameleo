@@ -452,8 +452,8 @@ namespace Chameleo.Tests
         }
 
         /// <summary>Fin de map : le compte des paliers est celui annoncé pendant la partie (« Palier 6 sur 6 », puis « Finale »).</summary>
-        [UnityTest, Timeout(200000)]
-        public IEnumerator Victoire_compte_des_paliers_et_titre([Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Victoire_compte_des_paliers_et_titre([Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere", "Niveau04_Canopee")] string scene)
         {
             yield return TestKit.TvScreen(1280, 720);
             SceneManager.LoadScene(scene);
@@ -463,7 +463,7 @@ namespace Chameleo.Tests
             dir.autoTransition = false;
             dir.JumpToZone(dir.zones.Length - 1, true);
             Time.timeScale = 3f;
-            yield return TestKit.WaitUntil(() => dir.LevelFinished, 120f);
+            yield return TestKit.WaitUntil(() => dir.LevelFinished, 420f);              // map 4 : le combat final compris
             Assert.IsTrue(dir.LevelFinished, "map finie");
             Time.timeScale = 1f;
             yield return TestKit.WaitUntil(() => GameObject.Find("Bilan"), 30f);
@@ -474,6 +474,12 @@ namespace Chameleo.Tests
             yield return null;
             var target = new RenderTexture(1280, 720, 24);
             Shoot(cam, target, "Victoire_" + scene);
+            if (scene == "Niveau04_Canopee")
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    float feet = cam.WorldToViewportPoint(c.Feet).y;
+                    Assert.IsTrue(feet > 0.38f && feet < 0.62f, $"{c.DisplayName} fêté entre le bilan et le titre, pas caché derrière (hauteur {feet:0.00})");
+                }
             cam.targetTexture = null;
             Object.Destroy(target);
             var finale = dir.zones.OfType<Level02.RainbowFinale>().First();

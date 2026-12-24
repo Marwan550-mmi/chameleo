@@ -704,3 +704,21 @@ Essai unique arrêté faute de mémoire au bout de quelques minutes, avant la fi
 - **Tests dans l'éditeur** : toutes les finales des maps 1 à 4, 9 sur 9. Photos comparées avant et après.
 - **Reste imparfait** : l'arc-en-ciel, derrière la Source, sort du cadre sur l'écran de victoire. La phrase « L'arc-en-ciel est de retour ! » n'est donc pas illustrée à ce moment-là.
 - **Pas vu dans Chrome.**
+
+## Les quatre maps à la suite dans Chrome (24/12/2026)
+
+Build **intermédiaire** de cette nuit, 1280×720, 4 bots, un seul onglet par partie. Ce n'est pas la version finale.
+
+| Partie | Résultat | Mémoire du jeu |
+|---|---|---|
+| 1 : maps 1, 2, 3, puis map 4 jusqu'au milieu du combat (arrêt voulu à 9 min 30) | 0 chute, 0 erreur | 199 Mo, puis 239 Mo dès la map 2, stable |
+| 2 : maps 2, 3, 4 et retour à l'accueil | 0 chute, 0 erreur | 239 Mo, stable |
+
+- **Fluidité** : 100 à 230 images/s en moyenne (RTX 4060). Un arrêt de 0,2 à 1,1 s au chargement de chaque map ; en jeu, quelques à-coups isolés d'environ 0,1 s.
+- **Pas fait** : la même campagne sur un ordinateur plus modeste, et les quatre maps en une seule partie complète.
+
+## Dernière image du jeu (24/12/2026)
+
+- **Défaut vu dans Chrome** : à la fin de la map 4, le bilan cachait les quatre caméléons.
+- **Correction** : la caméra descend et se rapproche. La famille tient entre le bilan et le titre, Venon se penche derrière elle. Un test contrôle que personne n'est caché.
+- **Pas vu dans Chrome.**
