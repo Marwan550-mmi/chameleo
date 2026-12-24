@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Chameleo.Canopee
 {
@@ -28,6 +29,12 @@ namespace Chameleo.Canopee
         public bool HeartSeen { get; private set; }
         public bool Purified { get; private set; }
         public override int StepsDone => (LogGone ? 1 : 0) + (HeartSeen ? 1 : 0) + (Purified ? 1 : 0);
+        public override int StepsTotal => 3;
+        /// <summary>L'entrée : le dôme qui arrête les épines. Au bout : la vision qui montre le cœur. Le tronc, lui, se voit et bat en orange.</summary>
+        public override DemoBeat? Demo =>
+            Purified ? (DemoBeat?)null
+            : !LogGone ? stage == 0 ? new DemoBeat(CharacterId.Caleon, shelters[0].position + Vector3.back * 1.5f, thistles[0].muzzle.position) : (DemoBeat?)null
+            : !HeartSeen && NearHeart ? new DemoBeat(CharacterId.Caleane, heartStand.position, heart.transform.position) : (DemoBeat?)null;
         public override bool WantsReveal => LogGone && !HeartSeen && NearHeart;
 
         bool NearHeart
@@ -50,6 +57,29 @@ namespace Chameleo.Canopee
             Cue.Show(heartRenderers, false);
             flowerGate.gameObject.SetActive(false);
             foreach (var b in blossoms) b.SetActive(false);
+            ClosePocket();
+        }
+
+        const int NarrowShell = 1;
+        const float ShellFace = 2.55f, PocketWidth = 1.4f, PocketLength = 3.4f, PocketHeight = 2.6f;
+
+        /// <summary>
+        /// Derrière la deuxième coquille, côté vide, la branche ne laisse que 50 cm de sol qui finissent dans le gouffre : on y entrait en
+        /// croyant contourner l'abri, et on tombait (Caléon, 4 parties de bots sur 10). La butée ferme ce cul-de-sac ; sa face avant prolonge
+        /// exactement celle de la coquille (une encoche entre les deux coincerait un caméléon).
+        /// </summary>
+        void ClosePocket()
+        {
+            if (shelters.Length <= NarrowShell) return;
+            var stop = new GameObject("Butee_Coquille_" + (NarrowShell + 1));
+            stop.transform.SetParent(transform, false);
+            stop.transform.SetPositionAndRotation(shelters[NarrowShell].position + new Vector3(ShellFace + PocketWidth * 0.5f, 1.1f, 0f), Quaternion.identity);
+            var size = new Vector3(PocketWidth, PocketHeight, PocketLength);
+            stop.AddComponent<BoxCollider>().size = size;
+            var block = stop.AddComponent<NavMeshObstacle>();
+            block.shape = NavMeshObstacleShape.Box;
+            block.size = size;
+            block.carving = true;
         }
 
         public override void Begin()

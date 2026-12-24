@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Match, v } from "./sim.mjs";
-import { TICK, TONGUE, SHIELD, POWERS, COMMON } from "./rules.mjs";
+import { TICK, TONGUE, SHIELD, POWERS, COMMON, PARRY, AMBUSH, FIREFLY, COMBO } from "./rules.mjs";
 
 const ARENA = { floor: 0, cx: 0, cz: 0, radius: 4, rects: [] };
 const at = (m, p, x, z, tx, tz) => { const l = Math.hypot(tx - x, tz - z); p.at = () => m.pose(p, v(x, 1.3, z), v((tx - x) / l, -0.15, (tz - z) / l), true); p.at(); };
@@ -65,6 +65,66 @@ test("le bouclier bloque la langue ; la langue-grappin l'arrache et entrave", ()
   assert.equal(m.act(b, "power"), "entravé"); assert.equal(m.act(b, "tongue"), "");
 });
 
+test("contre parfait : bouclier au dernier moment, l'attaquant perd le tempo ; bouclier levé trop tôt : simple blocage", () => {
+  const late = duel();
+  late.m.act(late.a, "tongue"); late.m.act(late.b, "shield"); late.b.cd.tongue = 0.8; run(late.m, 0.4);
+  assert.equal(late.b.hp, 100); assert.equal(late.b.shieldHits, SHIELD.hits, "le contre n'use pas le bouclier");
+  assert.equal(late.b.cd.tongue, 0); assert.ok(late.a.cd.tongue > TONGUE.cooldown);
+  assert.ok(late.m.takeEvents().some(e => e.s === "parry"));
+  const early = duel();
+  early.m.act(early.b, "shield"); run(early.m, PARRY.window + 0.1); early.m.act(early.a, "tongue"); run(early.m, 0.4);
+  assert.equal(early.b.shieldHits, SHIELD.hits - 1); assert.ok(early.a.cd.tongue < TONGUE.cooldown);
+});
+
+test("attaque surprise : la langue tirée camouflé fait plus mal, une seule fois, et révèle", () => {
+  const { m, a, b } = duel();
+  m.act(a, "camo"); run(m, 0.3); m.act(a, "tongue"); assert.equal(a.camoUntil, 0); run(m, 0.5);
+  assert.equal(b.hp, 100 - TONGUE.damage - AMBUSH.bonus);
+  a.cd.tongue = 0; m.act(a, "tongue"); run(m, 0.5); assert.equal(b.hp, 100 - 2 * TONGUE.damage - AMBUSH.bonus);
+});
+
+test("luciole : apparaît loin des obstacles et des joueurs, soigne, recharge le pouvoir, rapporte un point, puis revient", () => {
+  const { m, a, b } = duel({ mode: "equipe", arena: { ...ARENA, rects: [wall(0, 1)] } });
+  let s = 3; m.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  run(m, FIREFLY.first + 0.1); assert.ok(m.fly);
+  assert.ok(m.nearRect(m.fly.at, m.arena.rects[0]) >= FIREFLY.clear);
+  for (const p of [a, b]) assert.ok(Math.hypot(p.pos.x - m.fly.at.x, p.pos.z - m.fly.at.z) >= 0.8);
+  m.arena.rects = [];
+  a.hp = 50; a.cd.power = a.cdMax.power = 10; b.at = () => m.pose(b, v(3.5, 1.3, 0), v(1, 0, 0), true); run(m, 0.6);
+  a.at = () => { const f = m.fly?.p || v(0, 1, 5); const l = Math.hypot(f.x, f.y - 1.3, f.z + 2); m.pose(a, v(0, 1.3, -2), v(f.x / l, (f.y - 1.3) / l, (f.z + 2) / l), true); }; run(m, 0.1);
+  assert.equal(m.act(a, "tongue"), ""); run(m, 0.6);
+  assert.equal(m.fly, null); assert.equal(a.hp, 50 + FIREFLY.heal); assert.ok(a.cd.power < 5.1); assert.equal(m.scores.get(a.team), FIREFLY.score);
+  run(m, FIREFLY.every + 0.2); assert.ok(m.fly); run(m, FIREFLY.life + 0.1); assert.equal(m.fly, null, "personne : elle repart");
+});
+
+/** 2 contre 2 : Ana (0,-2) et son équipière contre Bob (0,2) et le sien. */
+function pairs(chars) {
+  const m = new Match({ random: () => 0.5 });
+  const [a, b, a2, b2] = ["Ana", "Bob", "Ada", "Ben"].map(n => m.addPlayer(n));
+  m.setMode("equipe"); m.setArena(ARENA); [a, b, a2, b2].forEach((p, i) => { m.setChar(p, chars[i]); p.team = i % 2; p.aligned = p.ready = true; });
+  at(m, a, 0, -2, 0, 2); at(m, b, 0, 2, 0, -2); at(m, a2, -3, -2, 0, 2); at(m, b2, 3, 2, 0, -2);
+  assert.ok(m.start(), m.blocker()); run(m, 4.2); m.flyAt = 1e9;
+  return { m, a, b, a2, b2 };
+}
+
+test("combo Prisme + langue : la cible révélée par un coéquipier prend plus ; mon propre Prisme, un peu moins", () => {
+  const { m, a, b, a2 } = pairs(["calea", "caleo", "caleane", "caleon"]);
+  m.act(a2, "power"); m.act(a, "tongue"); run(m, 0.5); assert.equal(b.hp, 100 - TONGUE.damage - COMBO.revealed);
+  const solo = duel({ chars: ["caleane", "calea"] });
+  solo.m.act(solo.a, "power"); solo.m.act(solo.a, "tongue"); run(solo.m, 0.5); assert.equal(solo.b.hp, 100 - TONGUE.damage - COMBO.own); assert.ok(COMBO.own < COMBO.revealed);
+});
+
+test("combo onde + mur végétal : des ronces entravent l'attaquant ; sans onde, le mur bloque seulement", () => {
+  const plain = duel({ chars: ["calea", "caleon"] });
+  plain.m.act(plain.b, "power"); plain.m.act(plain.a, "tongue"); run(plain.m, 0.5); assert.equal(plain.a.entangledUntil, 0);
+  const { m, a, b, b2 } = pairs(["caleo", "caleon", "caleane", "calea"]);
+  assert.equal(m.act(b, "power"), ""); at(m, b2, 3, 2, 0, 1); run(m, 0.1); assert.equal(m.act(b2, "power"), "");
+  m.areas.find(x => x.k === "slow").p = { ...m.areas.find(x => x.k === "plant").p };
+  assert.ok(m.thorny(m.areas.find(x => x.k === "plant")));
+  m.act(a, "tongue"); run(m, 0.8); assert.equal(b.hp, 100); assert.ok(a.entangledUntil > 0);
+  assert.ok(m.takeEvents().some(e => e.k === "thorns" && e.a === a.id));
+});
+
 test("un mur réel arrête la langue et masque l'adversaire", () => {
   const { m, a, b } = duel({ arena: { ...ARENA, rects: [wall(0, 0)] } });
   m.act(a, "tongue"); run(m, 0.6);
@@ -83,12 +143,12 @@ test("scan : position approximative et figée ; camouflage : invisible au scan, 
   assert.deepEqual(m.marksFor(a).map(x => [x.id, x.live]), [[b.id, true]]);
 });
 
-test("Caléo : le dôme arrête quatre langues puis tombe ; le grappin en retire deux", () => {
+test("Caléo : le dôme arrête trois langues puis tombe ; le grappin en retire deux", () => {
   const { m, a, b } = duel({ chars: ["calea", "caleo"] });
   m.act(b, "power"); at(m, a, 0, -2, 0, 2);
-  const shots = [["tongue", 3], ["grab", 1]];
+  const shots = [["tongue", 2]];
   for (const [w, hits] of shots) { a.cd.tongue = 0; m.act(a, w); run(m, 0.5); assert.equal(m.areas[0].hits, hits); }
-  assert.equal(b.hp, 100); a.cd.tongue = 0; m.act(a, "tongue"); run(m, 0.5); assert.equal(m.areas.length, 0);
+  a.cd.tongue = 0; m.act(a, "grab"); run(m, 0.6); assert.equal(m.areas.length, 0); assert.equal(b.hp, 100);
   a.cd.tongue = 0; m.act(a, "tongue"); run(m, 0.5); assert.equal(b.hp, 80);
 });
 

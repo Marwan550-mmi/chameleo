@@ -12,12 +12,17 @@ namespace Chameleo
     /// 2. réaction : si le joueur attend près du mécanisme dont le bot s'occupe, le bot comprend qu'on compte sur lui et agit ;
     /// 3. aide progressive : passé le délai de découverte il fait sa part ; la Force de Caléo (que personne d'autre n'a) n'attend
     ///    que quelques secondes, le temps de regarder, et Caléo dit d'abord ce qu'il va faire ;
-    /// 4. danger : les réflexes (bouclier, vigilance, sauvetage) ne sont jamais retenus, et les déplacements non plus.
+    /// 4. danger : les réflexes (bouclier, sauvetage) ne sont jamais retenus, et les déplacements non plus ;
+    /// 5. chaque étape franchie rend un peu de temps au joueur pour la suivante : sur une épreuve longue, le délai de découverte était
+    ///    écoulé dès la deuxième étape et les bots enchaînaient tout le reste ;
+    /// 6. Caléa sent le danger mais ne le montre pas d'elle-même : elle appelle (gemme bleue au-dessus d'elle) et n'agit que si un joueur
+    ///    vient près d'elle, ou si personne ne répond.
     /// Plus il y a de joueurs humains, plus les bots les laissent faire. Sans joueur humain (démo), rien ne change.
     /// </summary>
     public static class BotPacing
     {
-        public const float DiscoverySolo = 25f, DiscoveryGroup = 35f, OwnPowerDelay = 7f, EngageTime = 3.5f, EngageRadius = 5f, Companion = 2.8f;
+        public const float DiscoverySolo = 25f, DiscoveryGroup = 35f, OwnPowerDelay = 7f, EngageTime = 3.5f, EngageRadius = 5f, Companion = 2.8f,
+                           NextStepSolo = 12f, NextStepGroup = 18f, NextOwnPower = 4f, AskRadius = 3f, AskTime = 1f, WarnPatience = 6f, StillSensing = 1.5f;
 
         static PuzzleZone zone;
         static float zoneSince;
@@ -43,7 +48,46 @@ namespace Chameleo
             }
         }
 
-        public static void ResetLevel() { zone = null; HeldBack = 0; helpAnnounced.Clear(); engagedSince.Clear(); reach.Clear(); }
+        public static void ResetLevel()
+        {
+            zone = null; HeldBack = 0; steps = 0; sensedAt = sensedSince = askedSince = -99f;
+            helpAnnounced.Clear(); engagedSince.Clear(); reach.Clear();
+        }
+
+        static int steps;
+        static float stepSince;
+
+        /// <summary>Secondes passées sur l'étape en cours de l'épreuve ; <paramref name="later"/> : ce n'est plus la première.</summary>
+        static float StepTime(out bool later)
+        {
+            var before = zone;
+            float t = ZoneTime;
+            int done = zone ? zone.StepsDone : 0;
+            if (before != zone) { steps = done; stepSince = zoneSince; }
+            if (done != steps) { if (done > steps) stepSince = Time.time; steps = done; }
+            later = stepSince > zoneSince;
+            return later ? Time.time - stepSince : t;
+        }
+
+        static float sensedSince = -99f, sensedAt = -99f, askedSince = -99f;
+
+        /// <summary>
+        /// Caléa (bot) sent un danger : montre-t-elle déjà ce qu'elle voit ? Oui dès qu'un joueur reste une seconde à côté d'elle, ou si
+        /// personne ne vient ; sinon la Vigilance, son seul rôle dans l'énigme, se déclencherait sans que personne ne l'ait voulue.
+        /// </summary>
+        public static bool MayWarn(ChameleonCharacter calea)
+        {
+            if (Humans == 0) return true;
+            float now = Time.time;
+            if (now - sensedAt > StillSensing) { sensedSince = now; askedSince = -99f; }
+            sensedAt = now;
+            bool near = false;
+            foreach (var c in ChameleonCharacter.All)
+                if (c && c.IsHuman && !c.IsRespawning && (c.Feet - calea.Feet).sqrMagnitude < AskRadius * AskRadius) near = true;
+            if (!near) askedSince = -99f;
+            else if (askedSince < 0f) askedSince = now;
+            return near && now - askedSince >= AskTime || now - sensedSince >= WarnPatience;
+        }
 
         /// <summary>L'ordre résout-il l'énigme (à laisser au joueur), ou n'est-ce qu'un déplacement / une protection ?</summary>
         public static bool Solves(ChameleonCharacter bot, BotOrder o)
@@ -68,9 +112,11 @@ namespace Chameleo
             why = null;
             int humans = Humans;
             if (humans == 0 || !Solves(bot, o)) return true;
-            float t = ZoneTime;
+            float t = StepTime(out bool later);
             bool force = o.action == BotAction.Power && bot.Id == CharacterId.Caleo;
-            float wait = force ? OwnPowerDelay : humans >= 2 ? DiscoveryGroup : DiscoverySolo;
+            float wait = force ? later ? NextOwnPower : OwnPowerDelay
+                       : later ? humans >= 2 ? NextStepGroup : NextStepSolo
+                       : humans >= 2 ? DiscoveryGroup : DiscoverySolo;
             if (t >= wait || SomeoneEngaged(o.point)) { AnnounceHelp(bot, force); return true; }
             HeldBack++;
             why = "laisse chercher";

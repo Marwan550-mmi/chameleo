@@ -67,6 +67,13 @@ namespace Chameleo
 
         /// <summary>Essais réussis à l'intérieur de l'épreuve (manche gagnée, couleur juste…) : un de plus, l'équipe n'est pas bloquée.</summary>
         public virtual int StepsDone => 0;
+        /// <summary>Nombre d'étapes de l'épreuve (0 : pas d'étape intermédiaire).</summary>
+        public virtual int StepsTotal => 0;
+        /// <summary>Part de l'épreuve déjà faite (0 à 1).</summary>
+        public float Progress => IsComplete ? 1f : StepsTotal > 0 ? Mathf.Clamp01(StepsDone / (float)StepsTotal) * 0.95f : 0f;
+
+        /// <summary>Geste que l'épreuve attend en ce moment et qu'on peut montrer en images (<see cref="TrialDemo"/>) ; null : rien à montrer.</summary>
+        public virtual DemoBeat? Demo => null;
 
         /// <summary>Ordre pour un bot pendant ce palier.</summary>
         public virtual BotOrder GetOrder(ChameleonCharacter bot) => DefaultOrder(bot);

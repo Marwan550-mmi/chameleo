@@ -36,6 +36,9 @@ namespace Chameleo.Level02
             StartCoroutine(ProceduralAudio.PrepareVictoryMusic());   // calculée pendant le jeu, prête pour la victoire (pas d'image figée)
         }
 
+        /// <summary>Toute l'équipe est debout autour de la source.</summary>
+        protected bool Gathered { get; private set; }
+
         protected override void Update()
         {
             if (!IsStarted || FinaleStarted) return;
@@ -49,7 +52,8 @@ namespace Chameleo.Level02
                 if (d.magnitude <= gatherRadius && c.State == CharacterState.Normal) n++;
             }
             // la fusion attend ses sons (calculés par tranches) : jamais de calcul pendant la cinématique, même si l'équipe arrive très vite
-            if (active > 0 && n == active && (!fusion || fusion.Ready) && MayStart) StartCoroutine(Finale());
+            Gathered = active > 0 && n == active;
+            if (Gathered && (!fusion || fusion.Ready) && MayStart) StartCoroutine(Finale());
         }
 
         /// <summary>Condition propre à une map, une fois la famille réunie (map 3 : chacun sur son socle).</summary>

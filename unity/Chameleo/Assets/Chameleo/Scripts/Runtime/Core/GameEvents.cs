@@ -57,7 +57,9 @@ namespace Chameleo
     /// <summary>
     /// Jauge d'attachement (0 à 100), gagnée sur toute la campagne par les gestes d'entraide, pondérés par le profil. Chaque map lui
     /// ouvre un palier de plus ; elle ne peut pas dépasser <see cref="BeforeReunion"/> en jeu. Les derniers points ne viennent que des
-    /// quatre frères réunis à la toute fin du niveau 4 (<see cref="CompleteByReunion"/>) : 100 % = fusion, jamais avant.
+    /// quatre frères réunis à la toute fin du niveau 4 (<see cref="Unite"/>) : 100 % = fusion, jamais avant.
+    /// Dernière map : la jauge suit aussi la progression réelle (<see cref="Follow"/>). Elle monte à chaque étape réussie, et n'atteint
+    /// <see cref="BeforeReunion"/> que lorsque toutes les épreuves sont finies, quelle que soit l'entraide.
     /// </summary>
     public static class AffectionGauge
     {
@@ -67,8 +69,10 @@ namespace Chameleo
         public static float Cap { get; private set; } = BeforeReunion;
         public static bool IsFull => Value >= Max;
 
+        const float Ahead = 6f;                              // l'entraide peut devancer un peu la progression, jamais la remplacer
         static int level = -1;
         static float atStart;
+        static int united;
 
         /// <summary>
         /// Début d'une map (rang dans la campagne, -1 hors campagne). Map suivante : la jauge continue ; même map recommencée : elle
@@ -79,6 +83,7 @@ namespace Chameleo
             bool again = index >= 0 && index == level, next = index > 0 && index == level + 1;
             Value = again ? atStart : next ? Mathf.Min(Value, BeforeReunion) : 0f;
             level = index;
+            united = 0;
             atStart = Value;
             Cap = index < 0 ? BeforeReunion : BeforeReunion * (index + 1) / Mathf.Max(1, count);
             return !again && !next;
@@ -92,7 +97,31 @@ namespace Chameleo
             GameEvents.RaiseAffection(Value);
         }
 
-        /// <summary>Les quatre frères sont réunis à la fin du niveau 4 : le lien est complet (appelé par la cinématique de fusion).</summary>
+        /// <summary>Dernière map : part des épreuves réussies (0 à 1). La jauge monte jusque-là ; elle ne redescend jamais.</summary>
+        public static void Follow(float progress)
+        {
+            if (IsFull || united > 0) return;
+            float reached = Mathf.Lerp(Mathf.Min(atStart, BeforeReunion), BeforeReunion, Mathf.Clamp01(progress));
+            Cap = Mathf.Max(Value, progress < 1f ? Mathf.Min(BeforeReunion - 2f, reached + Ahead) : BeforeReunion);
+            if (Value > reached - 0.05f) return;
+            Value = reached;
+            GameEvents.RaiseAffection(Value);
+        }
+
+        /// <summary>
+        /// Toutes les épreuves finies et les quatre réunis : chacun apporte sa part des derniers points (0 à 4 parts). Si l'un s'éloigne,
+        /// la sienne repart. Quatre parts = 100 %.
+        /// </summary>
+        public static void Unite(int parts)
+        {
+            parts = Mathf.Clamp(parts, 0, 4);
+            if (parts == united || Value < BeforeReunion - 0.01f) return;
+            united = parts;
+            Value = Mathf.Lerp(BeforeReunion, Max, parts / 4f);
+            GameEvents.RaiseAffection(Value);
+        }
+
+        /// <summary>Filet : le lien est complet (appelé par la cinématique de fusion, qui ne démarre déjà qu'à 100 %).</summary>
         public static void CompleteByReunion()
         {
             if (IsFull) return;
@@ -104,6 +133,7 @@ namespace Chameleo
         {
             Value = atStart = 0f;
             level = -1;
+            united = 0;
             Cap = BeforeReunion;
         }
     }

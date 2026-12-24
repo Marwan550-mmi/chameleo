@@ -109,6 +109,7 @@ namespace Chameleo
             if (!GetComponent<LivingDecor>()) gameObject.AddComponent<LivingDecor>();   // végétation qui ploie, cristaux qui s'illuminent
             var fader = ScreenFader.Instance;
             if (fader.Alpha > 0.01f) fader.StartCoroutine(fader.Fade(0f, 0.8f));   // jamais d'écran noir à l'arrivée
+            if (!GetComponent<TrialDemo>()) gameObject.AddComponent<TrialDemo>();       // le geste attendu, montré sans rien retenir
             if (spawnParty) SpawnParty();
             if (zones.Length > 0) zones[0].Begin();
             AudioManager.PlayAmbience(ProceduralAudio.AmbienceFor(ambience), ambience == Ambience.Water ? 0.25f : 0.32f);
@@ -163,10 +164,26 @@ namespace Chameleo
             var zone = CurrentZone;
             if (zone == null) return;
             if (!zone.IsStarted) zone.Begin();
+            if (EndsInFusion) AffectionGauge.Follow(Progress);
             if (zone.IsComplete && CurrentIndex < zones.Length - 1)
             {
                 CurrentIndex++;
                 zones[CurrentIndex].Begin();
+            }
+        }
+
+        /// <summary>Dernière map de la campagne : la jauge suit la progression, et la fusion l'attend.</summary>
+        bool EndsInFusion => zones[zones.Length - 1] is Level02.RainbowFinale f && f.fusion;
+
+        /// <summary>Part des épreuves réussies, finale non comprise (0 à 1).</summary>
+        public float Progress
+        {
+            get
+            {
+                if (zones.Length < 2) return 1f;
+                float done = 0f;
+                for (int i = 0; i < zones.Length - 1; i++) done += zones[i].Progress;
+                return done / (zones.Length - 1);
             }
         }
 
@@ -192,6 +209,7 @@ namespace Chameleo
             for (int i = 0; i < zoneIndex; i++) zones[i].ForceComplete();
             CurrentIndex = zoneIndex;
             zones[CurrentIndex].Begin();
+            if (EndsInFusion) AffectionGauge.Follow(Progress);
             foreach (var c in ChameleonCharacter.All) c.Trail.Clear();
             if (!teleport) return;
             foreach (var c in ChameleonCharacter.All)

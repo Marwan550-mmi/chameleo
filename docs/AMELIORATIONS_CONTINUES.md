@@ -520,8 +520,31 @@ L'ancienne map reste dans `Art/Niveau04` et dans l'archive de scènes. Formes : 
 | 4 L'ascension | Le lotus monte dans l'arbre creux, une épreuve par étage | Les quatre pouvoirs, un par étage, et la langue |
 | Finale | Fusion en caméléon arc-en-ciel, **puis** combat contre Venon : morsure, venin, brume, cœur | Les quatre pouvoirs réunis dans la même créature ; Venon n'est pas tué, il redevient le gardien de la Source |
 
+Le combat est coupé depuis le 24/12 (voir la section suivante) : `FinaleCouronne.bossFight` le rallume.
+
 - **Style** : une première version (dégradés peints, mousse partout) ne ressemblait pas aux autres maps. Tout l'habillage a été refait (`facettes.py`) : matières copiées de la map 1, facettes franches, chemins à bord net, eau et cascades dans l'esprit de la map 2, lumière et étalonnage des maps 1 et 2. Parcours et épreuves inchangés.
 - **Commun aux maps** : la caméra peut suivre la hauteur du groupe, seulement pour un palier qui le demande (`cameraFramesHeights`) ; le décor de la canopée sait s'estomper devant l'équipe.
 - **Tests dans l'éditeur** (bots et entrées simulées) : map 4, 7 sur 7 (quatre paliers, ordre fusion puis combat, menu, chargement) ; fusion, interface, compréhension et refonte, 45 sur 45. Au palier 2, un caméléon sort de l'image 1,9 s au total (seuil du test : 2,5 s).
 - **Chrome, build final** (4 bots, 1280×720) : palier 1 à la fin en 198 s, aucune chute, 60 images/s (52 en moyenne au palier 1, minimum 28 sur 5 s, chargement compris), aucun à-coup de plus de 0,25 s.
 - **Non fait** : partie par de vraies personnes, clavier, vrais téléphones. Les bots ne prouvent ni la difficulté ni la compréhension.
+
+## Audit des maps 1 à 4 : bots, jauge, démonstrations (24/12/2026)
+
+| Problème | Pourquoi c'est gênant | Solution | Vérifié (éditeur) |
+|---|---|---|---|
+| Map 4 : la jauge pouvait atteindre 96 % très tôt et sautait à 100 % pendant la cinématique | la fusion ne récompensait pas la progression | `AffectionGauge.Follow` : elle suit les étapes réussies ; les quatre derniers points viennent des quatre frères réunis (`Unite`), et repartent si l'un s'éloigne ; la fusion attend 100 % | partie complète de bots : 27 / 51 / 75 / 96 % après les paliers, 26 montées |
+| Map 4 : un combat complet suivait la fusion | le boss est une étape future, pas encore prévue | `bossFight` coupé, code et test gardés ; Venon se dresse, recule devant l'arc-en-ciel, replonge : « Venon reviendra… » | captures relues, test dédié |
+| Épreuves invisibles au départ (gué, champignons, lotus) : rien ne disait qui devait agir | on essayait au hasard ou on lisait un texte | `TrialDemo` : une silhouette fait le geste au bon endroit, avec l'icône du pouvoir et la touche ; ni pause, ni texte, un seul coup d'œil de caméra par palier ; disparaît dès que le pouvoir a servi ; elle attend que l'endroit soit à l'écran | images relues aux quatre paliers de la map 4 ; gué (map 1) et sentier (map 3) : pas d'image relue |
+| Les bots enchaînaient les étapes dès que le délai du palier était passé | le joueur regardait la fin de l'épreuve | `BotPacing` compte par étape | barrage à 9,8 s, révélation à 22,3 s avec un joueur passif |
+| Le réflexe de Caléane (révéler) échappait à cette patience | un indice donné avant la question | il la respecte, sur toutes les maps | même test |
+| Caléa (bot) lançait la Vigilance dès qu'un danger existait | le pouvoir bleu paraissait décoratif | elle appelle (gemme bleue) ; elle agit si un joueur reste 1 s près d'elle, ou après 6 s | - |
+| Map 4, palier 3 : la Vigilance ne changeait rien aux chardons | pouvoir sans intérêt là où il devrait briller | un anneau montre le temps avant la salve, et l'accalmie en cours dure 1,8 s de plus (une fois par salve) | test dédié |
+| Map 4, palier 3 : 50 cm de sol derrière la 2ᵉ coquille finissaient dans le vide | chute de Caléon dans 4 parties de bots sur 10, avant toute modification | butée invisible dans l'axe de la coquille, chemins des bots compris | 10 passages sur 10 sans chute, 22 à 23 s |
+| Map 4, palier 2 : un bot arrivé par le côté s'arrêtait à 2,4 m du champignon (rebond à 2,15 m) et sautait sur place sans fin | partie bloquée pour toute l'équipe, défaut antérieur à cet audit | il vise un point plus proche du chapeau, avec une tolérance plus courte | 10 passages sur 10, 24 à 25 s |
+
+- **Caméra** : pas de blocage trouvé. Nouveau test sur les quatre maps (`CameraSeparationTests`) : à 9 m d'écart, elle recule pour garder tout le monde puis reprend son cadrage ; plus loin, elle garde le groupe et la flèche indique le retardataire.
+- **Règle gardée** : les bots ne sortent jamais de l'écran d'un joueur humain ; un joueur immobile loin de l'épreuve retient donc l'équipe.
+- **Tests instables, déjà là avant** (mêmes échecs sur la version d'origine) : `Regard_des_serpents_visible_seulement_avec_le_pouvoir_de_Calea`,
+  `M1_Esprit_lucioche_opaque_qui_plonge`, `M1_Esprit_buissons_de_couleur_cachent_leur_cameleon`. Pour l'esprit, cause probable : l'impact ne compte que
+  pendant les derniers 15 % du piqué, une image lente peut les sauter. `Anticipation_de_Calea_signale_les_dangers_a_8_metres…` échoue toujours (connu).
+- **Non fait** : partie par de vraies personnes, build WebGL. Le contenu des maps 1 à 3 n'a pas été redessiné.

@@ -11,7 +11,7 @@ import { Match } from "./sim.mjs";
 import { Socket, handshake } from "./ws.mjs";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const VERSION = 1;                                  // à augmenter quand le format des messages change
+const VERSION = 2;                                  // à augmenter quand le format des messages change
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
 const DISCOVERY_PORT = 8091;
 const json = o => JSON.stringify(o);
@@ -63,7 +63,8 @@ class Room {
         };
       }),
       tongues: m.tongues.map(x => ({ id: x.id, owner: x.owner, grab: x.grab, a: rv(x.a), p: rv(x.p) })),
-      areas: m.areas.map(a => ({ id: a.id, k: a.k, owner: a.owner, team: a.team, p: rv(a.p), r: a.r, h: a.h, y: r3(a.y), left: left(a.until), hits: a.hits })),
+      areas: m.areas.map(a => ({ id: a.id, k: a.k, owner: a.owner, team: a.team, p: rv(a.p), r: a.r, h: a.h, y: r3(a.y), left: left(a.until), hits: a.hits, thorns: m.thorny(a) })),
+      fly: m.fly && m.phase === "live" ? { id: m.fly.id, p: rv(m.fly.p), left: left(m.fly.until) } : { id: 0, p: rv(null), left: 0 },
       marks: m.phase === "live" ? m.marksFor(me).map(k => ({ id: k.id, p: rv(k.p), live: k.live })) : [],
       ev: events.map(e => ({ k: e.k, a: e.a || 0, b: e.b || 0, n: e.n || 0, s: e.s || "", p: rv(e.p) })),
     };

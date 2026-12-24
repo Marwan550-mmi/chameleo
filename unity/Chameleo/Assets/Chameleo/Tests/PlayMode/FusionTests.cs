@@ -117,12 +117,12 @@ namespace Chameleo.Tests
         // ------------------------------------------------------------------ tests réels (suite complète)
 
         /// <summary>
-        /// Partie réelle avec les bots : la cinématique enchaîne ses six phases dans l'ordre, la jauge ATTACHEMENT atteint 100 % une
-        /// seule fois, pendant la réussite, reste affichée du début à la fin et finit pleine à l'écran, les quatre disparaissent ensemble (fusion simultanée), le caméléon arc-en-ciel apparaît
+        /// Partie réelle avec les bots : la cinématique enchaîne ses six phases dans l'ordre, la jauge ATTACHEMENT est pleine
+        /// avant son début, reste affichée du début à la fin et finit pleine à l'écran, les quatre disparaissent ensemble (fusion simultanée), le caméléon arc-en-ciel apparaît
         /// entièrement, la map se termine, et la carte suivante démarre sans état résiduel (guide, cinématique, temps).
         /// </summary>
         [UnityTest, Timeout(300000)]
-        public IEnumerator Fusion_complete_a_100_puis_combat_et_sortie_propre()
+        public IEnumerator Fusion_complete_a_100_puis_Venon_et_sortie_propre()
         {
             yield return StartFinale(1280, 720);
             var dir = LevelDirector.Current;
@@ -133,7 +133,7 @@ namespace Chameleo.Tests
             yield return TestKit.WaitUntil(() => finale.FinaleStarted, 60f);
             Assert.IsTrue(finale.FinaleStarted, "les bots rejoignent la source");
             yield return TestKit.WaitUntil(() => FusionCinematic.Current != FusionCinematic.Step.None, 5f);
-            Assert.IsFalse(AffectionGauge.IsFull, "pas encore 100 % au premier instant");
+            Assert.IsTrue(AffectionGauge.IsFull, "la fusion ne part qu'une fois la jauge pleine");
             int fills = 0;
             GameEvents.AffectionChanged += v => { if (v >= AffectionGauge.Max) fills++; };
             var cine = FusionCinematic.Playing;
@@ -172,8 +172,8 @@ namespace Chameleo.Tests
             Assert.Less(worstSpread, 0.02f, "les quatre fusionnent en même temps (aucun ne disparaît avant les autres)");
             Assert.AreEqual(0f, hiddenBox, 0.001f, "la jauge ATTACHEMENT reste affichée pendant toute la séquence");
             Assert.AreEqual(0, offscreen, "les quatre restent à l'écran pendant la réussite et le rassemblement");
-            Assert.IsFalse(dir.LevelFinished, "le combat contre Venon suit la fusion");
-            Assert.AreEqual(1, fills, "100 % atteint une seule fois");
+            Assert.IsFalse(dir.LevelFinished, "le réveil de Venon suit la fusion");
+            Assert.AreEqual(0, fills, "jauge déjà pleine : la cinématique ne la remplit pas à la place des joueurs");
             var creature = cine.creature;
             Assert.IsTrue(creature && creature.Visible, "le caméléon arc-en-ciel est visible à la fin");
             Assert.AreEqual(1f, creature.Skin.GetFloat("_Reveal"), 0.001f, "sa peau est entièrement révélée");

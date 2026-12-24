@@ -24,6 +24,25 @@ export const TONGUE = {
 
 export const SHIELD = { duration: 1.6, cooldown: 5, hits: 2 };
 
+/** Contre : bouclier levé juste avant l'impact. Récompense la lecture de l'adversaire, pas le bouclier levé d'avance. */
+export const PARRY = { window: 0.3, penalty: 2.2 };          // s ; langue de l'attaquant rechargée au plus tôt après penalty
+
+/** Attaque surprise : langue tirée en étant camouflé. Le camouflage devient une ouverture, pas seulement une fuite. */
+export const AMBUSH = { bonus: 12 };
+
+/**
+ * Luciole : objectif commun qui se pose tour à tour en un point équitable de l'arène. On l'attrape avec la langue, à distance :
+ * se replacer paie, et personne ne se presse au même endroit (une zone à occuper rapprocherait les joueurs téléphone en main).
+ */
+export const FIREFLY = { first: 8, every: 14, life: 12, radius: 0.24, heal: 15, power: 0.5, score: 1, drift: 0.18, clear: 0.35 };
+
+/** Combos d'équipe : il faut toujours deux pouvoirs, donc deux joueurs. */
+export const COMBO = {
+  revealed: 8,                             // Prisme d'un coéquipier + ma langue sur la cible révélée
+  own: 6,                                  // seule, Caléane profite aussi de son Prisme, un peu moins qu'un équipier guidé par elle
+  thorns: 1.1,                             // s : mur végétal dans une onde alliée = ronces, la langue qui s'y plante entrave son propriétaire
+};
+
 /** Vision commune : position approximative, figée à l'instant du scan. Le Prisme de Caléane est la version forte. */
 export const SCAN = { range: 8, duration: 2.2, cooldown: 14, blur: 0.4 };
 
@@ -31,7 +50,7 @@ export const SCAN = { range: 8, duration: 2.2, cooldown: 14, blur: 0.4 };
 export const CAMO = { duration: 2.5, cooldown: 12 };
 
 export const POWERS = {
-  caleo:   { type: "dome",   name: "Dôme protecteur", range: 2.2, duration: 6, cooldown: 14, hits: 4 },
+  caleo:   { type: "dome",   name: "Dôme protecteur", range: 2.2, duration: 4, cooldown: 18, hits: 3 },
   calea:   { type: "slow",   name: "Onde de lenteur", range: 1.6, duration: 5, cooldown: 13, reach: 5, factor: 0.45 },
   caleon:  { type: "plant",  name: "Mur végétal",     range: 0.7, duration: 9, cooldown: 11, reach: 4, height: 1.5, hits: 3 },
   caleane: { type: "reveal", name: "Prisme",          range: 10,  duration: 4, cooldown: 14 },
@@ -63,4 +82,4 @@ export const LIMITS = {
 export const DEFAULT_OPTIONS = { hp: 100, cooldown: 1, respawnDelay: 3, off: [], friendly: false };
 export const ACTIONS = ["tongue", "grab", "shield", "scan", "camo", "power"];
 
-export const publicRules = () => ({ common: COMMON, tongue: TONGUE, shield: SHIELD, scan: SCAN, camo: CAMO, powers: POWERS, safety: SAFETY });
+export const publicRules = () => ({ common: COMMON, tongue: TONGUE, shield: SHIELD, scan: SCAN, camo: CAMO, parry: PARRY, firefly: FIREFLY, powers: POWERS, safety: SAFETY });

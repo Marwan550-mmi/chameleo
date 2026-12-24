@@ -84,6 +84,9 @@ namespace Chameleo.Level01
         }
 
         public int RevealPriority => 3;
+        /// <summary>Rien n'est visible au départ : c'est le seul moment de la map où le décor ne peut pas dire qui est attendu.</summary>
+        public override DemoBeat? Demo => IsStarted && RevealCount == 0 && stones.Length > 0 && stones[0]
+            ? new DemoBeat(CharacterId.Caleane, revealStand ? revealStand.position : Edge - Forward * 0.6f, stones[0].transform.position) : (DemoBeat?)null;
 
         /// <summary>Les pierres surgissent rangée après rangée depuis la rive de Caléane (aucune n'est désignée comme la bonne).</summary>
         public void Reveal(float duration, ChameleonCharacter by)

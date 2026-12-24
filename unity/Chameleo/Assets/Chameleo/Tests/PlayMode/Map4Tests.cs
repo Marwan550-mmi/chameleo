@@ -92,7 +92,159 @@ namespace Chameleo.Tests
         [UnityTest] public IEnumerator M4_Palier3_le_defile_des_epines() { yield return PlayZone(2, 220f); }
         [UnityTest] public IEnumerator M4_Palier4_l_ascension() { yield return PlayZone(3, 220f); }
 
-        /// <summary>Ordre imposé : les quatre se réunissent, la fusion, puis seulement le combat, en trois actes et un dernier geste, puis la fin.</summary>
+        /// <summary>
+        /// La map jouée d'un bout à l'autre : la jauge monte à chaque étape, n'est jamais pleine avant la dernière réunion, la fusion ne part
+        /// qu'à 100 %, Venon se montre puis disparaît, sans combat, et la map se termine.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator M4_partie_complete_jauge_progressive_fusion_a_la_fin_sans_combat()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var finale = (FinaleCouronne)dir.zones[4];
+            Assert.IsFalse(finale.bossFight, "le combat appartient au futur boss");
+            Time.timeScale = 3f;
+            var levels = new List<float>();
+            float last = AffectionGauge.Value, start = Time.time, venonSeen = 0f;
+            int done = 0, rises = 0;
+            Assert.Less(last, 30f, "la jauge ne part pas presque pleine");
+            while (!dir.LevelFinished && Time.time - start < 420f)
+            {
+                float v = AffectionGauge.Value;
+                bool trials = dir.zones.Take(4).All(z => z.IsComplete);
+                if (!trials) Assert.Less(v, AffectionGauge.BeforeReunion, "jamais complète avant la fin des épreuves");
+                if (!trials) Assert.GreaterOrEqual(v, last - 0.001f, "elle ne redescend pas pendant les épreuves");
+                if (v > last + 0.5f) rises++;
+                last = v;
+                int n = dir.zones.Count(z => z.IsComplete);
+                if (n > done) { done = n; levels.Add(v); }
+                if (FusionCinematic.Current != FusionCinematic.Step.None) Assert.IsTrue(trials && AffectionGauge.IsFull, "fusion seulement à 100 %, épreuves finies");
+                if (finale.venon.Shown) venonSeen += Time.deltaTime;
+                Assert.IsNull(CombatVenon.Current, "aucun combat");
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Debug.Log($"MAP4 PARTIE COMPLÈTE {(dir.LevelFinished ? "terminée" : "NON TERMINÉE")} en {Time.time - start:0} s de jeu — jauge après chaque palier {string.Join(" / ", levels.Select(l => l.ToString("0")))} — {rises} montées — Venon visible {venonSeen:0.0} s — chutes {dir.Falls}");
+            Assert.IsTrue(dir.LevelFinished, "la map 4 se termine");
+            Assert.GreaterOrEqual(rises, 8, "elle monte étape après étape, pas d'un coup");
+            for (int i = 1; i < 4; i++) Assert.Greater(levels[i], levels[i - 1] + 10f, "chaque palier compte");
+            Assert.Greater(venonSeen, 4f, "Venon se montre");
+            Assert.IsFalse(finale.venon.Shown, "puis il replonge");
+            foreach (var c in ChameleonCharacter.All) Assert.AreEqual(1f, c.Visual.CinematicScale, 0.01f, $"{c.DisplayName} a retrouvé son corps");
+        }
+
+        /// <summary>Si quelqu'un s'éloigne avant la fin de l'union, la jauge retombe et la fusion attend.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M4_Finale_l_union_attend_les_quatre()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(4, true);
+            var finale = (FinaleCouronne)dir.zones[4];
+            yield return TestKit.WaitUntil(() => finale.Union > 0.55f, 60f);
+            Assert.Greater(AffectionGauge.Value, AffectionGauge.BeforeReunion, "elle se complète pendant l'union");
+            Assert.IsFalse(AffectionGauge.IsFull);
+            float radius = finale.gatherRadius;
+            finale.gatherRadius = 0.01f;
+            yield return TestKit.WaitUntil(() => finale.Union <= 0f, 5f);
+            Assert.AreEqual(AffectionGauge.BeforeReunion, AffectionGauge.Value, 0.01f, "les derniers points repartent");
+            Assert.IsFalse(finale.FinaleStarted, "pas de fusion");
+            finale.gatherRadius = radius;
+            yield return TestKit.WaitUntil(() => finale.FinaleStarted, 10f);
+            Assert.IsTrue(finale.FinaleStarted && AffectionGauge.IsFull, "réunis : 100 %, puis la fusion");
+        }
+
+        static ChameleonCharacter Human(CharacterId id, out ProgrammableInputSource pad)
+        {
+            var c = ChameleonCharacter.Find(id);
+            pad = new ProgrammableInputSource(ControllerKind.Scripted);
+            c.SetHumanInput(pad);
+            return c;
+        }
+
+        /// <summary>Le geste attendu est montré sans texte ni pause, puis s'efface dès que le bon pouvoir a servi.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M4_demonstration_sans_retenir_les_joueurs()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var human = Human(CharacterId.Caleo, out _);
+            var zone = (Palier1Ruisseau)dir.zones[0];
+            dir.JumpToZone(0, true);
+            var demo = dir.GetComponent<TrialDemo>();
+            human.Teleport(zone.caleoStand.position + Vector3.back * 6f, Quaternion.identity);
+            yield return TestKit.WaitUntil(() => demo.Playing, 8f);
+            Assert.IsTrue(demo.Playing, "la démonstration part d'elle-même");
+            Assert.AreEqual(CharacterId.Caleo, demo.Who, "c'est la Force qu'il faut");
+            Assert.IsTrue(demo.Ghost, "une silhouette fait le geste");
+            Assert.IsFalse(human.InputLocked, "le joueur garde la main");
+            Assert.AreEqual(1, TrialDemo.Glances, "un seul coup d'œil");
+            yield return TestKit.Wait(0.5f);
+            human.Teleport(zone.caleoStand.position, Quaternion.LookRotation(Vector3.ProjectOnPlane(zone.dam.transform.position - zone.caleoStand.position, Vector3.up)));
+            yield return null;
+            Assert.IsTrue(human.Power.TryActivate(), "la Force part");
+            yield return null;
+            Assert.IsFalse(demo.Playing, "compris : elle s'efface");
+            yield return TestKit.WaitUntil(() => TrialDemo.Shown.Contains("1:Caleane"), 12f);
+            Assert.Contains("1:Caleane", TrialDemo.Shown, "l'étape suivante a la sienne");
+            Assert.AreEqual(1, TrialDemo.Glances, "sans nouveau mouvement de caméra");
+        }
+
+        /// <summary>Un joueur passif : à chaque étape, les bots lui laissent le temps, puis l'aident ; la map ne se bloque pas.</summary>
+        [UnityTest, Timeout(200000)]
+        public IEnumerator M4_les_bots_laissent_du_temps_a_chaque_etape()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var human = Human(CharacterId.Calea, out _);
+            var zone = (Palier1Ruisseau)dir.zones[0];
+            dir.JumpToZone(0, true);
+            human.Teleport(zone.caleoStand.position + Vector3.back * 7f, Quaternion.identity);        // les bots ne quittent jamais l'écran du joueur
+            Time.timeScale = 3f;
+            float start = Time.time, broken = -1f, woken = -1f, nextNote = 0f;
+            while (woken < 0f && Time.time - start < 60f)
+            {
+                if (zone.Broken && broken < 0f) broken = Time.time - start;
+                if (zone.Woken) woken = Time.time - start;
+                if (Time.time > nextNote)
+                {
+                    nextNote = Time.time + 6f;
+                    Debug.Log($"MAP4 SUIVI {Time.time - start:0} s — " + string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.DisplayName} {c.Feet} {(c.IsHuman ? "joueur" : c.Bot.Status)}")));
+                }
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Debug.Log($"MAP4 RYTHME barrage {broken:0.0} s, nénuphars {woken:0.0} s");
+            Assert.Greater(broken, BotPacing.OwnPowerDelay - 0.5f, "Caléo laisse regarder");
+            Assert.Greater(woken - broken, BotPacing.EngageTime - 0.5f, "Caléane n'enchaîne pas aussitôt");
+            Assert.Less(woken, 45f, "mais personne ne reste bloqué");
+        }
+
+        /// <summary>La Vigilance fait hésiter les chardons une fois par salve et donne à lire leur rythme.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M4_Vigilance_prolonge_l_accalmie_des_chardons()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(2, true);
+            var thistle = ((Palier3Epines)dir.zones[2]).thistles[0];
+            yield return TestKit.WaitUntil(() => thistle.Alert && thistle.Current == Chardon.Phase.Rest, 30f);
+            float before = thistle.PhaseLeft;
+            var calea = ChameleonCharacter.Find(CharacterId.Calea);
+            thistle.Anticipate(7f, calea);
+            Assert.Greater(thistle.PhaseLeft, before + 1f, "l'accalmie dure plus longtemps");
+            float once = thistle.PhaseLeft;
+            thistle.Anticipate(7f, calea);
+            Assert.AreEqual(once, thistle.PhaseLeft, 0.05f, "une seule fois par salve");
+            Assert.IsTrue(thistle.Foreseen);
+        }
+
+        /// <summary>Futur boss, coupé dans le jeu : le combat complet reste jouable. Fusion, trois actes, un dernier geste, puis la fin.</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator M4_Finale_fusion_puis_combat_de_Venon_puis_fin()
         {
@@ -101,6 +253,7 @@ namespace Chameleo.Tests
             dir.autoTransition = false;
             dir.JumpToZone(4, true);
             var finale = (FinaleCouronne)dir.zones[4];
+            finale.bossFight = true;
             Time.timeScale = 2f;
             yield return TestKit.WaitUntil(() => FusionCinematic.Current == FusionCinematic.Step.Birth, 90f);
             Assert.IsNull(CombatVenon.Current, "pas de combat avant la fusion");

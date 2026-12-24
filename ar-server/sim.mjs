@@ -1,7 +1,7 @@
 // Simulation autoritaire du mode Chameleo AR. Aucun réseau ici : uniquement des règles, donc entièrement testable.
 // Le téléphone envoie sa position et ses intentions ; dégâts, recharges, éliminations et scores se décident ici.
 import {
-  TICK, MAX_PLAYERS, COMMON, TONGUE, SHIELD, SCAN, CAMO, POWERS, SAFETY, MODES, LIMITS, DEFAULT_OPTIONS, ACTIONS,
+  TICK, MAX_PLAYERS, COMMON, TONGUE, SHIELD, SCAN, CAMO, PARRY, AMBUSH, FIREFLY, COMBO, POWERS, SAFETY, MODES, LIMITS, DEFAULT_OPTIONS, ACTIONS,
 } from "./rules.mjs";
 
 export const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
@@ -53,6 +53,8 @@ export class Match {
   clear() {
     this.tongues = [];
     this.areas = [];
+    this.fly = null;
+    this.flyAt = this.t + FIREFLY.first;
     this.scores = new Map();
   }
 
@@ -178,6 +180,7 @@ export class Match {
 
   setPhase(phase, time = 0) {
     this.phase = phase;
+    if (phase === "live") this.flyAt = this.t + FIREFLY.first;
     this.phaseEnd = this.t + time;
     this.emit({ k: "phase", s: phase });
   }
@@ -195,7 +198,7 @@ export class Match {
 
   reset(p) {
     Object.assign(p, {
-      hp: this.options.hp, alive: true, respawnAt: 0, safeUntil: 0, shieldUntil: 0, shieldHits: 0, camoUntil: 0, entangledUntil: 0,
+      hp: this.options.hp, alive: true, respawnAt: 0, safeUntil: 0, shieldUntil: 0, shieldAt: -99, shieldHits: 0, camoUntil: 0, entangledUntil: 0,
       slowUntil: 0, scanUntil: 0, marks: [], prismUntil: 0, cd: Object.fromEntries(CDS.map(k => [k, 0])), cdMax: Object.fromEntries(CDS.map(k => [k, 1])),
     });
   }
@@ -270,17 +273,18 @@ export class Match {
     switch (action) {
       case "tongue":
       case "grab": {
-        const grab = action === "grab";
+        const grab = action === "grab", ambush = p.camoUntil > this.t;
         if (this.tongues.some(x => x.owner === p.id)) return "recharge";
         p.camoUntil = 0;                                                  // attaquer révèle
         p.shieldUntil = 0;                                                // on n'attaque pas derrière son propre bouclier
-        this.tongues.push({ id: this.entity++, owner: p.id, team: p.team, grab, a: { ...p.pos }, p: { ...p.pos }, d: { ...p.fwd }, l: 0 });
+        this.tongues.push({ id: this.entity++, owner: p.id, team: p.team, grab, ambush, a: { ...p.pos }, p: { ...p.pos }, d: { ...p.fwd }, l: 0 });
         this.emit({ k: "tongue", a: p.id, n: grab ? 1 : 0 });
         cd = grab ? TONGUE.grabCooldown : TONGUE.cooldown;
         break;
       }
       case "shield":
         p.shieldUntil = this.t + SHIELD.duration;
+        p.shieldAt = this.t;
         p.shieldHits = SHIELD.hits;
         p.camoUntil = 0;
         this.emit({ k: "shield", a: p.id });
@@ -396,8 +400,65 @@ export class Match {
     }
     for (const a of this.areas) if (a.k === "dome") { const o = this.players.get(a.owner); if (o?.alive && o.pos) a.p = this.feet(o); else a.until = 0; }
     this.areas = this.areas.filter(a => a.until > this.t && (a.k === "slow" || a.hits > 0));
+    this.moveFly();
     this.tongues = this.tongues.filter(x => this.moveTongue(x));
     this.checkRoundEnd();
+  }
+
+  // ------------------------------------------------------------------ luciole
+
+  moveFly() {
+    const f = this.fly;
+    if (!f) { if (this.t >= this.flyAt) this.spawnFly(); return; }
+    if (this.t >= f.until) { this.fly = null; this.flyAt = this.t + FIREFLY.every; this.emit({ k: "fly", s: "gone", p: f.p }); return; }
+    const u = this.t - f.born;
+    f.p = v(f.at.x + Math.sin(u * 1.1) * FIREFLY.drift, f.at.y + Math.sin(u * 1.7) * FIREFLY.drift * 0.6, f.at.z + Math.cos(u * 0.9) * FIREFLY.drift);
+  }
+
+  /** Parmi dix endroits libres, celui dont les camps sont le plus également éloignés. */
+  spawnFly() {
+    const a = this.arena;
+    const best = new Map(), all = [...this.players.values()].filter(p => p.alive && p.pos);
+    let at = null, score = 1e9;
+    for (let i = 0; i < 10; i++) {
+      const ang = this.random() * Math.PI * 2, r = a.radius * (0.15 + 0.7 * this.random());
+      const q = v(a.cx + Math.sin(ang) * r, a.floor + 0.7 + this.random() * 0.8, a.cz + Math.cos(ang) * r);
+      if (a.rects.some(o => this.nearRect(q, o) < FIREFLY.clear) || all.some(p => flat(p.pos, q) < 0.8)) continue;
+      best.clear();
+      for (const p of all) best.set(p.team, Math.min(best.get(p.team) ?? 1e9, dist(p.pos, q)));
+      const d = [...best.values()], gap = d.length > 1 ? Math.max(...d) - Math.min(...d) : 0;
+      if (gap < score) { score = gap; at = q; }
+    }
+    if (!at) { this.flyAt = this.t + 2; return; }                         // aucune place libre : on réessaie un peu plus tard
+    this.fly = { id: this.entity++, at, p: { ...at }, born: this.t, until: this.t + FIREFLY.life };
+    this.emit({ k: "fly", s: "in", p: at });
+  }
+
+  /** Distance d'un point à un obstacle réel (rectangle). */
+  nearRect(q, r) {
+    const d = sub(q, r.c), clip = (x, h) => Math.max(-h, Math.min(h, x));
+    return dist(q, add(add(r.c, r.u, clip(dot(d, r.u), r.hu)), r.w, clip(dot(d, r.w), r.hw)));
+  }
+
+  catchFly(x, owner) {
+    this.fly = null;
+    this.flyAt = this.t + FIREFLY.every;
+    owner.hp = Math.min(this.options.hp, owner.hp + FIREFLY.heal);
+    owner.cd.power = Math.max(0, owner.cd.power - owner.cdMax.power * FIREFLY.power);
+    if (this.mode.respawn) this.scores.set(owner.team, (this.scores.get(owner.team) || 0) + FIREFLY.score);
+    this.emit({ k: "fly", s: "caught", a: owner.id, n: FIREFLY.heal, p: x.p });
+    return this.stop(x, "fly");
+  }
+
+  /** Mur végétal pris dans une onde de lenteur de la même équipe. */
+  thorny(a) { return a.k === "plant" && this.areas.some(o => o.k === "slow" && o.team === a.team && Math.hypot(o.p.x - a.p.x, o.p.z - a.p.z) < o.r + a.r); }
+
+  /** Bonus contre une cible montrée en ce moment par un Prisme : celui d'un coéquipier, sinon le mien. */
+  revealedFor(owner, p) {
+    let bonus = 0;
+    for (const c of this.players.values())
+      if (c.team === owner.team && c.prismUntil > this.t && c.pos && dist(c.pos, p.pos) <= POWERS.caleane.range) bonus = Math.max(bonus, c === owner ? COMBO.own : COMBO.revealed);
+    return bonus;
   }
 
   moveTongue(x) {
@@ -415,8 +476,12 @@ export class Match {
       for (const a of this.areas) {
         if (a.team === x.team || a.hits <= 0) continue;
         if (a.k === "dome" && this.inDome(x.p, a) && !this.inDome(x.a, a)) { a.hits -= x.grab ? 2 : 1; this.credit(a.owner); return this.stop(x, "block", a.owner); }
-        if (a.k === "plant" && this.inPlant(x.p, a)) { a.hits -= x.grab ? 3 : 1; this.credit(a.owner); return this.stop(x, "plant", a.owner); }
+        if (a.k === "plant" && this.inPlant(x.p, a)) {
+          if (this.thorny(a)) { owner.entangledUntil = this.t + COMBO.thorns; this.emit({ k: "thorns", a: owner.id, b: a.owner, p: x.p }); }
+          a.hits -= x.grab ? 3 : 1; this.credit(a.owner); return this.stop(x, "plant", a.owner);
+        }
       }
+      if (this.fly && dist(x.p, this.fly.p) < FIREFLY.radius + TONGUE.radius) return this.catchFly(x, owner);
       for (const p of this.players.values()) if (this.touches(x, p, owner)) { this.hit(owner, p, x); return false; }
       if (x.l >= TONGUE.range) return this.stop(x, "miss");
     }
@@ -444,6 +509,13 @@ export class Match {
   hit(owner, p, x) {
     if (p.shieldUntil > this.t && p.shieldHits > 0) {
       if (!x.grab) {
+        if (this.t - p.shieldAt <= PARRY.window && (!p.bot || this.random() < 0.25)) {        // un robot ne réussit pas chaque contre
+          p.blocks++;
+          p.cd.tongue = 0;
+          owner.cd.tongue = owner.cdMax.tongue = Math.max(owner.cd.tongue, PARRY.penalty * this.options.cooldown);
+          this.emit({ k: "stop", a: owner.id, b: p.id, s: "parry", p: x.p });
+          return;
+        }
         if (--p.shieldHits <= 0) p.shieldUntil = 0;
         p.blocks++;
         this.emit({ k: "stop", a: owner.id, b: p.id, s: "block", p: x.p });
@@ -452,11 +524,12 @@ export class Match {
       p.shieldUntil = 0;
       this.emit({ k: "break", a: owner.id, b: p.id, p: x.p });
     }
-    const dmg = x.grab ? TONGUE.grabDamage : TONGUE.damage;
+    const combo = this.revealedFor(owner, p);
+    const dmg = (x.grab ? TONGUE.grabDamage : TONGUE.damage) + (x.ambush ? AMBUSH.bonus : 0) + combo;
     p.hp = Math.max(0, p.hp - dmg);
     p.camoUntil = 0;
     if (x.grab) p.entangledUntil = this.t + TONGUE.entangle; else p.slowUntil = this.t + TONGUE.slow;
-    this.emit({ k: "hit", a: owner.id, b: p.id, n: dmg, s: x.grab ? "grab" : "", p: x.p });
+    this.emit({ k: "hit", a: owner.id, b: p.id, n: dmg, s: x.ambush ? "ambush" : combo ? "combo" : x.grab ? "grab" : "", p: x.p });
     if (p.hp <= 0) this.kill(p, owner);
   }
 
@@ -522,7 +595,7 @@ export class Match {
     p.ai ||= { ang: this.random() * 6.28, dir: 1, next: 0.8, turn: 0, err: v() };
     if (!p.alive) return;
     let target = null, best = 1e9;
-    for (const o of this.players.values()) if (this.enemies(p, o) && o.alive && o.pos && !this.isLost(o) && o.camoUntil <= this.t) { const d = dist(o.pos, p.pos || v(a.cx, 0, a.cz)); if (d < best) { best = d; target = o; } }
+    for (const o of this.players.values()) if (this.enemies(p, o) && o.alive && o.pos && !this.isLost(o) && (o.camoUntil <= this.t || p.pos && this.revealedFor(p, o))) { const d = dist(o.pos, p.pos || v(a.cx, 0, a.cz)); if (d < best) { best = d; target = o; } }
     if (!p.pos && target) p.ai.ang = Math.atan2(a.cx - target.pos.x, a.cz - target.pos.z) + (p.id % 3 - 1) * 0.7;
     if (this.t > p.ai.turn) { p.ai.turn = this.t + 1.5 + this.random() * 2.5; p.ai.dir = this.random() < 0.5 ? -1 : 1; }
     const r = a.radius * 0.8;
@@ -539,6 +612,10 @@ export class Match {
     if (this.t < p.ai.next) return;
     p.ai.next = this.t + 1.3 + this.random() * 1.4;
     p.ai.err = v((this.random() - 0.5) * 1.1, (this.random() - 0.5) * 0.5, (this.random() - 0.5) * 1.1);
+    if (this.fly && this.random() < 0.3 && dist(this.fly.p, p.pos) < TONGUE.range) {        // il convoite aussi la luciole
+      p.fwd = norm(sub(add(this.fly.p, p.ai.err, 0.35), p.pos));
+      if (!this.act(p, "tongue")) return;
+    }
     const roll = this.random();
     if (roll < 0.18 && !this.act(p, "power")) return;
     if (roll < 0.24 && !this.act(p, "camo")) return;

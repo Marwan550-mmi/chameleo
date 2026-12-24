@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Chameleo.AR
 {
     // Messages échangés avec ar-server/server.mjs (JSON, champs identiques). Changer un champ = augmenter Protocol.Version des deux côtés.
-    public static class Protocol { public const int Version = 1; }
+    public static class Protocol { public const int Version = 2; }
 
     [Serializable] public class Header { public string t; }
     [Serializable] public class ActionRules { public float range, speed, radius, duration, cooldown, damage, charge, grabCooldown, grabSpeed, blur; public int hits; }
@@ -14,8 +14,10 @@ namespace Chameleo.AR
         public PowerRules caleo, calea, caleon, caleane;
         public PowerRules Get(string c) => c == "caleo" ? caleo : c == "calea" ? calea : c == "caleon" ? caleon : caleane;
     }
+    [Serializable] public class FlyRules { public float life, radius, heal, power; }
+    [Serializable] public class ParryRules { public float window; }
     [Serializable] public class SafetyRules { public float maxSpeed, minDistance, zoneMargin; }
-    [Serializable] public class Rules { public ActionRules tongue, shield, scan, camo; public PowerTable powers; public SafetyRules safety; }
+    [Serializable] public class Rules { public ActionRules tongue, shield, scan, camo; public FlyRules firefly; public ParryRules parry; public PowerTable powers; public SafetyRules safety; }
     [Serializable] public class ModeInfo { public string id, label; public bool custom; }
     [Serializable] public class HelloMsg { public int id; public string code, token; public Rules rules; public ModeInfo[] modes; }
 
@@ -38,7 +40,8 @@ namespace Chameleo.AR
     [Serializable] public class ScoreMsg { public int team, score, wins; }
     [Serializable] public class PlayerState { public int id, kills, deaths, blocks; public float hp; public bool hid, alive, lost, shield, camo, held, safe; public Vector3 p, f; }
     [Serializable] public class TongueState { public int id, owner; public bool grab; public Vector3 a, p; }
-    [Serializable] public class AreaState { public int id, owner, team, hits; public string k; public Vector3 p; public float r, h, y, left; }
+    [Serializable] public class AreaState { public int id, owner, team, hits; public string k; public Vector3 p; public float r, h, y, left; public bool thorns; }
+    [Serializable] public class FlyState { public int id; public Vector3 p; public float left; }
     [Serializable] public class MarkState { public int id; public Vector3 p; public bool live; }
     [Serializable] public class EventMsg { public string k, s; public int a, b, n; public Vector3 p; }
     [Serializable] public class Snapshot
@@ -53,6 +56,7 @@ namespace Chameleo.AR
         public TongueState[] tongues;
         public AreaState[] areas;
         public MarkState[] marks;
+        public FlyState fly;               // luciole à attraper (id 0 : aucune)
         public EventMsg[] ev;
         public PlayerState Find(int id) => Array.Find(players, p => p.id == id);
     }

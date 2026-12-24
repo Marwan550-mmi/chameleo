@@ -65,6 +65,23 @@ namespace Chameleo.Canopee
         public int SapRetreats { get; private set; }
         public bool MoorsShown => Time.time < moorsUntil;
         public override int StepsDone => (int)Stage;
+        public override int StepsTotal => (int)Etage.Arrive;
+        /// <summary>Un geste par étage, montré sur le lotus lui-même, qui l'emporte avec lui.</summary>
+        public override DemoBeat? Demo
+        {
+            get
+            {
+                Vector3 up = lotus.position + Vector3.up * 3f;
+                switch (Stage)
+                {
+                    case Etage.Noeud when knot.available: return new DemoBeat(CharacterId.Caleo, lotus.position + Vector3.back * (KnotClear + 0.2f), knotHeart.position, lotus);
+                    case Etage.Seve when Height > SapLow - 0.1f && !AllCovered: return new DemoBeat(CharacterId.Caleon, lotus.position, up, lotus);
+                    case Etage.Amarres when WantsReveal: return new DemoBeat(CharacterId.Caleane, lotus.position + Vector3.back, moorVeil.transform.position, lotus);
+                    case Etage.Branches when waves < 2: return new DemoBeat(CharacterId.Calea, lotus.position, up, lotus);
+                    default: return null;
+                }
+            }
+        }
         public override bool WantsReveal => Stage == Etage.Amarres && !MoorsShown && Height > MoorY - 0.1f;
 
         float boardSince = -1f, moorsUntil = -1f, nextWave, sink;

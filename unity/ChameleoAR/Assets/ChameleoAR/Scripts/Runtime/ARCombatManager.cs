@@ -30,6 +30,9 @@ namespace Chameleo.AR
         /// <summary>Dégât reçu : direction du tireur dans le monde (nulle si inconnue).</summary>
         public event Action<float, Vector3> Hurt;
         public event Action<float, bool> HitLanded;                    // (points, bloqué)
+        /// <summary>Nature du dernier coup donné : « ambush », « combo », « parry »… (affichée avec les points, sans bandeau).</summary>
+        public string LastHit { get; private set; } = "";
+        public FireflyView Firefly { get; private set; }
         public event Action<string> Noticed;
         public event Action<int, int> Killed;
 
@@ -55,6 +58,8 @@ namespace Chameleo.AR
             Abilities.Build(this);
             Projectiles = gameObject.AddComponent<ProjectileManager>();
             Projectiles.Build(this);
+            Firefly = gameObject.AddComponent<FireflyView>();
+            Firefly.Build(this);
             net.Snapshot += OnSnapshot;
             net.Refused += r => { if (r.a != "start") Abilities.Refused(r.a); if (r.why != "recharge" && r.why != "attente") Notice(Explain(r.why)); };
             net.Lost += _ => Clear();
@@ -86,6 +91,7 @@ namespace Chameleo.AR
             ghosts.Clear();
             Abilities.Clear();
             Projectiles.Clear();
+            Firefly.Clear();
             if (arenaRoot) Destroy(arenaRoot);
             arenaKey = null;
             Last = null;
@@ -163,6 +169,7 @@ namespace Chameleo.AR
             foreach (var e in s.ev) Play(e);                                       // d'abord les départs et arrêts, puis les pointes en vol
             foreach (var t in s.tongues) Projectiles.Sync(t);
             Marks(s);
+            Firefly.Apply(s);
             if (s.phase == "lobby") Projectiles.Clear();
         }
 
@@ -179,20 +186,33 @@ namespace Chameleo.AR
                     if (!me) ArFx.Burst(at, new Color(1f, 0.42f, 0.58f), e.s == "grab" ? 30 : 20, 2.6f);
                     AudioManager.Play(me ? Sfx.Hurt : Sfx.TongueHit, at);
                     if (b) b.OneShot("Hurt", 0.5f);
-                    if (mine) HitLanded?.Invoke(e.n, false);
+                    if (e.s == "ambush" || e.s == "combo") ArFx.Burst(at, e.s == "combo" ? Cast.Colors[3] : Ui.Sun, 26, 3.6f, 0.06f);
+                    if (mine) { LastHit = e.s; HitLanded?.Invoke(e.n, false); }
                     if (me) { Hurt?.Invoke(e.n, a && a.Visible ? a.Chest - Ar.Camera.transform.position : Vector3.zero); Vibrate(); }
                     break;
                 case "stop":
                     Projectiles.Stop(e.a, at, e.s != "miss");
-                    if (e.s == "block" || e.s == "plant")
+                    if (e.s == "parry")
+                    {
+                        ArFx.Burst(at, Ui.Sun, 40, 4f, 0.06f);
+                        AudioManager.Play(Sfx.Ring, at);
+                        if (mine) { LastHit = "parry"; HitLanded?.Invoke(0, true); }
+                        if (me) Notice("Contre parfait !");
+                    }
+                    else if (e.s == "block" || e.s == "plant")
                     {
                         ArFx.Burst(at, e.s == "plant" ? Cast.Colors[2] : new Color(0.6f, 1f, 0.8f), 16, 1.8f);
                         AudioManager.Play(Sfx.ShieldBlock, at);
-                        if (mine) HitLanded?.Invoke(0, true);
+                        if (mine) { LastHit = ""; HitLanded?.Invoke(0, true); }
                         if (me) Notice("Bloqué !");
                     }
                     else if (e.s == "wall") ArFx.Burst(at, new Color(0.9f, 0.88f, 0.8f), 8, 1f, 0.03f);
                     break;
+                case "thorns":
+                    ArFx.Burst(at, Cast.Colors[1], 24, 2.2f);
+                    AudioManager.Play(Sfx.Anticipate, at);
+                    break;
+                case "fly": Firefly.Play(e, at); break;
                 case "break":
                     ArFx.Burst(at, new Color(0.6f, 1f, 0.8f), 34, 3.2f);
                     AudioManager.Play(Sfx.Crack, at);

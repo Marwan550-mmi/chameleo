@@ -24,8 +24,8 @@ namespace Chameleo.AR
         public static readonly string[] PowerIcons = { UIIcon.Shield, UIIcon.Hourglass, UIIcon.Leaf, UIIcon.Sparkle };
         public static readonly string[] PowerTexts =
         {
-            "Un dôme protège toute l'équipe proche : 4 coups.", "Une zone au sol freine les langues et les recharges adverses.",
-            "Un mur de feuilles arrête les langues adverses, pas celles de l'équipe.", "Montre à l'équipe tous les adversaires, même cachés ou camouflés.",
+            "Un dôme protège toute l'équipe proche : 3 coups.", "Une zone au sol freine les langues et les recharges adverses.",
+            "Un mur de feuilles arrête les langues adverses, pas celles de l'équipe.", "Montre à l'équipe tous les adversaires, même camouflés, et fragilise ceux qu'elle voit.",
         };
         public static int Index(string key) => Mathf.Max(0, System.Array.IndexOf(Keys, key));
         public static readonly Color TeamA = new Color(1f, 0.78f, 0.24f), TeamB = new Color(0.27f, 0.72f, 1f), Enemy = new Color(1f, 0.38f, 0.35f);

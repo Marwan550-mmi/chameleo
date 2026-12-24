@@ -28,6 +28,10 @@ namespace Chameleo.Canopee
         public bool Risen { get; private set; }
         public float Level { get; private set; }
         public override int StepsDone => (Broken ? 1 : 0) + (Woken ? 1 : 0) + (Risen ? 1 : 0);
+        public override int StepsTotal => 3;
+        public override DemoBeat? Demo =>
+            !Broken ? new DemoBeat(CharacterId.Caleo, caleoStand.position, dam.transform.position)
+            : !Woken ? new DemoBeat(CharacterId.Caleane, revealStand.position, buds.transform.position) : (DemoBeat?)null;
         bool GateHeld => Risen || corollas.Length > 0 && Array.TrueForAll(corollas, c => c.IsPressed);
 
         float gateK, flowK, bloom;

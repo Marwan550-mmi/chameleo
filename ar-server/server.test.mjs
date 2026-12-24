@@ -8,7 +8,7 @@ async function until(f, ms = 9000, what = "") { const t = Date.now(); while (!f(
 class Phone {
   constructor(port, query) {
     this.port = port; this.bytes = 0; this.snaps = 0; this.ev = []; this.no = [];
-    this.ws = new WebSocket(`ws://localhost:${port}/?v=1&${query}`);
+    this.ws = new WebSocket(`ws://localhost:${port}/?v=2&${query}`);
     this.ws.onmessage = m => {
       const d = JSON.parse(m.data);
       if (d.t === "s") { this.s = d; this.snaps++; this.bytes += m.data.length; this.ev.push(...d.ev); } else if (d.t === "no") this.no.push(d.why); else this[d.t] = d;

@@ -14,7 +14,8 @@ namespace Chameleo.AR
         class Action { public Btn b; public Image fill; public TextMeshProUGUI icon, time; public Slot slot; public bool wasReady = true; public Color color; }
 
         ARCombatManager combat;
-        RectTransform root, crossRoot, hitArrow, menu;
+        RectTransform root, crossRoot, hitArrow, menu, fly;
+        Image flyLeft;
         Image hpFill, hpBack, vignette, cross, warnBack, charge;
         TextMeshProUGUI hpText, time, scoreMine, scoreOther, warn, big, sub, feed, marker, team;
         readonly List<Action> actions = new List<Action>();
@@ -74,6 +75,14 @@ namespace Chameleo.AR
             Ui.Shadow(feed, false);
             Ui.Shadow(marker);
 
+            fly = Ui.Box(root, "Luciole", C, Vector2.zero, Vector2.one * 84f);              // au bord de l'écran, seulement si elle est hors champ
+            Ui.Paint(fly, Ui.A(Ui.Deep, 0.7f), Ui.Disc);
+            flyLeft = Ui.Paint(Ui.Fill(fly, "Temps"), Ui.Sun, Ui.RingSprite);
+            flyLeft.type = Image.Type.Filled;
+            flyLeft.fillMethod = Image.FillMethod.Radial360;
+            Ui.Text(fly, UIIcon.Sparkle, 46f, Ui.Sun, C, Vector2.zero, Vector2.one * 84f, TextAlignmentOptions.Center, false, true);
+            fly.gameObject.SetActive(false);
+
             var m = Ui.Button(root, "", TR, new Vector2(-36, -30), new Vector2(84, 84), () => menu.gameObject.SetActive(!menu.gameObject.activeSelf));
             Ui.Text(m.transform, UIIcon.Pause, 42f, Ui.Ink, C, Vector2.zero, new Vector2(80, 80), TextAlignmentOptions.Center, false, true);
             menu = Ui.Box(root, "Menu", TR, new Vector2(-36, -128), new Vector2(380, 330));
@@ -85,7 +94,7 @@ namespace Chameleo.AR
 
             combat.Noticed += n => { notice = n; noticeUntil = Time.time + 1.6f; };
             combat.Hurt += (n, dir) => { hurt = 1f; hurtDir = dir; };
-            combat.HitLanded += (n, blocked) => { marker.text = blocked ? "Bloqué" : "−" + n; marker.color = blocked ? Ui.PaperSoft : Ui.Sun; hitUntil = Time.time + 0.7f; };
+            combat.HitLanded += (n, blocked) => { string kind = combat.LastHit; marker.text = kind == "parry" ? "Contré" : blocked ? "Bloqué" : (kind == "ambush" ? "Surprise −" : kind == "combo" ? "Combo −" : "−") + n; marker.color = blocked ? Ui.PaperSoft : Ui.Sun; hitUntil = Time.time + 0.7f; };
             combat.Killed += (a, b) => { feed.text = a == 0 ? $"{combat.NameOf(b)} : hors-jeu" : $"{combat.NameOf(a)} élimine {(b == combat.MyId ? "toi" : combat.NameOf(b))}"; feedUntil = Time.time + 4f; };
         }
 
@@ -125,6 +134,7 @@ namespace Chameleo.AR
             TickTeam(s, l);
             TickActions(s);
             TickCenter(s, l, live);
+            TickFly(s, live);
 
             hurt = Mathf.MoveTowards(hurt, 0f, Time.deltaTime * 1.3f);
             float low = k < 0.3f && s.alive && live ? 0.25f + 0.12f * Mathf.Sin(Time.time * 6f) : 0f;
@@ -178,10 +188,32 @@ namespace Chameleo.AR
             charge.color = c >= 1f ? Ui.Danger : Ui.A(Ui.Cream, 0.8f);
         }
 
+        /// <summary>Repère de la luciole : collé au bord, du côté où tourner la tête. Il disparaît dès qu'elle est à l'image.</summary>
+        void TickFly(Snapshot s, bool live)
+        {
+            bool on = live && s.alive && !s.paused && combat.Firefly.Shown;
+            if (on)
+            {
+                Vector3 d = combat.Ar.Camera.transform.InverseTransformPoint(combat.Firefly.Position);
+                var view = combat.Ar.Camera.WorldToViewportPoint(combat.Firefly.Position);
+                on = d.z <= 0f || view.x < 0.04f || view.x > 0.96f || view.y < 0.04f || view.y > 0.96f;
+                if (on)
+                {
+                    var dir = new Vector2(d.x, d.y);
+                    if (dir.sqrMagnitude < 1e-4f) dir = Vector2.right;
+                    var half = root.rect.size * 0.5f - new Vector2(330f, 150f);                 // hors des boutons, des scores et de la vie
+                    dir *= Mathf.Min(half.x / Mathf.Max(1e-4f, Mathf.Abs(dir.x)), half.y / Mathf.Max(1e-4f, Mathf.Abs(dir.y)));
+                    fly.anchoredPosition = Vector2.Lerp(fly.anchoredPosition, dir, fly.gameObject.activeSelf ? 0.3f : 1f);
+                    flyLeft.fillAmount = Mathf.Clamp01(s.fly.left / combat.Rules.firefly.life);
+                }
+            }
+            if (fly.gameObject.activeSelf != on) fly.gameObject.SetActive(on);
+        }
+
         void TickCenter(Snapshot s, LobbyMsg l, bool live)
         {
             var aim = live && s.alive ? combat.Player.Aimed() : null;
-            cross.color = aim ? Cast.Enemy : Ui.A(Ui.Cream, 0.7f);
+            cross.color = aim ? Cast.Enemy : live && s.alive && combat.Firefly.Aimed ? Ui.Sun : Ui.A(Ui.Cream, 0.7f);
             crossRoot.localScale = Vector3.Lerp(crossRoot.localScale, Vector3.one * (aim ? 1.18f : 1f), 0.3f);
             crossRoot.gameObject.SetActive(live && s.alive);
             marker.alpha = Mathf.Clamp01((hitUntil - Time.time) * 2f);

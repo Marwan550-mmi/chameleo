@@ -49,6 +49,17 @@ namespace Chameleo.Canopee
         public int Refused { get; private set; }
         public bool Visible => Lit || Time.time < shownUntil;
         public override int StepsDone => (Bounces > 0 ? 1 : 0) + (Lit ? 1 : 0);
+        public override int StepsTotal => 2;
+        public override DemoBeat? Demo
+        {
+            get
+            {
+                if (Lit) return null;
+                if (!Visible) return Bounces == 0 ? new DemoBeat(CharacterId.Caleane, garden.position, veil.transform.position) : (DemoBeat?)null;
+                if (!PoisonKnown) return new DemoBeat(CharacterId.Calea, garden.position + Vector3.right * 1.6f, flower.position);
+                return bell.available ? new DemoBeat(CharacterId.Caleo, caleoStand.position, flower.position) : (DemoBeat?)null;
+            }
+        }
         public override bool WantsReveal => !Lit && !Visible && AnyoneBelow;
         public override bool HoldsVigilance => !Visible || PoisonKnown;
 
@@ -257,7 +268,12 @@ namespace Chameleo.Canopee
                                                    : BotOrder.Wait(wait, flower.position, "attend l'avis de Caléa");
             if (!Lit && shownUntil - Time.time < 1f) return BotOrder.Wait(wait, flower.position, "attend la vision");
             int side = PoisonedChain == 0 && !Lit ? 1 : 0;
-            return BotOrder.Board(chains[side].foot.position, "saute sur le champignon");
+            // tout près du chapeau : arrêté au bord de la tolérance habituelle (0,9 m), un bot venu de côté restait hors de portée et sautait sans fin
+            Vector3 foot = chains[side].foot.position, toCap = chains[side].caps[0].top - foot;
+            toCap.y = 0f;
+            var hop = BotOrder.Board(foot + toCap.normalized * 0.3f, "saute sur le champignon");
+            hop.tolerance = 0.4f;
+            return hop;
         }
 
         public override string HintFor(ChameleonCharacter c)

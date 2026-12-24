@@ -15,6 +15,9 @@ namespace Chameleo.Level03
         /// <summary>Tant que personne n'a éveillé le chemin, une Caléa bot laisse les joueurs comprendre.</summary>
         public override bool HoldsVigilance => Awakenings == 0 && !CavePace.BotsMaySolve;
 
+        public override DemoBeat? Demo => IsStarted && !IsLit && route.Length > 1
+            ? new DemoBeat(CharacterId.Calea, route[0].position - Vector3.forward * 1.5f, route[1].position) : (DemoBeat?)null;
+
         bool HumanAhead()
         {
             foreach (var c in ChameleonCharacter.All) if (c && c.IsHuman && c.Feet.z > route[1].position.z) return true;

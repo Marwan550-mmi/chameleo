@@ -4,9 +4,10 @@
 
 | Élément | Preuve |
 |---|---|
-| Règles, 4 pouvoirs, 5 modes, sécurité, pause | 19 tests automatiques, dont des parties complètes à 8 |
+| Règles, 4 pouvoirs, 5 modes, sécurité, pause | 24 tests automatiques, dont des parties complètes à 8 |
 | Réseau : 2 et 8 clients, coupure et retour | 2 tests avec de vraies connexions |
-| Client Unity contre le vrai serveur : écrans, langue, dégâts, pouvoirs, pause, Prisme à travers un mur | 3 tests joués dans une pièce factice, captures relues |
+| Client Unity contre le vrai serveur : écrans, langue, dégâts, pouvoirs, pause, Prisme à travers un mur, luciole attrapée | 4 tests joués dans une pièce factice, captures relues |
+| Contre, attaque surprise, luciole, deux combos | règles testées sur le serveur ; affichage vu dans l'éditeur ; **fenêtre de 0,3 s et visée de la luciole jamais essayées au doigt** |
 | Application Android | APK construit (57 Mo), signature valide, base du repère présente ; **jamais installé** |
 | **Caméra, ARCore, repère, occlusion, latence Wi-Fi, prise en main, chauffe** | **jamais essayés sur un téléphone** |
 | iPhone | code prévu, jamais compilé |
@@ -25,6 +26,18 @@
 | 6 | Se cacher derrière un vrai mur | invisible et intouchable | un mur blanc uni est mal détecté : y coller une affiche |
 | 7 | Latence affichée | < 60 ms | réseau 5 GHz |
 | 8 | 10 min de jeu | ≥ 30 images/s, téléphone tenable | baisser l'anticrénelage, puis la résolution |
+
+## Essai des mécaniques du 24/12 (après l'essai ci-dessus)
+
+| # | Appareils | Scénario | Attendu |
+|---|---|---|---|
+| 9 | 2 | A tire à 3 m, B lève le bouclier au dernier moment, 20 fois | contre réussi 5 à 10 fois ; moins : élargir `PARRY.window` ; plus : la réduire |
+| 10 | 2 | même essai avec un Wi-Fi chargé (> 100 ms) | le contre reste possible ; sinon tenir compte du ping côté serveur |
+| 11 | 2 | camouflage puis langue | l'adversaire comprend ce qui l'a touché (« Surprise ») |
+| 12 | 2 | luciole derrière un meuble | cachée par le meuble, repère au bord de l'écran, prise en moins de 8 s en marchant |
+| 13 | 2 | les deux visent la même luciole | un seul la prend, sur les deux écrans ; personne ne court ni ne s'approche à moins de 1 m |
+| 14 | 4 | Prisme d'un équipier, puis langue ; onde sur le mur végétal d'un équipier | les deux combos sont découverts sans explication, sinon revoir l'affichage |
+| 15 | 4 à 8 | 4 minutes en équipes, téléphones Android de marques différentes | même luciole au même endroit pour tous (< 30 cm), 15 états/s, aucune collision entre joueurs |
 
 ## Plan
 

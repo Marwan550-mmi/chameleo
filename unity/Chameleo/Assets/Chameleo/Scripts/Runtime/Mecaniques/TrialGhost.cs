@@ -17,6 +17,8 @@ namespace Chameleo
         Vector3 from, to, target;
         float bornAt, dieAt;
         bool acted;
+        Transform carrier;
+        Vector3 boarded;
         CharacterDefinition definition;
         GameObject dome;
         Vector3 size = Vector3.one;
@@ -32,6 +34,20 @@ namespace Chameleo
             ghost.Init(hero, start, stand, subject, life);
             return ghost;
         }
+
+        /// <summary>Silhouette posée à un endroit choisi par l'épreuve ; <paramref name="ride"/> l'emporte avec lui (le lotus qui monte).</summary>
+        public static TrialGhost Place(ChameleonCharacter hero, Vector3 start, Vector3 stand, Vector3 subject, Transform ride, float life)
+        {
+            if (!hero || !hero.Visual || !hero.Visual.Root) return null;
+            var ghost = new GameObject("Silhouette_" + hero.DisplayName).AddComponent<TrialGhost>();
+            ghost.Init(hero, start, stand, subject, life);
+            ghost.carrier = ride;
+            if (ride) ghost.boarded = ride.position;
+            return ghost;
+        }
+
+        /// <summary>Le joueur a compris : elle s'efface tout de suite, en douceur.</summary>
+        public void Fade() => dieAt = Mathf.Min(dieAt, Time.time + Appear);
 
         /// <summary>Où elle fera son geste (la caméra du trailer vise cet endroit).</summary>
         public static bool FindStand(ChameleonCharacter hero, Vector3 subject, Vector3 cameFrom, out Vector3 from, out Vector3 at)
@@ -115,7 +131,7 @@ namespace Chameleo
             float t = Time.time - bornAt;
             if (Time.time >= dieAt) { Destroy(gameObject); return; }
             transform.localScale = size * Mathf.Min(Mathf.SmoothStep(0f, 1f, t / Appear), Mathf.SmoothStep(0f, 1f, (dieAt - Time.time) / Appear));
-            transform.position = Vector3.Lerp(from, to, Mathf.Clamp01(t / WalkTime));
+            transform.position = Vector3.Lerp(from, to, Mathf.Clamp01(t / WalkTime)) + (carrier ? carrier.position - boarded : Vector3.zero);
             Face();
             if (!acted && t >= WalkTime) Act();
         }

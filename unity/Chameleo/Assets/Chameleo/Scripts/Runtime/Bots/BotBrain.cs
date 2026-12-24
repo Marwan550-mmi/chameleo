@@ -358,7 +358,7 @@ namespace Chameleo
             switch (self.Id)
             {
                 case CharacterId.Calea:
-                    if (!(Zone && Zone.HoldsVigilance) && p is AnticipationPower sense && sense.WorthUsing()) { input.Power = true; Status = "anticipe"; return; }
+                    if (!(Zone && Zone.HoldsVigilance) && p is AnticipationPower sense && sense.WorthUsing() && BotPacing.MayWarn(self)) { input.Power = true; Status = "anticipe"; return; }
                     break;
                 case CharacterId.Caleon:
                     foreach (var c in ChameleonCharacter.All)
@@ -371,7 +371,8 @@ namespace Chameleo
                 case CharacterId.Caleane:
                     if (Zone && Zone.WantsReveal)
                         foreach (var r in Registry<IRevealable>.All)
-                            if (r != null && r.IsRevealRelevant && Vector3.Distance(r.RevealPosition, self.Center) < p.Settings.range)
+                            if (r != null && r.IsRevealRelevant && Vector3.Distance(r.RevealPosition, self.Center) < p.Settings.range
+                                && BotPacing.MayAct(self, BotOrder.Power(r.RevealPosition, r.RevealPosition, "révèle"), out _))      // un indice, pas un danger : le joueur d'abord
                             { input.Power = true; Status = "révèle"; return; }
                     break;
             }

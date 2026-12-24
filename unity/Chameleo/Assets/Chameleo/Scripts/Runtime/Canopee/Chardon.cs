@@ -6,7 +6,8 @@ namespace Chameleo.Canopee
 {
     /// <summary>
     /// Chardon-canon du palier 3 : il gonfle (avertissement), crache un éventail d'épines en travers de la grande branche, puis se repose.
-    /// Une coquille arrête les épines ; le dôme de Caléon aussi, au prix d'un seul coup par salve.
+    /// Une coquille arrête les épines ; le dôme de Caléon aussi, au prix d'un seul coup par salve. Repéré par la Vigilance de Caléa, il
+    /// hésite : l'accalmie en cours dure plus longtemps, et un anneau bleu à sa gueule se vide jusqu'à la prochaine salve.
     /// </summary>
     public class Chardon : MonoBehaviour, IDanger, ISelfAnnounced
     {
@@ -53,7 +54,49 @@ namespace Chameleo.Canopee
             }
         }
 
-        public void Anticipate(float duration, ChameleonCharacter by) { }
+        const float Hesitation = 1.8f, RingSize = 1.5f;
+        float foreseenUntil = -1f;
+        bool hesitated;
+        Transform clock;
+        Material clockSkin;
+        /// <summary>L'équipe lit son rythme (Vigilance en cours).</summary>
+        public bool Foreseen => Time.time < foreseenUntil;
+
+        public void Anticipate(float duration, ChameleonCharacter by)
+        {
+            foreseenUntil = Time.time + duration;
+            if (Current == Phase.Fire || hesitated) return;                 // une seule hésitation par salve : la Vigilance ne l'endort pas
+            hesitated = true;
+            phaseEnd += Hesitation;
+        }
+
+        /// <summary>L'anneau se referme sur la gueule : plein, on court ; vide, il tire.</summary>
+        void ShowClock()
+        {
+            bool on = Foreseen && Alert && !Bloomed && Current != Phase.Fire;
+            if (!on && !clock) return;
+            if (!clock)
+            {
+                clock = new GameObject("Rythme_Vu", typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                clock.SetParent(transform.parent, false);
+                clock.GetComponent<MeshFilter>().sharedMesh = ProceduralMeshes.Ring(0.82f, 1f, 48);
+                clockSkin = new Material(MaterialLibrary.Unlit(Cue.Calea));
+                MaterialLibrary.MakeTransparent(clockSkin, false);
+                var r = clock.GetComponent<MeshRenderer>();
+                r.sharedMaterial = clockSkin;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            clock.gameObject.SetActive(on);
+            var cam = Camera.main;
+            if (!on || !cam) return;
+            float left = Mathf.Clamp01((PhaseLeft + (Current == Phase.Rest ? charge : 0f)) / (rest + charge + Hesitation));
+            Vector3 toEye = (cam.transform.position - muzzle.position).normalized;
+            clock.SetPositionAndRotation(muzzle.position + toEye * 1.2f, Quaternion.FromToRotation(Vector3.up, toEye));
+            clock.localScale = Vector3.one * Mathf.Lerp(0.25f, RingSize, left);
+            clockSkin.SetColor("_BaseColor", Color.Lerp(Cue.Danger, Cue.Calea, Mathf.InverseLerp(0.1f, 0.35f, left)));
+        }
+
+        void OnDestroy() { if (clockSkin) Destroy(clockSkin); }
 
         public bool Threatens(Vector3 p, float horizon)
         {
@@ -76,6 +119,7 @@ namespace Chameleo.Canopee
         void Update()
         {
             foreach (var s in shots) Fly(s);
+            ShowClock();
             if (Bloomed) return;
             if (!Alert) { phaseEnd = Time.time + delay; Current = Phase.Rest; return; }
             if (Time.time >= phaseEnd) Next();
@@ -92,6 +136,7 @@ namespace Chameleo.Canopee
             phaseEnd = Time.time + (Current == Phase.Rest ? rest : Current == Phase.Charge ? charge : fire);
             if (Current == Phase.Charge) AudioManager.Play(Sfx.Charge, muzzle.position, 0.6f);
             if (Current != Phase.Fire) return;
+            hesitated = false;
             fired = 0;
             spent.Clear();
             struck.Clear();

@@ -11,7 +11,8 @@ namespace Chameleo.AR
     /// </summary>
     public class AbilityManager : MonoBehaviour
     {
-        class Area { public GameObject go; public Material mat; public AreaState s; public float born; public bool alive; public List<(Transform t, Vector3 size)> leaves; }
+        class Area { public GameObject go; public Material mat; public AreaState s; public float born; public bool alive; public List<(Transform t, Vector3 size)> leaves; public List<Color> greens; }
+        static readonly Color Thorn = new Color(0.35f, 0.5f, 1f);            // ronces : le mur prend la couleur de l'onde de Caléa
 
         readonly Dictionary<int, Area> areas = new Dictionary<int, Area>();
         readonly float[] left = new float[5], max = { 1f, 1f, 1f, 1f, 1f };
@@ -96,6 +97,7 @@ namespace Chameleo.AR
                     break;
                 default:
                     a.leaves = BuildPlant(a.go.transform, s);
+                    a.greens = a.leaves.ConvertAll(l => l.t.GetComponent<Renderer>().sharedMaterial.GetColor("_BaseColor"));
                     AudioManager.Play(Sfx.Rumble, a.go.transform.position, 0.7f);
                     break;
             }
@@ -166,6 +168,7 @@ namespace Chameleo.AR
                         float g = Mathf.Clamp01(age * 2.6f - i % 13 * 0.05f), over = 1f + 0.18f * Mathf.Sin(g * Mathf.PI);
                         var (leaf, size) = a.leaves[i];
                         leaf.gameObject.SetActive(i % 3 < s.hits && g > 0f);              // le mur s'éclaircit à chaque coup encaissé
+                        if (i % 13 % 3 == 0) leaf.GetComponent<Renderer>().sharedMaterial.SetColor("_BaseColor", s.thorns ? Thorn : a.greens[i]);
                         leaf.localScale = new Vector3(size.x, Mathf.Max(0.01f, size.y * g * over * end), size.z);
                     }
                     continue;

@@ -7,13 +7,16 @@ using UnityEngine;
 namespace Chameleo.Canopee
 {
     /// <summary>
-    /// Palier 5, « La Couronne ». Les quatre se réunissent autour de la graine de lumière et fusionnent ; leur lumière réveille Venon, le
-    /// serpent enroulé sous la Source ; le combat ; puis il est libéré : ses écailles redeviennent émeraude, l'arc-en-ciel redescend dans
-    /// les ruisseaux et la Couronne refleurit. Ordre imposé : épreuves, fusion, combat, fin.
+    /// Palier 5, « La Couronne ». Toutes les épreuves réussies, les quatre se réunissent autour de la graine de lumière : chacun apporte sa
+    /// part de la jauge, et la fusion ne part qu'à 100 %. Leur lumière réveille Venon, le serpent enroulé sous la Source ; il se dresse,
+    /// recule devant l'arc-en-ciel et replonge : il reviendra. La Couronne commence à refleurir.
+    /// Le combat (<see cref="CombatVenon"/>) et la libération de Venon sont prêts mais coupés : ils appartiennent au futur boss
+    /// (<see cref="bossFight"/>).
     /// </summary>
     public class FinaleCouronne : RainbowFinale
     {
         [Header("Combat")]
+        [Tooltip("Futur boss : le combat contre Venon suit la fusion. Coupé : Venon se montre, recule et disparaît")] public bool bossFight;
         public Venon venon;
         public Venon[] shadows = Array.Empty<Venon>();
         public Transform arena, seed;
@@ -25,7 +28,14 @@ namespace Chameleo.Canopee
 
         static readonly int RainbowId = Shader.PropertyToID("_Rainbow"), VenomId = Shader.PropertyToID("_Venom");
         static readonly Color Emerald = new Color(0.75f, 2.6f, 1.25f), EmeraldGlow = new Color(0.02f, 0.1f, 0.05f), Gold = new Color(1f, 0.85f, 0.45f);
-        const float SeedOpens = 1.4f, Heal = 5f, Tainted = 0.55f;
+        const float SeedOpens = 1.4f, Heal = 5f, Tainted = 0.55f, UnionTime = 2f, Recoil = 0.7f, Dive = 2.4f, SeedSwell = 0.18f;
+        const int FirstBlooms = 3;
+
+        /// <summary>Union des quatre autour de la graine (0 à 1) : la jauge se complète, la graine enfle ; quelqu'un s'éloigne, elle retombe.</summary>
+        public float Union { get; private set; }
+        /// <summary>La fusion attend la fin de la progression : épreuves réussies, puis jauge pleine.</summary>
+        protected override bool MayStart => Union >= 1f && AffectionGauge.IsFull;
+        Vector3 seedSize;
 
         public CombatVenon Fight { get; private set; }
         public Combattant Hero { get; private set; }
@@ -55,12 +65,31 @@ namespace Chameleo.Canopee
         protected override void Update()
         {
             base.Update();
+            if (IsStarted && !FinaleStarted) Unite();
             if (!seed || !seed.gameObject.activeSelf) return;
             seed.Rotate(0f, 12f * Time.deltaTime, 0f, Space.World);
             if (FusionCinematic.Playing != fusion || FusionCinematic.Current < FusionCinematic.Step.Birth) return;
             float k = (Time.time - FusionCinematic.StepStart) / SeedOpens;              // la graine s'ouvre : le caméléon arc-en-ciel en naît
-            seed.localScale = Vector3.one * Mathf.Max(0.001f, 1f - Cue.Smooth(k));
+            seed.localScale = (seedSize == Vector3.zero ? Vector3.one : seedSize * (1f + SeedSwell)) * Mathf.Max(0.001f, 1f - Cue.Smooth(k));
             if (k >= 1f || FusionCinematic.Current > FusionCinematic.Step.Birth) seed.gameObject.SetActive(false);
+        }
+
+        void Unite()
+        {
+            bool ready = Gathered && fusion.Ready && AffectionGauge.Value >= AffectionGauge.BeforeReunion - 0.01f;
+            int before = Mathf.FloorToInt(Union * 4f + 0.001f);
+            Union = Mathf.MoveTowards(Union, ready ? 1f : 0f, Time.deltaTime / UnionTime);
+            int parts = Mathf.FloorToInt(Union * 4f + 0.001f);
+            if (parts != before) AffectionGauge.Unite(parts);
+            if (!seed) return;
+            if (seedSize == Vector3.zero) seedSize = seed.localScale;
+            seed.localScale = seedSize * (1f + SeedSwell * Cue.Smooth(Union));
+            if (parts <= before) return;
+            var who = ChameleonCharacter.Find((CharacterId)(parts - 1));      // un frère après l'autre donne sa couleur
+            if (!who) return;
+            FxFactory.Burst(FxKind.Sparkle, who.Center + Vector3.up * 0.6f, Cue.Of(who.Id), 1.6f);
+            FxFactory.Pulse(source.position + Vector3.up * 0.1f, 2f + parts * 1.5f, Cue.Of(who.Id));
+            AudioManager.Play(Sfx.Charge, source.position, 0.5f);
         }
 
         // ------------------------------------------------------------------ après la fusion
@@ -76,6 +105,12 @@ namespace Chameleo.Canopee
             view.boss = venon;
             view.Begin(cam);
             fusion.ReleaseCamera();
+            if (!bossFight)
+            {
+                yield return Awakening();
+                yield return Retreat(party);
+                yield break;
+            }
             Fight = new GameObject("Combat_Venon").AddComponent<CombatVenon>();
             Fight.Init(this, fusion, Hero, view, venon, shadows, venomMaterial);
             yield return Awakening();
@@ -120,9 +155,57 @@ namespace Chameleo.Canopee
             Cue.Buzz(PhoneFeedback.Strength.Strong);
             FxFactory.Burst(FxKind.Leaves, c + Vector3.up * 3f, new Color(0.4f, 0.5f, 0.25f), 4f);
             yield return new WaitForSeconds(1.9f);
+            if (!bossFight) yield break;                                     // la scène continue : il ne se bat pas aujourd'hui
             fusion.Overlay.ShowBars(false);
             view.Follow();
             yield return new WaitForSeconds(0.7f);
+        }
+
+        /// <summary>
+        /// Annonce du futur boss : la lumière des quatre le frappe, il se cabre, replonge sous la Source et laisse une dernière phrase. Aucun
+        /// coup à donner ni à recevoir. Les quatre redeviennent eux-mêmes, l'arc-en-ciel se lève et les premières fleurs s'ouvrent.
+        /// </summary>
+        IEnumerator Retreat(List<ChameleonCharacter> party)
+        {
+            Vector3 c = arena.position;
+            fusion.creature.Play("magic_nova", 0.15f, "idle");
+            yield return new WaitForSeconds(0.45f);
+            fusion.Overlay.Flash(0.55f, 0.8f);
+            for (int i = 0; i < 4; i++)
+            {
+                FxFactory.Pulse(c + Vector3.up * 0.15f, 7f + i * 3f, Cue.Of((CharacterId)i));
+                FxFactory.Burst(FxKind.Sparkle, venon.Brow, Cue.Of((CharacterId)i), 2.6f);
+            }
+            AudioManager.Play(Sfx.Hiss, venon.Head);
+            view.Shake(0.3f, 0.6f);
+            venon.Flash(Color.white);
+            yield return Cue.Over(Recoil, k => venon.Guard(Hero.Heart, Mathf.Lerp(13f, 19f, Cue.Smooth(k)), Mathf.Lerp(11f, 15f, Cue.Smooth(k))));
+            fusion.Overlay.Say("<color=#A6FF5C>Venon</color> reviendra…", 2f);
+            venon.Jaw = venon.Flare = 0f;
+            AmbianceCanopee.Main.Storm = 0f;
+            AudioManager.Play(Sfx.Rumble, c);
+            view.Plan(c + new Vector3(-6f, 5f, -16f), c + new Vector3(0f, 3f, 8f), 48f, 1.1f);
+            yield return Cue.Over(Dive, k =>
+            {
+                float s = Cue.Smooth(k);
+                venon.Rise = 1f - s;
+                venon.BaseAngle = Mathf.Lerp(90f, 40f, s);
+                venon.Guard(Hero.Heart, Mathf.Lerp(19f, 24f, s), Mathf.Lerp(15f, -14f, s));
+                Cue.Value(waters, VenomId, Tainted * (1f - s));
+            });
+            venon.Show(false);
+            AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
+            AmbianceCanopee.Main.Dawn = 1f;
+            view.Plan(c + new Vector3(0f, 6.5f, -21f), c + new Vector3(0f, 5f, 6f), 50f, 0.9f);
+            yield return Part(party);
+            if (lastRainbow) StartCoroutine(RaiseRainbow());
+            for (int i = 0; i < Mathf.Min(FirstBlooms, blooms.Length); i++)
+            {
+                Bloom(i);
+                yield return new WaitForSeconds(0.5f);
+            }
+            yield return Cue.Over(1.6f, k => Cue.Value(waters, RainbowId, Cue.Smooth(k)));
+            fusion.Overlay.ShowBars(false);
         }
 
         // ------------------------------------------------------------------ la Couronne refleurit à chaque coup

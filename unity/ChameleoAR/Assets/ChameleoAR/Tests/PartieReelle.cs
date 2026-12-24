@@ -172,6 +172,35 @@ namespace Chameleo.AR.Tests
         }
 
         [UnityTest, Timeout(60000)]
+        public IEnumerator Luciole_AttrapeeAvecLaLangue()
+        {
+            yield return ToLobby();
+            yield return Place();
+            C.Lobby.SetMode("equipe");
+            C.Lobby.AddBot(true);
+            yield return Until(() => C.Lobby.State.players.Length == 2, 4f, "robot");
+            yield return Go();
+            yield return Until(() => C.Match.Phase == "live", 8f, "combat");
+            bool shot = false, mine = false;
+            C.Noticed += n => mine |= n.StartsWith("Luciole");
+            float end = Time.realtimeSinceStartup + 40f;
+            while (!mine && Time.realtimeSinceStartup < end)
+            {
+                if (C.Firefly.Shown)
+                {
+                    LookAt(C.Firefly.Position);
+                    if (!shot) { shot = true; yield return new WaitForSeconds(0.5f); yield return Shot("10_luciole"); }
+                    if (C.Firefly.Shown && C.Firefly.Aimed) C.Abilities.Use(Slot.Tongue);
+                }
+                yield return null;
+            }
+            Assert.IsTrue(shot, "la luciole apparaît dans la pièce");
+            Assert.IsTrue(mine, "la langue l'attrape, sur décision du serveur");
+            yield return Until(() => !C.Firefly.Shown, 3f, "elle disparaît une fois prise");
+            LookAt(C.Ar.Camera.transform.position + Vector3.forward);
+        }
+
+        [UnityTest, Timeout(60000)]
         public IEnumerator Scan_SilhouetteDerriereLeMur()
         {
             yield return ToLobby();
