@@ -145,6 +145,7 @@ namespace Chameleo.AR.Tests
         void Tick()
         {
             foreach (var e in extras) e.Tick();
+            if (rolling && Time.unscaledDeltaTime > 0.25f) Mark($"gel de {Time.unscaledDeltaTime:0.00} s");
             at = Vector3.SmoothDamp(at, atGoal, ref atVel, 0.45f, 1.3f);
             look = Vector3.SmoothDamp(look, lookGoal, ref lookVel, 0.2f, 9f);
             float t = Time.time;
@@ -553,6 +554,7 @@ namespace Chameleo.AR.Tests
             yield return For(9.6f);
             Cut("combos");
             CollectionAssert.Contains(seen, "thorns");
+            foreach (var v in C.Avatars) if (v.Visible) Assert.AreEqual(C.TeamOf(v.Id) == C.MyTeam, v.SeeThrough, "seuls les équipiers proches sont transparents : " + v.name);
             CollectionAssert.Contains(seen, "combo");
         }
     }

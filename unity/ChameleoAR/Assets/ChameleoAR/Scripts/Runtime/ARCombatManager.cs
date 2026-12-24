@@ -122,6 +122,7 @@ namespace Chameleo.AR
                     a.Init(p.id, Cast.Index(p.@char));
                     avatars[p.id] = a;
                 }
+                a.Mate = p.team == MyTeam;
                 a.SetTeam(p.team == MyTeam ? Color.Lerp(Cast.Team(p.team), Color.white, 0.2f) : Cast.Enemy);
             }
             var arena = Lobby.Arena;

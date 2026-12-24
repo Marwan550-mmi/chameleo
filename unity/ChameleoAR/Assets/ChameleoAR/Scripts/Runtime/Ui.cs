@@ -90,6 +90,13 @@ namespace Chameleo.AR
             if (m) t.fontSharedMaterial = m;
         }
 
+        /// <summary>Contour sombre : pour les textes posés directement sur l'image, sans fond (points de dégâts).</summary>
+        public static void Outline(TextMeshProUGUI t)
+        {
+            var m = Resources.Load<Material>("Chameleo/Polices/Fredoka SDF Contour");
+            if (m) t.fontSharedMaterial = m;
+        }
+
         public static Btn Button(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action click, bool primary = false, float font = 32f)
         {
             var r = Box(parent, label, anchor, pos, size);

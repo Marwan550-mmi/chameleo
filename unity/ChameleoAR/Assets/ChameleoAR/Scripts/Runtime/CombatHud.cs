@@ -16,12 +16,13 @@ namespace Chameleo.AR
         ARCombatManager combat;
         RectTransform root, crossRoot, hitArrow, menu, fly;
         Image flyLeft;
-        Image hpFill, hpBack, vignette, cross, warnBack, charge;
+        Image hpFill, hpBack, vignette, cross, warnBack, teamBack, charge;
         TextMeshProUGUI hpText, time, scoreMine, scoreOther, warn, big, sub, feed, marker, team;
         readonly List<Action> actions = new List<Action>();
+        const float WarnMax = 1100f;                                  // au-delà, l'avis toucherait la liste d'équipe sur un écran 16:9
         float hurt, noticeUntil, hitUntil, feedUntil;
         Vector3 hurtDir;
-        string notice = "";
+        string notice = "", teamList;
 
         static readonly Vector2 C = Vector2.one * 0.5f, TL = new Vector2(0, 1), T = new Vector2(0.5f, 1), TR = Vector2.one, BL = Vector2.zero, B = new Vector2(0.5f, 0), BR = new Vector2(1, 0);
 
@@ -35,15 +36,17 @@ namespace Chameleo.AR
             hpBack = Ui.Paint(hp, Ui.A(Ui.Deep, 0.7f), Ui.Round);
             var bar = Ui.Box(hp, "Barre", new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(414, 46));
             hpFill = Ui.Paint(bar, Ui.Success, Ui.Round);
-            hpText = Ui.Text(hp, "", 32f, Ui.Cream, C, Vector2.zero, new Vector2(300, 60), TextAlignmentOptions.Center, true);
-            team = Ui.Text(root, "", 25f, Ui.Cream, TL, new Vector2(44, -102), new Vector2(460, 170), TextAlignmentOptions.TopLeft);
+            hpText = Ui.Text(hp, "", 40f, Ui.Cream, C, Vector2.zero, new Vector2(300, 60), TextAlignmentOptions.Center, true);
+            teamBack = Ui.Paint(Ui.Box(root, "Équipe", TL, new Vector2(36, -104), Vector2.zero), Ui.A(Ui.Deep, 0.7f), Ui.Round);
+            team = Ui.Text(teamBack.transform, "", 38f, Ui.Cream, TL, new Vector2(20, -10), new Vector2(520, 200), TextAlignmentOptions.TopLeft);
+            team.textWrappingMode = TextWrappingModes.NoWrap;
 
             var top = Ui.Box(root, "Score", T, new Vector2(0, -26), new Vector2(430, 84));
             Ui.Paint(top, Ui.A(Ui.Deep, 0.7f), Ui.Round);
             time = Ui.Text(top, "", 42f, Ui.Cream, C, Vector2.zero, new Vector2(180, 70), TextAlignmentOptions.Center, true);
             scoreMine = Ui.Text(top, "", 52f, Ui.Sun, new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(110, 70), TextAlignmentOptions.Center, true);
             scoreOther = Ui.Text(top, "", 52f, Cast.Enemy, new Vector2(1, 0.5f), new Vector2(-18, 0), new Vector2(110, 70), TextAlignmentOptions.Center, true);
-            feed = Ui.Text(root, "", 27f, Ui.Cream, TR, new Vector2(-140, -40), new Vector2(420, 60), TextAlignmentOptions.MidlineRight);
+            feed = Ui.Text(root, "", 36f, Ui.Cream, TR, new Vector2(-140, -26), new Vector2(520, 96), TextAlignmentOptions.MidlineRight);
 
             crossRoot = Ui.Box(root, "Viseur", C, Vector2.zero, Vector2.one * 92f);
             cross = Ui.Paint(crossRoot, Ui.A(Ui.Cream, 0.75f), Ui.RingSprite);
@@ -51,7 +54,7 @@ namespace Chameleo.AR
             charge = Ui.Paint(Ui.Box(crossRoot, "Charge", C, Vector2.zero, Vector2.one * 128f), Ui.Danger, Ui.RingSprite);
             charge.type = Image.Type.Filled;
             charge.fillMethod = Image.FillMethod.Radial360;
-            marker = Ui.Text(crossRoot, "", 44f, Ui.Cream, C, new Vector2(0, 92), new Vector2(300, 60), TextAlignmentOptions.Center, true);
+            marker = Ui.Text(crossRoot, "", 80f, Ui.Cream, C, new Vector2(0, 118), new Vector2(800, 100), TextAlignmentOptions.Center, true);
             hitArrow = Ui.Box(root, "Direction", C, Vector2.zero, Vector2.one * 460f);
             Ui.Text(hitArrow, UIIcon.CaretUp, 84f, Ui.Danger, T, Vector2.zero, new Vector2(100, 90), TextAlignmentOptions.Center, false, true);
 
@@ -63,17 +66,20 @@ namespace Chameleo.AR
             actions[0].b.Released = h => combat.Abilities.Use(Slot.Tongue, h >= combat.Rules.tongue.charge);
             for (int i = 1; i < actions.Count; i++) { var s = actions[i].slot; actions[i].b.Click = () => combat.Abilities.Use(s); }
 
-            var w = Ui.Box(root, "Alerte", new Vector2(0.5f, 0.8f), Vector2.zero, new Vector2(880, 84), C);
+            var w = Ui.Box(root, "Alerte", new Vector2(0.5f, 0.825f), Vector2.zero, new Vector2(WarnMax, 104), C);
             warnBack = Ui.Paint(w, Ui.A(Ui.Deep, 0.85f), Ui.Round);
-            warn = Ui.Text(w, "", 34f, Ui.Cream, C, Vector2.zero, new Vector2(840, 80), TextAlignmentOptions.Center, true);
+            warn = Ui.Text(w, "", 56f, Ui.Cream, C, Vector2.zero, new Vector2(WarnMax - 60f, 96), TextAlignmentOptions.Center, true);
+            warn.enableAutoSizing = true;                                                 // les longs avis de sécurité tiennent dans la même hauteur
+            warn.fontSizeMin = 36f;
+            warn.fontSizeMax = 56f;
             big = Ui.Text(root, "", 150f, Ui.Cream, C, new Vector2(0, 150), new Vector2(1500, 190), TextAlignmentOptions.Center, true);
-            sub = Ui.Text(root, "", 40f, Ui.Sun, C, new Vector2(0, 40), new Vector2(1300, 60), TextAlignmentOptions.Center, true);
+            sub = Ui.Text(root, "", 52f, Ui.Sun, C, new Vector2(0, 40), new Vector2(1300, 60), TextAlignmentOptions.Center, true);
 
             Ui.Shadow(big);
             Ui.Shadow(sub);
             Ui.Shadow(team, false);
             Ui.Shadow(feed, false);
-            Ui.Shadow(marker);
+            Ui.Outline(marker);
 
             fly = Ui.Box(root, "Luciole", C, Vector2.zero, Vector2.one * 84f);              // au bord de l'écran, seulement si elle est hors champ
             Ui.Paint(fly, Ui.A(Ui.Deep, 0.7f), Ui.Disc);
@@ -94,7 +100,7 @@ namespace Chameleo.AR
 
             combat.Noticed += n => { notice = n; noticeUntil = Time.time + 1.6f; };
             combat.Hurt += (n, dir) => { hurt = 1f; hurtDir = dir; };
-            combat.HitLanded += (n, blocked) => { string kind = combat.LastHit; marker.text = kind == "parry" ? "Contré" : blocked ? "Bloqué" : (kind == "ambush" ? "Surprise −" : kind == "combo" ? "Combo −" : "−") + n; marker.color = blocked ? Ui.PaperSoft : Ui.Sun; hitUntil = Time.time + 0.7f; };
+            combat.HitLanded += (n, blocked) => { string kind = combat.LastHit; marker.text = kind == "parry" ? "Contré" : blocked ? "Bloqué" : (kind == "ambush" ? "Surprise −" : kind == "combo" ? "Combo −" : "−") + n; marker.color = blocked ? Ui.PaperSoft : Ui.Sun; hitUntil = Time.time + 1f; };
             combat.Killed += (a, b) => { feed.text = a == 0 ? $"{combat.NameOf(b)} : hors-jeu" : $"{combat.NameOf(a)} élimine {(b == combat.MyId ? "toi" : combat.NameOf(b))}"; feedUntil = Time.time + 4f; };
         }
 
@@ -161,7 +167,12 @@ namespace Chameleo.AR
             }
             if (combat.Net.State != MultiplayerManager.Link.On) t.Append("<color=#FF9F2E>Reconnexion…</color>");
             else if (combat.Net.Rtt > 150) t.Append($"<color=#FF9F2E>Connexion lente ({combat.Net.Rtt} ms)</color>");
-            team.text = t.ToString();
+            string list = t.ToString().TrimEnd();
+            if (list == teamList) return;
+            teamList = list;
+            team.text = list;
+            teamBack.gameObject.SetActive(list.Length > 0);
+            teamBack.rectTransform.sizeDelta = team.GetPreferredValues(list) + new Vector2(40f, 20f);
         }
 
         void TickActions(Snapshot s)
@@ -225,7 +236,11 @@ namespace Chameleo.AR
             if (w.Length == 0 && Time.time < noticeUntil) w = notice;
             warnBack.gameObject.SetActive(w.Length > 0);
             warnBack.color = alert ? Ui.A(Ui.Danger, 0.92f) : Ui.A(Ui.Deep, 0.85f);
-            warn.text = w;
+            if (warn.text != w)
+            {
+                warn.text = w;
+                warnBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(WarnMax, w.Length * 31f + 110f), 104f);
+            }
 
             big.text = sub.text = "";
             if (s.paused) return;

@@ -9,6 +9,7 @@ namespace Chameleo.AR
     /// </summary>
     public class ChameleonAvatar : MonoBehaviour
     {
+        const float ClearIn = 2.4f, ClearOut = 2.8f;                  // m : un équipier plus proche ne garde que son contour, sinon il bouche la vue
         const float Delay = 0.13f;                                    // s : on affiche un peu dans le passé, entre deux états reçus
 
         struct Shot { public float t; public Vector3 p, f; }
@@ -19,7 +20,7 @@ namespace Chameleo.AR
         Animation anim;
         Renderer[] skins;
         Material[] normal;
-        Material camo, silhouette;
+        Material camo, silhouette, outline;
         GameObject shield, held, ring, blob;
         Material shieldMat;
         string clip;
@@ -59,6 +60,7 @@ namespace Chameleo.AR
 
             camo = ArFx.Glow(new Color(0.7f, 1f, 0.9f, 0.28f), 1f);
             silhouette = ArFx.Glow(Color.white, 0.75f, true);
+            outline = ArFx.Glow(Ui.A(Color, 0.75f), 1f);
             shieldMat = ArFx.Glow(new Color(0.55f, 1f, 0.75f, 0.85f), 1f);
             shield = ArFx.Shape("Bouclier", ArFx.Sphere, shieldMat, transform);
             held = ArFx.Shape("Entrave", ArFx.Ring(0.8f), ArFx.Glow(new Color(1f, 0.42f, 0.58f, 0.9f)), transform);
@@ -98,6 +100,10 @@ namespace Chameleo.AR
             size = Measure();
             model.localPosition -= new Vector3(size.center.x, size.min.y, size.center.z);
         }
+
+        /// <summary>Un équipier : à moins de quelques mètres, on voit à travers lui.</summary>
+        public bool Mate { get; set; }
+        public bool SeeThrough { get; private set; }
 
         public void SetTeam(Color c) => ring.GetComponent<Renderer>().sharedMaterial.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.9f));
 
@@ -144,10 +150,12 @@ namespace Chameleo.AR
             held.transform.localPosition = Vector3.up * (height * (0.45f + 0.25f * Mathf.Sin(Time.time * 6f)));
             held.transform.localScale = Vector3.one * (0.42f + 0.04f * Mathf.Sin(Time.time * 11f));
 
-            SetLook(State.camo ? 1 : 0);
             bool blink = State.safe && Mathf.Repeat(Time.time * 8f, 1f) < 0.4f;
             var cam = Camera.main;                                            // trop près de l'objectif : il boucherait l'écran
-            bool near = cam && new Vector2(cam.transform.position.x - transform.position.x, cam.transform.position.z - transform.position.z).sqrMagnitude < 0.5f;
+            float away = cam ? new Vector2(cam.transform.position.x - transform.position.x, cam.transform.position.z - transform.position.z).magnitude : 9f;
+            bool near = away < 0.7f;
+            SeeThrough = Mate && away < (SeeThrough ? ClearOut : ClearIn);                 // deux seuils : pas de clignotement à la limite
+            SetLook(State.camo ? 1 : SeeThrough ? 2 : 0);
             foreach (var r in skins) r.enabled = !blink && !near;
             if (Time.time < oneShotUntil) return;
             Play(!State.alive ? "Crouch" : State.camo ? "Camouflage" : speed > 0.2f ? "Walk" : "Idle", 0.18f);
@@ -166,7 +174,7 @@ namespace Chameleo.AR
         {
             if (look == l) return;
             look = l;
-            for (int i = 0; i < skins.Length; i++) skins[i].sharedMaterial = l == 1 ? camo : normal[i];
+            for (int i = 0; i < skins.Length; i++) skins[i].sharedMaterial = l == 1 ? camo : l == 2 ? outline : normal[i];
         }
 
         bool Has(string c) => anim && anim[c] != null;
