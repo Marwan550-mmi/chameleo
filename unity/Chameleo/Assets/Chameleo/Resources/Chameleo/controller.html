@@ -127,6 +127,26 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
 .world .wn { font-family:'Fredoka', sans-serif; font-weight:600; font-size:17px; color:var(--paper); line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .bar2 { flex:none; display:flex; flex-direction:column; gap:10px; }
 @media (min-width: 620px) and (orientation: landscape) { #lobby .scroll { display:grid; grid-template-columns:1.3fr 1fr; align-content:start; } #lobby .scroll > :first-child { grid-column:1 / -1; } #picks { grid-row:span 2; } }
+/* téléphone couché (on garde la manette à l'horizontale pour changer de caméléon) : les quatre sur une ligne, sans défiler */
+@media (max-height: 480px) and (orientation: landscape) {
+  #lobby { gap:8px; }
+  #lobby .top .logo { font-size:22px; }
+  #lobby .scroll { grid-template-columns:1.2fr 1fr; gap:8px; }
+  #lobby h2 { display:none; }
+  #picks { grid-row:auto; grid-column:1 / -1; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; }
+  .pick { min-height:0; padding:7px 6px; border-radius:16px; }
+  .pick .face { width:44px; height:44px; }
+  .pick .nm { font-size:17px; margin-top:2px; }
+  .pick .pw { display:none; }
+  .info { min-height:0; padding:8px 12px; }
+  .info b { font-size:15px; }
+  .info p { margin-top:1px; font-size:12.5px; line-height:1.25; }
+  .world .pic { height:62px; }
+  .bar2 { flex-direction:row; align-items:center; gap:12px; }
+  .bar2 .btn { flex:1; }
+  .bar2 .btn.big { min-height:48px; padding-top:8px; padding-bottom:8px; font-size:18px; }
+  .bar2 .note { flex:0 1 36%; text-align:left; }
+}
 
 /* ---------------- manette (07 · paysage) */
 #pad.on { display:block; padding:0; animation:none; }
@@ -269,7 +289,7 @@ body.story .bar2 { visibility:hidden; }                      /* pendant l'histoi
   </div>
   <div class="foot">
     <button id="go" class="btn primary big">C'est parti&nbsp;!</button>
-    <p>Le téléphone doit être sur le même Wi-Fi que la télé, ou passer par le QR.</p>
+    <p id="wifiNote">Le téléphone doit être sur le même Wi-Fi que la télé.</p>
   </div>
 </section>
 
@@ -472,19 +492,23 @@ body.story .bar2 { visibility:hidden; }                      /* pendant l'histoi
   const PARAMS = new URLSearchParams(location.search);
   const SALON = PARAMS.get('salon'), ACCES = PARAMS.get('acces') || '';
   const RELAIS = PARAMS.get('relais') || window.CHAMELEO_RELAY || '';
+  if (SALON) $('wifiNote').style.display = 'none';           // arrivé par le QR code : n'importe quelle connexion convient
   $('helloLink').textContent = SALON ? 'Connecté à la télé · Partie ' + SALON : 'Connecté à la télé';
   function socketUrl() {
     if (SALON && RELAIS) return RELAIS.replace(/\/$/, '') + '/?role=phone&room=' + encodeURIComponent(SALON) + '&acces=' + encodeURIComponent(ACCES);
     return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
   }
   function connect() {
-    $('connect').classList.remove('lost');
-    $('connectMsg').textContent = 'Connexion au jeu…';
-    $('connectSub').textContent = SALON ? 'Partie ' + SALON : 'Le téléphone doit être sur le même Wi-Fi que la télévision.';
+    if (!cut) $('connect').classList.remove('lost');            // après une coupure, le message reste jusqu'au retour de la manette
+    if (!cut) $('connectMsg').textContent = 'Connexion au jeu…';
+    if (!cut) $('connectSub').textContent = SALON ? 'Partie ' + SALON : 'Le téléphone doit être sur le même Wi-Fi que la télévision.';
     ws = new WebSocket(socketUrl());
-    ws.onopen = () => { retry = 500; hello(); };
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
-    ws.onclose = e => {
+    heardAt = Date.now(); answers = false;
+    ws.onopen = () => { cut = false; retry = 500; heardAt = Date.now(); hello(); };
+    ws.onmessage = e => { heardAt = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
+    ws.onclose = lost;
+  }
+  function lost(e) {
       releaseAll();                                             // rien ne reste enfoncé à la reconnexion
       show('connect');
       $('connect').classList.add('lost');
@@ -493,17 +517,43 @@ body.story .bar2 { visibility:hidden; }                      /* pendant l'histoi
         $('connectSub').textContent = 'Scanne de nouveau le QR code affiché sur la télévision.';
         return;
       }
+      cut = true;
       $('connectMsg').textContent = 'Connexion perdue';
       $('connectSub').textContent = 'Un bot joue à ta place en attendant. Reconnexion automatique…';
       buzz([40, 60, 40]);
-      setTimeout(connect, retry); retry = Math.min(retry * 2, 5000);
-    };
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(connect, retry); retry = Math.min(retry * 2, 5000);
   }
+  // Coupure silencieuse (Wi-Fi perdu, téléphone sorti de portée) : la WebSocket reste « ouverte » plusieurs minutes et rien ne se
+  // disait, alors qu'un bot avait déjà pris la main. Le téléphone demande donc un signe de vie chaque seconde. C'est le relais qui
+  // répond, pas le jeu : une map qui se charge ne passe pas pour une coupure. Sans relais (version Mac), on laisse plus de temps.
+  const SILENCE = SALON ? 4000 : 9000;
+  let heardAt = 0, answers = false, cut = false, retryTimer = 0, beatAt = 0;
+  function giveUp() {
+    const dead = ws;
+    if (!dead) return;
+    dead.onopen = dead.onmessage = dead.onclose = null;         // sa fermeture n'arriverait que bien plus tard
+    try { dead.close(); } catch (e) {}
+    ws = null;
+    lost();
+  }
+  function beat() {
+    const now = Date.now(), slept = now - beatAt > 3000;        // téléphone en veille ou page cachée : on redemande avant de juger
+    beatAt = now;
+    if (!ws) return;
+    if (slept) heardAt = now;
+    if (ws.readyState === 1) { send({ t: 'ping' }); if (answers && now - heardAt > SILENCE) giveUp(); }
+    else if (ws.readyState === 0 && now - heardAt > 6000) giveUp();
+  }
+  setInterval(beat, 1000);
+  addEventListener('offline', giveUp);
+  addEventListener('online', () => { if (!ws || ws.readyState > 1) { clearTimeout(retryTimer); retry = 500; connect(); } });
 
   function rgbOf(hex) { const h = (hex || '#FFC83D').replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).join(','); }
   function lighter(hex) { const c = rgbOf(hex).split(',').map(Number).map(v => Math.round(v + (255 - v) * 0.3)); return `rgb(${c.join(',')})`; }
 
   function onMessage(m) {
+    if (m.t === 'pong') { answers = true; return; }
     if (m.t === 'relay' && m.state === 'host-back') { hello(); return; }   // la télé a rechargé sa page : on se représente
     if (m.t === 'lobby') {
       token = m.token; store.set('chameleo.token', token);
@@ -594,7 +644,7 @@ body.story .bar2 { visibility:hidden; }                      /* pendant l'histoi
       box.appendChild(b);
     }
     const bots = 4 - humans;
-    $('lobbySummary').textContent = `${humans} ${humans > 1 ? 'joueurs' : 'joueur'} · ${bots} ${bots > 1 ? 'bots' : 'bot'} · ${readyCount} ${readyCount > 1 ? 'prêts' : 'prêt'} — les places libres sont jouées par des bots.`;
+    $('lobbySummary').textContent = `${humans} ${humans > 1 ? 'joueurs' : 'joueur'} · ${bots} ${bots > 1 ? 'bots' : 'bot'} · ${readyCount} ${readyCount > 1 ? 'prêts' : 'prêt'}${bots ? ' — les places libres sont jouées par des bots.' : ''}`;
     const me = slots.find(x => x.key === assigned);
     $('info').style.setProperty('--ib', me ? me.color : '#BFD4CB');
     $('infoTitle').textContent = me ? me.name + (me.role ? ' · ' + me.role : '') : 'Touche un caméléon';

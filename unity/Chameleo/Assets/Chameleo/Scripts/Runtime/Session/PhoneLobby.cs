@@ -110,6 +110,7 @@ namespace Chameleo
             switch (m.t)
             {
                 case "hello": Hello(connection, m); break;
+                case "ping": server.Send(connection, "{\"t\":\"pong\"}"); break;     // signe de vie (sans relais : le jeu répond lui-même)
                 case "pick": if (p != null) Pick(p, m.c); break;
                 case "leave": if (p != null) Leave(p); break;
                 case "ready":

@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 const PORT = 18000 + Math.floor(Math.random() * 2000);
 const BASE = `ws://127.0.0.1:${PORT}/`;
-const relay = spawn(process.execPath, [new URL("./server.mjs", import.meta.url).pathname], { env: { ...process.env, PORT: String(PORT) }, stdio: "pipe" });
+const relay = spawn(process.execPath, [fileURLToPath(new URL("./server.mjs", import.meta.url))], { env: { ...process.env, PORT: String(PORT) }, stdio: "pipe" });
 await once(relay.stdout, "data");
 
 function client(query) {
@@ -86,6 +87,22 @@ test("la télévision qui recharge la page retrouve son salon et ses téléphone
   p.send(JSON.stringify({ t: "input", x: 1 }));
   assert.equal(JSON.parse((await again.next(m => m.t === "msg")).data).x, 1, "et ses commandes arrivent");
   p.close(); again.close();
+});
+
+test("le relais répond lui-même au signe de vie d'une manette, sans déranger la télévision", async () => {
+  const tv = client("?role=host");
+  const room = await tv.next(m => m.t === "room");
+  const p = client(`?role=phone&room=${room.code}&acces=${room.acces}`);
+  await tv.next(m => m.t === "open");
+  await opened(p);
+  p.send(JSON.stringify({ t: "ping" }));
+  assert.equal((await p.next()).t, "pong");
+  await assert.rejects(tv.next(m => m.t === "msg", 300), "la télévision ne reçoit rien");
+  tv.close();
+  await tv.closed;
+  p.send(JSON.stringify({ t: "ping" }));
+  assert.equal((await p.next(m => m.t === "pong")).t, "pong", "même quand la page du jeu se recharge");
+  p.close();
 });
 
 test.after(() => relay.kill());

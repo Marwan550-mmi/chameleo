@@ -21,6 +21,7 @@ const HOST_GRACE_MS = 60_000;         // la télévision qui recharge la page re
 const HEARTBEAT_MS = 25_000;          // ping régulier : les connexions mortes sont fermées, les hébergeurs ne coupent pas
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+const PING = `{"t":"ping"}`, PONG = `{"t":"pong"}`;   // signe de vie des manettes (controller.html)
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // sans 0/O ni 1/I : se lit sans erreur sur une télévision
 
 /** Une connexion WebSocket (côté serveur) : lecture des trames, envoi de texte, ping, fermeture. */
@@ -189,7 +190,10 @@ function phoneLink(url) {
       room.phones.set(id, sock);
       room.host?.send(json({ t: "open", id }));
     },
-    text(raw) { room.host?.send(json({ t: "msg", id, data: raw })); },
+    text(raw) {
+      if (raw === PING) room.phones.get(id)?.send(PONG);        // signe de vie : le relais répond lui-même, le jeu peut être en train de charger
+      else room.host?.send(json({ t: "msg", id, data: raw }));
+    },
     closed() {
       if (room.phones.delete(id)) room.host?.send(json({ t: "close", id }));
     },

@@ -623,3 +623,20 @@ Le réglage précédent (83 s, 0 blessure) était trop facile pour un boss final
 - **Tests dans l'éditeur** : finale, scène et paliers 1 et 4 de la map 4, 4 sur 4 ; fusion, 8 sur 8. Paliers 2 et 3 non rejoués, ils n'ont pas changé.
 - **Pas vu dans Chrome** : photos prises par la caméra du jeu dans l'éditeur.
 - **À juger par de vraies personnes** : ces joueurs simulés ne prouvent ni que le combat est amusant, ni qu'il est bien dosé.
+
+## Téléphones simulés : coupures et salon couché (24/12/2026)
+
+Une télé et quatre téléphones simulés dans Chrome (contextes séparés, écrans tactiles de 360×640 à 430×932), avec le relais du dépôt lancé sur ce PC. Le jeu est le build **intermédiaire** de cette nuit, pas la version finale ; la page manette est celle du dépôt. `config.js` reste vide.
+
+| Défaut constaté | Correction |
+|---|---|
+| Wi-Fi perdu sans fermeture nette : le téléphone n'affichait rien, alors qu'un bot jouait déjà à sa place | Le téléphone demande un signe de vie chaque seconde et le **relais** répond. Sans réponse pendant 4 s, il affiche « Connexion perdue » et se reconnecte seul. Un jeu qui charge une map ne passe pas pour une coupure |
+| « Connexion perdue » laissait place à « Connexion au jeu… » au bout d'une demi-seconde | Le message reste jusqu'au retour |
+| Téléphone couché, « Changer » ne montrait que deux caméléons sur quatre | Les quatre tiennent sur une ligne, avec la map et le bouton « Je suis prêt » |
+| « Les places libres sont jouées par des bots » à quatre joueurs ; consigne sur le Wi-Fi après avoir scanné le QR code | Affichées seulement quand elles servent |
+
+- **Vérifié dans Chrome** : un à quatre joueurs, prénoms, choix, « Prêt », histoire passée depuis le téléphone, manette couchée, joystick, saut et pouvoir. Coupure affichée en 4,2 et 4,3 s ; manette revenue avec le même caméléon 2,8 et 2,9 s après le retour du réseau. Page du téléphone rechargée : même caméléon. La télé annonce le départ et le retour.
+- **Tests** : relais, 4 sur 4 ; téléphones dans l'éditeur, 5 sur 5.
+- **Limite** : si la télé recharge sa page, les téléphones restent dans la partie mais chacun doit choisir de nouveau son caméléon.
+- **À faire avant d'ouvrir le jeu au public** : le relais doit être celui de cette version. Avec un ancien relais, le téléphone marche comme avant, sans la détection.
+- **Non fait** : vrais téléphones (Safari sur iPhone surtout), vrai Wi-Fi.
