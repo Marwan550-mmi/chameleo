@@ -119,6 +119,7 @@ namespace Chameleo.Level02
         public IEnumerator Celebrate(float length, bool music)
         {
             ColourSource();
+            if (staging == Staging.Falls) SourceDesCouleurs.Pour(this);
             if (music) AudioManager.PlayMusic(ProceduralAudio.VictoryMusic(), false);
             FxFactory.Burst(FxKind.Confetti, source.position + Vector3.up, Color.white, 2f);
             GroupCamera.Shake(0.12f, 0.35f);

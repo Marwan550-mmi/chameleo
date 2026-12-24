@@ -453,7 +453,7 @@ namespace Chameleo.Tests
 
         /// <summary>Fin de map : le compte des paliers est celui annoncé pendant la partie (« Palier 6 sur 6 », puis « Finale »).</summary>
         [UnityTest, Timeout(200000)]
-        public IEnumerator Victoire_compte_des_paliers_et_titre([Values("Niveau01_GrandeForet", "Niveau03_GrottesLumiere")] string scene)
+        public IEnumerator Victoire_compte_des_paliers_et_titre([Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)
         {
             yield return TestKit.TvScreen(1280, 720);
             SceneManager.LoadScene(scene);
@@ -479,6 +479,7 @@ namespace Chameleo.Tests
             var finale = dir.zones.OfType<Level02.RainbowFinale>().First();
             foreach (var r in finale.sourceRenderers)
                 Assert.IsFalse(r.sharedMaterials.Any(m => m && m.name.Contains("Eteint")), "le cristal de la finale a pris sa couleur");
+            Assert.AreEqual(scene == "Niveau02_ChutesEmeraude", (bool)Object.FindFirstObjectByType<Level02.SourceDesCouleurs>(), "nappe des quatre couleurs : la Source de la map 2, et elle seule");
             string said = $"{dir.zones.Length - 1} sur {dir.zones.Length - 1}";
             Assert.IsTrue(Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None).Any(t => t.text == said), $"le bilan dit « {said} »");
         }

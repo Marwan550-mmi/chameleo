@@ -696,3 +696,11 @@ Map 1 filmée en entier dans Chrome (4 bots, 1280×720) avec le build **intermé
 ## Build final : essai sans fenêtre graphique (24/12/2026)
 
 Essai unique arrêté faute de mémoire au bout de quelques minutes, avant la fin de la compilation. `WebGL/` n'est donc **pas à jour** : le jeu publié n'a aucune des corrections de cette nuit.
+
+## Map 2 : la Source retrouve vraiment ses couleurs (24/12/2026)
+
+- **Défaut vu dans Chrome** : à la finale, la « Source des couleurs » était un disque blanc, et quatre rayons jaunes posés devant voilaient les caméléons.
+- **Correction** : une nappe aux quatre couleurs de la famille grandit depuis le centre et tourne en spirale. Les rayons s'effacent pendant la fête.
+- **Tests dans l'éditeur** : toutes les finales des maps 1 à 4, 9 sur 9. Photos comparées avant et après.
+- **Reste imparfait** : l'arc-en-ciel, derrière la Source, sort du cadre sur l'écran de victoire. La phrase « L'arc-en-ciel est de retour ! » n'est donc pas illustrée à ce moment-là.
+- **Pas vu dans Chrome.**
