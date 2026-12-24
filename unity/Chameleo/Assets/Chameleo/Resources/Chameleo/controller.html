@@ -564,9 +564,19 @@ body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
   function rgbOf(hex) { const h = (hex || '#FFC83D').replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).join(','); }
   function lighter(hex) { const c = rgbOf(hex).split(',').map(Number).map(v => Math.round(v + (255 - v) * 0.3)); return `rgb(${c.join(',')})`; }
 
+  // Plus de partie à la télé (page rechargée, retour à l'accueil) : la manette laisse la place au salon, où se trouve « Prêt ».
+  // Entre deux maps, l'attente est courte : on garde la manette quelques secondes.
+  let tvBack = false, idle = 0;
+  function backToLobby() {
+    clearTimeout(idle);
+    if (running) { tvBack = false; return; }
+    if (!document.querySelector('#pad.on')) return;
+    idle = setTimeout(() => { tvBack = false; if (!running && document.querySelector('#pad.on')) { releaseAll(); tipOff(); show('lobby'); } }, tvBack ? 0 : 5000);
+  }
+
   function onMessage(m) {
     if (m.t === 'pong') { answers = true; return; }
-    if (m.t === 'relay' && m.state === 'host-back') { hello(); return; }   // la télé a rechargé sa page : on se représente
+    if (m.t === 'relay' && m.state === 'host-back') { tvBack = true; hello(); return; }   // la télé a rechargé sa page : on se représente
     if (m.t === 'lobby') {
       token = m.token; store.set('chameleo.token', token);
       const was = assigned;
@@ -592,6 +602,7 @@ body.portrait.inpad:not(.rotOk) #rotate { display:flex; }
       if (document.querySelector('#hello.on')) return;
       if (running && assigned && !wantLobby) { if (!document.querySelector('#pad.on')) show('pad'); }
       else if (!document.querySelector('#pad.on') || !assigned) show('lobby');
+      backToLobby();
     } else if (m.t === 'fx') {
       feedback(m.v, m.k);
       if (m.k === 'appel' && !cooling) { calling = true; tip('Active ton pouvoir !', 'call', 4000); }

@@ -5,5 +5,5 @@
   "type": "module",
   "private": true,
   "engines": { "node": ">=22" },
-  "scripts": { "start": "node server.mjs", "test": "node --test test.mjs" }
+  "scripts": { "start": "node server.mjs", "partie": "node partie-locale.mjs", "test": "node --test test.mjs" }
 }

@@ -101,7 +101,8 @@ namespace Chameleo
         CanvasGroup group, choiceGroup;
         RawImage screen;
         UIButton nextButton, skipButton, seeButton, passButton;
-        TMP_Text choiceTimer, soundHint;
+        TMP_Text choiceTimer;
+        GameObject soundHint;
         bool nextAsked, skipAsked, prepared, playing, jumping, seekDone, reachedEnd, muted;
         float settledAt;
         string error;
@@ -180,13 +181,15 @@ namespace Chameleo
             player.audioOutputMode = VideoAudioOutputMode.Direct;
             for (ushort i = 0; i < player.audioTrackCount; i++) player.SetDirectAudioVolume(i, AudioManager.Muted ? 0f : 1f);
 
-            nextButton = UIButton.Create(root, "Suivant", NextLabel, UIIcon.CaretRight, UIButton.Kind.Primary, new Vector2(1f, 0f), new Vector2(-230f, 70f), new Vector2(380f, 76f));
+            nextButton = UIButton.Create(root, "Suivant", NextLabel, UIIcon.CaretRight, UIButton.Kind.Primary, new Vector2(1f, 0f), new Vector2(-40f, 36f), new Vector2(380f, 76f));
             nextButton.Clicked += RequestNext;
-            skipButton = UIButton.Create(root, "Passer", SkipLabel, UIIcon.X, UIButton.Kind.Ghost, new Vector2(1f, 1f), new Vector2(-230f, -70f), new Vector2(380f, 72f));
+            skipButton = UIButton.Create(root, "Passer", SkipLabel, UIIcon.X, UIButton.Kind.Ghost, new Vector2(1f, 1f), new Vector2(-40f, -32f), new Vector2(380f, 72f));
             skipButton.Clicked += RequestSkip;
-            soundHint = UIFactory.Text(root, "Son", "Pour avoir le son : appuie sur une touche du PC ou clique ici", TextRole.Label, UITheme.Paper, TextAlignmentOptions.Left,
-                                       new Vector2(0f, 0f), new Vector2(520f, 70f), new Vector2(940f, 48f), TextFx.Shadow);
-            soundHint.gameObject.SetActive(false);
+            var hint = UIFactory.Panel(root, "Son", Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(40f, 40f), new Vector2(620f, 64f), UITheme.WithAlpha(UITheme.JungleDeep, 0.92f));
+            hint.sprite = UISprites.Rounded(32f);
+            UIFactory.TextFill(hint.transform, "Texte", "Son coupé : appuie sur une touche du PC", TextRole.Label, UITheme.Paper, TextAlignmentOptions.Center);
+            soundHint = hint.gameObject;
+            soundHint.SetActive(false);
             if (Seen) BuildChoice(root);
         }
 
@@ -278,7 +281,7 @@ namespace Chameleo
                 }
                 if (still > StallTimeout) { Fail("image figée"); break; }
                 if (muted && moved && PressedOnPc()) Mute(false);
-                if (soundHint.gameObject.activeSelf != (muted && moved)) soundHint.gameObject.SetActive(muted && moved);
+                if (soundHint.activeSelf != (muted && moved)) soundHint.SetActive(muted && moved);
                 if (Page + 1 < Starts.Length && now >= Starts[Page + 1]) ShowPage(Page + 1);   // la page tourne d'elle-même
                 yield return null;
             }

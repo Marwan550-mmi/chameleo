@@ -9,6 +9,20 @@ ce relais WebSocket public. Le format des messages des manettes ne change pas : 
 - Jusqu'à 8 téléphones par salon (4 caméléons, avec de la marge pour les reconnexions).
 - Une télévision qui recharge sa page reprend son salon pendant 60 s : ses téléphones restent connectés et se représentent seuls.
 
+## Jouer à la maison, sans rien mettre en ligne
+
+Avec Node.js 22 ou plus, sur l'ordinateur relié à la télévision :
+
+```bash
+node relay/partie-locale.mjs
+```
+
+La commande sert le jeu (`WebGL/site`), démarre le relais et affiche l'adresse à ouvrir dans Chrome sur cet ordinateur, du type
+`http://192.168.1.20:8094/?relais=ws://192.168.1.20:8099`. Les téléphones, sur le **même Wi-Fi**, scannent ensuite le QR code du
+jeu. Il faut ouvrir l'adresse affichée et pas `localhost` : le QR code la reprend, et `localhost` ne mène nulle part depuis un
+téléphone. Au premier lancement, Windows demande si Node.js peut communiquer sur le réseau : accepter pour les réseaux privés.
+`config.js` reste vide. Ctrl+C arrête tout.
+
 ## Lancer et tester
 
 ```bash
