@@ -136,12 +136,48 @@ namespace Chameleo
             }
         }
 
+        // ------------------------------------------------------------------ places retrouvées quand la télé recharge sa page
+
+        const string SavedSeats = "chameleo.places";
+
+        /// <summary>
+        /// Note qui joue quel caméléon, avec le code du salon : « CODE;jeton=caleo;jeton=calea ». Sans code (serveur local), rien n'est
+        /// noté : le serveur s'arrête avec le jeu et les téléphones repassent de toute façon par le salon.
+        /// </summary>
+        void SaveSeats()
+        {
+            if (string.IsNullOrEmpty(RoomCode)) return;
+            var sb = new StringBuilder(RoomCode);
+            foreach (var p in byToken.Values)
+                if (p.character.HasValue) sb.Append(';').Append(p.token).Append('=').Append(Key(p.character.Value));
+            PlayerPrefs.SetString(SavedSeats, sb.ToString());
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Caméléon que ce téléphone tenait avant le rechargement de la télé ; faux si le salon a changé ou s'il n'en avait pas.</summary>
+        bool SavedSeat(string token, out CharacterId id)
+        {
+            id = CharacterId.Caleo;
+            if (string.IsNullOrEmpty(token) || string.IsNullOrEmpty(RoomCode)) return false;
+            var parts = PlayerPrefs.GetString(SavedSeats, "").Split(';');
+            if (parts[0] != RoomCode) return false;
+            for (int i = 1; i < parts.Length; i++)
+                if (parts[i].StartsWith(token + "=", StringComparison.Ordinal)) return TryParse(parts[i].Substring(token.Length + 1), out id);
+            return false;
+        }
+
         void Hello(int connection, PhoneMessage m)
         {
             if (string.IsNullOrEmpty(m.token) || !byToken.TryGetValue(m.token, out var p))
             {
-                p = new Player { token = Guid.NewGuid().ToString("N").Substring(0, 8) };
+                bool known = SavedSeat(m.token, out var seat);
+                p = new Player { token = known ? m.token : Guid.NewGuid().ToString("N").Substring(0, 8) };
                 byToken[p.token] = p;
+                if (known && GameSession.Instance && IsAvailable(seat, p))
+                {
+                    p.character = seat;
+                    p.source = new PhoneInputSource();              // nommé et attribué plus bas, comme après une simple coupure
+                }
             }
             if (p.connection >= 0 && p.connection != connection) byConnection.Remove(p.connection);
             p.connection = connection;
@@ -171,6 +207,7 @@ namespace Chameleo
             p.ready = false;
             p.source = new PhoneInputSource { name = p.name, connected = true };
             session.Assign(id, p.source, p.name);
+            SaveSeats();
             Say($"{p.name} joue {Name(id)}", NoticeKind.Joined);
             BroadcastLobby();
         }
@@ -194,6 +231,7 @@ namespace Chameleo
             p.character = null;
             p.source = null;
             p.ready = false;
+            SaveSeats();
             BroadcastLobby();
             ReadyChanged?.Invoke();
         }

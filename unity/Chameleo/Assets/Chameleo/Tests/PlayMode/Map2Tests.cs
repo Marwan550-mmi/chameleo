@@ -917,6 +917,93 @@ namespace Chameleo.Tests
             yield return Await(ws2.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None));
         }
 
+        /// <summary>Faux relais : un salon avec son code, des téléphones simulés par des messages.</summary>
+        class FakeRelay : IPhoneTransport
+        {
+            public string room;
+            public readonly Queue<NetEvent> inbox = new Queue<NetEvent>();
+            public readonly Dictionary<int, string> lastLobby = new Dictionary<int, string>();
+            public bool IsRunning => true;
+            public int Port => 0;
+            public int ConnectionCount => lastLobby.Count;
+            public string JoinUrl => "";
+            public string RoomCode => room;
+            public bool TryDequeue(out NetEvent e) { e = inbox.Count > 0 ? inbox.Dequeue() : default; return e.kind != default || e.text != null || e.connection != 0; }
+            public bool Send(int connection, string text) { if (text.Contains("\"slots\"")) lastLobby[connection] = text; return true; }
+            public void Broadcast(string text) { }
+            public void Disconnect(int connection) { }
+            public void Dispose() { }
+            public void Say(int connection, string json) => inbox.Enqueue(new NetEvent { kind = NetEvent.Kind.Message, connection = connection, text = json });
+            public LobbyMessage Lobby(int connection) => JsonUtility.FromJson<LobbyMessage>(lastLobby[connection]);
+        }
+
+        /// <summary>La télé (re)charge sa page : partie neuve, branchée sur le salon donné.</summary>
+        IEnumerator Television(FakeRelay relay)
+        {
+            if (session) UnityEngine.Object.DestroyImmediate(session.gameObject);
+            session = GameSession.Ensure();
+            var field = typeof(PhoneLobby).GetField("server", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            (field.GetValue(session.Phones) as IDisposable)?.Dispose();
+            field.SetValue(session.Phones, relay);
+            yield return null;
+        }
+
+        /// <summary>
+        /// La télé recharge sa page dans le même salon : chaque téléphone retrouve seul son caméléon. Un autre salon, un téléphone
+        /// inconnu ou un joueur parti exprès repassent par le choix.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Tele_rechargee_chaque_telephone_retrouve_son_cameleon()
+        {
+            string before = PlayerPrefs.GetString("chameleo.places", "");
+            try
+            {
+                var relay = new FakeRelay { room = "ABCD" };
+                yield return Television(relay);
+                string[] wanted = { "calea", "caleane", "caleon" };
+                for (int i = 0; i < 3; i++) relay.Say(i + 1, $"{{\"t\":\"hello\",\"token\":\"\",\"name\":\"Joueur{i + 1}\"}}");
+                for (int i = 0; i < 3; i++) relay.Say(i + 1, $"{{\"t\":\"pick\",\"c\":\"{wanted[i]}\"}}");
+                yield return null;
+                yield return null;
+                var tokens = Enumerable.Range(1, 3).Select(i => relay.Lobby(i).token).ToArray();
+                Assert.AreEqual(wanted, Enumerable.Range(1, 3).Select(i => relay.Lobby(i).assigned).ToArray(), "chacun a choisi son caméléon");
+                relay.Say(3, "{\"t\":\"leave\"}");                                     // le troisième quitte exprès sa place
+                yield return null;
+                yield return null;
+
+                var again = new FakeRelay { room = "ABCD" };
+                yield return Television(again);
+                Assert.IsFalse(session.Slot(CharacterId.Calea).IsHuman, "télé rechargée : partie neuve");
+                for (int i = 0; i < 3; i++) again.Say(i + 11, $"{{\"t\":\"hello\",\"token\":\"{tokens[i]}\",\"name\":\"Joueur{i + 1}\"}}");
+                again.Say(14, "{\"t\":\"hello\",\"token\":\"inconnu1\",\"name\":\"Nouveau\"}");
+                yield return null;
+                yield return null;
+                Assert.AreEqual("calea", again.Lobby(11).assigned, "le premier téléphone retrouve Caléa");
+                Assert.AreEqual("caleane", again.Lobby(12).assigned, "le deuxième retrouve Caléane");
+                Assert.AreEqual(tokens[0], again.Lobby(11).token, "même jeton");
+                Assert.IsTrue(session.Slot(CharacterId.Calea).IsHuman && session.Slot(CharacterId.Caleane).IsHuman, "les deux tiennent leur caméléon");
+                Assert.IsTrue(string.IsNullOrEmpty(again.Lobby(13).assigned), "parti exprès : il choisit");
+                Assert.IsTrue(string.IsNullOrEmpty(again.Lobby(14).assigned), "téléphone inconnu : il choisit");
+                Assert.AreNotEqual("inconnu1", again.Lobby(14).token, "un jeton inconnu n'est pas repris");
+                again.Say(11, "{\"t\":\"in\",\"x\":1,\"y\":0,\"b\":1}");
+                yield return null;
+                yield return null;
+                Assert.AreEqual(1, ((PhoneInputSource)session.SourceFor(CharacterId.Calea)).buttons, "ses boutons commandent de nouveau Caléa");
+
+                var other = new FakeRelay { room = "WXYZ" };
+                yield return Television(other);
+                other.Say(21, $"{{\"t\":\"hello\",\"token\":\"{tokens[0]}\",\"name\":\"Joueur1\"}}");
+                yield return null;
+                yield return null;
+                Assert.IsTrue(string.IsNullOrEmpty(other.Lobby(21).assigned), "autre salon : il choisit");
+            }
+            finally
+            {
+                PlayerPrefs.SetString("chameleo.places", before);
+                PlayerPrefs.Save();
+            }
+        }
+
         /// <summary>
         /// Plus de carte QR « Rejoindre » en jeu (18/12/2026 : grosse bulle sur la droite de la télé, inutile pendant la partie) :
         /// téléphones actifs, aucune carte QR visible pendant les 25 premières secondes de la map 1 (elle restait 22 s).
