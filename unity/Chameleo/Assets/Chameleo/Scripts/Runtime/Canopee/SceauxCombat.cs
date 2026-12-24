@@ -77,6 +77,9 @@ namespace Chameleo.Canopee
             s.icon.text = UIIcon.CheckFat;
         }
 
+        /// <summary>L'occasion est passée : ce sceau s'efface, les autres restent.</summary>
+        public void Withdraw(CharacterId id) => all[(int)id].on = false;
+
         public void Hide()
         {
             foreach (var s in all) s.on = false;

@@ -18,7 +18,7 @@ namespace Chameleo.Canopee
         public enum Acte { Attente, Morsure, Venin, Brume, Coeur, Paix }
 
         const float BiteRadius = 3.1f, BiteRear = 0.75f, BiteTrack = 0.85f, BiteLock = 0.78f, SightBonus = 0.55f, ThrustTime = 0.2f, StuckTime = 7f,
-                    BallRadius = 2.3f, BallTime = 1.15f, BallGap = 0.62f, PoolTime = 7.5f, PoolTick = 0.35f, BallWarn = 0.55f, SmashReach = 7.5f, SmashTime = 0.3f, BigCharge = 1.7f, BigSpeed = 12f, BigTurn = 1.6f,
+                    BallRadius = 2.3f, BallTime = 1.15f, BallGap = 0.62f, PoolTime = 7.5f, PoolTick = 0.35f, BallWarn = 0.55f, SmashReach = 7.5f, SmashTime = 0.9f, BigCharge = 1.1f, BigSpeed = 12f, BigTurn = 1.6f, BigCall = 1.75f,
                     BigLife = 5f, DomeCatch = 4.6f, BigHit = 2.1f, SweepHalf = 62f, SweepTime = 1.15f, SweepWarn = 1.25f, SweepWidth = 1.5f,
                     GuardReach = 12.5f, GuardHeight = 8.5f, Dive = 14f, ShadowSpread = 44f, HeroBound = 14.5f,
                     PassTime = 6.5f, SenseTime = 6f, UpperTime = 4.5f, SelfHelp = 2.6f, FarReach = 60f, Reach = 5.2f,
@@ -143,7 +143,7 @@ namespace Chameleo.Canopee
             AudioManager.Play(Sfx.Rumble, c);
             cam.Shake(0.2f, 1.6f);
             if (!flood) flood = MarqueSol.Create(transform, venom);
-            yield return Cue.Over(1.7f, k =>
+            yield return Cue.Over(1.5f, k =>
             {
                 float s = Cue.Smooth(k);
                 Flood(level == 1 ? s : 1f - s);
@@ -155,9 +155,8 @@ namespace Chameleo.Canopee
             AudioManager.Play(Sfx.Hiss, boss.Head);
             Cue.Buzz(PhoneFeedback.Strength.Medium);
             cam.Shake(0.35f, 0.6f);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.3f);
             cam.Follow();
-            yield return Watch(0.7f);
         }
 
         /// <summary>Acte du venin : il déborde du ruisseau et noie le bord du terrain (0 → 1) ; à la brume, il se retire.</summary>
@@ -263,6 +262,24 @@ namespace Chameleo.Canopee
             }
             EndChain();
             chained = true;
+        }
+
+        /// <summary>
+        /// Une occasion à saisir pendant l'attaque (éclater les boules, purifier les flaques, parer la queue) : son sceau apparaît, sans
+        /// punition si personne ne répond. Personne n'attend plus la grande boule les bras croisés.
+        /// </summary>
+        IEnumerator Invite(CharacterId id, Func<Vector3> at, Func<bool> open)
+        {
+            bool heard = false;
+            void Hear(CharacterId who) => heard |= who == id;
+            hero.Called += Hear;
+            hero.Ask(id);
+            seals.Left = 1f;
+            seals.Show(id, at);
+            while (open() && !heard && !hero.Down) yield return null;
+            hero.Called -= Hear;
+            hero.Unask(id);
+            if (heard) seals.Done(id); else seals.Withdraw(id);
         }
 
         bool Answered(CharacterId id) => id == CharacterId.Caleo
@@ -381,7 +398,7 @@ namespace Chameleo.Canopee
                     yield return new WaitForSeconds(1.4f);
                     break;
                 case Acte.Venin:                                                 // il s'étrangle avec son propre venin
-                    yield return Cue.Over(1.8f, k =>
+                    yield return Cue.Over(1.5f, k =>
                     {
                         float a = k * 15f, fade = 1f - k;
                         boss.HeadGoal = c + outward * 14f + side * (5f * Mathf.Sin(a) * fade) + Vector3.up * (8.5f + 2.5f * Mathf.Cos(a) * fade);
@@ -527,13 +544,24 @@ namespace Chameleo.Canopee
         {
             wounded = false;
             yield return Prowl(0.8f, 90f + UnityEngine.Random.Range(-24f, 24f));
+            bool spitting = true, open = true;
+            Vector3 target = hero.Position;
+            StartCoroutine(Invite(CharacterId.Caleo, () => target + Vector3.up * 2.5f, () => spitting));
             for (int i = 0; i < Balls && !hero.Down; i++)
             {
-                StartCoroutine(Spit(Inside(hero.Position + UnityEngine.Random.insideUnitSphere * 1.5f)));
+                target = Inside(hero.Position + UnityEngine.Random.insideUnitSphere * 1.5f);
+                StartCoroutine(Spit(target));
                 yield return Watch(BallGap);
             }
-            yield return Watch(BallWarn + BallTime);
+            yield return Watch(BallTime);                                       // la dernière boule touche le sol pendant que la queue se lève
+            if (!hero.Down)
+            {
+                StartCoroutine(Invite(CharacterId.Caleane, () => pools.Count > 0 ? pools[0].mark.transform.position + Vector3.up * 1.5f : hero.Heart, () => open && pools.Count > 0));
+                StartCoroutine(Invite(CharacterId.Caleon, () => hero.Position + Vector3.up * 6.2f, () => open));
+            }
+            spitting = false;
             if (!hero.Down) yield return Sweep();
+            open = false;
             if (!hero.Down) yield return BigBall();
         }
 
@@ -669,7 +697,7 @@ namespace Chameleo.Canopee
             });
             hero.JumpAt = -1f;
             mark.Hide();
-            yield return Cue.Over(0.7f, k => { boss.Tail = 1f - k; Guard(); });
+            StartCoroutine(Cue.Over(0.7f, k => boss.Tail = 1f - k));               // elle se retire pendant qu'il gonfle déjà la grande boule
         }
 
         /// <summary>
@@ -690,18 +718,19 @@ namespace Chameleo.Canopee
                 PoolsBite();
             });
             AudioManager.Play(Sfx.Launch, boss.Mouth);
+            hero.DropDome();                                                     // celui qui a paré la queue ne doit pas retarder l'appel de la grande boule
             Vector3 p = boss.Mouth, v = (hero.Heart - p).normalized * (BigSpeed * 0.55f);
             bool caught = false, ended = false;
             for (float t = 0f; t < BigLife && !ended && !caught; t += Time.deltaTime)
             {
                 float gap = Vector3.Distance(p, hero.Heart);
                 if (gap > 5f) v = Vector3.RotateTowards(v, hero.Heart - p, BigTurn * Time.deltaTime, BigSpeed * 0.4f * Time.deltaTime);
-                if (gap < v.magnitude * 1.3f && !hero.Domed && !hero.IsAsked(CharacterId.Caleon))              // c'est l'instant du dôme
+                if (gap < v.magnitude * BigCall && !hero.Domed && !hero.IsAsked(CharacterId.Caleon))              // c'est l'instant du dôme
                 {
                     hero.Ask(CharacterId.Caleon);
                     seals.Show(CharacterId.Caleon, () => hero.Position + Vector3.up * 6.2f);
                 }
-                seals.Left = Mathf.Clamp01((gap - BigHit) / Mathf.Max(0.1f, v.magnitude * 1.3f - BigHit));
+                seals.Left = Mathf.Clamp01((gap - BigHit) / Mathf.Max(0.1f, v.magnitude * BigCall - BigHit));
                 if (misses >= MissesBeforeHelp && gap < 6f && !hero.Domed) hero.HelpDome();
                 if (hero.Domed && gap < DomeCatch + 0.6f) caught = true;
                 else if (gap < BigHit || p.y < boss.arena.position.y + 0.6f) { ended = true; Burst(p, v, gap); }
@@ -796,10 +825,10 @@ namespace Chameleo.Canopee
         IEnumerator MistRound()
         {
             wounded = false;
-            yield return Cue.Over(0.8f, k => { Guard(); boss.HeadGoal += Vector3.down * (Dive * Cue.Smooth(k)); });
+            yield return Cue.Over(0.5f, k => { Guard(); boss.HeadGoal += Vector3.down * (Dive * Cue.Smooth(k)); });
             var heads = Shuffle();
             AudioManager.Play(Sfx.Hiss, boss.arena.position);
-            yield return Cue.Over(0.9f, k => Loom(heads, Cue.Smooth(k)));
+            yield return Cue.Over(0.65f, k => Loom(heads, Cue.Smooth(k)));
             bool sensed = false;
             yield return Chain(SenseTime * Slack, id => id == CharacterId.Calea ? hero.Position + Vector3.up * 6.2f : shadows[0].Shown ? shadows[0].Brow : boss.Brow, t =>
             {

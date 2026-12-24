@@ -244,14 +244,14 @@ namespace Chameleo.Tests
 
         /// <summary>Ce que la Vigilance de Caléa révèle n'est visible qu'après son activation, et seulement pendant sa durée.</summary>
         [UnityTest, Timeout(60000)]
-        public IEnumerator Regard_des_serpents_visible_seulement_avec_le_pouvoir_de_Calea()
+        public IEnumerator Regard_du_serpent_cache_visible_seulement_avec_le_pouvoir_de_Calea()
         {
             TestKit.Setup();
             yield return Load("Niveau02_ChutesEmeraude");
             LevelDirector.Current.JumpToZone(3, true);
             foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;
             yield return TestKit.Wait(1f);
-            var snake = Object.FindObjectsByType<SnakeSentinel>(FindObjectsSortMode.None).First(s => s.IsDangerActive);
+            var snake = Object.FindObjectsByType<SnakeSentinel>(FindObjectsSortMode.None).First(s => s.IsDangerActive && s.hidden);   // les autres montrent toujours leur regard : retouche demandée
             var cone = snake.cone;
             Assert.IsFalse(cone.enabled, "rien d'affiché sans le pouvoir");
             ((IDanger)snake).Anticipate(2f, ChameleonCharacter.Find(CharacterId.Calea));
@@ -335,7 +335,7 @@ namespace Chameleo.Tests
             Assert.IsNotEmpty(cues, "des mécanismes marqués");
             Assert.IsFalse(cues.Any(c => c.GetComponent<IDanger>() != null), "aucun danger marqué");
             Debug.Log("REFONTE repères " + string.Join(", ", cues.Select(c => c.name + ":" + c.Who)));
-            var cue = cues.First(c => c.Who == CharacterId.Caleo);
+            var cue = cues.First(c => c.Who == CharacterId.Caleo && c.GetComponent<IForceInteractable>() is IForceInteractable f && f.IsForceAvailable);   // un mécanisme qui attend encore
             var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
             var other = ChameleonCharacter.Find(CharacterId.Calea);
             TestKit.Ground(cue.transform.position + new Vector3(0f, 29.5f, 0f), new Vector3(30f, 1f, 30f));   // plateforme d'essai au-dessus du décor

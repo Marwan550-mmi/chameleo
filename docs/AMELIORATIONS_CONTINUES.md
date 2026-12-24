@@ -561,6 +561,25 @@ L'ancienne map reste dans `Art/Niveau04` et dans l'archive de scènes. Formes : 
 - **Tests dans l'éditeur** (bots et entrées simulées) : paliers, finale et objectifs de la map 4 réussis, sans chute ; après le dernier réglage de caméra, palier 2 rejoué 12 fois, 0 s sous les portraits et 0 s hors de l'image.
 - **Maps 1 à 3 après les changements communs** : map 1, 38 sur 38 ; map 2, 31 sur 31 ; map 3, 34 sur 34.
 - **Tests communs** : le test du pouvoir de Caléa attendait encore 8 m et 5 s ; il suit maintenant la règle du jeu (10 m, 7 s). Il échouait déjà avant ces travaux.
-- **À éclaircir** : deux tests de la map 2 (regard des serpents, repère de couleur) ont échoué dans une longue série, mais réussissent lancés seuls, avant comme après ces travaux. Cause non trouvée.
+- **Deux tests de la map 2 corrigés** (regard des serpents, repère de couleur) : ils prenaient au hasard un objet de la liste. Le regard des deux serpents visibles se lit toujours au sol (retouche demandée) ; seul le serpent caché dépend de Caléa. Le jeu n'était pas en cause.
 - **À juger sur une vraie télé** : au palier 2, les personnages sont petits quand la falaise sépare l'équipe. C'est le prix pour garder tout le monde à l'image.
 - **Pas vu dans Chrome** : photos prises par la caméra du jeu dans l'éditeur, sans les textes ni les portraits.
+
+## Combat final : trop d'attente, pas trop d'action (24/12/2026)
+
+Mesure avec quatre joueurs simulés lents (1,3 s de réaction, ils n'utilisent que leur pouvoir) :
+
+| | Avant | Après |
+|---|---|---|
+| Durée du combat | 122 à 156 s | 83 à 86 s (quatre parties) |
+| Acte du venin | 65 s | 29 à 30 s |
+| Plus longue attente sans pouvoir à donner | 13,8 s | 4,9 s |
+| Blessures | 3 à 7 | 0 |
+
+- **Cause** : entre deux grandes boules, crachats, balayage de queue et recharge s'enchaînaient sans rien demander à personne.
+- **Correction** : ces attaques deviennent des occasions, signalées par un sceau et sans punition. Caléo éclate les petites boules, Caléane purifie les flaques, Caléon pare la queue. La grande boule est annoncée plus tôt et les gestes de Venon se suivent sans pause.
+- **Premier essai rejeté** : le dôme ouvert contre la queue retardait l'appel suivant de Caléon ; le combat passait à 181 s avec 9 blessures. Le dôme retombe maintenant quand la grande boule part.
+- **Contrôles** : quatre bots, 74 s, sans blessure ; sans aucun appui, 433 s, jamais bloqué.
+- **À juger par de vraies personnes** : le combat est peut-être devenu trop facile. De vrais débutants réagissent moins régulièrement que ces joueurs simulés.
+- **Tests communs** : guidage, couleurs, lisibilité, réveil du gardien, 17 sur 17 ; gardien, personnalité, salle témoin, découverte, livre, avis, 24 sur 24.
+- **Build** : un essai allégé (deux tâches parallèles) a été arrêté au bout de 64 s, à la compilation du code : il restait 0,9 Go au PC, Unity en utilisait 4,5.

@@ -151,7 +151,9 @@ namespace Chameleo.Tests
             var inputs = new Dictionary<CharacterId, ProgrammableInputSource>();
             foreach (var c in ChameleonCharacter.All) c.SetHumanInput(inputs[c.Id] = new ProgrammableInputSource(ControllerKind.Phone));
             var since = new float[4];
-            float start = Time.time, alone = 0f;
+            float start = Time.time, alone = 0f, idle = 0f;
+            var acts = new Dictionary<CombatVenon.Acte, float>();
+            var waits = new List<(float time, CombatVenon.Acte act, float at)>();                    // attentes : personne n'a rien d'utile à faire
             while (!dir.LevelFinished && Time.time - start < 600f)
             {
                 bool any = false;
@@ -164,10 +166,17 @@ namespace Chameleo.Tests
                     pair.Value.Power = groupe == "lents" && since[i] > 1.3f && Mathf.Repeat(since[i], 0.6f) < 0.3f;
                 }
                 if (any) alone += Time.deltaTime;
+                if (!fight) { yield return null; continue; }
+                acts.TryGetValue(fight.Act, out float spent);
+                acts[fight.Act] = spent + Time.deltaTime;
+                if (!any) idle += Time.deltaTime;
+                else { if (idle > 2f) waits.Add((idle, fight.Act, Time.time - start - idle)); idle = 0f; }
                 yield return null;
             }
             Time.timeScale = 1f;
             Debug.Log($"MAP4 COMBAT joueurs {groupe} : {(dir.LevelFinished ? "gagné" : "NON TERMINÉ")} en {Time.time - start:0} s — coups {fight.Hits}, blessures {fight.Wounds}, reprises {fight.Restarts}, un pouvoir attendu pendant {alone:0} s");
+            Debug.Log($"MAP4 COMBAT actes {groupe} : " + string.Join(", ", acts.Select(a => $"{a.Key} {a.Value:0} s")));
+            Debug.Log($"MAP4 COMBAT attentes {groupe} (plus de 2 s, la fin à part) : " + string.Join(", ", waits.OrderByDescending(w => w.time).Select(w => $"{w.time:0.0} s à {w.at:0} s ({w.act})")));
             Assert.IsTrue(dir.LevelFinished, "jamais bloqué, même sans réponse");
             Assert.AreEqual(6, fight.Hits);
         }
