@@ -146,7 +146,34 @@ namespace Chameleo.Tests
         [UnityTest] public IEnumerator M4_Palier1_le_ruisseau_tari() { yield return PlayZone(0, 150f); }
         [UnityTest] public IEnumerator M4_Palier2_le_jardin_de_lune([Values(1, 2, 3, 4, 5, 6)] int essai) { yield return PlayZone(1, 200f); }
         [UnityTest] public IEnumerator M4_Palier3_le_defile_des_epines([Values(1, 2, 3, 4, 5, 6)] int essai) { yield return PlayZone(2, 220f); }
-        [UnityTest] public IEnumerator M4_Palier4_l_ascension() { yield return PlayZone(3, 220f); }
+        [UnityTest] public IEnumerator M4_Palier4_l_ascension([Values(1, 2, 3, 4)] int essai) { yield return PlayZone(3, 220f); }
+
+        /// <summary>Une branche tombe au dernier moment : le lotus, enfoncé, se redresse avant qu'on débarque ; personne ne glisse sous le rebord.</summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator M4_Palier4_une_branche_a_l_arrivee_ne_fait_tomber_personne()
+        {
+            yield return LoadLevel();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(3, true);
+            var zone = (Palier4Ascension)dir.zones[3];
+            var sink = typeof(Palier4Ascension).GetField("sink", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Time.timeScale = 3f;
+            yield return TestKit.WaitUntil(() => zone.Stage == Palier4Ascension.Etage.Branches && zone.topY - zone.Height < 0.1f, 200f);
+            sink.SetValue(zone, 1.6f);
+            float lowest = 99f, end = Time.time + 25f;
+            string who = "";
+            while (!zone.IsComplete && Time.time < end)
+            {
+                foreach (var c in ChameleonCharacter.All)
+                    if (!c.IsRespawning && c.Feet.y < lowest) { lowest = c.Feet.y; who = $"{c.DisplayName} {c.Feet} « {c.Bot.Status} »"; }
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Debug.Log($"MAP4 ARRIVEE au plus bas {lowest:0.0} m ({who}), fini {zone.IsComplete}");
+            Assert.Greater(lowest, zone.topY - 3.5f, $"personne ne tombe du lotus à l'arrivée : {who}");
+            Assert.IsTrue(zone.IsComplete, "l'équipe débarque");
+        }
 
         /// <summary>Une chute au milieu de la branche : il reprend près des autres, dans l'image, au lieu de repartir de l'entrée.</summary>
         [UnityTest]

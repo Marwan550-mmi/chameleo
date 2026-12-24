@@ -751,3 +751,15 @@ Build **intermédiaire** de cette nuit, 1280×720, 4 bots, un seul onglet par pa
 - La caméra regarde la falaise plus de face (41° au lieu de 54°) : les caméléons ne sont plus écrasés par la vue de dessus. Elle ne recule pas davantage.
 - La mesure et une photo du pire moment sont maintenant faites à chaque test du palier.
 - **À juger sur une vraie télé** : 39 px restent petits. Aller plus loin demande une falaise moins haute, donc un nouveau modèle.
+
+## Map 4 : chute de 30 m à l'arrivée du lotus (24/12/2026)
+
+- **Défaut trouvé par le contrôle général, une fois sur onze passages** : quand une branche touchait l'équipe juste avant l'arrivée, le lotus enfoncé se déclarait arrivé quand même. On débarquait sous le rebord et on tombait au fond de l'arbre. Un joueur pouvait le subir.
+- **Correction** : le lotus se redresse avant qu'on débarque ; si quelqu'un tombe malgré tout, il revient sur le lotus.
+- **Preuve** : un nouveau test provoque l'incident. Il échouait avant la correction (Caléa à 14 m de haut au lieu de 44) et passe après. Ascension rejouée quatre fois : 0 chute, 0 s hors de l'image.
+
+## Téléphones : chacun retrouve son caméléon quand la télé recharge sa page (24/12/2026)
+
+- Le relais rendait déjà le même salon pendant 60 s, mais la partie rechargée avait oublié qui jouait quoi : chacun devait rechoisir. La télé note maintenant les places avec le code du salon.
+- Un autre salon, un téléphone inconnu ou un joueur parti exprès repassent par le choix. Rien ne change dans la page de la manette ni dans le relais.
+- **Tests** : salon des téléphones, 6 sur 6, dont une télé rechargée avec trois téléphones simulés. **Pas vérifié** avec le vrai relais, dans Chrome, ni avec de vrais téléphones.

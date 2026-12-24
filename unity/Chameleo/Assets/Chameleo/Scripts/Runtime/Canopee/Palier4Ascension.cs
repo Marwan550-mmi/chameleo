@@ -117,7 +117,9 @@ namespace Chameleo.Canopee
             if (IsStarted && !IsComplete) Climb();
             Pose();
             if (Stage != Etage.Embarquement && Stage != Etage.Arrive) KeepAboard();
-            if (Stage == Etage.Arrive) base.Update();
+            if (Stage != Etage.Arrive) return;
+            if (IsStarted && !IsComplete) CatchFallen();
+            base.Update();
         }
 
         void Climb()
@@ -152,6 +154,14 @@ namespace Chameleo.Canopee
         {
             Height = Mathf.MoveTowards(Height, y, speed * Time.deltaTime);
             return Mathf.Approximately(Height, y);
+        }
+
+        /// <summary>En débarquant aussi, une chute dans le tronc ramène sur le lotus, pas 30 m plus bas.</summary>
+        void CatchFallen()
+        {
+            foreach (var c in ChameleonCharacter.All)
+                if (c && !c.IsRespawning && c.State == CharacterState.Normal && c.Feet.y < lotus.position.y - LostBelow)
+                    c.Teleport(riders.GetPose((int)c.Id).position, c.transform.rotation);
         }
 
         /// <summary>Le bord des pétales retient : on ne tombe pas du lotus en marche. Sous le nœud, on s'écarte du centre.</summary>
@@ -264,7 +274,8 @@ namespace Chameleo.Canopee
         {
             bool there = RiseTo(topY, LastSpeed);
             if (!there && Time.time > nextWave && topY - Height > 2.5f) Wave();
-            if (!there || Array.Exists(branches, b => b.falling)) return;
+            // enfoncé par une dernière branche, le lotus se redresse d'abord : sinon on débarque sous le rebord et on tombe au fond de l'arbre
+            if (!there || sink > 0.02f || Array.Exists(branches, b => b.falling)) return;
             Stage = Etage.Arrive;
             AudioManager.Play(Sfx.Success, lotus.position);
             FxFactory.Burst(FxKind.Leaves, lotus.position + Vector3.up * 2f, new Color(1f, 0.85f, 0.4f), 2.4f);
