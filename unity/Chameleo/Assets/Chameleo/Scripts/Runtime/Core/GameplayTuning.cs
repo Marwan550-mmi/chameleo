@@ -58,6 +58,8 @@ namespace Chameleo
         // ---------------------------------------------------------------- poussée d'un camarade par Caléo (Force)
         /// <summary>Temps immobile sur un appui précaire avant d'être « isolé » (secours possible, message d'aide).</summary>
         public const float StrandedDelay = 2.5f;
+        /// <summary>Joueur tombé dans un creux du décor, ou coincé entre deux rochers sans pouvoir sauter : temps avant d'être ramené au dernier endroit sûr (StuckRescue).</summary>
+        public const float PitDelay = 4f, WedgedDelay = 2f;
         public const float PushDistance = 2.4f, PushHeight = 1.3f, PushDuration = 0.45f, PushAllyCooldown = 2f;
         // ---------------------------------------------------------------- coopération : bousculade et laisse (CoopGroup)
         /// <summary>Vitesse (m/s) à laquelle un caméléon poussé avance ; séparation de deux caméléons arrêtés l'un dans l'autre.</summary>

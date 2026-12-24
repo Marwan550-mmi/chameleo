@@ -3,6 +3,7 @@ using System.Linq;
 using Chameleo.Level01;
 using Chameleo.Level02;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
@@ -162,6 +163,52 @@ namespace Chameleo.EditorTools
             Ramp("Rampe_Passage_Est", new Vector3(12.72f, 4.244f, 81.7f), new Vector3(1.316f, 0.1f, 1.6f), new Vector3(0f, 0f, 24.2f));
             Ramp("Rampe_Lianes", new Vector3(-11.3f, 3.69f, 60.571f), new Vector3(1.9f, 0.1f, 1.32f), new Vector3(-24.6f, 0f, 0f));
             Ramp("Rampe_Passage_Droite", new Vector3(17.382f, 4.168f, 79.1f), new Vector3(1.181f, 0.1f, 2.4f), new Vector3(0f, 0f, -21.35f));
+        }
+
+        // ------------------------------------------------------------------ haut de la montée : fentes au pied de la montagne
+
+        /// <summary>
+        /// En haut de la montée, des fentes sans fond séparaient le chemin de la montagne : un joueur y glissait au moment où la paroi devient
+        /// transparente, et restait coincé 15 m plus bas (24/12). Une colonne d'herbe bouche celle du chemin ; un bord invisible longe les autres.
+        /// </summary>
+        static void SummitEdge(Transform parent)
+        {
+            foreach (var old in parent.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Haut_De_La_Montee").ToArray()) Object.DestroyImmediate(old.gameObject);
+            var root = Empty("Haut_De_La_Montee", parent, Vector3.zero).transform;
+            var model = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(m => m.name == "Z2_Colonne_0273");
+            var plug = new GameObject("Colonne_Du_Chemin", typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider)) { layer = ground };   // sol : jamais estompé
+            var stretch = Empty("Colonne", root, Vector3.zero).transform;
+            plug.transform.SetParent(stretch);
+            plug.transform.rotation = model.transform.rotation;
+            plug.transform.localScale = model.transform.lossyScale;
+            plug.GetComponent<MeshFilter>().sharedMesh = plug.GetComponent<MeshCollider>().sharedMesh = model.sharedMesh;
+            var look = plug.GetComponent<MeshRenderer>();
+            look.sharedMaterials = model.GetComponent<MeshRenderer>().sharedMaterials;
+            stretch.localScale = new Vector3(5.8f / look.bounds.size.x, 1f, 7f / look.bounds.size.z);
+            var b = look.bounds;
+            stretch.position += new Vector3(11.1f, 6.3f, 96.9f) - new Vector3(b.center.x, b.max.y, b.center.z);
+            var rim = new[] { new Vector2(-6.2f, 101.2f), new Vector2(-4.2f, 100.6f), new Vector2(-2.6f, 100f), new Vector2(-1f, 99.5f), new Vector2(0.5f, 99.2f),
+                              new Vector2(7.3f, 99.2f), new Vector2(9.7f, 99.4f), new Vector2(9.7f, 95.8f),
+                              new Vector2(11.7f, 95.8f), new Vector2(12.5f, 95.2f), new Vector2(12.8f, 94.4f), new Vector2(13f, 93.4f), new Vector2(13.35f, 92.5f),
+                              new Vector2(13.6f, 91.5f), new Vector2(13.75f, 90.4f), new Vector2(14.1f, 89.6f), new Vector2(14.3f, 88.9f) };
+            for (int i = 0; i + 1 < rim.Length; i++)
+            {
+                Vector3 p = new Vector3(rim[i].x, 8f, rim[i].y), q = new Vector3(rim[i + 1].x, 8f, rim[i + 1].y);
+                var wall = Box("Bord_" + i, root, (p + q) * 0.5f, new Vector3(0.2f, 6f, Vector3.Distance(p, q) + 0.15f), null, ground, true, Quaternion.LookRotation(q - p));
+                Object.DestroyImmediate(wall.GetComponent<MeshRenderer>());
+            }
+        }
+
+        /// <summary>Pose le haut de la montée dans la scène, sans reconstruire la map (menu ou -executeMethod Chameleo.EditorTools.Niveau02Builder.FillSummit).</summary>
+        [MenuItem("Chaméléo/Haut de la montée de la map 2")]
+        public static void FillSummit()
+        {
+            ground = LayerMask.NameToLayer(Layers.GroundName);
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            SummitEdge(scene.GetRootGameObjects().Single(g => g.name == "Niveau02_ChutesEmeraude").transform);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("NIVEAU02_MONTEE posée");
         }
 
         // ------------------------------------------------------------------ palier 6 : lotus

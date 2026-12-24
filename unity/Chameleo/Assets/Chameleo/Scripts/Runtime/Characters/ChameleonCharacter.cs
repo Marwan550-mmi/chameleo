@@ -120,6 +120,7 @@ namespace Chameleo
         /// <summary>Où il réapparaîtra si tout va bien ; la caméra garde ce point pendant la chute.</summary>
         public Vector3 FallSpot { get; private set; }
         public SafeTrail Trail { get; } = new SafeTrail();
+        StuckRescue stuck;
         public ControllerKind ActiveKind => IsHuman ? HumanInput.Kind : ControllerKind.Bot;
         public CharacterInputFrame CurrentInput { get; private set; }
         public bool InputLocked { get; set; }
@@ -363,6 +364,7 @@ namespace Chameleo
             UpdateHelpState();
             Trail.Record(this);
             if (transform.position.y < KillHeight && !IsRespawning) FallAndRespawn("chute");
+            if ((stuck ??= new StuckRescue(this)).Tick()) FallAndRespawn("creux");
             Visual.Tick(dt);
         }
 
@@ -512,6 +514,7 @@ namespace Chameleo
             transform.SetPositionAndRotation(position, rotation);
             cc.enabled = true;
             Motor.ResetMotion(position);
+            stuck?.Reset();
         }
 
         /// <summary>Déplacement imposé par un système (courant, langue, tyrolienne), avec ou sans collisions.</summary>

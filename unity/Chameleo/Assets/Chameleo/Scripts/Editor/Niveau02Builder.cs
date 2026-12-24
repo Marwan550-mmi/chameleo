@@ -81,6 +81,7 @@ namespace Chameleo.EditorTools
             TrailSignsBuilder.Place(director.zones);
             PlacePowerSigns(director.zones);
             PlaceSprays();
+            SummitEdge(level);
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             ClearMarks(env);

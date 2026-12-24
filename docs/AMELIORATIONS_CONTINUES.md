@@ -877,3 +877,17 @@ Demandé après une partie. La suite de la map 4 revient à Marwan. Le combat co
 - **Correction** dans `relay/partie-locale.mjs` : il répond lui-même à `/config.js` avec l'adresse du relais. Le fichier du site reste vide, le jeu n'est pas reconstruit. Par `localhost`, pas de relais : le QR code ne mènerait nulle part.
 - **Contrôlé** : deux tests ajoutés (6 sur 6, et ils échouent sans la correction) ; dans Chrome avec le vrai jeu, un téléphone simulé ouvre la seule adresse du QR et va jusqu'à la manette en partie.
 - **Pas vérifié** : un vrai téléphone.
+
+## 24/12/2026 — Map 2 : le trou en haut de la montée, et un secours pour tous
+
+Signalé en jouant : « au niveau de la montée de la montagne, il y a un trou juste avant la première bordure […] je suis tombé dans le trou et là, je suis bloqué ».
+
+- **Endroit** : en haut du passage qui monte vers la berge des serpents, côté montagne (x ≈ 8 à 13, z ≈ 89 à 99).
+- **Cause** : entre le chemin et la montagne, les colonnes de roche laissaient de vraies fentes, dans l'image comme dans le sol. La transparence n'enlève aucun sol ; elle rend la fente difficile à voir, juste quand on longe la paroi.
+- **Pourquoi personne ne revenait** : un joueur n'était ramené que sous 40 m de vide. La fente l'arrêtait vers -8 m. Seuls les bots étaient replacés, après 12 s sans chemin.
+- **Sol corrigé** (`Niveau02Builder.SummitEdge`, menu « Chaméléo/Haut de la montée de la map 2 ») : une colonne d'herbe du décor bouche la fente du chemin ; un bord invisible longe les autres. La scène n'a que des ajouts, elle n'a pas été reconstruite.
+- **Secours** (`StuckRescue`) : 1,5 m plus bas que le chemin, sans route à pied pour repartir, pendant 4 s ; ou coincé en l'air entre deux parois pendant 2 s : retour au dernier endroit sûr. Ne compte pas : l'eau, les appuis d'épreuve, un autre étage du parcours.
+- **Recherche des autres trous** (`TrousTests`) : un joueur simulé quitte le chemin par tous ses bords, en marchant et en sautant, et doit pouvoir revenir. Map 2 : 12 creux avant, 0 après, sur environ 8 100 bords. Maps 1 et 3 : 0 (1 715 et 2 881 bords).
+- **Tests ajoutés** : la montée longée à pied sur toute sa hauteur, paroi opaque puis transparente (échoue sur l'ancienne scène, passe sur la nouvelle) ; retour depuis quatre fonds de fente, en 4,6 à 5,2 s ; personne n'est déplacé s'il est plus bas mais sur le parcours.
+- **Non-régression** : les quatre maps jouées en entier par des bots, 0 chute, et le secours ne s'est jamais déclenché à tort ; paliers des maps 1 à 4, coopération, serpents 27, cadrage, refonte, pouvoirs. Un seul échec, **déjà là avant** : `Serpents_un_joueur_meurt…`, un joueur retenu 4,4 s au bord de l'image pour 4 s au plus (4,39 s avec l'ancien jeu). Test laissé tel quel.
+- **Pas vérifié** : de vrais joueurs à cet endroit.
