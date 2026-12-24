@@ -54,13 +54,15 @@ namespace Chameleo
         /// <summary>
         /// Carte de la maquette : fond crème arrondi (22), QR blanc, titre en Fredoka, « Scanne le code · Partie CODE »,
         /// et (accueil) les pastilles « ● J1 », « ▲ J2 »… des joueurs connectés puis « + N places ».
+        /// Le code est grand (240 sur l'accueil, 164 au choix, pour une image de 1080) : à 132 et 92, il faisait 6 à 7 cm sur une télé de
+        /// 55 pouces, et il fallait se lever pour le scanner. Au choix, les textes passent dessous (carte haute, posée sur la barre).
         /// Le coin haut gauche est donné en coordonnées de la maquette (voir <see cref="DesignKit.Box"/>).
         /// </summary>
         public static JoinQrPanel CreateCard(Transform parent, float x, float y, float qr, float textWidth, float titleSize, float captionSize,
             string heading, bool withChips, float padLeft, float gap, float padRight, float radius)
         {
-            float pad = withChips ? 14f : (116f - qr) * 0.5f;
-            float w = padLeft + qr + gap + textWidth + padRight, h = qr + pad * 2f;
+            float pad = 14f;
+            float w = withChips ? padLeft + qr + gap + textWidth + padRight : 236f, h = qr + pad * 2f + (withChips ? 0f : 44f + 14f - pad);
             var box = DesignKit.Box(parent, "QR_Rejoindre", x, y, w, h);
             var shadow = DesignKit.FillImg(box, "Ombre", UISprites.SoftShadow(radius, 18f), DesignKit.A(DesignKit.Hex("02120F"), 0.42f), -18f);
             shadow.type = Image.Type.Sliced;
@@ -77,7 +79,7 @@ namespace Chameleo
             p.image = rt.gameObject.AddComponent<RawImage>();
             p.image.raycastTarget = false;
 
-            float left = padLeft + qr + gap;
+            float left = withChips ? padLeft + qr + gap : (w - textWidth) * 0.5f;
             var column = DesignKit.Box(box, "Textes", left, 0f, textWidth, h);
             column.anchorMin = new Vector2(0f, 0f);
             column.anchorMax = new Vector2(0f, 1f);
@@ -85,12 +87,12 @@ namespace Chameleo
             column.anchoredPosition = new Vector2(left, 0f);
             column.sizeDelta = new Vector2(textWidth, 0f);
             // titre, légende et pastilles centrés verticalement (flex-direction: column, gap: 6)
-            float titleH = withChips ? titleSize * 1.2f : titleSize * 2.2f, capH = captionSize * 1.35f, chipH = withChips ? 31f : 0f;
-            float total = titleH + 6f + capH + (withChips ? 12f + chipH : 0f);
-            float top = (h - total) * 0.5f;
-            p.title = DesignKit.Text(column, "Titre", heading, true, titleSize, DesignKit.Ink, 0f, top, textWidth, titleH, TextAlignmentOptions.BottomLeft, false);
-            if (!withChips) { p.title.textWrappingMode = TextWrappingModes.Normal; p.title.lineSpacing = -18f; }
-            p.caption = DesignKit.Text(column, "Adresse", "", false, captionSize, DesignKit.Muted, 0f, top + titleH + 6f, textWidth, capH);
+            float titleH = titleSize * 1.2f, capH = captionSize * 1.35f, chipH = withChips ? 31f : 0f;
+            float total = titleH + 6f + capH + 12f + chipH, line = withChips ? 6f : -2f;
+            float top = withChips ? (h - total) * 0.5f : pad + qr + 2f;
+            var align = withChips ? TextAlignmentOptions.BottomLeft : TextAlignmentOptions.Bottom;
+            p.title = DesignKit.Text(column, "Titre", heading, true, titleSize, DesignKit.Ink, 0f, top, textWidth, titleH, align, false);
+            p.caption = DesignKit.Text(column, "Adresse", "", false, captionSize, DesignKit.Muted, 0f, top + titleH + line, textWidth, capH, withChips ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.Top);
             p.caption.textWrappingMode = TextWrappingModes.NoWrap;   // une seule ligne courte (pas d'ellipse : TMP effacerait la ligne trop haute)
             if (withChips) p.chips = DesignKit.Box(column, "Joueurs", 0f, top + titleH + 6f + capH + 12f, textWidth, chipH);
             p.Refresh();
@@ -139,6 +141,7 @@ namespace Chameleo
                 bool compact = !chips;
                 caption.text = url == null ? (compact ? "Espace : jouer" : "Jouez au clavier")
                     : !string.IsNullOrEmpty(room) ? (compact ? $"Partie {ink}{room}</b></color>" : $"Scanne le code · Partie {ink}{room}</b></color>")
+                    : compact ? $"{ink}{url.Replace("http://", "")}</b></color>"
                     : $"Même Wi-Fi · {ink}{url.Replace("http://", "")}</b></color>";
                 return;
             }

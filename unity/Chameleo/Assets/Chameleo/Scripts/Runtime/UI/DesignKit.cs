@@ -39,6 +39,14 @@ namespace Chameleo
             return rt;
         }
 
+        /// <summary>La même, pour un décor : agrandie jusqu'aux bords de l'écran s'il n'est pas en 16:9.</summary>
+        public static RectTransform Backdrop(Transform parent)
+        {
+            var rt = Scene(parent);
+            rt.gameObject.AddComponent<CoverScreen>();
+            return rt;
+        }
+
         /// <summary>Rectangle aux coordonnées de la maquette (coin haut gauche).</summary>
         public static RectTransform Box(Transform parent, string name, float x, float y, float w, float h)
         {

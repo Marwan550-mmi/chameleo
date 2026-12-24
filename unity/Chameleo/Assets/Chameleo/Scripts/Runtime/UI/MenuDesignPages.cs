@@ -58,7 +58,7 @@ namespace Chameleo
             fond.raycastTarget = true;   // la page couvre la 3D (les clics ne passent pas au travers)
             var deep = DesignKit.Deep;
             // décor réel : les chutes d'émeraude, légère dérive de caméra
-            var back = DesignKit.Scene(Root);
+            var back = DesignKit.Backdrop(Root);
             decor = DesignKit.Box(back, "Decor", 0f, 0f, 1920f, 1080f);
             decor.pivot = new Vector2(0.5f, 0.5f);
             decor.anchoredPosition = new Vector2(960f, -540f);
@@ -66,7 +66,7 @@ namespace Chameleo
             // étalonnage « jungle du soir », lumière chaude, puis voile de lisibilité du menu
             DesignKit.FillImg(Root, "Etalonnage", DesignKit.Linear("accueil_v", false,
                 (0f, DesignKit.A(deep, 0.55f)), (0.4f, new Color(12 / 255f, 42 / 255f, 41 / 255f, 0.15f)), (1f, DesignKit.A(deep, 0.75f))), Color.white);
-            var mid = DesignKit.Scene(Root);
+            var mid = DesignKit.Backdrop(Root);
             DesignKit.Img(mid, "Lumiere_Chaude", DesignKit.Radial, DesignKit.A(DesignKit.Sun, 0.2f), 1498f - 806f, 324f - 529f, 1612f, 1058f);
             DesignKit.FillImg(Root, "Voile_Menu", DesignKit.Linear("accueil_h", true,
                 (0f, DesignKit.A(deep, 0.94f)), (0.26f, DesignKit.A(deep, 0.8f)), (0.46f, DesignKit.A(deep, 0.2f)), (0.58f, DesignKit.A(deep, 0f))), Color.white);
@@ -113,7 +113,7 @@ namespace Chameleo
             rows[3] = AddRow("Quitter", "Quitter", UIIcon.Power, 808f, DesignKit.Soft, () => menu.Quit());
 
             // rejoindre avec son téléphone (QR du jeu et joueurs déjà connectés)
-            var qr = JoinQrPanel.CreateCard(scene, 0f, 64f, 132f, 340f, 30f, 20f, "Joue avec ton téléphone", true, 14f, 20f, 26f, 22f);
+            var qr = JoinQrPanel.CreateCard(scene, 0f, 64f, 240f, 340f, 30f, 20f, "Joue avec ton téléphone", true, 14f, 20f, 26f, 22f);
             var qrBox = (RectTransform)qr.transform;
             qrBox.anchoredPosition = new Vector2(1920f - 64f - qrBox.sizeDelta.x, -64f);
             qrGroup = qr.Group;
@@ -383,7 +383,7 @@ namespace Chameleo
         {
             var fond = DesignKit.FillImg(Root, "Fond", null, DesignKit.Deep);
             fond.raycastTarget = true;
-            var backdrop = DesignKit.Scene(Root);
+            var backdrop = DesignKit.Backdrop(Root);
             DesignKit.Img(backdrop, "Decor", DesignKit.Art("Decor_Dalles"), Color.white, -38f, -22f, 1996f, 1124f);   // flouté, zoom 1,04
             DesignKit.FillImg(Root, "Voile", null, DesignKit.A(DesignKit.Deep, 0.55f));
             var mid = DesignKit.Scene(Root);
@@ -483,7 +483,7 @@ namespace Chameleo
             // barre de l'équipe
             var roster = CharacterRoster.Load();
             for (int i = 0; i < 4; i++) slots[i] = BuildSlot(roster.characters[i], i);
-            JoinQrPanel.CreateCard(scene, 120f + 4f * 270f, 880f, 92f, 108f, 21f, 15f, "Rejoins la partie", false, 10f, 12f, 14f, 22f);
+            JoinQrPanel.CreateCard(scene, 120f + 4f * 270f, 760f, 164f, 212f, 22f, 17f, "Rejoins la partie", false, 36f, 0f, 36f, 22f);
 
             launchBox = DesignKit.Box(scene, "Lancer", 120f + 4f * 270f + 236f + 16f, 880f, 1680f - (4f * 270f + 236f + 16f), 116f);
             launchLip = DesignKit.FillImg(launchBox, "Relief", UISprites.Rounded(58f), DesignKit.SunDark);

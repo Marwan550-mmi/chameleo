@@ -640,3 +640,18 @@ Une télé et quatre téléphones simulés dans Chrome (contextes séparés, éc
 - **Limite** : si la télé recharge sa page, les téléphones restent dans la partie mais chacun doit choisir de nouveau son caméléon.
 - **À faire avant d'ouvrir le jeu au public** : le relais doit être celui de cette version. Avec un ancien relais, le téléphone marche comme avant, sans la détection.
 - **Non fait** : vrais téléphones (Safari sur iPhone surtout), vrai Wi-Fi.
+
+## Formats d'écran et QR code (24/12/2026)
+
+Accueil, choix des personnages et une vue de chaque map photographiés dans Chrome en 1280×720, 1920×1080, 2560×1440, 2560×1080 (21:9) et 1024×768 (4:3), avec le build **intermédiaire** de cette nuit.
+
+| Défaut constaté | Correction |
+|---|---|
+| QR code trop petit pour être scanné depuis un canapé : 6 à 7 cm de côté environ sur une télé de 55 pouces à l'accueil, moins au choix | Agrandi à l'accueil (132 → 240) et au choix (92 → 164, textes dessous) |
+| En 21:9 et en 4:3, le décor de l'accueil et du choix s'arrêtait net entre deux bandes sombres, avec une lueur orange qui débordait | Le décor couvre tout l'écran. Rien ne change en 16:9 |
+
+- **En jeu** : palier, jauge, portraits et titres sont entiers et ne se chevauchent pas dans les vues prises, sur les quatre maps.
+- **Tests dans l'éditeur** : nouveau contrôle des deux écrans en trois formats (décor jusqu'aux bords, taille du code, aucun texte recouvert), 3 sur 3. Il a trouvé un chevauchement avec le texte de Caléo, corrigé.
+- **Test intermittent** : « la carte d'épreuve ne cache pas l'équipe » (salle témoin, pas une map du jeu) a échoué une fois dans une série, puis réussi trois fois sur trois seul. Cause non cherchée.
+- **Pas vu dans Chrome** : le QR code agrandi. Dans l'éditeur, sa place est vide, faute de relais.
+- **À juger sur la vraie télé** : scanner le code depuis le canapé. La taille s'écarte de la maquette.

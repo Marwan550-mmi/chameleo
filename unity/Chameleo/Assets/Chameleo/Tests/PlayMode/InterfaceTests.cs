@@ -389,5 +389,67 @@ namespace Chameleo.Tests
             Assert.IsFalse(second, "une seconde réplique aussitôt après est retenue (pas de bavardage)");
             Assert.AreEqual(spoken, DialogueDirector.SpokenCount);
         }
+
+        /// <summary>Accueil et choix en 16:9, 21:9 et 4:3 : le décor couvre tout l'écran, le QR code est grand et ne gêne rien.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Menus_decor_jusqu_aux_bords_et_QR_lisible([Values("1920x1080", "2560x1080", "1024x768")] string format)
+        {
+            int w = int.Parse(format.Split('x')[0]), h = int.Parse(format.Split('x')[1]);
+            SceneManager.LoadScene("Accueil");
+            yield return null;
+            yield return TestKit.WaitUntil(() => Object.FindFirstObjectByType<TitleScreen>(), 10f);
+            var menu = Object.FindFirstObjectByType<TitleScreen>();
+            // sans fenêtre, les menus ne se photographient pas : on les fait passer par une caméra, à la taille voulue
+            var target = new RenderTexture(w, h, 24);
+            var cam = new GameObject("Camera_Photo").AddComponent<Camera>();
+            cam.targetTexture = target;
+            cam.cullingMask = 1 << 5 | 1;
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (canvas.isRootCanvas) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 5f; }
+            string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Logs/Menus"));
+            System.IO.Directory.CreateDirectory(folder);
+            foreach (var page in new[] { TitleScreen.Page.Home, TitleScreen.Page.Team })
+            {
+                menu.Go(page);
+                yield return new WaitForSecondsRealtime(3f);
+                var root = GameObject.Find(page == TitleScreen.Page.Home ? "Page_Accueil" : "Page_Equipe").GetComponent<RectTransform>();
+                Rect screen = On(cam, root);
+                foreach (var cover in root.GetComponentsInChildren<CoverScreen>())
+                {
+                    Rect r = On(cam, (RectTransform)cover.transform);
+                    Assert.IsTrue(r.xMin <= screen.xMin + 1f && r.xMax >= screen.xMax - 1f && r.yMin <= screen.yMin + 1f && r.yMax >= screen.yMax - 1f, $"{page} {format} : décor {r}, écran {screen}");
+                }
+                Assert.IsTrue(root.GetComponentInChildren<CoverScreen>(), "un décor couvre l'écran");
+                var qr = root.GetComponentInChildren<JoinQrPanel>();
+                Rect card = On(cam, (RectTransform)qr.transform), code = On(cam, (RectTransform)qr.GetComponentInChildren<UnityEngine.UI.RawImage>(true).transform);
+                float unit = Mathf.Min(w / 1920f, h / 1080f);
+                Assert.Greater(code.height, (page == TitleScreen.Page.Home ? 220f : 145f) * unit, $"{page} : QR code assez grand pour être scanné de loin");
+                Assert.IsTrue(card.xMin >= 0f && card.yMin >= 0f && card.xMax <= w && card.yMax <= h, $"{page} : carte entière à l'écran {card}");
+                foreach (var t in root.GetComponentsInChildren<TMPro.TMP_Text>())
+                {
+                    if (t.transform.IsChildOf(qr.transform) || t.text.Length == 0 || t.color.a < 0.05f) continue;
+                    var b = t.textBounds;
+                    Vector2 lo = cam.WorldToScreenPoint(t.transform.TransformPoint(b.min)), hi = cam.WorldToScreenPoint(t.transform.TransformPoint(b.max));
+                    Assert.IsFalse(card.Overlaps(Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y)), $"{page} : la carte recouvre « {t.text} »");
+                }
+                cam.Render();
+                RenderTexture.active = target;
+                var shot = new Texture2D(w, h, TextureFormat.RGB24, false);
+                shot.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                RenderTexture.active = null;
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, $"{page}_{format}.jpg"), shot.EncodeToJPG(90));
+                Object.Destroy(shot);
+            }
+            Object.Destroy(cam.gameObject);
+            Object.Destroy(target);
+        }
+
+        static Rect On(Camera cam, RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            Vector2 lo = cam.WorldToScreenPoint(c[0]), hi = cam.WorldToScreenPoint(c[2]);
+            return Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
+        }
     }
 }
