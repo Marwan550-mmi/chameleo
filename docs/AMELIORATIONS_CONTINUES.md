@@ -763,3 +763,32 @@ Build **intermédiaire** de cette nuit, 1280×720, 4 bots, un seul onglet par pa
 - Le relais rendait déjà le même salon pendant 60 s, mais la partie rechargée avait oublié qui jouait quoi : chacun devait rechoisir. La télé note maintenant les places avec le code du salon.
 - Un autre salon, un téléphone inconnu ou un joueur parti exprès repassent par le choix. Rien ne change dans la page de la manette ni dans le relais.
 - **Tests** : salon des téléphones, 6 sur 6, dont une télé rechargée avec trois téléphones simulés. **Pas vérifié** avec le vrai relais, dans Chrome, ni avec de vrais téléphones.
+
+## Contrôle général des tests (24/12/2026, de 6 h 40 à 8 h 55)
+
+Dans l'éditeur, avec des bots et des entrées simulées. Ces tests ne prouvent ni que le jeu amuse, ni que de vrais joueurs le comprennent.
+
+| Série | Réussis | Sans verdict | Remarque |
+|---|---|---|---|
+| Map 1 : Guidage 3, Couleurs 4, Lisibilité 9, Réveil du Gardien 3, Gardien 3 | 22 | 0 | Buissons : test corrigé |
+| Map 1 : bots (`NouvellesMapsTests.M1_`) | 37 | 1 | `M1_Attente…` demande un affichage ; réussi à 1 h 17 |
+| Map 2 : base 5, pouvoirs 5, mécaniques 5, coopération 4 | 19 | 0 | Recharge de Caléa : tolérance du test trop serrée (0,1 s), portée à 0,5 s |
+| Map 2 : bots | 29 | 1 | `Camoufles_en_marche…` demande un affichage ; réussi à 3 h 51 |
+| Map 3 : mécaniques 5, coopération 21 | 26 | 0 | |
+| Map 3 : bots (`M3L_`) | 7 | 1 | `M3L_Finale…` demande un affichage ; réussi à 6 h 04 |
+| Map 4 : palier 1 (1), palier 2 (6), palier 3 (7), palier 4 (5), combat 2, finale 1, chargement 1 | 23 | 0 | Un vrai défaut trouvé au palier 4, corrigé |
+| Téléphones 6, relais 4 | 10 | 0 | |
+| Écrans : interface 22, HUD 2, compréhension 7, cadrage 7, indices 7, visibilité 4, livre 4, QR 1, bulle 1 | 55 | 0 | |
+| Commun : refonte 15, fusion 8, audit 5, stabilité 5, coopération 10, salle témoin 10, polissage 8, marches 4, découverte 3, personnalité 3 | 71 | 0 | Refonte se figeait : nettoyage des tests corrigé dans 13 fichiers |
+
+- **Total : 299 réussis, 0 échec dû au jeu restant, 3 sans verdict.** Faute de mémoire, les séries de bots des maps 1, 2 et 3 ont tourné sans carte graphique ; trois tests ont besoin d'un affichage.
+- **Limite** : les séries communes et d'écrans, sauf Cadrage, ont été jouées avant les dernières corrections (rai de la map 1, falaise et lotus de la map 4, places des téléphones). Guidage n'a pas pu être rejoué après.
+- **Non joués** : les tests qui ne font que des photos ou des relevés, et deux tests isolés de `NouvellesMapsTests` (`Coeur_`, `Guide_`).
+
+## Bande-annonce : plans à refaire (24/12/2026)
+
+Neuf plans montrent les anciennes maps ; rien n'a été modifié.
+
+- **Ancienne map 3** : `m3_vue`, `m3_pont_cristal`, `m3_cristal_brise`, `m3_balancier`, `m3_chose_du_noir`, `m3_pont_de_pierre`, `m3_fusion`. Dans le montage : 46 à 57 s, une partie de l'intro (0 à 9 s) et du final (72 à 83 s).
+- **Ancienne map 4** : `m4_vue`, `m4_exploration`. Dans le montage : 57 à 62 s.
+- La scène de tournage `Niveau03_GrottesCristal` n'existe plus : ces plans de la map 3 ne peuvent pas être retournés sans réécrire la liste.

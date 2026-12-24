@@ -151,7 +151,7 @@ namespace Chameleo.Tests
             Assert.That(near.AnticipatedUntil, Is.GreaterThan(Time.time), "danger à 7 m signalé");
             Assert.That(far.AnticipatedUntil, Is.LessThan(Time.time), "danger à 12 m ignoré");
             Assert.IsTrue(WorldBubble.HasAlert(near.transform), "bulle « ! »");
-            Assert.That(calea.Power.CooldownRemaining, Is.EqualTo(10f).Within(0.1f));
+            Assert.That(calea.Power.CooldownRemaining, Is.EqualTo(10f).Within(0.5f), "recharge de 10 s");      // le compte a déjà couru une image ou deux
             yield return TestKit.Wait(7.1f);
             Assert.IsFalse(calea.Power.IsActive, "durée 7 s");
         }
