@@ -339,6 +339,11 @@ namespace Chameleo
             foreach (var d in Registry<IDanger>.All)
             {
                 if (!(d is Level02.SnakeSentinel s) || !s || !s.isActiveAndEnabled || !s.IsVisible || s.IsStunned) continue;
+                if (s.warnsFirst)                                      // son terrain est connu : à l'abri, la jauge se recharge
+                {
+                    if (s.CouldReach(self.Feet, KeeperMargin)) return true;
+                    continue;
+                }
                 Vector3 to = self.Center - s.transform.position;
                 to.y = 0f;
                 float dist = to.magnitude;
@@ -349,7 +354,7 @@ namespace Chameleo
             return false;
         }
 
-        const float SnakeMargin = 1.5f;
+        const float SnakeMargin = 1.5f, KeeperMargin = 0.35f;
 
         void PowerReflexes()
         {

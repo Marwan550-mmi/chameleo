@@ -92,7 +92,9 @@ namespace Chameleo
             public ChameleonCharacter c;
             public RectTransform box;
             public Image gauge, glow, portrait, device, state, camoTrack, camoFill;
-            public CanvasGroup camoGroup;
+            public CanvasGroup camoGroup, veil;
+            public Graphic[] backs;                                            // fonds empilés sous le portrait
+            public float coveredUntil;                                         // un caméléon est derrière (avec un court maintien : pas de clignotement)
             public TMP_Text deviceIcon, stateIcon;
             public bool wasReady = true;
             public string shownState;
@@ -302,7 +304,14 @@ namespace Chameleo
             if (chips.Count > 0 || ChameleonCharacter.All.Count < 4) return;
             var list = new List<ChameleonCharacter>(ChameleonCharacter.All);
             list.Sort((a, b) => a.Id.CompareTo(b.Id));
-            for (int i = 0; i < list.Count; i++) chips.Add(BuildChip(list[i], i, list.Count));
+            for (int i = 0; i < list.Count; i++)
+            {
+                var chip = BuildChip(list[i], i, list.Count);
+                chip.veil = chip.box.gameObject.AddComponent<CanvasGroup>();
+                chip.state.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;      // l'alerte d'un joueur en danger reste pleine
+                chip.backs = System.Array.FindAll(chip.box.GetComponentsInChildren<Graphic>(true), g => System.Array.IndexOf(VeiledBacks, g.name) >= 0);
+                chips.Add(chip);
+            }
             UIMotion.Enter(teamGroup, new Vector2(0f, -40f), UITheme.Slow);
         }
 
@@ -685,8 +694,58 @@ namespace Chameleo
             return Rect.MinMaxRect(lo.x / Screen.width, lo.y / Screen.height, hi.x / Screen.width, hi.y / Screen.height);
         }
 
+        // ------------------------------------------------------------------ portraits transparents devant un caméléon
+
+        /// <summary>Opacité d'un portrait (et de ses noms) devant un caméléon, marges d'entrée et de sortie (unités du calque), maintien (s).</summary>
+        public const float VeiledChip = 0.25f;
+        const float VeilIn = 6f, VeilOut = 22f, VeilHold = 0.3f, VeilFade = 3.2f, VeilReturn = 1.8f, BodyHeight = 1.5f, BodyHalfWidth = 0.45f, TagOverhang = 18f;
+        readonly List<Rect> bodies = new List<Rect>();
+        /// <summary>Fonds qui disparaissent tout à fait : empilés, quatre calques à 25 % cachaient encore le caméléon aux deux tiers.</summary>
+        static readonly string[] VeiledBacks = { "Creme", "Coeur", "Piste", "Portrait", "Masque" };
+        const float BackLeft = 0.04f;                                          // jamais zéro : la découpe ronde du portrait en dépend
+
+        /// <summary>Dès qu'un caméléon passe derrière un portrait ou ses noms, ce bloc s'efface en douceur, puis revient quand la place est libre.</summary>
+        void VeilChips()
+        {
+            bodies.Clear();
+            var cam = GroupCamera.Main ? GroupCamera.Main.View : Camera.main;
+            if (cam)
+                foreach (var c in ChameleonCharacter.All)
+                    if (c && BodyOnScreen(cam, c.Feet, out var body)) bodies.Add(body);
+            foreach (var chip in chips)
+            {
+                if (!chip.veil) continue;
+                float unit = chip.box.lossyScale.x;
+                chip.box.GetWorldCorners(chipCorners);
+                float margin = (chip.veil.alpha < 0.99f ? VeilOut : VeilIn) * unit, side = margin + TagOverhang * unit;
+                var area = Rect.MinMaxRect(chipCorners[0].x - side, chipCorners[0].y - margin, chipCorners[2].x + side, chipCorners[2].y + margin);
+                bool covered = false;
+                foreach (var body in bodies) covered |= area.Overlaps(body);
+                if (covered) chip.coveredUntil = Time.unscaledTime + VeilHold;
+                bool veiled = Time.unscaledTime < chip.coveredUntil;
+                chip.veil.alpha = Mathf.MoveTowards(chip.veil.alpha, veiled ? VeiledChip : 1f, Time.unscaledDeltaTime * (veiled ? VeilFade : VeilReturn));
+                float back = Mathf.Lerp(BackLeft, 1f, Mathf.InverseLerp(VeiledChip, 1f, chip.veil.alpha));
+                foreach (var g in chip.backs) if (g) g.canvasRenderer.SetAlpha(back);
+                // sa réserve de camouflage presque vide est aussi une alerte
+                var camo = chip.c ? chip.c.Camouflage : null;
+                chip.camoGroup.ignoreParentGroups = camo && (camo.IsLow || camo.Locked);
+            }
+        }
+        readonly Vector3[] chipCorners = new Vector3[4];
+
+        /// <summary>Place du corps à l'écran (pixels) ; faux s'il est derrière la caméra.</summary>
+        static bool BodyOnScreen(Camera cam, Vector3 feet, out Rect area)
+        {
+            Vector3 a = cam.WorldToScreenPoint(feet), b = cam.WorldToScreenPoint(feet + Vector3.up * BodyHeight);
+            Vector3 side = cam.WorldToScreenPoint(feet + cam.transform.right * BodyHalfWidth);
+            float half = Mathf.Abs(side.x - a.x);
+            area = Rect.MinMaxRect(Mathf.Min(a.x, b.x) - half, Mathf.Min(a.y, b.y) - half * 0.6f, Mathf.Max(a.x, b.x) + half, Mathf.Max(a.y, b.y));
+            return a.z > 0f && b.z > 0f;
+        }
+
         void UpdateChips()
         {
+            VeilChips();
             foreach (var chip in chips)
             {
                 var c = chip.c;
@@ -768,6 +827,7 @@ namespace Chameleo
                     arrowOf[c] = a;
                 }
                 Vector3 v = camera.WorldToViewportPoint(c.Center);
+                if (cam.guests.Contains(c) && v.z > 0f && v.x > 0.03f && v.x < 0.97f && v.y > 0.03f && v.y < 0.97f) continue;   // on le voit : pas de flèche
                 Vector2 dir = new Vector2(v.x - 0.5f, v.y - 0.5f);
                 if (v.z < 0f) dir = -dir;
                 if (dir.sqrMagnitude < 1e-4f) dir = Vector2.up;

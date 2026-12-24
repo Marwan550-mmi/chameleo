@@ -35,6 +35,11 @@ namespace Chameleo
         public const float CameraRejoinShare = 0.85f;
         /// <summary>Un joueur retenu au bord depuis ce temps par un retardataire immobile est libéré (s).</summary>
         public const float CameraReleaseDelay = 2f;
+        /// <summary>Joueur renvoyé loin derrière : l'image s'élargit jusqu'à lui en douceur (recul par seconde, vitesse du centre en m/s, recul
+        /// accordé en plus du maximum), pendant ce temps au plus (s) et tant que cela ne freine personne devant.</summary>
+        public const float CameraArrivalZoomRate = 0.32f, CameraArrivalSpeed = 4.4f, CameraArrivalSmooth = 0.8f, CameraArrivalZoom = 0.15f, CameraArrivalTime = 20f;
+        /// <summary>Celui qui remonte ne rentre dans le cadre commun que si cela ne recule presque plus l'image des autres.</summary>
+        public const float CameraRejoinZoom = 0.12f;
         /// <summary>Joueur sans commande depuis ce temps alors qu'un autre l'attend à la sortie : relayé par un bot (s).</summary>
         public const float AutoPilotDelay = 30f;
         /// <summary>Même relais sans attendre la sortie : son pouvoir (ou sa présence à la finale) peut manquer à des joueurs actifs (s).</summary>

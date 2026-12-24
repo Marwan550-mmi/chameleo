@@ -38,7 +38,7 @@ namespace Chameleo
                 new Step("Le pont englouti", "Trouvez le pont qui dort sous l'eau !", "Le pont est remonté !"),
                 new Step("La cascade du pont", "Caléo, pousse les rondins !", "La cascade n'a mouillé personne !"),
                 new Step("La rivière des langues", "Balancez-vous jusqu'à l'autre rive !", "Quelle voltige !"),
-                new Step("Les serpents", "Passez camouflés et trouvez le serpent caché !", "Les serpents n'ont rien vu !"),
+                new Step("Les serpents", "Passez camouflés devant les serpents !", "Les serpents n'ont rien vu !"),
                 new Step("La tyrolienne", "Trouvez l'anneau, puis glissez sur la langue de Caléon !", "Tout le monde a traversé !"),
                 new Step("Le lotus des quatre pouvoirs", "Réunissez-vous sur le lotus, puis suivez ses couleurs !", "Quatre pouvoirs, une seule équipe !"),
                 new Step("Le fleuve aux poissons", "De rocher en rocher, serrés sous le dôme !", "Les poissons n'ont rien pu faire !"),

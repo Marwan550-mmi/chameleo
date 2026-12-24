@@ -207,7 +207,7 @@ namespace Chameleo.EditorTools
         {
             var at = new Dictionary<int, Vector2>
             {
-                [1] = new Vector2(2.2f, 2.6f), [2] = new Vector2(3.6f, 19.2f), [4] = new Vector2(1.6f, 102.4f),
+                [1] = new Vector2(2.2f, 2.6f), [2] = new Vector2(3.6f, 19.2f),
                 [5] = new Vector2(-13.8f, 121.2f), [6] = new Vector2(4.6f, 149.6f), [7] = new Vector2(28f, 157.4f),
             };
             foreach (var zone in zones)

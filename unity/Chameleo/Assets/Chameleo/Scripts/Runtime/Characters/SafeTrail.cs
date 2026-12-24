@@ -11,7 +11,7 @@ namespace Chameleo
     /// </summary>
     public class SafeTrail
     {
-        const float Step = 1.5f, EdgeMargin = 0.45f, DangerMargin = 3f, SnakeMargin = 1.5f;
+        const float Step = 1.5f, EdgeMargin = 0.45f, DangerMargin = 3f, SnakeMargin = 1.5f, KeeperMargin = 0.35f;
         const int Max = 24, Progress = 2;
 
         readonly List<Vector3> spots = new List<Vector3>();
@@ -102,6 +102,11 @@ namespace Chameleo
             foreach (var d in Registry<IDanger>.All)
             {
                 if (d == null || !d.IsDangerActive) continue;
+                if (d is Level02.SnakeSentinel { warnsFirst: true } keeper)            // son terrain est connu : juste à côté, on est tranquille
+                {
+                    if (keeper.CouldReach(p, KeeperMargin)) return true;
+                    continue;
+                }
                 float reach = d is Level02.SnakeSentinel s ? s.viewDistance + SnakeMargin : DangerMargin;
                 if (Flat(d.DangerPosition - p) < reach || d.Threatens(p, 1.5f)) return true;
             }

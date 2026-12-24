@@ -246,13 +246,19 @@ namespace Chameleo.Tests
         [UnityTest, Timeout(60000)]
         public IEnumerator Regard_du_serpent_cache_visible_seulement_avec_le_pouvoir_de_Calea()
         {
+            // la map 2 n'a plus de serpent caché (24/12/2026) ; la règle reste vraie pour le serpent lui-même
             TestKit.Setup();
-            yield return Load("Niveau02_ChutesEmeraude");
-            LevelDirector.Current.JumpToZone(3, true);
-            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;
-            yield return TestKit.Wait(1f);
-            var snake = Object.FindObjectsByType<SnakeSentinel>(FindObjectsSortMode.None).First(s => s.IsDangerActive && s.hidden);   // les autres montrent toujours leur regard : retouche demandée
-            var cone = snake.cone;
+            TestKit.FlatGround();
+            TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.1f, -12f), out _);
+            var go = TestKit.Empty("Serpent_Cache", Vector3.zero);
+            var snake = go.AddComponent<SnakeSentinel>();
+            snake.hidden = true;
+            snake.showGaze = true;
+            var drawn = new GameObject("Cone_Vision", typeof(MeshFilter), typeof(MeshRenderer));
+            drawn.transform.SetParent(go.transform, false);
+            var cone = snake.cone = drawn.GetComponent<MeshRenderer>();
+            cone.sharedMaterial = MaterialLibrary.VertexColor(false);
+            yield return TestKit.Wait(0.5f);
             Assert.IsFalse(cone.enabled, "rien d'affiché sans le pouvoir");
             ((IDanger)snake).Anticipate(2f, ChameleonCharacter.Find(CharacterId.Calea));
             yield return TestKit.WaitUntil(() => cone.enabled, 1.5f);

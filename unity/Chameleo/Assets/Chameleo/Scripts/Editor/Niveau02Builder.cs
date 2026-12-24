@@ -804,19 +804,11 @@ namespace Chameleo.EditorTools
             var z = Zone<Palier4Serpents>("Serpents", 4, "Les serpents et le camouflage",
                 "Des serpents surveillent la berge. Maintenez Camouflage pour passer sans être vus.");
             z.checkpoint = SpawnFromFbx(inter, "SPAWN_Z3_", "Palier4");
-            // Couloir réel de la berge ouest (relevé par MapInspector) : étroit entre deux amas rocheux vers z 110-116.
-            var path = new[] { new Vector3(7f, 0, 103.5f), new Vector3(0f, 0, 102.2f), new Vector3(-7f, 0, 102.6f), new Vector3(-11.5f, 0, 108.5f),
-                               new Vector3(-11.5f, 0, 113f), new Vector3(-12.5f, 0, 117.5f), new Vector3(-13.5f, 0, 121.5f), new Vector3(-13.6f, 0, 124f) };
-            z.path = path.Select((p, i) => Empty($"Chemin_{i}", z.transform, OnGround(p.x, p.z, 7f)).transform).ToArray();
+            z.path = SnakePath(z.transform);
             var tint = Empty("Couleur_Camouflage_Berge", z.transform, new Vector3(-6f, 7f, 112f)).AddComponent<CamouflageTint>();
             tint.size = new Vector3(40f, 8f, 30f);
             tint.color = new Color(0.32f, 0.5f, 0.24f);
-            z.snakes = new[]
-            {
-                Snake(z.transform, new Vector3(-4.2f, 0f, 105.6f), 180f, false),
-                Snake(z.transform, new Vector3(-16.3f, 0f, 117.2f), 90f, false),
-                Snake(z.transform, new Vector3(-12f, 0f, 122.0f), 180f, true, s => s.forceStun = 14f),      // assommé, il laisse passer toute l'équipe
-            };
+            z.snakes = PalierSnakes(z.transform);
             z.cameraOffset = new Vector3(0f, 18.8f, -9.4f);            // plongée : le plateau de la chute ne cache plus l'entrée, on voit serpents et chemin
             z.cameraMinZoom = 1.22f;
             RockWall("Barrage_Berge_Est", gameplay, new Vector3(12.5f, 7f, 107.8f), new Vector3(27.5f, 7f, 107.8f));
@@ -825,8 +817,69 @@ namespace Chameleo.EditorTools
             return z;
         }
 
+        static Transform[] SnakePath(Transform parent)
+        {
+            // Couloir réel de la berge ouest (relevé le 24/12, SerpentsTests.Releve_du_passage) : 6 m de large à l'entrée, un recoin à
+            // l'ouest (x -11, z 105), 7 m au tournant, puis un goulot de 3 m vers z 112-113. Le haut commence après le goulot.
+            var path = new[] { new Vector3(7f, 0, 103.5f), new Vector3(1.5f, 0, 105.2f), new Vector3(-4.8f, 0, 106.2f), new Vector3(-10.7f, 0, 104.9f), new Vector3(-11.8f, 0, 108.8f),
+                               new Vector3(-12.2f, 0, 112.6f), new Vector3(-12.5f, 0, 117.5f), new Vector3(-13.5f, 0, 121.5f), new Vector3(-13.6f, 0, 124f) };
+            return path.Select((p, i) => Empty($"Chemin_{i}", parent, OnGround(p.x, p.z, 7f)).transform).ToArray();
+        }
+
+        /// <summary>
+        /// Deux serpents, en bas seulement (demande du 24/12/2026). Le premier regarde le couloir d'entrée depuis la rive, le second le
+        /// tournant ; ni leur regard ni leur poursuite n'atteignent le départ, le recoin entre les deux ou le goulot du haut.
+        /// </summary>
+        static SnakeSentinel[] PalierSnakes(Transform parent)
+        {
+            void Common(SnakeSentinel s)
+            {
+                s.warnsFirst = true;
+                s.detectTime = 1f;                                 // puis 0,2 s dressé avant de bondir : 1,2 s pour réagir
+                s.sweepPeriod = 5f;
+                s.chaseSpeed = 9f;                                 // un bond : prévenu longtemps, on ne le distance pas en courant
+            }
+            return new[]
+            {
+                Snake(parent, new Vector3(-4.4f, 0f, 102.1f), 0f, false, s => { Common(s); s.viewDistance = 5.6f; s.viewAngle = 76f; s.sweepAngle = 58f; s.leash = 4f; }, LowSnakeHeight),
+                Snake(parent, new Vector3(-8f, 0f, 110.5f), 235f, false, s => { Common(s); s.viewDistance = 5.6f; s.viewAngle = 72f; s.sweepAngle = 32f; s.leash = 3.8f; }, LowSnakeHeight),
+            };
+        }
+        const float LowSnakeHeight = 1.7f;                             // 1,75 m d'anneaux : un quart du passage, à peine plus haut qu'un caméléon
+
+        /// <summary>
+        /// Remplace les serpents, le chemin des bots et les repères du palier 4 dans la scène, sans reconstruire la map
+        /// (menu et ligne de commande : -executeMethod Chameleo.EditorTools.Niveau02Builder.ReplaceSnakes).
+        /// </summary>
+        [MenuItem("Chaméléo/Serpents de la map 2")]
+        public static void ReplaceSnakes()
+        {
+            ground = LayerMask.NameToLayer(Layers.GroundName);
+            gameplayLayer = LayerMask.NameToLayer(Layers.GameplayName);
+            water = LayerMask.NameToLayer(Layers.WaterName);
+            genDir = GenDir;
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            Physics.SyncTransforms();
+            var z = Object.FindObjectsByType<Palier4Serpents>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single();
+            foreach (var s in z.GetComponentsInChildren<SnakeSentinel>(true)) Object.DestroyImmediate(s.gameObject);
+            foreach (var p in z.path) if (p) Object.DestroyImmediate(p.gameObject);
+            foreach (var sign in Object.FindObjectsByType<Level01.PowerFloorSign>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(s => s.zone == z)) Object.DestroyImmediate(sign.gameObject);
+            z.path = SnakePath(z.transform);
+            z.snakes = PalierSnakes(z.transform);
+            EditorUtility.SetDirty(z);
+            foreach (var old in new[] { "Serpent_106", "Serpent_117", "Serpent_Cache_122" })
+            {
+                AssetDatabase.DeleteAsset($"{GenDir}/M_Regard_{old}.mat");
+                AssetDatabase.DeleteAsset($"{GenDir}/Regard_{old}.asset");
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"NIVEAU02_SERPENTS {string.Join(" ", z.snakes.Select(s => s.transform.position.ToString("F1")))}, {z.path.Length} points de chemin");
+        }
+
         /// <param name="setup">Réglages du comportement, appliqués avant de tracer le cône de vision (qui en prend la portée et l'angle).</param>
-        internal static SnakeSentinel Snake(Transform parent, Vector3 p, float yaw, bool hidden, System.Action<SnakeSentinel> setup = null)
+        internal static SnakeSentinel Snake(Transform parent, Vector3 p, float yaw, bool hidden, System.Action<SnakeSentinel> setup = null, float height = SnakeHeight)
         {
             var pos = OnGround(p.x, p.z, 7f);
             var root = Empty(hidden ? "Serpent_Cache" : "Serpent", parent, pos);
@@ -841,7 +894,7 @@ namespace Chameleo.EditorTools
                 PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 model.name = "Modele_Serpent";
                 model.transform.SetParent(root.transform, false);
-                ChameleoSetup.FitHeight(model.transform, SnakeHeight);
+                ChameleoSetup.FitHeight(model.transform, height);
                 var renderers = model.GetComponentsInChildren<Renderer>();
                 var bounds = renderers[0].bounds;
                 foreach (var r in renderers) bounds.Encapsulate(r.bounds);

@@ -10,9 +10,12 @@ namespace Chameleo.Level02
     /// </summary>
     /// Rôles de toute la famille : Caléa le repère (révélé, cône de vision visible, plus lent à remarquer l'équipe), Caléane révèle un serpent
     /// camouflé, Caléo l'assomme d'un coup de force (4 s), le dôme de Caléon repousse son attaque.
+    /// Le regard dessiné au sol est la zone dangereuse, au centimètre près : mêmes rayons, arrêtés par les mêmes rochers.
     public class SnakeSentinel : MonoBehaviour, IDanger, INoiseListener, IRevealable, IForceInteractable, IMustBeSeen
     {
         const float BounceStun = 2f, RevealHint = 2.5f;
+        const float TurnSpeed = 70f, WarnedStrike = 0.2f, Forget = 1.5f, Strikes = 0.45f, SuspectGap = 1.2f, Respite = 4.5f, EyeHeight = 0.7f, SightHeight = 2f;
+        const int GazeRays = 24;
         enum Mode { Watching, Alerted, Striking, Returning, Stunned, Investigating }
 
         public float viewDistance = 7f, viewAngle = 70f, sweepAngle = 70f, sweepPeriod = 4f;
@@ -24,6 +27,7 @@ namespace Chameleo.Level02
         public float investigateTime = 5.5f;
         [Tooltip("Durée de l'étourdissement après un coup de Force de Caléo (s)")] public float forceStun = 4f;
         [Tooltip("Son regard se lit toujours au sol tant qu'il est visible (sinon : seulement quand Caléa l'a repéré)")] public bool showGaze;
+        [Tooltip("Prévient avant d'attaquer : son regard s'arrête sur le joueur, vire au rouge et il siffle pendant detectTime ; se camoufler ou sortir du regard suffit")] public bool warnsFirst;
         public Transform head;
         public MeshRenderer cone;
         public Renderer[] body = new Renderer[0];
@@ -39,6 +43,14 @@ namespace Chameleo.Level02
         float pauseTime, arriveYaw;
         ChameleonCharacter target;
         readonly Dictionary<ChameleonCharacter, float> seen = new Dictionary<ChameleonCharacter, float>();
+        readonly Dictionary<ChameleonCharacter, float> spared = new Dictionary<ChameleonCharacter, float>();     // renvoyés au départ : tranquilles un moment
+        readonly float[] gaze = new float[GazeRays + 1];
+        Mesh gazeMesh;
+        Vector3[] gazeVertices;
+        float suspectedAt = -10f;
+        /// <summary>De 0 (tranquille) à 1 (il attaque) : à quel point il a remarqué quelqu'un.</summary>
+        public float Suspicion { get; private set; }
+        public int Warnings { get; private set; }
         public int Detections { get; private set; }
         public int Hits { get; private set; }
         public int Distractions { get; private set; }
@@ -51,7 +63,8 @@ namespace Chameleo.Level02
         public int Stuns { get; private set; }
         /// <summary>Repéré par Caléa : l'équipe sait où il regarde, il met plus longtemps à remarquer quelqu'un.</summary>
         public bool IsAnticipated => Time.time < anticipatedUntil;
-        float DetectDelay => IsAnticipated ? detectTime * AnticipationPower.WarnedDetectFactor : detectTime;
+        float DetectDelay => IsAnticipated ? detectTime * (warnsFirst ? WarnedFactor : AnticipationPower.WarnedDetectFactor) : detectTime;
+        const float WarnedFactor = 1.6f;                             // il prévient déjà : la Vigilance aide sans rendre le regard inoffensif
 
         public Vector3 DangerPosition => transform.position + Vector3.up * 0.4f;
         public bool IsDangerActive => isActiveAndEnabled;
@@ -94,6 +107,7 @@ namespace Chameleo.Level02
         {
             home = transform.position;
             baseYaw = transform.eulerAngles.y;
+            CastGaze();
         }
 
         void Update()
@@ -109,12 +123,19 @@ namespace Chameleo.Level02
                 case Mode.Investigating: Investigate(dt); break;
                 case Mode.Watching:
                     float yaw = baseYaw + Mathf.Sin(Time.time * Mathf.PI * 2f / sweepPeriod) * sweepAngle * 0.5f;
+                    if (warnsFirst) yaw = Mathf.MoveTowardsAngle(transform.eulerAngles.y, Suspect(out var suspect) ? Bearing(suspect.Feet) : yaw, TurnSpeed * dt);
                     transform.rotation = Quaternion.Euler(0f, yaw, 0f);
                     Watch(dt);
                     break;
                 case Mode.Alerted:
-                    if (target) FaceFlat(target.Feet);
-                    if (modeTime > 0.45f) SetMode(Mode.Striking);
+                    if (warnsFirst)
+                    {
+                        CastGaze();
+                        if (!target || !CanSee(target)) { GiveUp(); break; }                     // camouflé ou sorti du regard à temps : sauvé
+                        transform.rotation = Quaternion.Euler(0f, Mathf.MoveTowardsAngle(transform.eulerAngles.y, Bearing(target.Feet), TurnSpeed * dt), 0f);
+                    }
+                    else if (target) FaceFlat(target.Feet);
+                    if (modeTime > (warnsFirst ? WarnedStrike : Strikes)) SetMode(Mode.Striking);
                     break;
                 case Mode.Striking: Strike(dt); break;
                 case Mode.Returning:
@@ -130,15 +151,122 @@ namespace Chameleo.Level02
 
         void Watch(float dt)
         {
+            CastGaze();
+            float most = 0f;
             foreach (var c in ChameleonCharacter.All)
             {
-                if (!CanSee(c)) { seen.Remove(c); continue; }
                 seen.TryGetValue(c, out float t);
+                if (!CanSee(c))
+                {
+                    // il se calme vite sans oublier aussitôt : traverser son regard par petits bouts ne suffit pas
+                    if (t > 0f && warnsFirst && !c.IsRespawning) seen[c] = t = Mathf.Max(0f, t - dt * Forget);
+                    else { seen.Remove(c); t = 0f; }
+                    most = Mathf.Max(most, t / DetectDelay);
+                    continue;
+                }
                 t += dt;
                 seen[c] = t;
-                if (t >= DetectDelay) { Detect(c); return; }
+                if (t >= DetectDelay) { Suspicion = 1f; Detect(c); return; }
+                most = Mathf.Max(most, t / DetectDelay);
+            }
+            if (warnsFirst && most > 0f && Suspicion <= 0f) Warn();
+            Suspicion = most;
+        }
+
+        // ------------------------------------------------------------------ alerte avant l'attaque
+
+        /// <summary>Celui qu'il a remarqué depuis le plus longtemps.</summary>
+        bool Suspect(out ChameleonCharacter who)
+        {
+            who = null;
+            float most = 0f;
+            foreach (var kv in seen) if (kv.Key && kv.Value > most && CanSee(kv.Key)) { most = kv.Value; who = kv.Key; }
+            return who;
+        }
+
+        /// <summary>Cap vers un point, sans jamais tourner la tête plus loin que son balayage : ce qu'il ne surveille pas reste sûr.</summary>
+        float Bearing(Vector3 point)
+        {
+            Vector3 to = point - transform.position;
+            float off = Mathf.DeltaAngle(baseYaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            return baseYaw + Mathf.Clamp(off, -sweepAngle * 0.5f, sweepAngle * 0.5f);
+        }
+
+        void Warn()
+        {
+            if (Time.time - suspectedAt < SuspectGap) return;
+            suspectedAt = Time.time;
+            Warnings++;
+            WorldBubble.Show(transform, "?", BubbleKind.Alert, new Color(1f, 0.7f, 0.25f), detectTime, 1.3f);
+            AudioManager.Play(Sfx.Hiss, transform.position, 0.6f);
+            if (Suspect(out var who) && who.IsHuman) PhoneFeedback.Send(who, PhoneFeedback.Strength.Light, "", PhoneFeedback.Info);
+        }
+
+        void GiveUp()
+        {
+            target = null;
+            Suspicion = 0f;
+            SetMode(Flat(transform.position - home) > 0.2f ? Mode.Returning : Mode.Watching);
+        }
+
+        // ------------------------------------------------------------------ regard
+
+        /// <summary>Portée du regard dans chaque direction : arrêtée par les rochers. Sert à la fois au dessin au sol et à la détection.</summary>
+        void CastGaze()
+        {
+            Vector3 eye = transform.position + Vector3.up * EyeHeight;
+            for (int i = 0; i <= GazeRays; i++)
+            {
+                Vector3 dir = transform.rotation * Quaternion.Euler(0f, viewAngle * ((float)i / GazeRays - 0.5f), 0f) * Vector3.forward;
+                gaze[i] = Physics.Raycast(eye, dir, out var hit, viewDistance, Layers.SolidMask, QueryTriggerInteraction.Ignore) ? hit.distance : viewDistance;
             }
         }
+
+        /// <summary>Ce point est-il dans le regard dessiné au sol, en ce moment ?</summary>
+        public bool InGaze(Vector3 point)
+        {
+            Vector3 to = point - transform.position;
+            if (Mathf.Abs(to.y) > SightHeight) return false;
+            to.y = 0f;
+            float off = Vector3.SignedAngle(transform.forward, to, Vector3.up) / viewAngle + 0.5f;
+            if (off < 0f || off > 1f) return false;
+            float at = off * GazeRays;
+            int i = Mathf.Min((int)at, GazeRays - 1);
+            return to.magnitude <= Mathf.Lerp(gaze[i], gaze[i + 1], at - i);
+        }
+
+        /// <summary>Peut-il un jour voir ou atteindre ce point depuis son poste (balayage et poursuite compris), avec cette marge ?</summary>
+        public bool CouldReach(Vector3 point, float margin)
+        {
+            if (patrol.Length > 0 || hearsNoise) return Flat(point - transform.position) < viewDistance + margin;
+            Vector3 post = Application.isPlaying && home != Vector3.zero ? home : transform.position;
+            float d = Flat(point - post);
+            if (d < leash + StrikeReach + margin) return true;
+            Vector3 to = point - post;
+            float off = Mathf.Abs(Mathf.DeltaAngle(home != Vector3.zero ? baseYaw : transform.eulerAngles.y, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg));
+            float beyond = Mathf.Max(0f, off - (sweepAngle + viewAngle) * 0.5f) * Mathf.Deg2Rad * d;                 // écart de côté (m)
+            return d < viewDistance + margin && beyond < margin + 0.01f;
+        }
+        const float StrikeReach = 0.9f;
+
+        void DrawGaze()
+        {
+            if (!gazeMesh)
+            {
+                gazeMesh = ProceduralMeshes.Fan(viewDistance, viewAngle, GazeRays, new Color(1f, 0.92f, 0.4f, 0.55f));
+                gazeMesh.MarkDynamic();
+                gazeVertices = gazeMesh.vertices;
+                cone.GetComponent<MeshFilter>().sharedMesh = gazeMesh;
+            }
+            for (int i = 0; i <= GazeRays; i++)
+            {
+                float a = Mathf.Deg2Rad * viewAngle * ((float)i / GazeRays - 0.5f);
+                gazeVertices[i + 1] = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * gaze[i];
+            }
+            gazeMesh.vertices = gazeVertices;
+        }
+
+        void OnDestroy() { if (gazeMesh) Destroy(gazeMesh); }
 
         void Patrol(float dt)
         {
@@ -202,11 +330,8 @@ namespace Chameleo.Level02
         public bool CanSee(ChameleonCharacter c)
         {
             if (c.IsRespawning || c.IsCamouflaged || c.State == CharacterState.InWater || TallGrass.Hides(c)) return false;
-            Vector3 eye = head ? head.position : transform.position + Vector3.up * 0.5f;
-            Vector3 to = c.Center - eye;
-            if (to.magnitude > viewDistance) return false;
-            if (Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(to, Vector3.up)) > viewAngle * 0.5f) return false;
-            return !Physics.Linecast(eye, c.Center, Layers.SolidMask, QueryTriggerInteraction.Ignore);
+            if (spared.TryGetValue(c, out float until) && Time.time < until) return false;
+            return InGaze(c.Feet);
         }
 
         void Detect(ChameleonCharacter c)
@@ -223,18 +348,23 @@ namespace Chameleo.Level02
 
         void Strike(float dt)
         {
-            if (!target || target.IsRespawning || target.IsCamouflaged || modeTime > chaseDuration || Flat(transform.position - home) > leash)
+            if (!target || target.IsRespawning || target.IsCamouflaged || modeTime > chaseDuration || Flat(transform.position - home) > leash - 0.01f
+                || warnsFirst && Flat(target.Feet - home) > leash + StrikeReach + 0.5f)
             {
+                Suspicion = 0f;
                 SetMode(Mode.Returning);
                 return;
             }
             FaceFlat(target.Feet);
             MoveTowards(target.Feet, chaseSpeed, dt);
-            if (Vector3.Distance(transform.position, target.Feet) > 0.9f) return;
+            if (Flat(transform.position - home) > leash) transform.position = home + Vector3.ClampMagnitude(transform.position - home, leash);
+            if (Vector3.Distance(transform.position, target.Feet) > StrikeReach) return;
             bool hurt = target.ReceiveHit(new HitInfo { origin = transform.position, source = "serpent", sendToCheckpoint = true });
             Hits++;
             if (!hurt) WorldBubble.Show(transform, "Repoussé par le bouclier !", BubbleKind.Success, UITheme.Success, 1.5f);
             SetMode(hurt ? Mode.Returning : Mode.Stunned);
+            if (hurt) spared[target] = Time.time + Respite;
+            Suspicion = 0f;
             target = null;
         }
 
@@ -270,8 +400,10 @@ namespace Chameleo.Level02
                 cone.enabled = IsAlert || (IsAnticipated || showGaze && visible) && (mode == Mode.Watching || mode == Mode.Investigating);
                 // fouille après un bruit : cône orangé, il cherche (lisible : c'est le moment de passer dans son dos)
                 cone.material.SetColor("_BaseColor", IsAlert ? new Color(1f, 0.3f, 0.25f, 0.9f)
+                    : warnsFirst && Suspicion > 0f ? Color.Lerp(new Color(1f, 0.66f, 0.2f, 0.9f), new Color(1f, 0.32f, 0.2f, 0.95f), Suspicion)
                     : mode == Mode.Investigating ? new Color(1f, 0.7f, 0.3f, 0.75f) : showGaze ? new Color(1f, 0.82f, 0.35f, IsAnticipated ? 0.95f : 0.75f) : new Color(1f, 0.95f, 0.5f, 0.7f));
             }
+            if (cone && cone.enabled) { if (IsAlert) CastGaze(); DrawGaze(); }
             for (int i = 0; i < segments.Length; i++)
             {
                 if (!segments[i]) continue;
@@ -282,8 +414,9 @@ namespace Chameleo.Level02
             if (head) head.localPosition = new Vector3(0f, IsAlert ? 0.75f : 0.45f, 0.35f);
             if (!neck) return;
             if (!neckReady) { neckRest = Quaternion.Inverse(transform.rotation) * neck.rotation; neckReady = true; }
-            float sway = Mathf.Sin(Time.time * (IsAlert ? 9f : 2.2f)) * (IsAlert ? 6f : 12f);
-            float lean = mode == Mode.Striking ? 28f : IsAlert ? 10f : 0f;
+            bool tense = IsAlert || warnsFirst && Suspicion > 0f;                 // il s'est figé et se dresse : il a vu quelqu'un
+            float sway = Mathf.Sin(Time.time * (IsAlert ? 9f : 2.2f)) * (IsAlert ? 6f : tense ? 2f : 12f);
+            float lean = mode == Mode.Striking ? 28f : tense ? 10f : 0f;
             neck.rotation = transform.rotation * Quaternion.Euler(lean, sway, 0f) * neckRest;
         }
 

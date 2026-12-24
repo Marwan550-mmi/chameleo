@@ -826,3 +826,31 @@ Remplace les règles du 16 et du 18/12 (une seule fois, map 1 seulement, saut pa
 - **Campagne enchaînée** (Chrome, bots, une seule page, `WebGL/site`) : maps 1, 2, 3, 4 puis retour à l'accueil en 10 min 45 s, aucune erreur, mémoire du jeu stable à 239 Mo de la map 2 à la fin.
 - **Quatre téléphones simulés en pleine partie** : coupure annoncée et bot à la place, retour en 2,8 s, page du téléphone rechargée, télé rechargée ; chacun retrouve son caméléon.
 - **Reste à voir** : le « 2/2 » du pont-levis n'a pas été cherché dans ces films.
+
+## 24/12/2026 — Map 2, palier 4 : deux serpents en bas, une vraie alerte, et des portraits qui s'effacent
+
+Demandé après une partie : les serpents tuaient trop vite, l'image tombait quand un joueur repartait du début, et les portraits le cachaient. Remplace le serpent caché et l'ordre « Caléa puis Caléo » de ce palier.
+
+- **Serpent caché supprimé**, avec ce qui n'existait que pour lui : relais Caléa puis Caléo, repère au sol, attente des bots, recul de caméra. Les fonctions de `SnakeSentinel` restent (salle témoin). La sortie s'ouvre quand l'équipe est en haut.
+- **Deux serpents, en bas seulement** : un à l'entrée du couloir, un au tournant, avec un recoin sûr entre les deux (la jauge de camouflage s'y recharge). Ni regard ni poursuite vers le départ, le recoin, le haut (à partir du goulot) ou la sortie. Ils sont plus petits (1,7 m de haut au lieu de 2,2) ; leur regard couvre à tour de rôle 86 % du sol du bas.
+- **Le regard dessiné est la zone dangereuse** : mêmes rayons pour le dessin et la détection, arrêtés par les rochers (4 800 points comparés, aucun écart de plus de 5 cm). Cela vaut aussi pour la salle témoin.
+- **Alerte** : dès qu'il remarque quelqu'un, il se fige, « ? », sifflement, son regard passe de l'orange au rouge. Il faut environ 1 s dans son regard, puis 0,2 s dressé, avant le bond (0,35 s puis 0,45 s avant). Se camoufler ou sortir du regard sauve. Le bond est rapide (9 m/s). Un joueur renvoyé est ignoré 4,5 s.
+- **Caméra** : elle s'élargit doucement vers le joueur renvoyé au lieu d'attendre puis de reculer d'un coup.
+- **Portraits** : un portrait et son nom passent à 25 % quand un caméléon est derrière, et reviennent ensuite, sans clignoter. Les fonds empilés s'effacent presque tout à fait. L'icône d'alerte et la jauge de camouflage basse restent pleines.
+
+Même scène avant et après (trois en haut, un renvoyé en bas : il attend 4,6 s puis remonte), même formule de taille :
+
+| | 16:9 avant | 16:9 après | 21:9 avant | 21:9 après | 4:3 avant | 4:3 après |
+|---|---|---|---|---|---|---|
+| Vitesse de dézoom la plus forte (par s) | 0,98 | 0,33 | 0,98 | 0,32 | 0,99 | 0,33 |
+| Recul le plus grand | 1,68 | 1,64 | 1,68 | 1,64 | 1,70 | 1,66 |
+| Hors de l'image pendant l'attente (s) | 3,5 | 1,6 | 3,5 | 1,6 | 3,5 | 2,5 |
+| Hors de l'image pendant la remontée (s) | 6,5 | 0 | 6,5 | 0 | 6,4 | 0 |
+| Taille la plus petite (1,4 m, % de la hauteur) | 7,0 | 7,2 | 7,0 | 7,2 | 6,9 | 7,1 |
+| Déplacement le plus rapide de l'image (m/s) | 3,3 | 4,5 | 3,3 | 4,5 | 4,8 | 4,5 |
+
+La taille change peu : le gain est qu'on le voit, et que l'image recule trois fois moins vite. En 16:9 et 21:9 l'image glisse un peu plus vite qu'avant, parce qu'elle va le chercher tout de suite.
+
+- **Joués par des programmes** : bots 3/3 en 13 s, aucun renvoi ; joueurs simulés lents (réaction 0,7 s, marche à 60 %) 21 s, aucun renvoi, 5 alertes ; prudents 16 s ; coureurs sans camouflage : 10 renvois et palier pas fini en 60 s.
+- **Tests** : `SerpentsTests` 26/26 en plusieurs séries (12 pour les portraits : quatre maps × trois formats) ; map 2 mécaniques 5, coopération 4, tous les paliers et la finale ; stabilité 5, refonte 15, coopération 10, salle témoin 10, HUD 2, cadrage 7, prénoms 13 : aucun échec. Le cadrage, la stabilité, la refonte et la salle témoin ont été joués avant le dernier réglage des fonds de portraits (affichage seulement).
+- **Pas prouvé** : que ce soit amusant ou bien dosé pour de vrais joueurs. Les joueurs simulés lents passent sans renvoi : si c'est trop facile, réduire `detectTime` dans `PalierSnakes()` puis relancer le menu « Chaméléo/Serpents de la map 2 ».

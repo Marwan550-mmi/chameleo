@@ -106,6 +106,17 @@ namespace Chameleo
         }
 
         /// <summary>
+        /// Cadre plus large, pour un joueur renvoyé derrière qui remonte : il est bien dans l'image, même au-dessus des portraits
+        /// (ils deviennent transparents devant lui, voir HUD).
+        /// </summary>
+        public static bool InsideWideFrame(Camera cam, Vector3 feet)
+        {
+            var v = cam.WorldToViewportPoint(feet + Vector3.up * BodyLift);
+            return v.z > 0f && v.x >= WideMargin && v.x <= 1f - WideMargin && v.y >= WideMargin + 0.02f && v.y <= 1f - TopMargin;
+        }
+        const float WideMargin = 0.06f;
+
+        /// <summary>
         /// Bord bas de l'image à cette abscisse (part de l'écran) : au-dessus des portraits de l'équipe là où ils couvrent l'image,
         /// avec un raccord doux sur leurs côtés (on contourne les portraits au lieu d'y disparaître).
         /// </summary>

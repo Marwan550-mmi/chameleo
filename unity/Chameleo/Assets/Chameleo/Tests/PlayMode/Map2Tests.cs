@@ -583,39 +583,6 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
-        /// Au format du navigateur (16:9), le bord de l'image retenait Caléo à 3 m du serpent caché pendant que l'équipe attendait à
-        /// l'abri (Chrome, 22/12) : camouflage vidé, repéré, renvoyé en arrière. Il doit l'atteindre et l'assommer du premier coup.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator Palier4_Caleo_atteint_le_gardien_en_16_9([Values(1, 2, 3)] int essai)
-        {
-            yield return LoadLevel();
-            var dir = LevelDirector.Current;
-            dir.autoTransition = false;
-            dir.JumpToZone(3, true);
-            var zone = (Palier4Serpents)dir.zones[3];
-            var guard = zone.Guard;
-            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
-            int falls = 0;
-            System.Action<ChameleonCharacter> fell = c => falls++;
-            GameEvents.CharacterFell += fell;
-            float held = 0f, start = Time.time;
-            Time.timeScale = 3f;
-            while (!zone.IsComplete && Time.time - start < 120f)
-            {
-                if (guard.Stuns == 0 && zone.RelayDone == 1 && CameraFrameLimit.IsHeld(caleo)) held += Time.deltaTime;
-                yield return null;
-            }
-            Time.timeScale = 1f;
-            GameEvents.CharacterFell -= fell;
-            Debug.Log($"M2_GARDIEN essai {essai} : {(zone.IsComplete ? "réussi" : "ÉCHEC")} en {Time.time - start:0} s, assommé {guard.Stuns}, Caléo retenu {held:0.0} s, chutes {dir.Falls}/{falls}");
-            Assert.IsTrue(zone.IsComplete, "palier terminé");
-            Assert.Greater(guard.Stuns, 0, "le gardien est assommé par Caléo");
-            Assert.Less(held, 0.5f, "le bord de l'image ne retient pas Caléo devant le gardien");
-            Assert.AreEqual(0, dir.Falls, "personne n'est renvoyé en arrière");
-        }
-
-        /// <summary>
         /// Règle demandée après l'essai avec des débutants : sur le lotus on ne peut ni sauter ni tomber, l'appui sur Saut fait seulement
         /// frémir la fleur ; une chute ailleurs ne renvoie que celui qui tombe ; l'épreuve finie, le saut revient et la sortie s'ouvre.
         /// </summary>
