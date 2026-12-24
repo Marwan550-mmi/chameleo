@@ -911,3 +911,10 @@ Signalé en jouant : « au niveau de la montée de la montagne, il y a un trou j
 - **Connexion** : tous les téléphones coupés en même temps préviennent le joueur en 5 s au plus, puis retrouvent le même caméléon en 0,5 à 7,5 s. Même résultat après une page rechargée, 12 s sans réseau, et la télé rechargée (retour au salon, caméléon gardé).
 - **Deux défauts corrigés** : téléphone couché, le champ du prénom était sous le bas de l'écran ; le bouton « Changer » ne faisait que 33 px de haut sous le doigt sur un petit téléphone. Contrôle automatique : en défaut avant, rien à signaler après.
 - **Pas vérifié** : de vrais téléphones (clavier ouvert, encoche, Safari).
+
+## 24/12/2026 — Un robot lent ne retient plus un joueur au bord de l'image
+
+- **Cause** (code commun, `GroupCamera`) : un robot immobile derrière un joueur retenu sortait de l'image au bout de 2 s, mais pas un robot qui avance lentement. Aux serpents, le joueur de tête était ramené à la vitesse d'un robot camouflé (2,4 m/s au lieu de 4).
+- **Correction** : après 2 s de retenue, le robot lent le plus en retard sort de l'image (une flèche le signale) et rejoint le groupe ensuite. Un joueur humain n'en est jamais sorti pour cette raison.
+- **Preuve** : `Serpents_un_joueur_meurt…`, test inchangé : 4,4 à 4,5 s de retenue avant (échec), 2,3 s après (limite 4 s). Stabilité 5, cadrage 7, visibilité 4, coopération 10, polissage 8 : tous réussis.
+- **Pas encore fait** : maps 1 à 4 rejouées en entier avec cette caméra ; contrôle dans Chrome.

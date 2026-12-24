@@ -395,7 +395,7 @@ namespace Chameleo
         public bool IsReleased(ChameleonCharacter c) => released.Contains(c);
 
         /// <summary>
-        /// Un caméléon qui vient de réapparaître loin derrière, ou qui reste immobile pendant qu'un joueur pousse le bord de l'image,
+        /// Un caméléon qui vient de réapparaître loin derrière, un bot qui traîne, ou quelqu'un qui reste immobile pendant qu'un joueur pousse le bord de l'image,
         /// ne doit pas retenir les autres : il sort du cadrage (une flèche l'indique) jusqu'à ce qu'il les rejoigne.
         /// Il reste toujours au moins un joueur humain dans l'image.
         /// </summary>
@@ -410,6 +410,7 @@ namespace Chameleo
             if (!pusher) blockedSince = -1f;
             else if (blockedSince < 0f) blockedSince = Time.time;
             bool blocked = pusher && Time.time - blockedSince >= GameplayTuning.CameraReleaseDelay;
+            var dawdler = blocked ? SlowBotBehind(active, pusher) : null;
             foreach (var c in active)
             {
                 if (released.Contains(c))
@@ -421,10 +422,28 @@ namespace Chameleo
                 // immobile derrière un joueur retenu : il tient encore tout juste dans l'image, et c'est justement ce qui bloque
                 bool idle = blocked && c != pusher && c.Motor.HorizontalVelocity.sqrMagnitude < 0.1f && CoopGroup.Behind(c);
                 if (c.IsCatchingUp && FitsWithOthers(c, active, Discreet(c) ? Rejoin(c) : MaxZoomLimit)) c.IsCatchingUp = false;
-                if (!c.IsCatchingUp && !idle && !StuckBehind(c)) continue;
+                if (!c.IsCatchingUp && !idle && c != dawdler && !StuckBehind(c)) continue;
+                if (c == dawdler) blockedSince = Time.time - GameplayTuning.CameraReleaseDelay + DawdlerGap;   // un seul à la fois
                 if (c.IsHuman && !active.Exists(o => o != c && o.IsHuman && !released.Contains(o))) continue;
                 released.Add(c);
             }
+        }
+
+        const float DawdlerSpeed = 3f, DawdlerGap = 0.6f;
+
+        /// <summary>
+        /// Bot le plus en retard qui avance, mais lentement (camouflé, 2,4 m/s) : le joueur qui pousse le bord était ramené à sa vitesse
+        /// aussi longtemps qu'il rampait. Un joueur humain n'est jamais sorti de l'image pour cette raison.
+        /// </summary>
+        ChameleonCharacter SlowBotBehind(List<ChameleonCharacter> active, ChameleonCharacter pusher)
+        {
+            ChameleonCharacter last = null;
+            foreach (var c in active)
+            {
+                if (c.IsHuman || released.Contains(c) || c.Motor.HorizontalVelocity.magnitude > DawdlerSpeed || !CoopGroup.Behind(c)) continue;
+                if (!last || Flat(c.Feet - pusher.Feet) > Flat(last.Feet - pusher.Feet)) last = c;
+            }
+            return last;
         }
 
         readonly Dictionary<ChameleonCharacter, float> botHeld = new Dictionary<ChameleonCharacter, float>();
