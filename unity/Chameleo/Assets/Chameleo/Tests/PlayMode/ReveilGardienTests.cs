@@ -127,6 +127,38 @@ namespace Chameleo.Tests
             Assert.IsEmpty(hidden, "aucune case ni gemme sous la consigne");
         }
 
+        /// <summary>
+        /// Équipe bloquée (vu le 24/12) : l'indice écrit se posait sur les pierres où il dit de marcher, en petit. Il laisse maintenant les
+        /// quatre pierres et les cases libres, à la taille « corps » du cahier des charges.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Palier7_l_indice_ne_cache_ni_les_pierres_ni_les_cases()
+        {
+            yield return Arrive(false);
+            var memory = ((Palier5Gardien)LevelDirector.Current.zones[Gardien]).Memory;
+            yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening, 20f);
+            yield return TestKit.Wait(3f);                                                  // la caméra revient sur l'équipe
+            yield return TestKit.WaitUntil(() => HUD.Current.ShowHint("Retenez les signes du gardien, puis marchez sur les pierres !"), 10f);
+            yield return TestKit.Wait(1.2f);                                                // entrée de la carte, puis descente si besoin
+            Assert.IsTrue(HUD.Current.HintShown, "l'indice est à l'écran");
+            Assert.AreEqual(4, memory.stones.Length, "quatre pierres regardées");
+            var cam = Camera.main;
+            var hidden = new List<string>();
+            for (float t = 0f; t < 3f; t += Time.deltaTime)
+            {
+                var toast = HUD.ToastArea;
+                var card = Rect.MinMaxRect(toast.xMin * Screen.width, toast.yMin * Screen.height, toast.xMax * Screen.width, toast.yMax * Screen.height);
+                foreach (var s in memory.stones)
+                    if (HudForet.SpotOnScreen(cam, s.transform.position, s.radius, out var disc) && card.Overlaps(disc) && !hidden.Contains(s.name)) hidden.Add(s.name);
+                if (HudForet.KeptBehind(card) && !hidden.Contains("cases")) hidden.Add("cases");
+                yield return null;
+            }
+            Assert.IsEmpty(hidden, "rien de l'énigme sous l'indice");
+            var label = Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None).First(x => x.text.StartsWith("Retenez les signes"));
+            Assert.GreaterOrEqual(label.fontSize, 30f, "taille du texte, à 1080 lignes");
+            Assert.IsFalse(label.isTextOverflowing, "tout le texte tient dans la carte");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator M1_Palier7_reveil_du_gardien_a_quatre_joueurs()
         {

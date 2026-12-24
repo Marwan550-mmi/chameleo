@@ -73,7 +73,7 @@ namespace Chameleo.Level01
             if (State != Phase.Waiting) return;
             Build();
             Enter(Phase.Intro);
-            if (board) HudForet.KeepInView.Add(board);                        // la consigne du milieu ne cache plus les cases
+            KeepVisible(true);                                                // aucun message ne cache les cases ni les pierres
             if (giant) giant.quietSnores = true;                              // ses « z » passeraient devant les cases
             foreach (var s in stones) if (s) s.Wake();
             if (GroupCamera.Main && giant) GroupCamera.Main.Peek(giant.HeadPosition, IntroTime + ShowLength(0) + 0.6f, 0.55f);
@@ -89,7 +89,21 @@ namespace Chameleo.Level01
             foreach (var s in stones) if (s) { s.Wake(); s.Lock(); }
             Round = RoundLengths.Length;
             Enter(Phase.Solved);
-            if (board) { board.gameObject.SetActive(false); HudForet.KeepInView.Remove(board); }
+            if (board) board.gameObject.SetActive(false);
+            KeepVisible(false);
+        }
+
+        /// <summary>Cases du gardien et pierres au sol : les messages leur laissent la place tant que l'énigme dure.</summary>
+        void KeepVisible(bool on)
+        {
+            if (on && board) HudForet.KeepInView.Add(board);
+            else HudForet.KeepInView.Remove(board);
+            foreach (var s in stones)
+            {
+                if (!s) continue;
+                if (on) HudForet.KeepSpots[s.transform] = s.radius;
+                else HudForet.KeepSpots.Remove(s.transform);
+            }
         }
 
         void Enter(Phase p)
@@ -226,7 +240,8 @@ namespace Chameleo.Level01
         {
             Enter(Phase.Solved);
             if (flow) flow.gameObject.SetActive(false);
-            if (board) { board.gameObject.SetActive(false); HudForet.KeepInView.Remove(board); }
+            if (board) board.gameObject.SetActive(false);
+            KeepVisible(false);
             Solved?.Invoke();
         }
 
@@ -364,7 +379,8 @@ namespace Chameleo.Level01
 
         void OnDestroy()
         {
-            HudForet.KeepInView.Remove(board);                                // même détruite avec la scène : la référence sort du registre
+            HudForet.KeepInView.Remove(board);                                // même détruits avec la scène : les références sortent du registre
+            HudForet.KeepSpots.Clear();
             foreach (var s in stones) if (s) s.Pressed -= OnPressed;
             foreach (var m in owned) if (m) Destroy(m);
         }

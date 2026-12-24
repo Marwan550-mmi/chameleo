@@ -51,6 +51,7 @@ namespace Chameleo
             if (!c || LevelDirector.Current && LevelDirector.Current.LevelFinished) return false;
             float now = Time.time;
             if (now - lastAny < (urgent ? 2.5f : GlobalGap)) return false;
+            if (HudForet.KeepSpots.Count > 0) return false;                // énigme du gardien : une bulle cacherait une pierre
             if (HUD.CenterBusy) return false;                              // un message est déjà au milieu de l'écran
             if (lastSpoke.TryGetValue(c.Id, out float t) && now - t < (urgent ? 4f : CharacterGap)) return false;
             string line = GameText.Line(c.Id, moment, other);

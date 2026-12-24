@@ -243,11 +243,30 @@ namespace Chameleo
         /// </summary>
         public static readonly HashSet<Transform> KeepInView = new HashSet<Transform>();
 
-        /// <summary>Un enfant actif d'un repère de <see cref="KeepInView"/> est-il à l'écran dans cette zone (pixels d'écran) ?</summary>
+        /// <summary>
+        /// Repères au sol à garder visibles, avec leur rayon (m) : les pierres du gardien. Vu le 24/12 : l'indice écrit cachait la pierre
+        /// verte et une partie de l'orange, celles où il dit de marcher. Tant qu'il y en a, les caméléons ne bavardent pas (bulles).
+        /// </summary>
+        public static readonly Dictionary<Transform, float> KeepSpots = new Dictionary<Transform, float>();
+
+        /// <summary>Place d'un disque posé au sol, en pixels d'écran ; faux s'il est derrière la caméra.</summary>
+        public static bool SpotOnScreen(Camera cam, Vector3 center, float radius, out Rect area)
+        {
+            Vector3 c = cam.WorldToScreenPoint(center);
+            float halfX = Mathf.Abs(cam.WorldToScreenPoint(center + cam.transform.right * radius).x - c.x);
+            var ahead = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            float halfY = Mathf.Abs(cam.WorldToScreenPoint(center + ahead * radius).y - c.y);
+            area = Rect.MinMaxRect(c.x - halfX, c.y - halfY, c.x + halfX, c.y + halfY);
+            return c.z > 0f;
+        }
+
+        /// <summary>Un enfant actif d'un repère de <see cref="KeepInView"/>, ou un disque de <see cref="KeepSpots"/>, est-il dans cette zone (pixels d'écran) ?</summary>
         public static bool KeptBehind(Rect area)
         {
             var cam = Camera.main;
-            if (!cam || KeepInView.Count == 0) return false;
+            if (!cam) return false;
+            foreach (var spot in KeepSpots)
+                if (spot.Key && SpotOnScreen(cam, spot.Key.position, spot.Value, out var disc) && area.Overlaps(disc)) return true;
             foreach (var keeper in KeepInView)
             {
                 if (!keeper || !keeper.gameObject.activeInHierarchy) continue;
@@ -271,10 +290,12 @@ namespace Chameleo
         // ------------------------------------------------------------------ alerte (maquette : x 60 → 760, y 270 → 346)
 
         public const float AlertWidth = 440f, AlertHeight = 76f, AlertFont = 23f;
+        /// <summary>Indice du palier : taille « corps » du cahier des charges, lisible depuis le canapé.</summary>
+        public const float HintFont = 30f;
         static readonly Rect AlertShape = new Rect(60f, 270f, 700f, 76f);
 
         /// <summary>Longue pilule crème cerclée de vert, pastille d'icône à gauche (disque vert foncé, couleur de l'alerte, anneau crème).</summary>
-        public static RectTransform BuildAlert(RectTransform layer, string text, string glyph, Color color, out float height)
+        public static RectTransform BuildAlert(RectTransform layer, string text, string glyph, Color color, out float height, float font = AlertFont)
         {
             var box = UIFactory.Node(layer, "Notification", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(AlertWidth, AlertHeight));
             HudKit.Fill(box, "alerte", HudKit.Outset("alerte", AlertShape));
@@ -282,7 +303,7 @@ namespace Chameleo
             var disc = AlertBadge(box, new Vector2(BadgeX, 0f), color);
             UIFactory.Icon(disc, "Icone", glyph, 26f, HudKit.LightCards ? HudKit.Cream : HudKit.Shade, new Vector2(0.5f, 0.5f), Vector2.zero);
             var label = UIFactory.TextFill(box, "Texte", text, TextRole.Label, HudKit.Ink, TextAlignmentOptions.Left, new Vector4(90f, 8f, 34f, 8f));
-            label.fontSize = AlertFont;
+            label.fontSize = font;
             height = Mathf.Max(AlertHeight, label.GetPreferredValues(text, AlertWidth - 124f, 0f).y + 28f);
             box.sizeDelta = new Vector2(AlertWidth, height);
             return box;

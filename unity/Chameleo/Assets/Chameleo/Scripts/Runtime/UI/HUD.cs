@@ -506,7 +506,7 @@ namespace Chameleo
         public bool ShowHint(string text)
         {
             if (finished || string.IsNullOrEmpty(text) || AnnounceShowing || toasts.Count > 0) return false;
-            Push(text, UIIcon.Info, UITheme.Info);
+            Push(text, UIIcon.Info, UITheme.Info, HudForet.HintFont);
             toasts[0].hint = true;
             toasts[0].dieAt = Time.unscaledTime + HintLife;
             AudioManager.PlayUI(Sfx.UiToast, 0.5f);
@@ -528,13 +528,13 @@ namespace Chameleo
                 saved.Definition.color, "sauvetage:" + saved.Id, 6f);
         }
 
-        void Push(string text, string glyph, Color color)
+        void Push(string text, string glyph, Color color, float font = HudForet.AlertFont)
         {
             text = GameText.TintNames(text, HudKit.LightCards);            // prénoms en gras à la couleur de leur caméléon
             while (toasts.Count >= 1) Dismiss(toasts[0]);                     // un seul message à la fois : le nouveau remplace l'ancien
             if (dressed)                                                    // alerte de l'habillage : carte, pastille d'icône
             {
-                var alert = HudForet.BuildAlert(toastLayer, text, glyph, color, out float tall);
+                var alert = HudForet.BuildAlert(toastLayer, text, glyph, color, out float tall, font);
                 var a = new Toast { box = alert, group = UIFactory.Group(alert), dieAt = Time.unscaledTime + ToastLife + (tall > 80f ? 1f : 0f), height = tall };
                 toasts.Add(a);
                 Layout(a);
@@ -544,7 +544,7 @@ namespace Chameleo
             var box = (RectTransform)body.transform.parent;
             UIFactory.IconBadge(body.transform, "Pastille", glyph, 50f, color, UITheme.Paper, new Vector2(0f, 0.5f), new Vector2(13f, 0f));
             var label = UIFactory.TextFill(body.transform, "Texte", text, TextRole.Label, UITheme.Ink, TextAlignmentOptions.Left, new Vector4(78f, 8f, 22f, 8f));
-            label.fontSize = HudForet.AlertFont;
+            label.fontSize = font;
             float h = Mathf.Max(76f, label.GetPreferredValues(text, ToastWidth - 100f, 0f).y + 26f);
             box.sizeDelta = new Vector2(ToastWidth, h);
             var t = new Toast { box = box, group = UIFactory.Group(box), dieAt = Time.unscaledTime + ToastLife + (h > 80f ? 1f : 0f), height = h };
