@@ -950,3 +950,10 @@ Vu sur photo 1920×1080 : « ? » gris foncé sur une case sombre, signes pâles
 
 - Pierres à la couleur du pouvoir avec un signe crème, « ? » presque blancs. Contraste : 1,2 à 1,8 avant, 3,9 à 10,5 après.
 - Test : `M1_Palier7_signes_bien_contrastes`.
+
+## 25/12/2026 — Map 2, palier 3 : l'indice ne cache plus l'accroche
+
+« Lance ta langue vers l'accroche » se posait sur l'accroche (1,5 s d'affilée), puis, déplacé, sur deux caméléons (2,4 s).
+
+- L'indice descend à la première place libre ; si un caméléon passe derrière, il s'éclaircit. Seulement sur ce palier : le réglage commun ne change pas.
+- Test : `IndiceDegageTests`, parties entières des maps 1 à 3.

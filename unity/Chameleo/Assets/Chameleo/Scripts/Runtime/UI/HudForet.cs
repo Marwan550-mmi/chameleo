@@ -249,6 +249,12 @@ namespace Chameleo
         /// </summary>
         public static readonly Dictionary<Transform, float> KeepSpots = new Dictionary<Transform, float>();
 
+        /// <summary>
+        /// Points à viser que l'indice écrit laisse visibles, le temps de leur palier (map 2, palier 3 ; vu le 25/12 : « Lance ta langue vers
+        /// l'accroche » se posait sur l'accroche).
+        /// </summary>
+        public static readonly HashSet<Transform> KeepPoints = new HashSet<Transform>();
+
         /// <summary>Place d'un disque posé au sol, en pixels d'écran ; faux s'il est derrière la caméra.</summary>
         public static bool SpotOnScreen(Camera cam, Vector3 center, float radius, out Rect area)
         {
@@ -267,6 +273,12 @@ namespace Chameleo
             if (!cam) return false;
             foreach (var spot in KeepSpots)
                 if (spot.Key && SpotOnScreen(cam, spot.Key.position, spot.Value, out var disc) && area.Overlaps(disc)) return true;
+            foreach (var point in KeepPoints)
+            {
+                if (!point || !point.gameObject.activeInHierarchy) continue;
+                var p = cam.WorldToScreenPoint(point.position);
+                if (p.z > 0f && area.Contains(new Vector2(p.x, p.y))) return true;
+            }
             foreach (var keeper in KeepInView)
             {
                 if (!keeper || !keeper.gameObject.activeInHierarchy) continue;
@@ -276,6 +288,23 @@ namespace Chameleo
                     var p = cam.WorldToScreenPoint(child.position);
                     if (p.z > 0f && area.Contains(new Vector2(p.x, p.y))) return true;
                 }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Tant qu'un palier a des <see cref="KeepPoints"/> : un caméléon est-il dans cette zone (pixels d'écran) ? L'indice, en descendant
+        /// pour libérer l'accroche, se posait sur ceux qui attendent sur l'autre rive.
+        /// </summary>
+        public static bool TeamBehind(Rect area)
+        {
+            var cam = Camera.main;
+            if (!cam || KeepPoints.Count == 0) return false;
+            foreach (var c in ChameleonCharacter.All)
+            {
+                if (!c || c.IsRespawning) continue;
+                var p = cam.WorldToScreenPoint(c.Center);
+                if (p.z > 0f && area.Contains(new Vector2(p.x, p.y))) return true;
             }
             return false;
         }

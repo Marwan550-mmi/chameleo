@@ -672,7 +672,8 @@ namespace Chameleo
         {
             if (!dressed || !toastLayer) return;
             if (!toastVeil) toastVeil = toastLayer.gameObject.AddComponent<CanvasGroup>();
-            bool hides = toasts.Exists(t => t.box && (HudForet.SpiritBehind(t.box) || HudForet.KeptBehind(HudForet.ScreenArea(t.box, 0f, 20f))));
+            bool hides = toasts.Exists(t => t.box && (HudForet.SpiritBehind(t.box) || HudForet.KeptBehind(HudForet.ScreenArea(t.box, 0f, 20f))
+                                             || HudForet.TeamBehind(HudForet.ScreenArea(t.box, 0f, 20f))));
             toastVeil.alpha = Mathf.MoveTowards(toastVeil.alpha, hides ? ToastVeiled : 1f, Time.unscaledDeltaTime * 4f);
         }
 
@@ -685,13 +686,18 @@ namespace Chameleo
             if (!toastLayer) return;
             if (toasts.Count == 0) { toastDrop = 0f; toastLayer.anchoredPosition = ToastHome; return; }
             if (!toasts[0].box || !HudForet.KeptBehind(HudForet.ScreenArea(toasts[0].box, 0f, KeepMargin))) return;
+            float best = -1f;                                               // première place libre ; à défaut, une place devant un caméléon (la carte s'estompe)
             for (float drop = 0f; drop <= MaxToastDrop; drop += ToastDropStep)
             {
-                if (HudForet.KeptBehind(HudForet.ScreenArea(toasts[0].box, (toastDrop - drop) * toastLayer.lossyScale.y, KeepMargin))) continue;
-                toastDrop = drop;
-                toastLayer.anchoredPosition = ToastHome + Vector2.down * drop;
-                return;
+                var area = HudForet.ScreenArea(toasts[0].box, (toastDrop - drop) * toastLayer.lossyScale.y, KeepMargin);
+                if (HudForet.KeptBehind(area)) continue;
+                bool team = HudForet.TeamBehind(area);
+                if (!team || best < 0f) best = drop;
+                if (!team) break;
             }
+            if (best < 0f) return;
+            toastDrop = best;
+            toastLayer.anchoredPosition = ToastHome + Vector2.down * best;
         }
 
         void TrackToastArea()

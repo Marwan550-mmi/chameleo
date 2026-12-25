@@ -9,6 +9,25 @@ namespace Chameleo.Level02
         public TongueAnchor[] anchors = new TongueAnchor[0];
         public Transform takeoff, landing;
         ChameleonCharacter turn;
+        bool kept;
+
+        protected override void Update()
+        {
+            base.Update();
+            KeepAnchorsVisible(IsStarted && !IsComplete);
+        }
+
+        /// <summary>Tant qu'on traverse, l'indice écrit ne se pose pas sur l'accroche qu'il dit de viser.</summary>
+        void KeepAnchorsVisible(bool on)
+        {
+            if (on == kept) return;
+            kept = on;
+            foreach (var a in anchors)
+                if (on) HudForet.KeepPoints.Add(a.transform);
+                else HudForet.KeepPoints.Remove(a ? a.transform : null);
+        }
+
+        void OnDestroy() => HudForet.KeepPoints.Clear();
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
