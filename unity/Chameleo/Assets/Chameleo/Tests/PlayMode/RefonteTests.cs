@@ -211,6 +211,7 @@ namespace Chameleo.Tests
             Assert.IsNull(Intro(), "map 3 : plus de présentation qui retient les commandes");
             yield return TestKit.Wait(1.5f);
             Assert.IsFalse(zone.IsLit, "sombre tant que personne ne l'éveille");
+            Assert.AreEqual(0, zone.BordersShown, "les bords ne trahissent pas le chemin avant la Vigilance");
             Assert.IsTrue(ChameleonCharacter.Find(CharacterId.Calea).Power.Senses, "Caléa le pressent");
             pad.Power = true;
             yield return TestKit.Wait(0.15f);
@@ -219,6 +220,18 @@ namespace Chameleo.Tests
             Assert.IsTrue(zone.IsLit, "éveillé par sa Vigilance");
             int on = zone.GetComponentsInChildren<Renderer>().Count(r => r.name.StartsWith("Lumiere_Guide") && r.enabled);
             Assert.Greater(on, 5, "les lumières courent le long du sentier");
+            yield return TestKit.Wait(1.5f);
+            var edges = zone.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Bord_Eclaire") && r.enabled).ToList();
+            Debug.Log($"SENTIER_BORDS {edges.Count} traits : {string.Join(" ", edges.Select(e => $"({e.transform.position.x:0.0};{e.transform.position.z:0.0})"))}");
+            bool Ground(Vector3 at) => Physics.Raycast(at + Vector3.up * 1.2f, Vector3.down, 2f, Layers.SolidMask, QueryTriggerInteraction.Ignore);
+            foreach (var e in edges)
+            {
+                Vector3 at = e.transform.position, side = e.transform.right;
+                Assert.IsTrue(Ground(at), "posé sur le sentier");
+                Assert.IsTrue(!Ground(at + side * 0.35f) || !Ground(at - side * 0.35f), $"le vide commence juste après le trait ({at})");
+            }
+            Assert.Greater(edges.Count, 16, "les deux bords sont tracés");
+            TestKit.Photo("Niveau03_sentier_bords_apres");
             yield return TestKit.Wait(12f);
             Assert.IsTrue(zone.IsLit, "et il reste allumé");
         }

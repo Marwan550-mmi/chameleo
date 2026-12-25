@@ -5,7 +5,8 @@ namespace Chameleo.Level03
 {
     /// <summary>
     /// Palier 4 — Le sentier obscur : un sentier étroit, dans le noir, au-dessus du vide. La Vigilance de Caléa éveille ses lumières, en une
-    /// vague qui court le long du bon chemin ; elles restent allumées, il n'y a plus qu'à les suivre.
+    /// vague qui court le long du bon chemin ; elles restent allumées, il n'y a plus qu'à les suivre. Les deux bords s'allument avec elles :
+    /// on voit où le sentier s'arrête (vu le 25/12 : sentier et ravin du même bleu sombre).
     /// </summary>
     public class SentierObscur : PuzzleZone, IHiddenPath, IPowerRelay
     {
@@ -27,6 +28,9 @@ namespace Chameleo.Level03
 
         class Guide { public Transform t; public Renderer r; public Vector3 at; public float onAt; }
         readonly List<Guide> guides = new List<Guide>();
+        readonly List<Guide> borders = new List<Guide>();
+        const float BorderLong = 1.15f, BorderWide = 0.09f, BorderInset = 0.12f, WidestHalf = 2.2f;
+        public int BordersShown { get { int n = 0; foreach (var b in borders) if (b.r.enabled) n++; return n; } }
         readonly List<(Renderer r, Color day, Color glow)> decor = new List<(Renderer, Color, Color)>();     // cristaux-guides du décor : ils dorment aussi
         const float DecorReach = 7f, Asleep = 0.06f;
         float shownLight = -1f;
@@ -44,6 +48,7 @@ namespace Chameleo.Level03
                 Vector3 a = route[i].position, b = route[i + 1].position;
                 int n = Mathf.Max(1, Mathf.RoundToInt(Vector3.Distance(a, b) / LightEvery));
                 for (int k = 0; k < n; k++) AddGuide(Vector3.Lerp(a, b, k / (float)n));
+                for (int k = 0; k < n; k++) AddBorders(Vector3.Lerp(a, b, (k + 0.5f) / n), b - a);
             }
             foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
@@ -95,6 +100,45 @@ namespace Chameleo.Level03
             guides.Add(new Guide { t = go.transform, r = r, at = at + Vector3.up * 0.12f, onAt = float.MaxValue });
         }
 
+        /// <summary>Un trait posé de chaque côté, juste avant le vide ; aucun là où le sol continue (paliers, coudes).</summary>
+        void AddBorders(Vector3 at, Vector3 along)
+        {
+            along.y = 0f;
+            along.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, along);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 last = at;
+                bool edge = false;
+                for (float d = 0f; d <= WidestHalf && !edge; d += 0.05f)
+                {
+                    if (Ground(at + side * (s * d), out var p)) last = p; else edge = d > 0f;
+                }
+                if (!edge) continue;
+                Vector3 spot = last - side * (s * BorderInset);
+                if (!Ground(spot + along * (BorderLong * 0.5f), out var front) || !Ground(spot - along * (BorderLong * 0.5f), out var back)) continue;
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "Bord_Eclaire_" + borders.Count;
+                Destroy(go.GetComponent<Collider>());
+                go.transform.SetParent(transform, true);
+                go.transform.SetPositionAndRotation((front + back) * 0.5f + Vector3.up * 0.03f, Quaternion.LookRotation(front - back));
+                go.transform.localScale = Vector3.zero;
+                var r = go.GetComponent<Renderer>();
+                r.sharedMaterial = MaterialLibrary.Lit(blue, 0.6f);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                MaterialLibrary.SetEmission(r, blue * 1.4f);
+                r.enabled = false;
+                borders.Add(new Guide { t = go.transform, r = r, at = go.transform.position, onAt = float.MaxValue });
+            }
+
+            bool Ground(Vector3 p, out Vector3 on)
+            {
+                bool hit = Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var h, 2f, Layers.SolidMask, QueryTriggerInteraction.Ignore);
+                on = hit ? h.point : p;
+                return hit;
+            }
+        }
+
         public bool IsDormantNear(Vector3 position, float range)
         {
             if (!IsStarted || IsComplete || IsLit) return false;
@@ -108,6 +152,7 @@ namespace Chameleo.Level03
             if (Awakenings++ > 0) return;
             foreach (var g in guides)
                 g.onAt = Time.time + Vector3.Distance(g.at, by.Feet) / WaveSpeed;
+            foreach (var b in borders) b.onAt = Time.time + Vector3.Distance(b.at, by.Feet) / WaveSpeed;
             AudioManager.Play(Sfx.Reveal, by.Center);
         }
 
@@ -116,6 +161,13 @@ namespace Chameleo.Level03
             base.Update();
             if (IsStarted && !IsComplete && !IsLit && Elapsed > CavePace.NeverStuck && ChameleonCharacter.All.Count > 0) Awaken(0f, ChameleonCharacter.All[0]);
             LightDecor();
+            foreach (var b in borders)
+            {
+                float k = Mathf.Clamp01((Time.time - b.onAt) / 0.35f);
+                bool on = k > 0.01f;
+                if (b.r.enabled != on) b.r.enabled = on;
+                if (on) b.t.localScale = new Vector3(BorderWide, 0.03f, BorderLong * k);
+            }
             foreach (var g in guides)
             {
                 float k = Mathf.Clamp01((Time.time - g.onAt) / 0.35f);

@@ -190,6 +190,8 @@ namespace Chameleo.Tests
             string chip = AnchorMarkers.Instance ? AnchorMarkers.Instance.Chip(anchor) : null;
             Debug.Log($"M1 BRANCHE FERMÉE : repère « {chip} », anneau de la poignée {grip.position}");
             Assert.AreEqual("2/2 passés", chip, "sous le cadenas : combien sont déjà passés");
+            yield return TestKit.Wait(1.5f);
+            TestKit.Photo("Niveau01_palier3_2_sur_2");
 
             zone.lever.Toggle();                                                          // tiré : l'anneau s'en va
             yield return TestKit.Wait(0.3f);
