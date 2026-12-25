@@ -50,6 +50,34 @@ namespace Chameleo.Tests
             Debug.Log($"ECRAN_TEST {Screen.width}x{Screen.height} (demandé {width}x{height})");
         }
 
+        /// <summary>
+        /// Photo de l'écran entier, interface comprise (Logs/Critique, hors du dépôt), à la vraie place de la caméra de jeu : l'éditeur en mode
+        /// batch ne sait pas photographier l'écran, l'interface passe donc par la caméra le temps d'une image.
+        /// </summary>
+        public static void Photo(string name)
+        {
+            var cam = Camera.main;
+            var target = new RenderTexture(Screen.width, Screen.height, 24);
+            var canvases = new System.Collections.Generic.List<Canvas>();
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay) canvases.Add(c);
+            cam.targetTexture = target;
+            foreach (var c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = cam.nearClipPlane + 0.05f; }
+            Canvas.ForceUpdateCanvases();
+            cam.Render();
+            RenderTexture.active = target;
+            var shot = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            shot.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = null;
+            cam.targetTexture = null;
+            foreach (var c in canvases) { c.renderMode = RenderMode.ScreenSpaceOverlay; c.worldCamera = null; }
+            Canvas.ForceUpdateCanvases();
+            System.IO.Directory.CreateDirectory("Logs/Critique");
+            System.IO.File.WriteAllBytes($"Logs/Critique/{name}.jpg", shot.EncodeToJPG(88));
+            UnityEngine.Object.Destroy(shot);
+            UnityEngine.Object.Destroy(target);
+        }
+
         /// <summary>Rend à l'éditeur la résolution d'avant TvScreen (les tests des autres maps gardent leur format).</summary>
         public static void RestoreScreen()
         {

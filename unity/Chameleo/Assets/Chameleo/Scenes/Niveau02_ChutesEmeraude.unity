@@ -4629,6 +4629,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 0
   cameraFramesHeights: 0
   veil: {fileID: 664909982}
   station: {fileID: 247791081}
@@ -9324,6 +9325,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 0
   cameraFramesHeights: 0
   current: {fileID: 2068253577}
   sunken: {fileID: 1753337401}
@@ -11316,6 +11318,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 18.8, z: -9.4}
   cameraMinZoom: 1.22
+  titleAside: 0
   cameraFramesHeights: 0
   snakes:
   - {fileID: 558570202}
@@ -12606,6 +12609,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 0
   cameraFramesHeights: 0
   logs:
   - {fileID: 35271521}
@@ -20294,6 +20298,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 0
   cameraFramesHeights: 0
   staging: 1
   source: {fileID: 111384988702020432}
@@ -27173,7 +27178,8 @@ GameObject:
   - component: {fileID: 1479249729}
   - component: {fileID: 1479249731}
   - component: {fileID: 1479249730}
-  m_Layer: 0
+  - component: {fileID: 1479249732}
+  m_Layer: 10
   m_Name: Modele_Arche_Racine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27252,6 +27258,28 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1479249728}
+  m_Mesh: {fileID: 1600989660112338932, guid: 22a739ad11dd34699853593f8df9e40a, type: 3}
+--- !u!64 &1479249732
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1479249728}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
   m_Mesh: {fileID: 1600989660112338932, guid: 22a739ad11dd34699853593f8df9e40a, type: 3}
 --- !u!1 &1479422852
 GameObject:
@@ -33908,6 +33936,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 0
   cameraFramesHeights: 0
   anchors:
   - {fileID: 2103048578}
@@ -35874,6 +35903,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 0
   cameraFramesHeights: 0
   powerSteps: 00000000010000000200000003000000
   heart: {fileID: 1634616789}
@@ -41048,6 +41078,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 0
   cameraFramesHeights: 0
   rocks:
   - {fileID: 1475122459}

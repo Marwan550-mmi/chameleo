@@ -203,6 +203,63 @@ namespace Chameleo.Tests
             Assert.Less(hidden / (float)Mathf.Max(1, samples), TeamHiddenMax, "l'équipe reste visible");
         }
 
+        /// <summary>
+        /// Vu le 24/12 dans Chrome : la grande arche de racine de la map 2, rangée avec les mécanismes et non avec le décor, cachait toute
+        /// l'équipe après la cascade.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Map2_l_arche_de_racine_s_efface_devant_l_equipe()
+        {
+            yield return Load("Niveau02_ChutesEmeraude");
+            LevelDirector.Current.JumpToZone(3, true);
+            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            var arch = GameObject.Find("Modele_Arche_Racine").GetComponentInChildren<MeshRenderer>();
+            var hidden = new List<string>();
+            int behind = 0;
+            for (float x = 5f; x <= 11f; x += 1f)
+                for (float z = 68f; z <= 76f; z += 1f)
+                {
+                    if (!Physics.Raycast(new Vector3(x, 12f, z), Vector3.down, out var ground, 12f, Layers.SolidMask, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.8f) continue;
+                    int k = 0;
+                    foreach (var c in ChameleonCharacter.All) c.Teleport(ground.point + new Vector3(0.7f * k++, 0.1f, 0f), Quaternion.identity);
+                    GroupCamera.Main.Snap();
+                    yield return null;
+                    Vector3 eye = Camera.main.transform.position;
+                    if (!Behind(eye, caleo.Center, arch)) continue;
+                    behind++;
+                    yield return TestKit.Wait(0.7f);
+                    if (behind == 3) TestKit.Photo("map2_arche_" + (Opaque(arch) ? "avant" : "apres"));
+                    if (Behind(Camera.main.transform.position, caleo.Center, arch) && Opaque(arch)) hidden.Add($"({x};{z})");
+                }
+            Debug.Log($"ARCHE : {behind} places derrière l'arche, {hidden.Count} où elle reste opaque {string.Join(" ", hidden)}");
+            Assert.Greater(behind, 2, "des places sont bien derrière l'arche");
+            Assert.IsEmpty(hidden, "l'arche s'efface devant Caléo");
+
+            bool Behind(Vector3 eye, Vector3 point, MeshRenderer r)
+            {
+                var s = ShapeOf(r.GetComponent<MeshFilter>().sharedMesh, r);
+                bool batched = r.isPartOfStaticBatch;
+                Vector3 o = batched ? eye : r.transform.InverseTransformPoint(eye), p = batched ? point : r.transform.InverseTransformPoint(point);
+                for (int i = 0; i < s.t.Length; i += 3)
+                    if (Crosses(o, p - o, s.v[s.t[i]], s.v[s.t[i + 1]], s.v[s.t[i + 2]])) return true;
+                return false;
+            }
+        }
+
+        static bool Crosses(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 e1 = b - a, e2 = c - a, p = Vector3.Cross(d, e2);
+            float det = Vector3.Dot(e1, p);
+            if (Mathf.Abs(det) < 1e-9f) return false;
+            Vector3 t = o - a;
+            float u = Vector3.Dot(t, p) / det;
+            if (u < 0f || u > 1f) return false;
+            Vector3 q = Vector3.Cross(t, e1);
+            float w = Vector3.Dot(d, q) / det, k = Vector3.Dot(e2, q) / det;
+            return w >= 0f && u + w <= 1f && k > 0f && k < 0.97f;
+        }
+
         static void Count(Dictionary<string, int> d, string key) => d[key] = d.TryGetValue(key, out int n) ? n + 1 : 1;
     }
 }

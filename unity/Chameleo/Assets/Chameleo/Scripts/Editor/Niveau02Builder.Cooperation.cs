@@ -122,7 +122,8 @@ namespace Chameleo.EditorTools
         /// <summary>Racine géante qui porte les lianes : plus haute que l'ancienne branche (elle barrait la chute à l'image) et enracinée sur les deux rives.</summary>
         static void PlaceRootArch(Transform parent)
         {
-            Kit("KIT_Arche_Racine", parent, new Vector3(-0.75f, 13.9f, 68.5f));
+            // rangée avec les mécanismes, hors du décor que la caméra surveille : sans cela elle cachait l'équipe sur la rive d'arrivée
+            MarkBigOccluders(Kit("KIT_Arche_Racine", parent, new Vector3(-0.75f, 13.9f, 68.5f)).transform);
             foreach (float x in new[] { -10.2f, 8.6f })
             {
                 var foot = Empty("Pied_De_Racine", parent, new Vector3(x, 5.6f, 72.9f));
@@ -197,6 +198,18 @@ namespace Chameleo.EditorTools
                 var wall = Box("Bord_" + i, root, (p + q) * 0.5f, new Vector3(0.2f, 6f, Vector3.Distance(p, q) + 0.15f), null, ground, true, Quaternion.LookRotation(q - p));
                 Object.DestroyImmediate(wall.GetComponent<MeshRenderer>());
             }
+        }
+
+        /// <summary>L'arche de racine du palier 3 s'estompe devant les caméléons, sans reconstruire la map (menu ou -executeMethod Chameleo.EditorTools.Niveau02Builder.FadeRootArch).</summary>
+        [MenuItem("Chaméléo/Estomper l'arche de racine de la map 2")]
+        public static void FadeRootArch()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            var arch = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Single(t => t.name == "Modele_Arche_Racine");
+            if (MarkBigOccluders(arch) != 1) { Debug.LogError("NIVEAU02_ARCHE déjà faite ou refusée"); return; }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("NIVEAU02_ARCHE estompée");
         }
 
         /// <summary>Pose le haut de la montée dans la scène, sans reconstruire la map (menu ou -executeMethod Chameleo.EditorTools.Niveau02Builder.FillSummit).</summary>
