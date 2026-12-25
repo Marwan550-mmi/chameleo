@@ -9148,6 +9148,7 @@ MonoBehaviour:
   icon: "\uE57C"
   text: Utilise ta langue
   color: {r: 0.9, g: 0.36, b: 0.5, a: 1}
+  size: 1.7
 --- !u!1 &1110132393
 GameObject:
   m_ObjectHideFlags: 0

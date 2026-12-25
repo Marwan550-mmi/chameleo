@@ -2149,6 +2149,7 @@ MonoBehaviour:
   icon: "\uE57C"
   text: Utilise ta langue
   color: {r: 0.9, g: 0.36, b: 0.5, a: 1}
+  size: 1.7
 --- !u!1 &126070462
 GameObject:
   m_ObjectHideFlags: 0
@@ -3653,6 +3654,7 @@ MonoBehaviour:
   icon: "\uE224"
   text: Camoufle-toi
   color: {r: 0.27, g: 0.7, b: 0.42, a: 1}
+  size: 1.8
 --- !u!1 &201712013
 GameObject:
   m_ObjectHideFlags: 0

@@ -136,7 +136,7 @@ namespace Chameleo.EditorTools
             director.characterGlow = 1.5f;                          // grotte sombre : chaque caméléon porte une petite lueur
             director.ambience = Ambience.Cave;
             new GameObject("HUD").AddComponent<HUD>();
-            TrailSignsBuilder.Place(director.zones);
+            TrailSignsBuilder.Place(director.zones, true);
             PlacePowerSigns(director.zones);
             PlaceLightVein(director.zones);
             BakeNavMesh(director.zones);

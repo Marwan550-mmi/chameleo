@@ -17,13 +17,14 @@ namespace Chameleo
         public string icon = UIIcon.Warning;
         public string text = "";
         public Color color = new Color(0.25f, 0.55f, 0.95f);
+        [Tooltip("Agrandit la planchette et son texte (1 : taille d'origine), pour qu'il se lise depuis le canapé")] [Min(0.5f)] public float size = 1f;
         bool built;
 
         /// <summary>
         /// Pose un panneau (à la construction de la map) à côté du point d'entrée d'un palier. <paramref name="offset"/> se lit dans le
         /// repère de l'écran (x vers la droite, z vers le fond) : le panneau garde sa place et fait face à la caméra de groupe de la scène.
         /// </summary>
-        public static TrailSign Add(PuzzleZone zone, string icon, string text, Color color, Vector3 offset)
+        public static TrailSign Add(PuzzleZone zone, string icon, string text, Color color, Vector3 offset, float size = 1f)
         {
             var go = new GameObject("Panneau_" + text.Replace(' ', '_'));
             go.transform.SetParent(zone.transform, false);
@@ -35,6 +36,7 @@ namespace Chameleo
             sign.icon = icon;
             sign.text = text;
             sign.color = color;
+            sign.size = size;
             return sign;
         }
 
@@ -56,7 +58,8 @@ namespace Chameleo
             Part(PrimitiveType.Cylinder, "Poteau", new Vector3(0f, PostHeight * 0.5f, 0f), new Vector3(0.12f, PostHeight * 0.5f, 0.12f), Wood);
             var board = new GameObject("Planchette").transform;
             board.SetParent(transform, false);
-            board.localPosition = new Vector3(0f, PostHeight + BoardHeight * 0.35f, -0.08f);
+            board.localPosition = new Vector3(0f, PostHeight + BoardHeight * 0.35f * size, -0.08f);
+            board.localScale = Vector3.one * size;                    // le poteau garde sa hauteur
             board.localRotation = Quaternion.Euler(Tilt, 0f, 0f);    // incliné vers l'arrière : lisible depuis la plongée de la caméra
             Part(PrimitiveType.Cube, "Cadre", Vector3.zero, new Vector3(BoardWidth + 0.1f, BoardHeight + 0.1f, 0.07f), WoodDark, board);
             Part(PrimitiveType.Cube, "Fond", new Vector3(0f, 0f, -0.04f), new Vector3(BoardWidth, BoardHeight, 0.02f), UITheme.Cream, board);

@@ -15694,6 +15694,7 @@ MonoBehaviour:
   icon: "\uE224"
   text: Camoufle-toi
   color: {r: 0.27, g: 0.7, b: 0.42, a: 1}
+  size: 2.6
 --- !u!1 &860129422
 GameObject:
   m_ObjectHideFlags: 0
@@ -17248,6 +17249,7 @@ MonoBehaviour:
   icon: "\uE68E"
   text: Rejoins tes amis
   color: {r: 0.98, g: 0.72, b: 0.16, a: 1}
+  size: 1.6
 --- !u!1 &926469451
 GameObject:
   m_ObjectHideFlags: 0
@@ -40832,7 +40834,7 @@ Transform:
   m_GameObject: {fileID: 2131726930}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -23.599995, y: 4.0021973, z: 71.2}
+  m_LocalPosition: {x: -9.3, y: 4.0021973, z: 71.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -40853,6 +40855,7 @@ MonoBehaviour:
   icon: "\uE57C"
   text: Utilise ta langue
   color: {r: 0.9, g: 0.36, b: 0.5, a: 1}
+  size: 1.7
 --- !u!1 &2131975274
 GameObject:
   m_ObjectHideFlags: 0

@@ -108,7 +108,7 @@ namespace Chameleo.EditorTools
             director.startSpawn = SpawnFromFbx(interGo, "SPAWN_0", "Depart");
             director.ambience = Ambience.Forest;
             new GameObject("HUD").AddComponent<HUD>();
-            TrailSignsBuilder.Place(director.zones);
+            TrailSignsBuilder.Place(director.zones, true);
             BakeNavMesh(director.zones);
             SecretsBuilder.Place(director.zones);                     // trois éclats de couleur, dans des recoins atteignables
             Niveau04Builder.SnapPointsToNavMesh();
