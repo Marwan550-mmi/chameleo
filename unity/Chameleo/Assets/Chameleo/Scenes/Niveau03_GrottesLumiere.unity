@@ -6936,6 +6936,7 @@ MonoBehaviour:
   coopSpreadBonus: 0
   cameraOffset: {x: 0, y: 0, z: 0}
   cameraMinZoom: 0
+  titleAside: 1
   crossings:
   - takeoff: {fileID: 2046398558}
     landing: {fileID: 1549685538}

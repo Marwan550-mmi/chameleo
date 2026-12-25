@@ -924,3 +924,14 @@ Signalé en jouant : « au niveau de la montée de la montagne, il y a un trou j
 - **Joueur seul** : s'il tenait la première dalle, comme demandé, un bot venait la tenir avec lui et les autres l'attendaient : l'équipe n'avançait plus. Test `Joueur_seul_tient_la_dalle_les_trois_bots_passent_puis_lui` : 0 bot passé avant, les 3 en 17 s après, puis le joueur, 0 chute.
 - **Dalle relais hors d'atteinte** : le bord de l'image arrêtait celui qui devait la tenir. Dix essais avec l'ancienne caméra et dix avec la nouvelle : 0 réussite dans les deux cas, donc la caméra `684d569` n'est pas en cause. Recul de caméra de cette épreuve augmenté (`BothBanksBonus` 4 → 8) : 20 réussites sur 20.
 - Le joueur simulé seul marche maintenant sur les quatre pierres du golem (limite du test, pas du jeu) : map 1 à un joueur terminée, 0 chute.
+
+## 25/12/2026, 2 h 05 — Arche de la map 2, panneaux en bois, titre de la map 3
+
+Chaque test échouait avant la correction et passe après ; photos 1920×1080 avant et après regardées (`unity/Chameleo/Logs/Critique`, hors du dépôt).
+
+- **Arche de racine (map 2)** : elle cachait toute l'équipe après la cascade. Opaque aux 5 endroits testés avant, transparente aux 5 après.
+- **Panneaux en bois (maps 1 à 3)** : texte de 12 à 20 px avant, 30 à 33 px après. Celui de la langue (map 2, palier 3) sortait de l'image dès les premiers pas : dégagé 7 % du temps avant, 90 % après, à côté de l'endroit où l'on attend de traverser. La map 4 garde ses panneaux d'origine (`Map4_garde_ses_panneaux_et_ses_titres`).
+- **Titre « Les deux piliers » (map 3, palier 3)** : affiché à gauche sous la progression, il ne couvre plus les anneaux ; toujours 2,1 s à l'écran.
+- **Contrôle général** : 60 tests réussis (parties complètes des maps 1 à 3 à 1 et 4 joueurs simulés, visibilité, interface, coopération, indices).
+- **Pas vérifié** : dans Chrome, sur une vraie télé, avec de vrais joueurs.
+- **Trouvé, à corriger** : map 2, palier 3, l'indice de droite cache un anneau pendant 1,5 s.

@@ -135,6 +135,7 @@ namespace Chameleo.Tests
         {
             yield return Load("Niveau04_Canopee");
             foreach (var s in Object.FindObjectsByType<TrailSign>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Assert.AreEqual(1f, s.size, s.name);
+            foreach (var z in LevelDirector.Current.zones) Assert.IsFalse(z.titleAside, z.name);
             var at = ChameleonCharacter.All[0].Feet;
             var sign = new GameObject("Panneau_par_defaut").AddComponent<TrailSign>();
             sign.transform.position = at;
@@ -146,6 +147,41 @@ namespace Chameleo.Tests
             Assert.AreEqual(1.15f + 0.62f * 0.35f, board.localPosition.y, 1e-4f, "hauteur d'origine");
             Assert.AreEqual(1.6f, board.Find("Cadre").lossyScale.x, 1e-4f, "largeur d'origine");
             Assert.AreEqual(0.72f, board.Find("Cadre").lossyScale.y, 1e-4f, "hauteur de planche d'origine");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Map3_le_titre_des_deux_piliers_ne_cache_ni_accroche_ni_cameleon()
+        {
+            yield return Load("Niveau03_GrottesLumiere");
+            LevelDirector.Current.JumpToZone(2, true);
+            yield return null;
+            GroupCamera.Main.Snap();
+            yield return TestKit.WaitUntil(() => GameObject.Find("Annonce"), 5f);
+            var box = (RectTransform)GameObject.Find("Annonce").transform;
+            var corners = new Vector3[4];
+            var hidden = new Dictionary<string, float>();
+            float shown = 0f;
+            bool shot = false;
+            while (box.gameObject.activeInHierarchy && shown < 8f)
+            {
+                yield return null;
+                shown += Time.unscaledDeltaTime;
+                box.GetWorldCorners(corners);
+                var area = Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+                Assert.GreaterOrEqual(area.xMin, 0f, "titre entier à l'écran");
+                Assert.LessOrEqual(area.xMax, Screen.width);
+                var cam = Camera.main;
+                foreach (var (name, at) in ChameleonCharacter.All.Select(c => (c.Id.ToString(), c.Center))
+                    .Concat(TongueAnchor.All.Where(a => a && a.active && a.Nearest(out _, out _) < 14f).Select(a => ("accroche " + a.name, a.AttachPoint))))
+                {
+                    var p = cam.WorldToScreenPoint(at);
+                    if (p.z > 0f && area.Contains((Vector2)p)) hidden[name] = hidden.TryGetValue(name, out float t) ? t + Time.unscaledDeltaTime : Time.unscaledDeltaTime;
+                }
+                if (!shot && shown > 1.6f) { shot = true; TestKit.Photo("map3_palier3_titre_" + (LevelDirector.Current.CurrentZone.titleAside ? "apres" : "avant")); }
+            }
+            Debug.Log($"TITRE affiché {shown:0.0} s ; caché : {string.Join(", ", hidden.Select(kv => $"{kv.Key} {kv.Value:0.0} s"))}");
+            Assert.Greater(shown, 1.9f, "le temps de lecture n'est pas raccourci");
+            Assert.IsEmpty(hidden.Where(kv => kv.Value > 0.2f).Select(kv => kv.Key), "rien d'utile derrière le titre");
         }
     }
 }

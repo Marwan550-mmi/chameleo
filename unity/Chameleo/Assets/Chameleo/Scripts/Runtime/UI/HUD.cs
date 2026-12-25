@@ -432,14 +432,28 @@ namespace Chameleo
             announceKicker.text = finale ? "Finale" : $"Palier {index} sur {total}";
             announceTitle.text = step.title;
             announceBox.gameObject.SetActive(true);
-            UIMotion.Enter(announceGroup, new Vector2(0f, -24f), AnnounceHome, UITheme.Slow);
+            var place = AnnouncePlace();
+            UIMotion.Enter(announceGroup, new Vector2(0f, -24f), place, UITheme.Slow);
             AudioManager.PlayUI(Sfx.UiObjective);
             yield return new WaitForSecondsRealtime(UIMotion.Reduced ? 1.3f : AnnounceHold);
-            UIMotion.Exit(announceGroup, new Vector2(0f, 16f), AnnounceHome, UITheme.Base, () => announceBox.gameObject.SetActive(false));
+            UIMotion.Exit(announceGroup, new Vector2(0f, 16f), place, UITheme.Base, () => announceBox.gameObject.SetActive(false));
 
             // le titre suffit : plus de consigne écrite à l'entrée d'une épreuve (indice sur le côté si l'équipe bloque, CaleaTutor)
             sequence = null;
         }
+
+        /// <summary>
+        /// Place du titre : en haut au centre, ou à gauche sous la progression quand le palier le demande (map 3, « Les deux piliers » : vu
+        /// dans Chrome le 24/12, il couvrait l'anneau à viser et la tête d'un caméléon). Même durée d'affichage.
+        /// </summary>
+        Vector2 AnnouncePlace()
+        {
+            var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
+            if (!dressed || !zone || !zone.titleAside) return AnnounceHome;
+            float half = ((RectTransform)announceBox.parent).rect.width * 0.5f;
+            return new Vector2(M + HudForet.BannerSize.x * 0.5f - half, AnnounceHome.y - AsideDrop);
+        }
+        const float AsideDrop = 124f;
 
         void SetObjectiveText(string text)
         {
@@ -514,6 +528,8 @@ namespace Chameleo
         }
 
         public bool HintShown => toasts.Exists(t => t.hint);
+        /// <summary>Opacité réelle de l'indice affiché (il s'éclaircit devant ce qu'il cache) ; 0 sans indice.</summary>
+        public float HintOpacity => HintShown ? toasts.Find(t => t.hint).group.alpha * (toastVeil ? toastVeil.alpha : 1f) : 0f;
 
         /// <summary>L'équipe avance : l'indice s'en va tout de suite.</summary>
         public void HideHint()
