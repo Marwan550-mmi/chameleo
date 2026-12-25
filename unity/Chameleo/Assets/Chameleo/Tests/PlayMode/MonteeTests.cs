@@ -20,7 +20,7 @@ namespace Chameleo.Tests
         [SetUp] public void SetUp() => TestKit.Setup();
 
         [UnityTest, Timeout(300000)]
-        public IEnumerator On_passe_sans_jamais_rester_bloque([Values("bas", "haut")] string place)
+        public IEnumerator On_passe_sans_jamais_rester_bloque([Values("bas", "haut", "haut vers la berge")] string place)
         {
             SceneManager.LoadScene("Niveau02_ChutesEmeraude");
             yield return null;
@@ -32,7 +32,8 @@ namespace Chameleo.Tests
             foreach (var c in all) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
             var route = place == "bas"
                 ? new[] { new Vector2(13.6f, 85f), new Vector2(14.4f, 87.9f), new Vector2(15.4f, 91.5f) }
-                : new[] { new Vector2(11.2f, 96.6f), new Vector2(11.5f, 98.3f), new Vector2(13.2f, 99f) };
+                : place == "haut" ? new[] { new Vector2(11.2f, 96.6f), new Vector2(11.5f, 98.3f), new Vector2(13.2f, 99f) }
+                : new[] { new Vector2(11.2f, 96.6f), new Vector2(10.6f, 99.4f), new Vector2(9f, 102f) };      // un téléphone y est resté 72 s dans Chrome
 
             int passed = 0;
             var stuck = new System.Collections.Generic.List<string>();

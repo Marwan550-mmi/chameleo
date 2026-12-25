@@ -196,9 +196,9 @@ namespace Chameleo.EditorTools
                 if (!solid) Object.DestroyImmediate(plug.GetComponent<MeshCollider>());
             }
             // sol lisse d'une pente à l'autre : les bords à facettes d'une colonne arrêtaient encore un joueur
-            void Slope(string name, Vector2 from, Vector2 to)
+            void Slope(string name, float x, Vector2 from, Vector2 to)
             {
-                Vector3 a = new Vector3(14.05f, from.y, from.x), b = new Vector3(14.05f, to.y, to.x);
+                Vector3 a = new Vector3(x, from.y, from.x), b = new Vector3(x, to.y, to.x);
                 var turn = Quaternion.LookRotation(b - a);
                 var ramp = Box(name, root, (a + b) * 0.5f - turn * Vector3.up * 0.5f, new Vector3(2.3f, 1f, Vector3.Distance(a, b)), null, ground, true, turn);
                 Object.DestroyImmediate(ramp.GetComponent<MeshRenderer>());
@@ -206,8 +206,10 @@ namespace Chameleo.EditorTools
             Column("Colonne", 5.8f, 7f, new Vector3(11.1f, 6.5f, 96.9f), 6f);
             Column("Colonne_Basse", 2.6f, 3.6f, new Vector3(14.05f, 4.74f, 85.5f), 25.6f, false);
             Column("Colonne_Basse_Haute", 2.6f, 3f, new Vector3(14.05f, 5.55f, 88f), 7.4f, false);
-            Slope("Pente_Basse", new Vector2(84.1f, 4.1f), new Vector2(86.9f, 5.44f));
-            Slope("Pente_Haute", new Vector2(86.9f, 5.44f), new Vector2(89.2f, 5.74f));
+            Slope("Pente_Basse", 14.05f, new Vector2(84.1f, 4.1f), new Vector2(86.9f, 5.44f));
+            Slope("Pente_Haute", 14.05f, new Vector2(86.9f, 5.44f), new Vector2(89.2f, 5.74f));
+            Column("Colonne_Berge", 2.9f, 2.6f, new Vector3(10.9f, 6.83f, 99.3f), 7.9f, false);
+            Slope("Pente_Berge", 10.9f, new Vector2(96.9f, 6.5f), new Vector2(100f, 6.93f));
             var rim = new[] { new Vector2(-6.2f, 101.2f), new Vector2(-4.2f, 100.6f), new Vector2(-2.6f, 100f), new Vector2(-1f, 99.5f), new Vector2(0.5f, 99.2f),
                               new Vector2(7.3f, 99.2f), new Vector2(9.7f, 99.4f), new Vector2(9.7f, 95.8f),
                               new Vector2(11f, 95.9f), new Vector2(12.3f, 96.15f), new Vector2(13.1f, 96f), new Vector2(13.65f, 95.7f), new Vector2(13.92f, 95.3f), new Vector2(14.02f, 94.8f),
