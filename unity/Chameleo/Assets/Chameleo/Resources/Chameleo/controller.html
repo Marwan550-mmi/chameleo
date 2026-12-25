@@ -109,7 +109,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
 .pick .face { width:62px; height:62px; border-radius:50%; object-fit:cover; background:var(--c); box-shadow:0 0 0 3px var(--c); }
 .pick .nm { font-family:'Fredoka', sans-serif; font-weight:600; font-size:21px; line-height:1; color:var(--cl, var(--c)); margin-top:4px; }
 .pick .pw { font-size:13px; font-weight:800; color:var(--papersoft); }
-.pick .tag { padding:3px 10px; border-radius:12px; background:rgba(255,247,230,.12); color:var(--papersoft); font-size:13px; font-weight:900; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pick .tag { padding:3px 10px; border-radius:12px; background:rgba(255,247,230,.12); color:var(--papersoft); font-size:13px; font-weight:900; line-height:1.2; max-width:100%; overflow-wrap:anywhere; }
 .pick.mine { border:3px solid var(--c); background:rgba(var(--rgb), .24); animation: pop .3s ease-out; }
 .pick.mine .tag { background:var(--c); color:#061918; }
 .pick.taken { opacity:.6; border-color:rgba(255,247,230,.12); background:rgba(6,25,24,.5); }
@@ -181,7 +181,7 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
   font-size:calc(14px * var(--s)); font-weight:900; }
 .plaque .chg svg { width:calc(16px * var(--s)); height:calc(16px * var(--s)); }
 /* zone touchable plus haute que le dessin (44 px au moins, même sur un petit téléphone) */
-.plaque::after { content:''; position:absolute; inset:-6px -6px -8px; }
+.plaque::after { content:''; position:absolute; inset:-8px -6px -10px; }
 .plaque:active { transform:translateX(-50%) scale(.96); }
 
 /* bulle « Active ton pouvoir ! » / « Force : pouvoir activé ! » : petit texte + vibration */
@@ -205,6 +205,9 @@ h2 { font-family:'Fredoka', sans-serif; font-weight:600; font-size:29px; line-he
   font-size:calc(14px * var(--k)); font-weight:900; letter-spacing:1px; color:var(--papersoft); animation: nudge 2s ease-in-out infinite; pointer-events:none; }
 @keyframes nudge { 50% { opacity:.35; } }
 .stick.used .hintTxt { display:none; }
+/* téléphone gardé debout (« Jouer quand même ») : pas assez large pour deux, le stick passe au-dessus des boutons */
+body.portrait .stick .rest { bottom:calc(var(--sb) + 350px * var(--k)); left:calc(var(--sl) + 20px * var(--k)); }
+body.portrait .stick .hintTxt { bottom:calc(var(--sb) + 556px * var(--k)); left:calc(var(--sl) + 18px * var(--k)); }
 .stick.held .rest { opacity:.0; }
 #knob { position:absolute; left:0; top:0; width:calc(80px * var(--k)); height:calc(80px * var(--k)); margin:calc(-40px * var(--k)) 0 0 calc(-40px * var(--k)); border-radius:50%; overflow:hidden;
   background:var(--c); pointer-events:none; will-change:transform;
