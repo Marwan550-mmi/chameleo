@@ -964,3 +964,23 @@ Vu sur les photos d'une partie entière : jauge vide du début à la fin. Les po
 
 - Corrigé pour la map 3. Test : `Map3_l_attachement_gagne_se_voit_dans_la_jauge` ; photo : 4 segments sur 12 à 30 %.
 - **Map 4 (Marwan)** : même code, donc très probablement le même défaut ; non corrigé. Il suffit de retirer la condition `HudKit.Hexagonal` dans `HudForet.SegmentedFill`.
+
+## 25/12/2026 — Map 2 : la montée ne retient plus personne
+
+- **Fente du bas (14,4 ; 87,9)** : rejoué dans Unity. En longeant le chemin par les touffes d'herbe, on tombait entre la montagne et le chemin ; en marchant, on n'en ressortait pas. La recherche de trous ne l'avait pas vue, car un joueur qui saute dans la bonne direction en sort.
+- **Ancien trou du haut** : la colonne posée le 24/12 était jusqu'à 50 cm sous le chemin. On y entrait, puis on butait contre la marche en (11,5 ; 98,3). Un grand rocher dépassait aussi du bord invisible en (13,4 ; 93,5) et arrêtait un joueur.
+- **Corrigé** (`SummitEdge`) : deux colonnes d'herbe et deux rampes lisses dans la fente du bas, colonne du haut mise à la pente du chemin, bord invisible qui contourne le rocher.
+- **Vers la berge (10,6 ; 99,4)** : vu dans Chrome avec le build du matin, un téléphone simulé y est resté 72 s contre une marche de 60 cm. Comblée par une pente et une colonne d'herbe.
+- **Test** `MonteeTests` : quatre joueurs passent six fois à chaque endroit, au stick, sans sauter ; un arrêt de 2 s ou un retour automatique est un échec. Ancienne scène : 0 sur 24 en bas, 0 sur 24 en haut. Nouvelle : 24 sur 24 en bas, en haut, et du haut vers la berge. Recherche de trous : 8 103 bords, 0 creux.
+- **Pas vérifié** : dans Chrome (il faut un nouveau build), ni avec de vrais joueurs.
+
+## 25/12/2026 — Manette tenue debout
+
+- **Cinq écrans signalés** : quatre étaient l'écran voulu « Tourne ton téléphone », un était l'histoire affichée par-dessus le salon. Ce ne sont pas des défauts.
+- **Vrais défauts trouvés en regardant dessous** : après « Jouer quand même », Camouflage et Langue empiétaient sur le stick (il passe au-dessus des boutons) ; un prénom long était coupé dans le salon (il passe à la ligne) ; « Changer » était un peu petit sous le doigt.
+- **Contrôle** : 4 téléphones simulés, de 320 à 430 px de large, debout et couchés, coupure, rechargement, veille : 0 écran à regarder. Pas vérifié sur un vrai téléphone.
+
+## 25/12/2026 — Dernier shader refusé par le navigateur
+
+- `HDRDebugView` restait cité par un ancien champ, inutilisé par URP, de `Mobile_Renderer.asset` et `PC_Renderer.asset`. Il pointe maintenant sur `PasseInutilisee.shader`, comme les réglages globaux. Plus aucun réglage de rendu ne dépend de l'original (vérifié dans l'éditeur).
+- **Pas vérifié** : la disparition du message dans Chrome, qui demande un nouveau build.
