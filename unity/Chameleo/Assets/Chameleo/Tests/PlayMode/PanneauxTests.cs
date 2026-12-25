@@ -97,37 +97,47 @@ namespace Chameleo.Tests
             Assert.IsEmpty(bad, string.Join("\n", bad));
         }
 
-        /// <summary>Vu le 24/12 dans Chrome : le panneau du palier 3 sortait de l'image dès les premiers pas (visible 7 % du temps du palier).</summary>
+        /// <summary>
+        /// Un panneau sert pendant son palier : dégagé la plus grande partie du temps, jamais devant un caméléon, pas lu au palier d'avant. Vu sur
+        /// des photos de parties : celui de la langue (map 2) sortait de l'image dès les premiers pas (7 % du temps), celui de la map 1 se lisait
+        /// derrière la porte de ronces, où la langue ne sert pas, et « Camoufle-toi » cachait Caléa.
+        /// </summary>
         [UnityTest, Timeout(180000)]
-        public IEnumerator Map2_le_panneau_de_la_langue_reste_dans_l_image()
+        public IEnumerator Panneau_utile_pendant_son_palier([ValueSource(nameof(Moments))] (string scene, int zone, float share) at)
         {
-            yield return Load("Niveau02_ChutesEmeraude");
+            yield return Load(at.scene);
             var dir = LevelDirector.Current;
-            dir.JumpToZone(2, true);
+            dir.JumpToZone(at.zone - 1, true);
             yield return null;
             GroupCamera.Main.Snap();
-            var board = dir.zones[2].GetComponentInChildren<TrailSign>().transform.Find("Planchette");
-            int whole = 0, all = 0, covered = 0;
+            var board = dir.zones[at.zone].GetComponentInChildren<TrailSign>().transform.Find("Planchette");
+            int whole = 0, all = 0, early = 0, before = 0, covered = 0;
             bool shot = false;
-            float start = Time.time, next = 0f;
-            while (dir.CurrentIndex == 2 && Time.time - start < 60f)
+            float start = Time.time, next = 0f, arrived = 0f;
+            while (dir.CurrentIndex <= at.zone && Time.time - start < 90f)
             {
                 yield return null;
                 if (Time.time < next) continue;
                 next = Time.time + 0.25f;
                 var area = Area(Camera.main, board);
-                all++;
                 var hud = HUD.TeamArea;
                 bool underTeam = area.Overlaps(Rect.MinMaxRect(hud.xMin * Screen.width, hud.yMin * Screen.height, hud.xMax * Screen.width, hud.yMax * Screen.height));
-                if (area.xMin >= 0f && area.yMin >= 0f && area.xMax <= Screen.width && area.yMax <= 0.87f * Screen.height && !underTeam) whole++;   // ni coupé, ni sous l'interface
-                foreach (var c in ChameleonCharacter.All) if (area.Contains((Vector2)Camera.main.WorldToScreenPoint(c.Center))) covered++;
-                if (!shot && Time.time - start > 6f) { shot = true; TestKit.Photo("Niveau02_palier3_traversee"); }
+                bool clear = area.xMin >= 0f && area.yMin >= 0f && area.xMax <= Screen.width && area.yMax <= 0.87f * Screen.height && !underTeam;   // ni coupé, ni sous l'interface
+                foreach (var c in ChameleonCharacter.All) if (area.Contains((Vector2)Camera.main.WorldToScreenPoint(c.Center))) { covered++; break; }
+                if (dir.CurrentIndex < at.zone) { before++; if (clear) early++; continue; }
+                if (arrived == 0f) arrived = Time.time;
+                all++;
+                if (clear) whole++;
+                if (!shot && Time.time - arrived > 5f) { shot = true; TestKit.Photo($"{at.scene.Substring(0, 8)}_palier{at.zone + 1}_panneau_en_jeu"); }
             }
-            Debug.Log($"PANNEAU map 2 palier 3 : dégagé {100 * whole / all} % du temps, un caméléon derrière {covered} fois sur {all * 4}");
-            Assert.AreNotEqual(2, dir.CurrentIndex, "le palier se termine");
-            Assert.Greater(whole / (float)all, 0.6f, "panneau entier la plus grande partie du palier");
-            Assert.Less(covered / (all * 4f), 0.05f, "il ne cache personne");
+            Debug.Log($"PANNEAU {at.scene} palier {at.zone + 1} : dégagé {100 * whole / Mathf.Max(1, all)} % du temps, lu {100 * early / Mathf.Max(1, before)} % du palier d'avant, devant un caméléon {covered} fois sur {all + before}");
+            Assert.Greater(dir.CurrentIndex, at.zone, "le palier se termine");
+            Assert.Greater(whole / (float)all, at.share, "panneau dégagé assez longtemps pendant le palier");
+            Assert.Less(covered / (float)(all + before), 0.03f, "il ne cache personne");
+            Assert.Less(early / (float)before, 0.3f, "on ne le lit pas au palier d'avant");
         }
+        // map 2 : l'équipe passe d'une rive à l'autre ; la meilleure place du côté du départ est dégagée 48 % du temps (56 % au mieux, sur l'autre rive)
+        static readonly (string, int, float)[] Moments = { ("Niveau01_GrandeForet", 2, 0.6f), ("Niveau01_GrandeForet", 3, 0.6f), ("Niveau02_ChutesEmeraude", 2, 0.4f) };
 
         /// <summary>La map 4 (Marwan) garde ses valeurs : aucun panneau agrandi, aucun titre déplacé, et un panneau par défaut a les cotes d'origine.</summary>
         [UnityTest, Timeout(120000)]

@@ -930,8 +930,16 @@ Signalé en jouant : « au niveau de la montée de la montagne, il y a un trou j
 Chaque test échouait avant la correction et passe après ; photos 1920×1080 avant et après regardées (`unity/Chameleo/Logs/Critique`, hors du dépôt).
 
 - **Arche de racine (map 2)** : elle cachait toute l'équipe après la cascade. Opaque aux 5 endroits testés avant, transparente aux 5 après.
-- **Panneaux en bois (maps 1 à 3)** : texte de 12 à 20 px avant, 30 à 33 px après. Celui de la langue (map 2, palier 3) sortait de l'image dès les premiers pas : dégagé 7 % du temps avant, 90 % après, à côté de l'endroit où l'on attend de traverser. La map 4 garde ses panneaux d'origine (`Map4_garde_ses_panneaux_et_ses_titres`).
+- **Panneaux en bois (maps 1 à 3)** : texte de 12 à 20 px avant, 30 à 33 px après. Celui de la langue (map 2, palier 3) sortait de l'image dès les premiers pas : dégagé 7 % du temps avant, 90 % après quand l'équipe commence au palier, 48 % quand elle arrive du palier d'avant (la mesure la plus juste), à côté de l'endroit où l'on attend de traverser. La map 4 garde ses panneaux d'origine (`Map4_garde_ses_panneaux_et_ses_titres`).
 - **Titre « Les deux piliers » (map 3, palier 3)** : affiché à gauche sous la progression, il ne couvre plus les anneaux ; toujours 2,1 s à l'écran.
 - **Contrôle général** : 60 tests réussis (parties complètes des maps 1 à 3 à 1 et 4 joueurs simulés, visibilité, interface, coopération, indices).
 - **Pas vérifié** : dans Chrome, sur une vraie télé, avec de vrais joueurs.
 - **Trouvé, à corriger** : map 2, palier 3, l'indice de droite cache un anneau pendant 1,5 s.
+
+## 25/12/2026 — Map 1 : les deux panneaux au bon endroit
+
+Vu sur des photos d'une partie complète : agrandi, « Utilise ta langue » se lisait derrière la porte de ronces du palier d'avant, où la langue ne sert pas, et « Camoufle-toi » cachait Caléa.
+
+- « Utilise ta langue » est maintenant au bord du ravin : lisible 90 % du palier (13 % avant), plus jamais au palier d'avant (100 % avant).
+- « Camoufle-toi » est plus loin et plus près du bord : dégagé 76 à 81 % (42 % avant), devant aucun caméléon sur trois parties (6 % avant).
+- Test : `Panneau_utile_pendant_son_palier`.
