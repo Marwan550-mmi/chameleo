@@ -171,27 +171,48 @@ namespace Chameleo.EditorTools
         /// <summary>
         /// En haut de la montée, des fentes sans fond séparaient le chemin de la montagne : un joueur y glissait au moment où la paroi devient
         /// transparente, et restait coincé 15 m plus bas (24/12). Une colonne d'herbe bouche celle du chemin ; un bord invisible longe les autres.
+        /// Une seconde colonne, inclinée comme la montée, bouche la fente du bas (14,4 ; 87,9) : en longeant le chemin par les touffes d'herbe,
+        /// on y tombait et on n'en sortait plus en marchant (25/12, téléphone simulé bloqué une minute).
         /// </summary>
         static void SummitEdge(Transform parent)
         {
             foreach (var old in parent.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Haut_De_La_Montee").ToArray()) Object.DestroyImmediate(old.gameObject);
             var root = Empty("Haut_De_La_Montee", parent, Vector3.zero).transform;
             var model = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(m => m.name == "Z2_Colonne_0273");
-            var plug = new GameObject("Colonne_Du_Chemin", typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider)) { layer = ground };   // sol : jamais estompé
-            var stretch = Empty("Colonne", root, Vector3.zero).transform;
-            plug.transform.SetParent(stretch);
-            plug.transform.rotation = model.transform.rotation;
-            plug.transform.localScale = model.transform.lossyScale;
-            plug.GetComponent<MeshFilter>().sharedMesh = plug.GetComponent<MeshCollider>().sharedMesh = model.sharedMesh;
-            var look = plug.GetComponent<MeshRenderer>();
-            look.sharedMaterials = model.GetComponent<MeshRenderer>().sharedMaterials;
-            stretch.localScale = new Vector3(5.8f / look.bounds.size.x, 1f, 7f / look.bounds.size.z);
-            var b = look.bounds;
-            stretch.position += new Vector3(11.1f, 6.3f, 96.9f) - new Vector3(b.center.x, b.max.y, b.center.z);
+            void Column(string name, float wide, float deep, Vector3 top, float slope, bool solid = true)
+            {
+                var plug = new GameObject(name + "_Du_Chemin", typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider)) { layer = ground };   // sol : jamais estompé
+                var stretch = Empty(name, root, Vector3.zero).transform;
+                plug.transform.SetParent(stretch);
+                plug.transform.rotation = model.transform.rotation;
+                plug.transform.localScale = model.transform.lossyScale;
+                plug.GetComponent<MeshFilter>().sharedMesh = plug.GetComponent<MeshCollider>().sharedMesh = model.sharedMesh;
+                var look = plug.GetComponent<MeshRenderer>();
+                look.sharedMaterials = model.GetComponent<MeshRenderer>().sharedMaterials;
+                stretch.localScale = new Vector3(wide / look.bounds.size.x, 1f, deep / look.bounds.size.z);
+                var b = look.bounds;
+                stretch.position += top - new Vector3(b.center.x, b.max.y, b.center.z);
+                stretch.RotateAround(top, Vector3.right, -slope);                  // même pente que le chemin : aucune marche où buter
+                if (!solid) Object.DestroyImmediate(plug.GetComponent<MeshCollider>());
+            }
+            // sol lisse d'une pente à l'autre : les bords à facettes d'une colonne arrêtaient encore un joueur
+            void Slope(string name, Vector2 from, Vector2 to)
+            {
+                Vector3 a = new Vector3(14.05f, from.y, from.x), b = new Vector3(14.05f, to.y, to.x);
+                var turn = Quaternion.LookRotation(b - a);
+                var ramp = Box(name, root, (a + b) * 0.5f - turn * Vector3.up * 0.5f, new Vector3(2.3f, 1f, Vector3.Distance(a, b)), null, ground, true, turn);
+                Object.DestroyImmediate(ramp.GetComponent<MeshRenderer>());
+            }
+            Column("Colonne", 5.8f, 7f, new Vector3(11.1f, 6.5f, 96.9f), 6f);
+            Column("Colonne_Basse", 2.6f, 3.6f, new Vector3(14.05f, 4.74f, 85.5f), 25.6f, false);
+            Column("Colonne_Basse_Haute", 2.6f, 3f, new Vector3(14.05f, 5.55f, 88f), 7.4f, false);
+            Slope("Pente_Basse", new Vector2(84.1f, 4.1f), new Vector2(86.9f, 5.44f));
+            Slope("Pente_Haute", new Vector2(86.9f, 5.44f), new Vector2(89.2f, 5.74f));
             var rim = new[] { new Vector2(-6.2f, 101.2f), new Vector2(-4.2f, 100.6f), new Vector2(-2.6f, 100f), new Vector2(-1f, 99.5f), new Vector2(0.5f, 99.2f),
                               new Vector2(7.3f, 99.2f), new Vector2(9.7f, 99.4f), new Vector2(9.7f, 95.8f),
-                              new Vector2(11.7f, 95.8f), new Vector2(12.5f, 95.2f), new Vector2(12.8f, 94.4f), new Vector2(13f, 93.4f), new Vector2(13.35f, 92.5f),
-                              new Vector2(13.6f, 91.5f), new Vector2(13.75f, 90.4f), new Vector2(14.1f, 89.6f), new Vector2(14.3f, 88.9f) };
+                              new Vector2(11f, 95.9f), new Vector2(12.3f, 96.15f), new Vector2(13.1f, 96f), new Vector2(13.65f, 95.7f), new Vector2(13.92f, 95.3f), new Vector2(14.02f, 94.8f),
+                              new Vector2(13.97f, 94.2f), new Vector2(13.8f, 93.6f), new Vector2(13.5f, 92.6f),
+                              new Vector2(13.6f, 91.5f), new Vector2(13.75f, 90.4f), new Vector2(14.1f, 89.6f), new Vector2(14.3f, 88.9f), new Vector2(13.3f, 88.2f) };
             for (int i = 0; i + 1 < rim.Length; i++)
             {
                 Vector3 p = new Vector3(rim[i].x, 8f, rim[i].y), q = new Vector3(rim[i + 1].x, 8f, rim[i + 1].y);
