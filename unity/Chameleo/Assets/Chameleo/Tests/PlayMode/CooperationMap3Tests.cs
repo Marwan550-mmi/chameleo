@@ -305,6 +305,49 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
+        /// Un joueur seul fait ce qu'il faut : il tient la première dalle. Aucun bot ne doit venir la tenir avec lui et rester derrière (vu le
+        /// 24/12 dans une partie simulée : Caléane restait sur la dalle à côté de Caléo, l'équipe n'avançait plus).
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Joueur_seul_tient_la_dalle_les_trois_bots_passent_puis_lui()
+        {
+            yield return Load();
+            var zone = (Palier1PontCristal)LevelDirector.Current.zones[0];
+            var input = Human(CharacterId.Caleo);
+            var player = ChameleonCharacter.Find(CharacterId.Caleo);
+            Vector3 plate = zone.nearPlate.transform.position;
+            yield return TestKit.WaitUntil(() => zone.IsStarted, 20f);
+            player.Teleport(plate + Vector3.up * 0.1f, Quaternion.identity);
+            Time.timeScale = 2f;
+            float start = Time.time;
+            bool Past(ChameleonCharacter c) => c.Feet.z > zone.bridgeEnd.position.z - 0.3f;
+            int Passed() => ChameleonCharacter.All.Count(c => c != player && Past(c));
+            string Where() => string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.Id} {c.Feet} « {(c.Bot ? c.Bot.Status : "")} »"));
+            while (Time.time - start < 45f && !(Passed() == 3 && zone.farPlate.IsPressed))
+            {
+                Vector3 d = plate - player.Feet;                       // il reste sur la dalle et bouge un peu : il n'est pas absent
+                d.y = 0f;
+                input.Move = d.magnitude > 0.3f ? CharacterMotor.WorldToInput(d.normalized) * 0.5f
+                                                : Mathf.Repeat(Time.time, 3f) < 0.15f ? CharacterMotor.WorldToInput(Vector3.right) * 0.4f : Vector2.zero;
+                yield return null;
+            }
+            Debug.Log($"M3L_SEUL {Passed()} bots passés en {Time.time - start:0} s — {Where()}");
+            Assert.AreEqual(3, Passed(), "les trois bots traversent pendant que le joueur tient la dalle : " + Where());
+            Assert.IsTrue(zone.farPlate.IsPressed, "un bot tient l'autre dalle pour lui : " + Where());
+            foreach (var to in new[] { zone.bridgeStart.position, zone.bridgeEnd.position + Vector3.forward * 3f })
+                for (float until = Time.time + 15f; Time.time < until && !zone.IsComplete;)
+                {
+                    Vector3 d = to - player.Feet;
+                    d.y = 0f;
+                    if (d.magnitude < 0.3f) break;
+                    input.Move = CharacterMotor.WorldToInput(d.normalized);
+                    yield return null;
+                }
+            Assert.IsTrue(Past(player), "le joueur traverse à son tour : " + Where());
+            Assert.AreEqual(0, LevelDirector.Current.Falls, "personne ne tombe");
+        }
+
+        /// <summary>
         /// Un joueur pose sa manette pendant qu'un autre joue : un bot le relaie et l'épreuve (paliers 1 et 2, où chacun est attendu) se
         /// termine. Un joueur seul qui s'arrête, lui, est attendu : c'est voulu, les bots ne jouent pas à sa place.
         /// </summary>
@@ -331,7 +374,7 @@ namespace Chameleo.Tests
             ChameleonCharacter.Find(activeId).SetHumanInput(null);          // le joueur actif joue l'épreuve (confié à son bot)
             yield return TestKit.WaitUntil(() => zone.IsComplete, 90f);
             Time.timeScale = 1f;
-            string where = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.Id} {c.Feet} « {(c.Bot ? c.Bot.Status : "")} »"));
+            string where = string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.Id} {c.Feet} « {(c.Bot ? c.Bot.Status : "")} » v{c.Motor.HorizontalVelocity.magnitude:0.0} {c.State} sol {c.Motor.IsGrounded} bord {CameraFrameLimit.IsHeld(c)} joueur {c.IsHuman}"));
             Debug.Log($"M3L_ABSENT palier {stage + 1}, {idle} : relayé {relayed} à {relayedAt:0} s, terminé {zone.IsComplete} à {Time.time - start:0} s, encore relayé {absent.IsAutoPiloted} — {where}");
             Assert.IsTrue(relayed, "un bot relaie le joueur absent");
             Assert.IsTrue(zone.IsComplete, where);

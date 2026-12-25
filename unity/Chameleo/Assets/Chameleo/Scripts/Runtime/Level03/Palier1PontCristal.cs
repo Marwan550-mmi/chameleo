@@ -23,12 +23,16 @@ namespace Chameleo.Level03
         Vector3 Beside => Across + Vector3.left * 1.8f;
 
         /// <summary>Un caméléon tient un cristal de chaque côté du gouffre : la caméra recule un peu plus, le temps de l'épreuve.</summary>
-        const float BothBanksBonus = 4f;
+        const float BothBanksBonus = 8f;
         public override float CoopSpreadBonus => IsStarted && !IsComplete ? coopSpreadBonus + BothBanksBonus : coopSpreadBonus;
 
-        /// <summary>Le bot qui tient la dalle du pont : Caléo de préférence (comme sur la fiche), sinon le dernier bot de ce côté.</summary>
+        /// <summary>Un joueur tient la première dalle : les bots passent tous, ils ne l'attendent pas et ne la tiennent pas avec lui.</summary>
+        public override bool HoldsForTheOthers(ChameleonCharacter c) => c.IsHuman && Before(c) && nearPlate.IsOnPlate(c);
+
+        /// <summary>Le bot qui tient la dalle du pont : Caléo de préférence (comme sur la fiche), sinon le dernier bot de ce côté ; personne si un joueur la tient.</summary>
         ChameleonCharacter Keeper()
         {
+            foreach (var c in ChameleonCharacter.All) if (HoldsForTheOthers(c)) return null;
             ChameleonCharacter best = null;
             foreach (var c in ChameleonCharacter.All)
             {

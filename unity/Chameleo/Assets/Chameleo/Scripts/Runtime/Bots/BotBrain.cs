@@ -103,7 +103,7 @@ namespace Chameleo
             float lagD = 0f;
             foreach (var c in ChameleonCharacter.All)
             {
-                if (!c.IsHuman || c.IsRespawning) continue;
+                if (!c.IsHuman || c.IsRespawning || z.HoldsForTheOthers(c)) continue;
                 float d = Flat(exit - c.Feet);
                 if (d > lagD) { lagD = d; lag = c; }
             }

@@ -89,6 +89,10 @@ namespace Chameleo
         public virtual bool RejoinsTeamOnFall => false;
         [Tooltip("Rayon coopératif supplémentaire (m) pendant ce palier : une énigme qui demande de s'écarter")] public float coopSpreadBonus;
         public virtual float CoopSpreadBonus => coopSpreadBonus;
+
+        /// <summary>Ce joueur reste en arrière exprès, pour ouvrir le passage aux autres : les bots avancent au lieu de l'attendre.</summary>
+        public virtual bool HoldsForTheOthers(ChameleonCharacter c) => false;
+
         /// <summary>Recul de caméra accordé au-delà du maximum commun, le temps d'une séparation voulue par l'énigme.</summary>
         public virtual float CameraExtraZoom => 0f;
         [Tooltip("Place de la caméra pendant ce palier (nul : réglage commun) : plongée plus forte là où le décor cache l'équipe")] public Vector3 cameraOffset;

@@ -918,3 +918,9 @@ Signalé en jouant : « au niveau de la montée de la montagne, il y a un trou j
 - **Correction** : après 2 s de retenue, le robot lent le plus en retard sort de l'image (une flèche le signale) et rejoint le groupe ensuite. Un joueur humain n'en est jamais sorti pour cette raison.
 - **Preuve** : `Serpents_un_joueur_meurt…`, test inchangé : 4,4 à 4,5 s de retenue avant (échec), 2,3 s après (limite 4 s). Stabilité 5, cadrage 7, visibilité 4, coopération 10, polissage 8 : tous réussis.
 - **Pas encore fait** : maps 1 à 4 rejouées en entier avec cette caméra ; contrôle dans Chrome.
+
+## 25/12/2026, 1 h 15 — Pont de cristal (map 3, palier 1) : deux blocages corrigés
+
+- **Joueur seul** : s'il tenait la première dalle, comme demandé, un bot venait la tenir avec lui et les autres l'attendaient : l'équipe n'avançait plus. Test `Joueur_seul_tient_la_dalle_les_trois_bots_passent_puis_lui` : 0 bot passé avant, les 3 en 17 s après, puis le joueur, 0 chute.
+- **Dalle relais hors d'atteinte** : le bord de l'image arrêtait celui qui devait la tenir. Dix essais avec l'ancienne caméra et dix avec la nouvelle : 0 réussite dans les deux cas, donc la caméra `684d569` n'est pas en cause. Recul de caméra de cette épreuve augmenté (`BothBanksBonus` 4 → 8) : 20 réussites sur 20.
+- Le joueur simulé seul marche maintenant sur les quatre pierres du golem (limite du test, pas du jeu) : map 1 à un joueur terminée, 0 chute.
