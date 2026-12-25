@@ -957,3 +957,10 @@ Vu sur photo 1920×1080 : « ? » gris foncé sur une case sombre, signes pâles
 
 - L'indice descend à la première place libre ; si un caméléon passe derrière, il s'éclaircit. Seulement sur ce palier : le réglage commun ne change pas.
 - Test : `IndiceDegageTests`, parties entières des maps 1 à 3.
+
+## 25/12/2026 — Map 3 : la jauge d'attachement se remplit
+
+Vu sur les photos d'une partie entière : jauge vide du début à la fin. Les points étaient comptés, mais les segments n'avaient pas de composant d'affichage (`CanvasRenderer`).
+
+- Corrigé pour la map 3. Test : `Map3_l_attachement_gagne_se_voit_dans_la_jauge` ; photo : 4 segments sur 12 à 30 %.
+- **Map 4 (Marwan)** : même code, donc très probablement le même défaut ; non corrigé. Il suffit de retirer la condition `HudKit.Hexagonal` dans `HudForet.SegmentedFill`.

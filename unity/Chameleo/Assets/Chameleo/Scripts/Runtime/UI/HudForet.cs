@@ -99,6 +99,7 @@ namespace Chameleo
             var area = HudKit.Box("remplissage");
             var lit = UIFactory.Rect(box, "Segments", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), Local(area.position), area.size)
                                .gameObject.AddComponent<SegmentFill>();
+            if (HudKit.Hexagonal) lit.gameObject.AddComponent<CanvasRenderer>();   // sans lui, rien n'est dessiné (vu le 25/12 : jauge toujours vide). Map 4 (canopée) : même défaut, laissé à Marwan
             lit.sprite = HudKit.Sprite("remplissage");
             lit.segments = HudKit.Segments;
             lit.step = HudKit.SegmentStep;

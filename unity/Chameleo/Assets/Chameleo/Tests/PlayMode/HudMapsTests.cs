@@ -128,6 +128,24 @@ namespace Chameleo.Tests
             }
         }
 
+        /// <summary>Vu le 25/12 sur les photos d'une partie entière : la jauge de la map 3 restait vide alors que l'attachement montait.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Map3_l_attachement_gagne_se_voit_dans_la_jauge()
+        {
+            yield return Load(Scenes[2]);
+            yield return TestKit.Wait(1f);
+            float before = AffectionGauge.Value;
+            AffectionGauge.Add(30f, null);
+            yield return TestKit.Wait(2f);
+            var segments = HUD.Current.AffectionBox.GetComponentInChildren<SegmentFill>(true);
+            Assert.IsTrue(segments.TryGetComponent<CanvasRenderer>(out var cr), "les segments peuvent se dessiner");
+            Debug.Log($"JAUGE_MAP3 valeur {before:0.0} -> {AffectionGauge.Value:0.0}, plafond {AffectionGauge.Cap:0.0}, part {HUD.Current.AffectionFill.rectTransform.anchorMax.x:0.00}, allumés {segments.Lit}, " +
+                      $"image {(segments.sprite ? segments.sprite.name : "aucune")}, taille {segments.rectTransform.rect.size}, actif {segments.isActiveAndEnabled}, caché {cr.cull}, sommets {cr.absoluteDepth} / {cr.materialCount}, alpha {cr.GetInheritedAlpha()}, couleur {segments.color}, texture {segments.mainTexture.name}");
+            TestKit.Photo("Niveau03_jauge_a_30");
+            Assert.Greater(AffectionGauge.Value, before + 10f, "l'attachement monte sur la map 3");
+            Assert.Greater(segments.Lit, 0, "des segments sont allumés");
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator Jauge_par_segments_sur_les_maps_3_et_4()
         {
