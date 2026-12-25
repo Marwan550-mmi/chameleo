@@ -128,6 +128,37 @@ namespace Chameleo.Tests
         }
 
         /// <summary>
+        /// Lisibles depuis le canapé (vu le 25/12 sur des photos 1920×1080) : les « ? » étaient gris foncé sur une case sombre, et les signes
+        /// des pierres d'une couleur pâle sur du gris. Contraste d'au moins 4,5 pour les cases et 3 pour les grands signes au sol.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Palier7_signes_bien_contrastes()
+        {
+            yield return Arrive(false);
+            var memory = ((Palier5Gardien)LevelDirector.Current.zones[Gardien]).Memory;
+            yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening, 20f);
+            var bad = new List<string>();
+            foreach (var s in memory.stones)
+            {
+                float k = Contrast(s.transform.Find("Symbole").GetComponent<TMPro.TMP_Text>().color, s.transform.Find("Dalle").GetComponent<Renderer>().sharedMaterial.color);
+                Debug.Log($"M1_PALIER7_CONTRASTE pierre {s.name} {k:0.0}");
+                if (k < 3f) bad.Add($"{s.name} {k:0.0}");
+            }
+            foreach (var t in memory.GetComponentsInChildren<TMPro.TMP_Text>().Where(t => t.name == "Signe" && t.text == "?"))
+            {
+                var back = t.transform.parent.Find("Fond").GetComponent<Renderer>().sharedMaterial.color;
+                float k = Contrast(t.color, Color.Lerp(new Color(0.75f, 0.75f, 0.75f), new Color(back.r, back.g, back.b), back.a));   // devant la cascade, le plus clair du décor
+                Debug.Log($"M1_PALIER7_CONTRASTE case {t.transform.parent.name} {k:0.0}");
+                if (k < 4.5f) bad.Add($"{t.transform.parent.name} {k:0.0}");
+            }
+            TestKit.Photo("Niveau01_palier7_signes_" + (bad.Count > 0 ? "avant" : "apres"));
+            Assert.IsEmpty(bad, "signes trop pâles : " + string.Join(", ", bad));
+
+            float Light(Color c) { c = c.linear; return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; }
+            float Contrast(Color a, Color b) { float x = Light(a), y = Light(b); return (Mathf.Max(x, y) + 0.05f) / (Mathf.Min(x, y) + 0.05f); }
+        }
+
+        /// <summary>
         /// Équipe bloquée (vu le 24/12) : l'indice écrit se posait sur les pierres où il dit de marcher, en petit. Il laisse maintenant les
         /// quatre pierres et les cases libres, à la taille « corps » du cahier des charges.
         /// </summary>

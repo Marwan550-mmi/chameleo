@@ -27,7 +27,7 @@ namespace Chameleo.Level01
                     ReplayIdle = 12f, CardGap = 1.25f, FlowTime = 0.7f,
                     BoardScale = 1.25f;                                   // cases agrandies le 22/12 : lisibles sur une télé vue de loin
         static readonly float[] Notes = { 1f, 1.26f, 1.5f, 2f };             // do, mi, sol, do : une note par pierre
-        static readonly Color Gold = new Color(1f, 0.82f, 0.3f), Red = new Color(1f, 0.3f, 0.25f), Slate = new Color(0.32f, 0.33f, 0.38f);
+        static readonly Color Gold = new Color(1f, 0.82f, 0.3f), Red = new Color(1f, 0.3f, 0.25f), Slate = new Color(0.32f, 0.33f, 0.38f), Waiting = new Color(0.88f, 0.89f, 0.94f);
 
         public RuneDial[] stones = new RuneDial[0];
         public Transform display;
@@ -120,7 +120,7 @@ namespace Chameleo.Level01
             shownSteps = 0;
             Enter(Phase.Showing);
             Layout(Length);
-            for (int i = 0; i < cards.Count; i++) Card(i, null, Slate);
+            for (int i = 0; i < cards.Count; i++) Card(i, null, Waiting);
         }
 
         void Update()
@@ -165,9 +165,9 @@ namespace Chameleo.Level01
             }
             // chaque signe ne reste allumé que le temps de sa note : la suite se retient, elle ne se lit pas
             for (int i = 0; i < shownSteps; i++)
-                if (t - i * (ShowOn + ShowGap) > ShowOn) Card(i, "?", Slate);
+                if (t - i * (ShowOn + ShowGap) > ShowOn) Card(i, "?", Waiting);
             if (t < n * (ShowOn + ShowGap) + AfterShow) return;
-            for (int i = 0; i < n; i++) Card(i, "?", Slate);
+            for (int i = 0; i < n; i++) Card(i, "?", Waiting);
             foreach (var s in stones) if (s) { s.Rearm(); FxFactory.Pulse(s.transform.position, s.radius * 2.4f, Color.white); }
             AudioManager.PlayUI(Sfx.UiObjective, 0.7f);
             lastPress = Time.time;
@@ -316,7 +316,7 @@ namespace Chameleo.Level01
             board.position = Center() + Vector3.up * (2.6f + 0.95f * (BoardScale - 1f)) + (toward.sqrMagnitude > 0.01f ? toward.normalized * 0.8f : Vector3.zero);
             var back = Own(new Material(MaterialLibrary.Unlit(new Color(0.08f, 0.07f, 0.1f))));
             MaterialLibrary.MakeTransparent(back, false);
-            back.color = new Color(0.08f, 0.07f, 0.1f, 0.72f);
+            back.color = new Color(0.08f, 0.07f, 0.1f, 0.84f);
             for (int i = 0; i < RoundLengths[RoundLengths.Length - 1]; i++)
             {
                 var card = new GameObject("Case_" + (i + 1)).transform;
@@ -341,7 +341,7 @@ namespace Chameleo.Level01
                 t.outlineWidth = 0.22f;
                 t.outlineColor = new Color32(20, 18, 26, 255);
                 t.text = "?";
-                t.color = Slate;
+                t.color = Waiting;
                 t.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
                 cards.Add(t);
                 card.gameObject.SetActive(false);

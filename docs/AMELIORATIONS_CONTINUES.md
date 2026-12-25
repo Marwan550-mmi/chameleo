@@ -943,3 +943,10 @@ Vu sur des photos d'une partie complète : agrandi, « Utilise ta langue » se l
 - « Utilise ta langue » est maintenant au bord du ravin : lisible 90 % du palier (13 % avant), plus jamais au palier d'avant (100 % avant).
 - « Camoufle-toi » est plus loin et plus près du bord : dégagé 76 à 81 % (42 % avant), devant aucun caméléon sur trois parties (6 % avant).
 - Test : `Panneau_utile_pendant_son_palier`.
+
+## 25/12/2026 — Map 1, golem : signes lisibles de loin
+
+Vu sur photo 1920×1080 : « ? » gris foncé sur une case sombre, signes pâles sur des pierres grises.
+
+- Pierres à la couleur du pouvoir avec un signe crème, « ? » presque blancs. Contraste : 1,2 à 1,8 avant, 3,9 à 10,5 après.
+- Test : `M1_Palier7_signes_bien_contrastes`.

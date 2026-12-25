@@ -189,11 +189,19 @@ namespace Chameleo.Level01
             if (!IsAwake) return;
             float k = Mathf.SmoothStep(0f, 1f, (Time.time - awakeAt) / RiseTime);
             transform.position = rest + Vector3.up * (Rise * k);
-            plateRenderer.sharedMaterial.color = Color.Lerp(Hidden, Stone, k);
+            plateRenderer.sharedMaterial.color = Color.Lerp(Hidden, memory ? Painted() : Stone, k);
             if (!Locked) Steps();
             float pop = Mathf.Clamp01((Time.time - popAt) / PopTime);
             glyph.transform.localScale = Vector3.one * (1f + 0.35f * (1f - pop));
             Ring(k);
+        }
+
+        /// <summary>Pierre de mémoire : disque à la couleur du pouvoir et signe clair, comme les repères au sol ; plus vif quand elle brille.</summary>
+        Color Painted()
+        {
+            Color own = PowerColors.Of(Symbols[Current]);
+            float flash = Mathf.Clamp01(1f - (Time.time - flashAt) / flashLength);
+            return Color.Lerp(Color.Lerp(own, Color.black, 0.35f), Color.Lerp(own, Color.white, 0.25f), flash);
         }
 
         void Steps()
@@ -230,7 +238,7 @@ namespace Chameleo.Level01
         {
             var id = Symbols[Mathf.Clamp(Current, 0, Symbols.Length - 1)];
             glyph.text = PowerColors.Icon(id);
-            glyph.color = Color.Lerp(PowerColors.Of(id), Color.white, 0.2f);
+            glyph.color = memory ? UITheme.Cream : Color.Lerp(PowerColors.Of(id), Color.white, 0.2f);
         }
 
         void Ring(float shown)
