@@ -1022,9 +1022,9 @@ Trouvé par la série complète (393 tests, 392 réussis) : le panneau était de
 - **Imprévus joués par des bots, maps 1 à 3** (`ReprisesTests`) : chacun tombe une fois à chaque palier et revient, un joueur absent est relayé (12 parties), clavier et manette USB simulés font marcher, sauter, se camoufler et utiliser le pouvoir.
 - **Tests ajoutés** : `M1_symboles_des_leviers_au_sol_tous_visibles`, `Map2_pas_d_ombre_en_pointilles_sur_le_gue`, `Effets_prepares_au_chargement`, `Aucun_modele_creux`, `Anneau_jamais_sous_le_sol_visible`, `Map2_rien_ne_traverse_les_pontons`, `ReprisesTests`.
 - **Test du golem** : il échouait après `CouleursMap1Tests`, qui laissait la map 1 chargée. Corrigé dans le test ; le jeu n'était pas en cause.
-- **Pas vu dans Chrome** : toutes ces corrections sauf la limite à 60, faute de nouveau build. Le gain de `ShaderWarmup` reste donc à mesurer.
+- **Vu dans Chrome** (version compilée sur ce PC à partir de `dba9d41`, écran 1920 × 1080, RTX 4060, bots) : map 1 en 101 s, map 2 en 140 s, map 3 en 97 s ; 0 chute, 0 erreur dans la console. 60 images/s après le chargement ; pendant les 10 premières secondes, une image longue d'environ 1 s. Saccade de la map 3 au palier 5 : 46 ms au pire sur toute la partie, contre 120 à 139 ms avant.
 - **Non fait** : vrais joueurs, vrais téléphones, grand écran.
-- **Tests** : 443 réussis, 0 échec, sur les quatre maps, joués en petits lots faute de mémoire. Sans vrais joueurs ni navigateur.
+- **Tests** : 443 réussis, 0 échec, sur les quatre maps, joués en petits lots faute de mémoire. Sans vrais joueurs.
 - **À valider** : le groupe de rochers `REF_Pied_Cascades_2` (pieds de cascades, map 2) est baissé de 12 cm. L'eau et les cascades elles-mêmes ne changent pas.
 
 ## 25/12/2026 — Les 53 matériaux à la lueur éteinte : liste nommée
