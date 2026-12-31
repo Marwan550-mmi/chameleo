@@ -16,6 +16,21 @@ namespace Chameleo.Tests
     {
         const int Width = 640, Height = 360;
 
+        /// <summary>La map est déchargée en partant : ses caméléons et son décor faussaient le test suivant (la vigilance devant le gardien).</summary>
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.timeScale = 1f;
+            if (GameSession.Instance) Object.Destroy(GameSession.Instance.gameObject);
+            var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
+            SceneManager.SetActiveScene(empty);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var s = SceneManager.GetSceneAt(i);
+                if (s != empty && s.isLoaded && !s.name.StartsWith("InitTestScene")) yield return SceneManager.UnloadSceneAsync(s);
+            }
+        }
+
         /// <summary>Pas de serpent dans la map 1 (ils commencent aux Chutes d'émeraude), même après une réapparition ou un rechargement.</summary>
         [UnityTest, Timeout(120000)]
         public IEnumerator Map1_aucun_serpent_meme_apres_rechargement()
