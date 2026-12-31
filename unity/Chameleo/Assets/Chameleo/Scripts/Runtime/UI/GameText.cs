@@ -30,7 +30,7 @@ namespace Chameleo
                 new Step("L'esprit de la forêt", "Camouflez-vous dans les buissons quand l'esprit plonge !", "L'esprit ne vous a pas vus !"),
                 new Step("Le gué invisible", "Faites surgir le gué, puis évitez les pierres fragiles !", "Le gué est franchi !"),
                 new Step("Les trois leviers", "Un seul levier baisse le pont : trouvez le bon !", "Le ravin est franchi !"),
-                new Step("Le réveil du gardien", "Retenez les signes du gardien, puis marchez sur les pierres !", "Le gardien s'est apaisé !"),
+                new Step("Le réveil du gardien", "Retenez les signes, puis marchez sur les pierres dans le même ordre !", "Le gardien s'est apaisé !"),
                 new Step("Le cœur de la forêt", "Chacun sur le socle de sa couleur !", ""),
             },
             ["Niveau02_ChutesEmeraude"] = new[]

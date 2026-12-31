@@ -169,7 +169,7 @@ namespace Chameleo.Tests
             var memory = ((Palier5Gardien)LevelDirector.Current.zones[Gardien]).Memory;
             yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening, 20f);
             yield return TestKit.Wait(3f);                                                  // la caméra revient sur l'équipe
-            yield return TestKit.WaitUntil(() => HUD.Current.ShowHint("Retenez les signes du gardien, puis marchez sur les pierres !"), 10f);
+            yield return TestKit.WaitUntil(() => HUD.Current.ShowHint("Retenez les signes, puis marchez sur les pierres dans le même ordre !"), 10f);
             yield return TestKit.Wait(1.2f);                                                // entrée de la carte, puis descente si besoin
             Assert.IsTrue(HUD.Current.HintShown, "l'indice est à l'écran");
             Assert.AreEqual(4, memory.stones.Length, "quatre pierres regardées");

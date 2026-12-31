@@ -4,6 +4,14 @@ Périmètre : version WebGL. Jusqu'au 11/12, map 1 uniquement ; la mission du 16
 Chaque ligne de test ci-dessous correspond à une exécution réelle ; les tests « bots » sont des tests PlayMode de l'éditeur
 Unity, les tests « WebGL » sont faits dans Chrome sur le build déployé (`WebGL/site`, servi en local), sans téléphone réel.
 
+## 31/12/2026 — Portée de Caléa à 9 m, consigne du gardien (pas encore testé)
+
+- **Portée du pouvoir de Caléa : 9 m, durée 6 s** (choix de Radouan). Avant, la fiche `Data/Calea.asset`, celle que le jeu charge, disait 8 m et 6 s ; les valeurs officielles du code disaient 10 m et 7 s, mais ne servaient qu'aux tests. Les deux disent maintenant la même chose et un test le vérifie, à 8,9 m et 9,1 m.
+- **Maps 1 à 3** : à la lecture du code, aucune épreuve ne peut être contournée. Le pouvoir montre, il n'ouvre rien : Caléane doit faire apparaître le gué, la roue de la porte de ronces doit être poussée, le sentier obscur doit être parcouru.
+- **Pour Marwan, map 4 (non modifiée)** : la portée est commune à toutes les maps, elle y passe donc aussi de 8 à 9 m. À revoir de ton côté : `Palier2Lune` (chaînes vénéneuses), `Palier3Epines` et `Dionee` (dionées endormies), `Palier4Ascension` (branches mortes), `Chardon`, `WindGust`.
+- **Gardien, map 1, palier 7** : la consigne ne disait pas que l'ordre compte. Elle dit maintenant « Retenez les signes, puis marchez sur les pierres dans le même ordre ! ». Le test regarde qu'elle tient dans sa carte et ne cache ni les cases ni les pierres, en 1920×1080 et 2560×1440.
+- **Console** : trois lignes du menu demandaient des points de suspension absents de la police ; elles sont coupées net.
+
 ## En cours
 
 | Mission | Problème | Vérification prévue |
