@@ -495,7 +495,7 @@ namespace Chameleo
             launchBorder.type = Image.Type.Sliced;
             launchTitle = DesignKit.Text(launchBox, "Titre", "Lancer la partie", true, 38f, DesignKit.Ink, 0f, 22f, launchBox.sizeDelta.x, 46f, TextAlignmentOptions.Center, false);
             launchSub = DesignKit.Text(launchBox, "Detail", "", false, 17f, DesignKit.Ink, 0f, 70f, launchBox.sizeDelta.x, 24f, TextAlignmentOptions.Center);
-            launchSub.overflowMode = TextOverflowModes.Ellipsis;
+            launchSub.overflowMode = TextOverflowModes.Truncate;
             UIHotspot.On(launchBox).Clicked += Launch;
 
             summary = DesignKit.Text(scene, "Resume", "", false, 20f, DesignKit.Cream, 120f, 1014f, 1680f, 30f);
@@ -575,9 +575,9 @@ namespace Chameleo
             s.badge.rectTransform.anchoredPosition = Vector2.zero;
             s.badge.rectTransform.sizeDelta = Vector2.zero;
             s.status = DesignKit.Text(s.box, "Statut", "", false, 19f, DesignKit.Cream, tx, 48f, W - tx - 8f, 26f, TextAlignmentOptions.Left);
-            s.status.overflowMode = TextOverflowModes.Ellipsis;
+            s.status.overflowMode = TextOverflowModes.Truncate;
             s.sub = DesignKit.Text(s.box, "Detail", "", false, 15f, DesignKit.Soft, tx, 75f, W - tx - 8f, 22f, TextAlignmentOptions.Left);
-            s.sub.overflowMode = TextOverflowModes.Ellipsis;
+            s.sub.overflowMode = TextOverflowModes.Truncate;
             var hot = UIHotspot.On(s.box);
             int index = i;
             hot.Clicked += () => { SetFocus(index); menu.AssignKeyboardTo(index); };
@@ -768,6 +768,7 @@ namespace Chameleo
         void RefreshSlots(GameSession session)
         {
             int humans = 0, bots = 0, ready = 0;
+            string keys = null;
             var waiting = new List<string>();
             var phones = session.Phones;
             for (int i = 0; i < 4; i++)
@@ -776,6 +777,7 @@ namespace Chameleo
                 var p = slots[i];
                 bool human = s.IsHuman, away = s.IsReserved && !s.IsHuman;
                 bool isPhone = s.source is PhoneInputSource;
+                if (human && s.kind == ControllerKind.Keyboard && keys == null) keys = KeyboardHelp(s.source != null && s.source.Label.Contains("flèches"));
                 bool isReady = human && (!isPhone || phones && phones.IsReady((CharacterId)i));
                 if (human) humans++; else bots++;
                 if (isReady) ready++;
@@ -827,8 +829,13 @@ namespace Chameleo
             canPlay = humans > 0 && waiting.Count == 0;
             waitText = humans == 0 ? "Rejoins avec un téléphone" : "En attente : " + string.Join(", ", waiting);
             summary.text = $"{humans} {(humans > 1 ? "joueurs" : "joueur")} · {bots} {(bots > 1 ? "bots" : "bot")} · {ready} {(ready > 1 ? "prêts" : "prêt")}"
-                + "<color=#BFD4CB>  ·  Espace : jouer au clavier  ·  Échap : retour</color>";
+                + "<color=#BFD4CB>  ·  " + (keys ?? "Espace : jouer au clavier") + "  ·  Échap : retour</color>";
         }
+
+        /// <summary>Toutes les touches, dès qu'un joueur prend le clavier : nulle part ailleurs le pouvoir et le camouflage ne donnaient la leur.</summary>
+        public static string KeyboardHelp(bool arrows) => arrows
+            ? "Flèches : bouger  ·  J : sauter  ·  K : langue  ·  L : pouvoir  ·  M : se camoufler"
+            : "ZQSD : bouger  ·  Espace : sauter  ·  E : langue  ·  F : pouvoir  ·  Maj : se camoufler";
 
         void RefreshLaunch()
         {

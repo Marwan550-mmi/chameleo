@@ -11,11 +11,12 @@ namespace Chameleo
     /// « Utiliser la langue » et le logo du bouton Langue du téléphone : petite mention discrète, seulement quand la langue est indispensable et qu'un joueur humain est à portée.
     /// Les accroches portent la leur sous leur anneau (<see cref="AnchorMarkers"/>) ; celle-ci sert aux autres cas : la branche que
     /// Caléo abaisse, l'anneau de la tyrolienne, un ami tombé à l'eau. Une seule à la fois, rien pour un bot.
+    /// Ligne de la tyrolienne tendue : « Sauter ici », à l'endroit exact où un saut accroche (rien ne le disait, et derrière Caléon il rate).
     /// </summary>
     public class TonguePrompt : MonoBehaviour
     {
         public const float FontSize = 20f, Height = 34f;
-        const float ShowSpeed = 5f, Discreet = 0.85f, Below = 46f, Behind = -0.5f;
+        const float ShowSpeed = 5f, Discreet = 0.85f, Below = 46f, Behind = -0.5f, BoardNear = 5f;
         static readonly Color Gold = new Color(1f, 0.8f, 0.28f);
 
         public static TonguePrompt Instance { get; private set; }
@@ -133,6 +134,12 @@ namespace Chameleo
             return key ? $"Utiliser la langue ({CaleaGuide.ControlName(c, CaleaGuide.Control.Tongue)})" : "Utiliser la langue";
         }
 
+        public static string JumpLabel(ChameleonCharacter c)
+        {
+            bool key = c.ActiveKind == ControllerKind.Keyboard || c.ActiveKind == ControllerKind.Gamepad;
+            return key ? $"Sauter ici ({CaleaGuide.ControlName(c, CaleaGuide.Control.Jump)})" : "Sauter ici";
+        }
+
         /// <summary>L'accroche est devant lui sur le chemin de l'épreuve en cours : debout au bord, il ne passera pas sans sa langue.</summary>
         public static bool NeededToPass(ChameleonCharacter c, Vector3 at)
         {
@@ -144,8 +151,9 @@ namespace Chameleo
 
         static bool Reaches(ChameleonCharacter c, Vector3 at) => Vector3.Distance(c.Mouth, at) <= c.Stats.tongueRange;
 
-        bool Find(out ChameleonCharacter who, out Vector3 at)
+        bool Find(out ChameleonCharacter who, out Vector3 at, out bool jump)
         {
+            jump = false;
             who = null;
             at = default;
             foreach (var c in ChameleonCharacter.All)
@@ -155,7 +163,11 @@ namespace Chameleo
                 foreach (var friend in ChameleonCharacter.All)
                     if (friend && friend.State == CharacterState.InWater && friend.CanBeTargetedBy(c) && Reaches(c, at = friend.AttachPoint)) return true;
                 foreach (var z in ziplines)
-                    if (z && z.isActiveAndEnabled && z.CanBeTargetedBy(c) && Reaches(c, at = z.AttachPoint)) return true;
+                {
+                    if (!z || !z.isActiveAndEnabled) continue;
+                    if (z.CanBeTargetedBy(c) && Reaches(c, at = z.AttachPoint)) return true;
+                    if (z.LineReady && !z.Rider && z.Holder.Owner != c && Vector3.Distance(c.Feet, at = z.BoardPoint) < BoardNear) return jump = true;
+                }
                 if (c.Id != CharacterId.Caleo) continue;
                 foreach (var b in branches)
                     if (b && b.isActiveAndEnabled && b.CanBeTargetedBy(c) && Reaches(c, at = b.AttachPoint)) return true;
@@ -168,16 +180,14 @@ namespace Chameleo
             var cam = Camera.main;
             ChameleonCharacter who = null;
             Vector3 at = default;
-            bool on = cam && !TrailerCamera.Active && !(LevelDirector.Current && LevelDirector.Current.LevelFinished) && Find(out who, out at);
+            bool jump = false;
+            bool on = cam && !TrailerCamera.Active && !(LevelDirector.Current && LevelDirector.Current.LevelFinished) && Find(out who, out at, out jump);
             var sp = on ? cam.WorldToScreenPoint(at) : Vector3.back;
             on &= sp.z > 0f;
             group.alpha = Mathf.MoveTowards(group.alpha, on ? Discreet : 0f, Time.unscaledDeltaTime * ShowSpeed);
             if (!on) return;
-            string label = Label(who);
-            if (text.text != label)
-            {
-                Fit(chip, text, logo, label, true);
-            }
+            string label = jump ? JumpLabel(who) : Label(who);
+            if (text.text != label) Fit(chip, text, logo, label, !jump);
             float scale = layer.lossyScale.x > 0f ? 1f / layer.lossyScale.x : 1f;
             chip.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale - Below);
         }

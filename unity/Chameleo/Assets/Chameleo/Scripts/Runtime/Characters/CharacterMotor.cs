@@ -70,8 +70,13 @@ namespace Chameleo
             return Vector2.ClampMagnitude(new Vector2(Vector3.Dot(direction, r), Vector3.Dot(direction, f)), 1f);
         }
 
+        /// <summary>Pas le plus long d'une image figée : au-delà, un caméléon en plein saut traversait l'eau d'un coup et finissait debout au
+        /// fond de la rivière, invisible (map 2, 31/12 : il suffisait d'une image d'un tiers de seconde). Il ralentit un instant à la place.</summary>
+        public const float LongestStep = 0.15f;
+
         public void Tick(Vector2 move, bool jumpPressed, float dt)
         {
+            dt = Mathf.Min(dt, LongestStep);
             CarryWithPlatform();
             Vector3 wish = CameraFrameLimit.Limit(owner, InputToWorld(move) * stats.walkSpeed * SpeedMultiplier);   // limite du cadrage
             Vector3 current = HorizontalVelocity;

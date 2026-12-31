@@ -1027,6 +1027,40 @@ Trouvé par la série complète (393 tests, 392 réussis) : le panneau était de
 - **Tests** : 443 réussis, 0 échec, sur les quatre maps, joués en petits lots faute de mémoire. Sans vrais joueurs.
 - **À valider** : le groupe de rochers `REF_Pied_Cascades_2` (pieds de cascades, map 2) est baissé de 12 cm. L'eau et les cascades elles-mêmes ne changent pas.
 
+## 31/12/2026 — Eau de la map 3, et défauts vus en jouant les maps 2 et 3 au clavier
+
+| Où | Défaut constaté | Correction |
+|---|---|---|
+| Map 3, 8 cascades | Planches turquoise unies, barres blanches dures, bords coupés net | Matière `CascadeGrotte` : filets d'eau doux qui accélèrent, écume au bord, côtés irréguliers, pied qui se perd dans la brume |
+| Map 3, 4 grandes cascades (dont celles de la fin) | L'eau sortait au milieu d'un pilier intact, coupée en zigzag par la roche | Pilier descendu de 1,9 m : l'eau passe par-dessus. Décor seul, aucun sol touché |
+| Map 3, 21 flaques | Bleu uni et croissant blanc, comme des autocollants | Matière `FlaqueGrotte` : rive fondue, reflets qui bougent |
+| Map 2, rivière | Une image figée d'un tiers de seconde en plein saut faisait traverser l'eau : personnage debout au fond, invisible (4 cas sur 12) | Un pas de déplacement ne dépasse plus 0,15 s |
+| Map 2, palier 5 | Rien ne disait de sauter pour prendre la tyrolienne | Mention « Sauter ici (Espace) » à l'endroit où le saut accroche |
+| Écran d'équipe | La touche du pouvoir et celle du camouflage n'étaient écrites nulle part | Toutes les touches s'affichent dès qu'un joueur prend le clavier |
+| Map 3, palier 4 | Une copie de matière par bordure allumée du sentier | Une seule matière partagée |
+
+- **Refaire l'eau sans reconstruire la map** : menu « Chaméléo/3 c. Map 3 : retoucher l'eau (sans reconstruire) ».
+- **Tests ajoutés** : `EauEtReperesTests`.
+- **Vu dans Unity seulement** : pas encore dans le navigateur, il faut un nouveau build.
+
+## 31/12/2026 — Couleurs des mécanismes de la map 3, cascades de la fin de la map 2
+
+**Règle de la map 3** : à la couleur d'un caméléon = à lui seul ; doré = à tout le monde.
+
+| Où | Défaut constaté | Correction |
+|---|---|---|
+| Map 3, palier 2 | Quatre dalles pâles identiques, prises par n'importe qui, devant des orgues de couleur : Caléa (bleue) allumait l'orgue verte | Une dalle par caméléon, à sa couleur, devant l'orgue de la même couleur. Les bots vont chacun à la leur ; sur une autre, rien ne répond et le jeu dit à qui elle est |
+| Map 3, palier 1 | Dalles du pont gris pâle | Dorées : tout le monde peut les tenir |
+| Map 3, palier 6 | Levier de Caléo bleu nuit | Orange |
+| Map 3, finale | Quatre socles gris, quatre cristaux de la même teinte sombre | Dalle et cristal à la couleur de chacun, qui s'éclairent quand il monte dessus |
+| Map 3, finale | Place de Caléane 38 cm trop basse, dans la pierre : son rai partait de travers | Même hauteur que les autres |
+| Map 3, fête | Cristaux trop lumineux : l'orange virait au jaune, le violet au rose | Lueur baissée, vraies couleurs |
+| Map 2, finale | Ruisseau de la Source en deux morceaux mal raccordés, planches blanches rigides, départ coupé net sur le pavage | Un seul ruban d'eau, du bassin au lac |
+| Map 2, fleuve et îlots du fond | Motif à pointillés, écume en cailloux blancs | Même eau que la Source, écume au pied dans la matière |
+
+- **Refaire sans reconstruire** : menus « Chaméléo/3 b. Map 2 : retoucher les cascades de la fin » et « 3 d. Map 3 : retoucher les couleurs ».
+- **Tests ajoutés** : `Map3_chaque_dalle_socle_et_levier_a_la_couleur_de_son_cameleon`, `Map2_les_cascades_de_la_fin_ont_leur_vraie_matiere_d_eau`. `Orgues_quatre_dalles_puis_Caleo` suit la nouvelle règle.
+
 ## 25/12/2026 — Les 53 matériaux à la lueur éteinte : liste nommée
 
 Liste d'origine : commit b313843 (10/12). Une lueur est « éteinte » quand le matériau a une couleur d'émission mais pas le mot-clé `_EMISSION`. Scènes relevées par référence directe ou par prefab.
