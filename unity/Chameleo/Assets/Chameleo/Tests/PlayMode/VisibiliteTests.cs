@@ -287,6 +287,102 @@ namespace Chameleo.Tests
             Assert.Less(hidden / (float)Mathf.Max(1, samples), TeamHiddenMax, "l'équipe reste visible");
         }
 
+        /// <summary>
+        /// Aucun modèle creux : un maillage à deux matières (roche et mousse) posé avec une seule perd des faces. Vu le 31/12 sur les 38 rochers
+        /// des barrages de la map 2, sans dessus.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Aucun_modele_creux([Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)
+        {
+            yield return Load(scene);
+            var bad = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(f => f.sharedMesh && f.TryGetComponent<MeshRenderer>(out var r) && !r.isPartOfStaticBatch && r.sharedMaterials.Length < f.sharedMesh.subMeshCount && !f.GetComponent<TMPro.TMP_Text>()
+                            && f.name != "Liseré")                             // contour lumineux d'une partie du levier, voulu
+                .Select(f => (f.transform.parent ? f.transform.parent.name + "/" : "") + f.name).ToList();
+            Debug.Log($"CREUX {scene} : {bad.Count} {string.Join(", ", bad)}");
+            Assert.IsEmpty(bad);
+        }
+
+        /// <summary>
+        /// Pattes et anneau de couleur au-dessus du sol visible : sur les ponts, les planches bombées dépassaient la collision de 14 cm et
+        /// avalaient l'anneau (vu le 31/12, map 2). Points praticables tous les 75 cm, sol plat visible au-dessus de l'anneau.
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Anneau_jamais_sous_le_sol_visible([Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)
+        {
+            const float Ring = 0.04f, Step = 0.75f;
+            yield return Load(scene);
+            foreach (var c in ChameleonCharacter.All.ToList()) c.gameObject.SetActive(false);
+            var decor = Decor().Where(f => f.sharedMesh && Opaque(f.GetComponent<Renderer>()) && !IsPlant(f.name)).ToList();
+            var walk = UnityEngine.AI.NavMesh.CalculateTriangulation();
+            var spots = new HashSet<Vector3Int>();
+            var stops = LevelDirector.Current.zones.Where(z => z.exitPoint).Select(z => z.exitPoint.position).Append(LevelDirector.Current.zones[0].transform.position).ToList();
+            for (int i = 0; i < walk.indices.Length; i += 3)
+            {
+                Vector3 a = walk.vertices[walk.indices[i]], b = walk.vertices[walk.indices[i + 1]], c = walk.vertices[walk.indices[i + 2]];
+                int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((b - a).magnitude, (c - a).magnitude, (c - b).magnitude) / Step), 1, 60);
+                for (int u = 0; u <= n; u++) for (int v = 0; v <= n - u; v++) spots.Add(Vector3Int.RoundToInt((a + (b - a) * u / n + (c - a) * v / n) / Step));
+            }
+            var worst = new Dictionary<string, (int n, float up, Vector3 at)>();
+            int tested = 0;
+            float slice = Time.realtimeSinceStartup;
+            foreach (var s in spots)
+            {
+                Vector3 p = (Vector3)s * Step;
+                if (!stops.Any(q => (q - p).sqrMagnitude < 20f * 20f)) continue;      // là où l'équipe joue
+                if (!Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var hit, 2.4f, Layers.SolidMask, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.9f) continue;
+                if (!UnityEngine.AI.NavMesh.SamplePosition(hit.point, out var nav, 0.4f, UnityEngine.AI.NavMesh.AllAreas) || new Vector2(nav.position.x - hit.point.x, nav.position.z - hit.point.z).magnitude > 0.05f) continue;
+                tested++;
+                // premier décor vu d'en haut, entre l'anneau et 35 cm au-dessus : au-delà, c'est un objet, pas le sol
+                Vector3 top = hit.point + Vector3.up * 0.35f, ring = hit.point + Vector3.up * Ring;
+                var over = Blocker(top, ring, decor, null, 0.003f);
+                if (over)
+                {
+                    float up = Ring;
+                    for (float h = 0.34f; h > Ring; h -= 0.02f) if (Blocker(hit.point + Vector3.up * (h + 0.02f), hit.point + Vector3.up * h, decor, null, 0f)) { up = h; break; }
+                    string key = (over.transform.parent ? over.transform.parent.name + "/" : "") + over.name;
+                    worst.TryGetValue(key, out var w);
+                    worst[key] = (w.n + 1, Mathf.Max(w.up, up), up > w.up ? hit.point : w.at);
+                }
+                if (Time.realtimeSinceStartup - slice > 0.5f) { yield return null; slice = Time.realtimeSinceStartup; }
+            }
+            Debug.Log($"ANNEAU {scene} : {tested} points, {worst.Values.Sum(w => w.n)} où le sol visible couvre l'anneau\n" +
+                      string.Join("\n", worst.OrderByDescending(k => k.Value.n).Take(40).Select(k => $"  SOL {k.Key} ×{k.Value.n}, jusqu'à {k.Value.up * 100f:0} cm en {k.Value.at}")));
+            Assert.Greater(tested, 200);
+            var bridges = worst.Where(k => k.Key.Contains("Planche_") || k.Key.Contains("Ponton")).Select(k => k.Key).ToList();
+            Assert.IsEmpty(bridges, "ponts et pontons : l'anneau reste au-dessus des planches");
+        }
+
+        /// <summary>Rien ne pousse à travers les planches des ponts et pontons (vu le 31/12, palier 5 : deux fougères sous la plaque de Caléon).</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Map2_rien_ne_traverse_les_pontons()
+        {
+            yield return Load("Niveau02_ChutesEmeraude");
+            foreach (var c in ChameleonCharacter.All.ToList()) c.gameObject.SetActive(false);
+            var decks = Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => c.name == "Collision_Tablier" || c.name.StartsWith("Ponton")).ToList();
+            var decor = Decor().Where(f => f.name.StartsWith("Z") || f.name.StartsWith("REF_") || f.name.StartsWith("Rocher")).ToList();
+            var sunken = Object.FindFirstObjectByType<Chameleo.Level02.SunkenBridge>();                 // au repos, le pont du palier 1 est sous l'eau
+            if (sunken) decks.RemoveAll(d => d.transform.IsChildOf(sunken.bridge));
+            var bad = new Dictionary<string, Vector3>();
+            foreach (var d in decks)
+            {
+                Vector3 half = d.size * 0.5f;
+                for (float x = -0.45f; x <= 0.451f; x += 0.05f)
+                    for (float z = -0.48f; z <= 0.481f; z += 0.03f)
+                    {
+                        Vector3 top = d.transform.TransformPoint(d.center + new Vector3(x * d.size.x, half.y, z * d.size.z));
+                        var r = Blocker(top + Vector3.up * 0.8f, top + Vector3.up * 0.03f, decor, null, 0f);
+                        if (r) bad[(d.transform.parent ? d.transform.parent.name + "/" : "") + d.name + " ← " + r.name] = top;
+                    }
+                yield return null;
+            }
+            Debug.Log($"PONTONS {decks.Count} tabliers, {decor.Count} décors : {string.Join(", ", bad.Select(b => b.Key + " " + b.Value))}");
+            Assert.Greater(decks.Count, 4);
+            Assert.IsEmpty(bad.Keys);
+        }
+
+        static bool IsPlant(string n) => new[] { "Herbe", "Fleur", "Fougere", "Roseau", "Touffe", "Buisson", "Champignon", "Plante" }.Any(n.Contains);
+
         /// <summary>Le pont suspendu du fond est hors de l'image, mais son ombre tombait en pointillés sur l'eau du gué : il n'en projette plus.</summary>
         [UnityTest, Timeout(120000)]
         public IEnumerator Map2_pas_d_ombre_en_pointilles_sur_le_gue()

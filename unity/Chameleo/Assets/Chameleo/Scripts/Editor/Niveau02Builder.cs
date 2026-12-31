@@ -571,6 +571,7 @@ namespace Chameleo.EditorTools
             var colBox = Box("Collision", root, new Vector3(root.position.x, baseY + height * 0.5f, root.position.z), new Vector3(thickness, height + 1f, len), null, ground, true, rot);
             Object.DestroyImmediate(colBox.GetComponent<MeshRenderer>());
             var rockMat = Mat("M_Roche", new Color(0.45f, 0.45f, 0.42f));
+            var mossMat = Mat("M_Mousse", new Color(0.45f, 0.62f, 0.2f));
             int n = Mathf.Max(2, Mathf.CeilToInt(len / 1.6f));
             var rng = new System.Random(name.GetHashCode());
             for (int i = 0; i < n; i++)
@@ -580,7 +581,7 @@ namespace Chameleo.EditorTools
                 var go = new GameObject("Rocher_" + i, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(root);
                 go.GetComponent<MeshFilter>().sharedMesh = rockMesh ? rockMesh : Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
-                go.GetComponent<MeshRenderer>().sharedMaterial = rockMat;
+                go.GetComponent<MeshRenderer>().sharedMaterials = rockMesh && rockMesh.subMeshCount > 1 ? new[] { rockMat, mossMat } : new[] { rockMat };   // une seule matière : dessus absent, rocher creux
                 go.transform.position = p;
                 go.transform.rotation = Quaternion.Euler((float)rng.NextDouble() * 20f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 20f);
                 FitTo(go, new Vector3(2.0f + (float)rng.NextDouble() * 0.6f, (look > 0f ? look : height) + 0.4f + (float)rng.NextDouble() * 0.8f, 2.0f));
@@ -611,7 +612,7 @@ namespace Chameleo.EditorTools
             for (int i = 0; i < n; i++)
             {
                 float k = (i + 0.5f) / n;
-                Vector3 p = Vector3.Lerp(start, end, k) + Vector3.up * (0.22f + Mathf.Sin(k * Mathf.PI) * 0.18f);
+                Vector3 p = Vector3.Lerp(start, end, k) + Vector3.up * (i % 2 == 0 ? 0.25f : 0.246f);   // au ras de la collision : bombées, elles avalaient les pattes et les anneaux
                 var plank = Box($"Planche_{i:00}", root, p, new Vector3(width, 0.1f, 0.44f), i % 3 == 0 ? dark : wood, ground, false,
                     rot * Quaternion.Euler(0f, (float)rng.NextDouble() * 4f - 2f, 0f));
                 planks.Add(plank.GetComponent<Renderer>());
@@ -973,10 +974,11 @@ namespace Chameleo.EditorTools
             plate.requiredCharacter = CharacterId.Caleon;
             plate.size = new Vector2(1.5f, 1.5f);
             var plateMat = ChameleoSetup.SaveMaterial("M_Plaque", new Color(0.35f, 0.6f, 0.4f), 0.5f);
-            var top = Prim(PrimitiveType.Cylinder, "Dessus", plateRoot.transform, new Vector3(-8.2f, 7.39f, 124.0f), new Vector3(1.3f, 0.04f, 1.3f), plateMat, 0, false);
+            var top = Prim(PrimitiveType.Cylinder, "Dessus", plateRoot.transform, new Vector3(-8.2f, 7.41f, 124.0f), new Vector3(1.3f, 0.04f, 1.3f), plateMat, 0, false);
             plate.plateTop = top.transform;
             plate.glow = top.GetComponent<Renderer>();
-            Prim(PrimitiveType.Cube, "Pictogramme_Vert", plateRoot.transform, new Vector3(-8.2f, 7.43f, 124.0f), new Vector3(0.5f, 0.01f, 0.5f),
+            // posé sur le dessus : il descend avec lui, et la plaque enfoncée reste au-dessus des planches
+            Prim(PrimitiveType.Cube, "Pictogramme_Vert", top.transform, new Vector3(-8.2f, 7.452f, 124.0f), new Vector3(0.5f / 1.3f, 0.25f, 0.5f / 1.3f),
                 ChameleoSetup.SaveMaterial("M_Plaque_Pictogramme", new Color(0.3f, 0.85f, 0.35f), 0.3f), 0, false, Quaternion.Euler(0f, 45f, 0f));
             var gold = Mat("M_Lumiere_Doree", new Color(1f, 0.8f, 0.35f));
             Prim(PrimitiveType.Cylinder, "Poteau_Anneau", z.transform, new Vector3(-3.0f, 7.75f, 124.0f), new Vector3(0.18f, 0.75f, 0.18f), dark, ground, true);

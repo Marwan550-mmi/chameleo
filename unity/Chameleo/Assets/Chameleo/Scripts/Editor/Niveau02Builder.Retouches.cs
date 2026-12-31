@@ -116,7 +116,7 @@ namespace Chameleo.EditorTools
             return mesh;
         }
 
-        static readonly string[] SoftPlants = { "Herbes", "Fleurs", "Fougere", "Buisson", "Roseau", "Plante" };
+        static readonly string[] SoftPlants = { "Herbes", "Fleurs", "Fougere", "Buisson", "Roseau", "Plante", "Champignon" };
 
         /// <summary>Aucune plante sur un repère : les touffes des grands semis sont retirées sous les pastilles, les fleurs et les plaques ; une plante
         /// isolée est repoussée juste à côté.</summary>
@@ -128,6 +128,11 @@ namespace Chameleo.EditorTools
             foreach (var f in Object.FindObjectsByType<PressureFlower>(FindObjectsSortMode.None)) spots.Add(f.transform.position);
             bool Over(Bounds b, float margin) => spots.Any(s => Mathf.Abs(b.min.y - s.y) < 1.5f && Flat(b.center - s) < margin);
             int tufts = 0, moved = 0;
+            // plantes et rocher qui traversaient les planches (pont du palier 2, pontons du palier 5) : à côté, ou un peu plus bas
+            if (env.transform.Find("REF_Pied_Cascades_2") is Transform foot && foot) foot.position = Vector3.down * 0.12f;
+            foreach (var (plant, to) in new[] { ("Z3_Fougere_03", new Vector3(-17.2f, 6.98f, 125.2f)), ("Z3_Fougere_12", new Vector3(-18.4f, 6.95f, 124.6f)),
+                                                 ("Z1_Fougere_07", new Vector3(-4.6f, -0.03f, 23f)), ("Z1_Fougere_13", new Vector3(-9.8f, -0.03f, 23f)) })
+                if (env.transform.Find(plant) is Transform t && t) t.position = to;
             foreach (var mf in env.GetComponentsInChildren<MeshFilter>())
             {
                 if (!SoftPlants.Any(mf.name.Contains) || !mf.sharedMesh) continue;
