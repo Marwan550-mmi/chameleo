@@ -139,21 +139,37 @@ namespace Chameleo.Tests
             Assert.That(logGo.transform.position.z, Is.EqualTo(4.55f).Within(0.05f), "déplacé de 3 m");
         }
 
+        /// <summary>Portée choisie par Radouan le 31/12/2026 : 9 m, 6 s. La fiche du jeu et les valeurs officielles disent la même chose.</summary>
         [UnityTest]
-        public IEnumerator Anticipation_de_Calea_signale_les_dangers_a_10_metres_pendant_7_secondes()
+        public IEnumerator Anticipation_de_Calea_signale_les_dangers_a_9_metres_pendant_6_secondes()
         {
+            var sheet = Resources.Load<CharacterRoster>(CharacterRoster.ResourcePath).Get(CharacterId.Calea).power;
+            var official = CharacterRoster.CreateDefault().Get(CharacterId.Calea).power;
+            Assert.AreEqual(9f, sheet.range, "portée dans la fiche du jeu");
+            Assert.AreEqual(sheet.range, official.range, "même portée dans les valeurs officielles");
+            Assert.AreEqual(6f, sheet.duration, "durée dans la fiche du jeu");
+            Assert.AreEqual(sheet.duration, official.duration, "même durée dans les valeurs officielles");
+
             TestKit.FlatGround();
             var calea = TestKit.Spawn(CharacterId.Calea, new Vector3(0f, 0.05f, 0f), out var input);
-            var near = TestKit.Empty("Danger_7m", new Vector3(0f, 0.5f, 7f)).AddComponent<DangerMarker>();
-            var far = TestKit.Empty("Danger_12m", new Vector3(0f, 0.5f, 12f)).AddComponent<DangerMarker>();
             yield return TestKit.Wait(0.3f);
+            DangerMarker At(float distance, Vector3 way)
+            {
+                var d = TestKit.Empty("Danger_" + distance, calea.Center + way * distance).AddComponent<DangerMarker>();
+                d.transform.position += calea.Center + way * distance - d.DangerPosition;      // distance comptée jusqu'au point du danger
+                return d;
+            }
+            var near = At(8.9f, Vector3.forward);
+            var far = At(9.1f, Vector3.right);
             yield return TestKit.Press(b => input.Power = b);
-            Assert.That(near.AnticipatedUntil, Is.GreaterThan(Time.time), "danger à 7 m signalé");
-            Assert.That(far.AnticipatedUntil, Is.LessThan(Time.time), "danger à 12 m ignoré");
+            Assert.That(near.AnticipatedUntil, Is.GreaterThan(Time.time), "danger à 8,9 m signalé");
+            Assert.That(far.AnticipatedUntil, Is.LessThan(Time.time), "danger à 9,1 m ignoré");
             Assert.IsTrue(WorldBubble.HasAlert(near.transform), "bulle « ! »");
             Assert.That(calea.Power.CooldownRemaining, Is.EqualTo(10f).Within(0.5f), "recharge de 10 s");      // le compte a déjà couru une image ou deux
-            yield return TestKit.Wait(7.1f);
-            Assert.IsFalse(calea.Power.IsActive, "durée 7 s");
+            yield return TestKit.Wait(5.5f);
+            Assert.IsTrue(calea.Power.IsActive, "encore actif après 5,5 s");
+            yield return TestKit.Wait(0.7f);
+            Assert.IsFalse(calea.Power.IsActive, "durée 6 s");
         }
 
         /// <summary>Règle de la refonte (décembre 2026) : dôme collectif de 3,2 m, 4 coups au total, 6 s, recharge 14 s.</summary>

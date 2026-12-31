@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Chameleo
 {
     /// <summary>
-    /// Caléa — Vigilance : rayon 10 m, 7 s, recharge 10 s. Elle pressent les dangers cachés (sa manette l'appelle, un signal
+    /// Caléa — Vigilance : rayon 9 m, 6 s, recharge 10 s. Elle pressent les dangers cachés (sa manette l'appelle, un signal
     /// apparaît au-dessus d'elle) ; son onde les montre à toute l'équipe sur la télé, même derrière un obstacle ou hors du cadre :
     /// ennemis invisibles révélés, cônes de vision et piqués annoncés, pièges et plateformes fragiles cerclés, pastille « ! »
     /// toujours visible. Un seul message au milieu de l'écran prévient l'équipe de ce qu'elle a vu ; les ennemis repérés mettent

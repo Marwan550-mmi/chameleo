@@ -51,7 +51,7 @@ namespace Chameleo
                         "Guide le groupe et lui évite des chutes et des coups.",
                         PowerType.Anticipation, "Anticiper le danger",
                         "Révèle à toute l'équipe les dangers proches, même cachés derrière un obstacle : ennemis invisibles, cônes de vision, pièges, plateformes fragiles. Les ennemis repérés remarquent moins vite l'équipe.",
-                        10f, 7f, 10f, 0, new[] { 1, 2, 5, 3, 3 });
+                        9f, 6f, 10f, 0, new[] { 1, 2, 5, 3, 3 });
                     d.powerClip = "Magic";
                     break;
                 case CharacterId.Caleon:

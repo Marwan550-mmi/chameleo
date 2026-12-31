@@ -24,7 +24,7 @@ MonoBehaviour:
     name: "Sixi\xE8me sens"
     description: "Une bulle \xAB ! \xBB appara\xEEt au-dessus des dangers proches
       : ennemis invisibles, plateformes fragiles, pi\xE8ges."
-    range: 8
+    range: 9
     duration: 6
     cooldown: 10
     hits: 0
