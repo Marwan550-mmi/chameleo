@@ -1001,6 +1001,32 @@ Trouvé par la série complète (393 tests, 392 réussis) : le panneau était de
 - **Unity** : `M1_Pont_branche_fermee_2_sur_2_et_anneau_sur_la_poignee` réussi : anneau au bout de la poignée, « 2/2 passés » sous le cadenas, anneau retiré une fois le levier tiré ; image regardée. `M1_Pont_deux_au_plus_de_l_autre_cote_avant_l_abaissement` réussi à 1, 2, 3 et 4 joueurs.
 - **Pas vérifié** : grand écran réel, vrais téléphones.
 
+## 31/12/2026 — Finitions des maps 1 à 3
+
+| Où | Défaut constaté | Correction |
+|---|---|---|
+| Map 1, palier 6 | Le prisme ne montrait que le symbole du pont : ceux des leviers, hors de portée, restaient cachés. Les bots connaissaient la réponse, le défaut ne se voyait pas dans leurs parties | Le prisme révèle les quatre symboles à la fois, posés à plat sur des médaillons au sol. Troisième levier rapproché de 1,5 m, herbes retirées sous les médaillons, la caméra montre l'ensemble. L'éclair devient une goutte : couché, il ressemblait à une flèche |
+| Map 1, palier 4 | « Camoufle-toi » cachait un caméléon ou se lisait trop peu | Voir la section du 25/12, mise à jour |
+| Map 2, palier 7 | Ombre en pointillés sur l'eau du gué | Elle venait d'un pont suspendu du fond, hors de l'image : il ne projette plus d'ombre |
+| Map 2, paliers 2, 5, 6 et 7 | 70 rochers creux, sans dessus : leur forme a deux matières (roche et mousse), le constructeur n'en posait qu'une | Les deux matières sont posées |
+| Map 2, ponts | Planches bombées jusqu'à 14 cm au-dessus du sol réel : elles avalaient les pattes et les anneaux de couleur | Planches au ras du sol réel |
+| Map 2, palier 5 | Plaque de Caléon qui s'enfonçait sous les planches, symbole coupé en morceaux ; champignons sur la pastille violette | Plaque et symbole restent au-dessus des planches, champignons décalés |
+| Map 2, paliers 2 et 5 | Quatre fougères et un rocher traversaient les planches | Fougères replantées à côté, pied de rocher baissé de 12 cm |
+| Map 3, palier 4 | Un bot revenu d'une chute visait le repère suivant en ligne droite, coupait le virage du sentier et retombait, jusqu'à trois fois | Il repart du tronçon où il se trouve |
+| Maps 1 à 3 | Image figée environ 0,1 s quand un effet apparaît pour la première fois (map 3 : 120 à 139 ms à l'arrivée au palier 5, 3 mesures) | `ShaderWarmup` : chaque effet est dessiné une fois au chargement |
+| Écrans de plus de 60 Hz | Le jeu calculait autant d'images que l'écran en demandait : processeur à 100 %, 17 à 31 % d'images irrégulières | Page du jeu limitée à 60 images/s environ, à cadence régulière. `?ips=libre` retire la limite |
+
+- **Mesuré dans Chrome** (map 2, écran 239 Hz, bots) : 60 images/s, fil principal 48 à 56 %, 1 à 2 % d’images irrégulières. Processeur simulé deux fois plus lent : 47 à 50 images/s sur la map 2, donc un PC modeste reste sous 60.
+- **Films de bots dans Chrome** (version compilée du 25/12) : map 2 en 144 s et map 3 en 98 s, aucune chute. Les vignettes cachaient des défauts, vus ensuite sur les images en grand et corrigés ci-dessus.
+- **Tous les paliers des maps 1 à 3 photographiés** avec la caméra du jeu dans Unity, toutes les 3 s environ (43, 39 et 33 images). Images de la map 2 prises pendant les corrections ; paliers 2 et 5 repris après.
+- **Imprévus joués par des bots, maps 1 à 3** (`ReprisesTests`) : chacun tombe une fois à chaque palier et revient, un joueur absent est relayé (12 parties), clavier et manette USB simulés font marcher, sauter, se camoufler et utiliser le pouvoir.
+- **Tests ajoutés** : `M1_symboles_des_leviers_au_sol_tous_visibles`, `Map2_pas_d_ombre_en_pointilles_sur_le_gue`, `Effets_prepares_au_chargement`, `Aucun_modele_creux`, `Anneau_jamais_sous_le_sol_visible`, `Map2_rien_ne_traverse_les_pontons`, `ReprisesTests`.
+- **Test du golem** : il échouait après `CouleursMap1Tests`, qui laissait la map 1 chargée. Corrigé dans le test ; le jeu n'était pas en cause.
+- **Pas vu dans Chrome** : toutes ces corrections sauf la limite à 60, faute de nouveau build. Le gain de `ShaderWarmup` reste donc à mesurer.
+- **Non fait** : vrais joueurs, vrais téléphones, grand écran.
+- **Tests** : série complète en cours, chiffres dans `REPRISE.md`.
+- **À valider** : le groupe de rochers `REF_Pied_Cascades_2` (pieds de cascades, map 2) est baissé de 12 cm. L'eau et les cascades elles-mêmes ne changent pas.
+
 ## 25/12/2026 — Les 53 matériaux à la lueur éteinte : liste nommée
 
 Liste d'origine : commit b313843 (10/12). Une lueur est « éteinte » quand le matériau a une couleur d'émission mais pas le mot-clé `_EMISSION`. Scènes relevées par référence directe ou par prefab.
