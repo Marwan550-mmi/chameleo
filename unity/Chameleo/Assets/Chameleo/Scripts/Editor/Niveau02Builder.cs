@@ -275,7 +275,9 @@ namespace Chameleo.EditorTools
             foreach (var r in env.GetComponentsInChildren<Renderer>(true))
             {
                 if (r.sharedMaterials.Any(x => x && x.name == "M_ArcEnCiel")) r.gameObject.SetActive(false);   // remplacé par l'arc-en-ciel de la finale
-                r.shadowCastingMode = r.sharedMaterials.Any(x => x && x.name.StartsWith("M_Eau")) ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                r.shadowCastingMode = r.sharedMaterials.Any(x => x && x.name.StartsWith("M_Eau"))
+                    || r.name == "Z4_Pont_Suspendu_Fond"                     // hors de l'image : son ombre tombait en pointillés sur l'eau du gué
+                    ? ShadowCastingMode.Off : ShadowCastingMode.On;
             }
             foreach (Transform t in env.transform)
             {
