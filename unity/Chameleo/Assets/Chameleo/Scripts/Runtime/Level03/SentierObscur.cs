@@ -179,12 +179,37 @@ namespace Chameleo.Level03
             }
         }
 
+        const float OffTrack = 0.9f;
+
+        /// <summary>Écart au tronçon qui mène au point i.</summary>
+        float OffSegment(Vector3 p, int i)
+        {
+            Vector3 a = route[i - 1].position, ab = route[i].position - a, ap = p - a;
+            ab.y = ap.y = 0f;
+            return (ap - ab * Mathf.Clamp01(Vector3.Dot(ap, ab) / Mathf.Max(0.01f, ab.sqrMagnitude))).magnitude;
+        }
+
+        /// <summary>Bout du tronçon le plus proche ; 0 si l'on n'est pas encore sur le sentier.</summary>
+        int NearestSegment(Vector3 p)
+        {
+            int best = 0;
+            float nearest = Flat(p - route[0].position);
+            for (int k = 1; k < route.Length; k++)
+            {
+                float d = OffSegment(p, k);
+                if (d < nearest - 0.01f) { nearest = d; best = k; }
+            }
+            return best;
+        }
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
             if (IsPastExit(bot) || route.Length == 0) return DefaultOrder(bot);
             progress.TryGetValue(bot, out int i);
-            // reprise après une chute : on repart du point du sentier le plus proche derrière soi
-            if (i > 0 && bot.Feet.z < route[i - 1].position.z - 3f) i = 0;
+            // hors du tronçon suivi (reprise après une chute) : on repart du tronçon où l'on est, sinon on coupe le virage au-dessus du vide
+            if (i > 0 && OffSegment(bot.Feet, i) > OffTrack) i = NearestSegment(bot.Feet);
             Vector3 d = route[i].position - bot.Feet;
             d.y = 0f;
             if (i < route.Length - 1 && d.magnitude < Reached) i++;
