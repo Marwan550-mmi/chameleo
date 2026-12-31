@@ -111,7 +111,7 @@ namespace Chameleo.Tests
             yield return null;
             GroupCamera.Main.Snap();
             var board = dir.zones[at.zone].GetComponentInChildren<TrailSign>().transform.Find("Planchette");
-            int whole = 0, all = 0, early = 0, before = 0, covered = 0;
+            int whole = 0, all = 0, early = 0, before = 0, covered = 0, away = 0, shut = 0;
             bool shot = false;
             float start = Time.time, next = 0f, arrived = 0f;
             while (dir.CurrentIndex <= at.zone && Time.time - start < 90f)
@@ -122,15 +122,18 @@ namespace Chameleo.Tests
                 var area = Area(Camera.main, board);
                 var hud = HUD.TeamArea;
                 bool underTeam = area.Overlaps(Rect.MinMaxRect(hud.xMin * Screen.width, hud.yMin * Screen.height, hud.xMax * Screen.width, hud.yMax * Screen.height));
-                bool clear = area.xMin >= 0f && area.yMin >= 0f && area.xMax <= Screen.width && area.yMax <= 0.87f * Screen.height && !underTeam;   // ni coupé, ni sous l'interface
+                bool folded = board.localScale.x < 0.9f * board.GetComponentInParent<TrailSign>().size;      // replié : pas lisible, ne compte pas comme dégagé
+                bool clear = !folded && area.xMin >= 0f && area.yMin >= 0f && area.xMax <= Screen.width && area.yMax <= 0.87f * Screen.height && !underTeam;   // ni coupé, ni sous l'interface
                 foreach (var c in ChameleonCharacter.All) if (area.Contains((Vector2)Camera.main.WorldToScreenPoint(c.Center))) { covered++; break; }
                 if (dir.CurrentIndex < at.zone) { before++; if (clear) early++; continue; }
                 if (arrived == 0f) arrived = Time.time;
                 all++;
                 if (clear) whole++;
+                else if (folded) shut++;
+                else away++;
                 if (!shot && Time.time - arrived > 5f) { shot = true; TestKit.Photo($"{at.scene.Substring(0, 8)}_palier{at.zone + 1}_panneau_en_jeu"); }
             }
-            Debug.Log($"PANNEAU {at.scene} palier {at.zone + 1} : dégagé {100 * whole / Mathf.Max(1, all)} % du temps, lu {100 * early / Mathf.Max(1, before)} % du palier d'avant, devant un caméléon {covered} fois sur {all + before}");
+            Debug.Log($"PANNEAU {at.scene} palier {at.zone + 1} : dégagé {100 * whole / Mathf.Max(1, all)} % du temps, lu {100 * early / Mathf.Max(1, before)} % du palier d'avant, devant un caméléon {covered} fois sur {all + before} ; pendant le palier, replié {100 * shut / Mathf.Max(1, all)} %, hors de l'image ou sous l'interface {100 * away / Mathf.Max(1, all)} %");
             Assert.Greater(dir.CurrentIndex, at.zone, "le palier se termine");
             Assert.Greater(whole / (float)all, at.share, "panneau dégagé assez longtemps pendant le palier");
             Assert.Less(covered / (float)(all + before), 0.03f, "il ne cache personne");

@@ -18,7 +18,11 @@ namespace Chameleo
         public string text = "";
         public Color color = new Color(0.25f, 0.55f, 0.95f);
         [Tooltip("Agrandit la planchette et son texte (1 : taille d'origine), pour qu'il se lise depuis le canapé")] [Min(0.5f)] public float size = 1f;
+        [Tooltip("La planchette se replie sur son poteau tant qu'un caméléon passe derrière elle à l'écran")] public bool stepsAside;
+        const float Margin = 28f, ComeBack = 0.25f, FoldSpeed = 11f, Folded = 0.02f;   // px à 1080p, s, par s, part de la taille
         bool built;
+        Transform board;
+        float open = 1f, busyAt = -10f;
 
         /// <summary>
         /// Pose un panneau (à la construction de la map) à côté du point d'entrée d'un palier. <paramref name="offset"/> se lit dans le
@@ -42,6 +46,34 @@ namespace Chameleo
 
         void Start() => Build();
 
+        void LateUpdate()
+        {
+            var cam = stepsAside && board ? Camera.main : null;
+            if (!cam) return;
+            if (HidesSomeone(cam)) busyAt = Time.time;
+            float target = Time.time - busyAt < ComeBack ? Folded : 1f;
+            if (open == target) return;
+            open = UIMotion.Reduced ? target : Mathf.MoveTowards(open, target, FoldSpeed * Time.deltaTime);
+            board.localScale = Vector3.one * (size * open);
+        }
+
+        /// <summary>Un caméléon est-il derrière la planchette dépliée (ou tout près de son bord) à l'écran ?</summary>
+        bool HidesSomeone(Camera cam)
+        {
+            Vector3 right = board.right * ((BoardWidth + 0.1f) * 0.5f * size), up = board.up * ((BoardHeight + 0.1f) * 0.5f * size);
+            Vector2 a = cam.WorldToScreenPoint(board.position - right - up), b = cam.WorldToScreenPoint(board.position + right - up),
+                    c = cam.WorldToScreenPoint(board.position - right + up), d = cam.WorldToScreenPoint(board.position + right + up);
+            float m = Margin * Screen.height / 1080f;
+            Vector2 lo = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d)) - new Vector2(m, m), hi = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d)) + new Vector2(m, m);
+            foreach (var who in ChameleonCharacter.All)
+            {
+                if (!who) continue;
+                Vector3 p = cam.WorldToScreenPoint(who.Center);
+                if (p.z > 0f && p.x > lo.x && p.x < hi.x && p.y > lo.y && p.y < hi.y) return true;
+            }
+            return false;
+        }
+
         void Build()
         {
             if (built) return;
@@ -56,7 +88,7 @@ namespace Chameleo
             transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);   // face à la caméra de groupe (orientation posée par Add)
 
             Part(PrimitiveType.Cylinder, "Poteau", new Vector3(0f, PostHeight * 0.5f, 0f), new Vector3(0.12f, PostHeight * 0.5f, 0.12f), Wood);
-            var board = new GameObject("Planchette").transform;
+            board = new GameObject("Planchette").transform;
             board.SetParent(transform, false);
             board.localPosition = new Vector3(0f, PostHeight + BoardHeight * 0.35f * size, -0.08f);
             board.localScale = Vector3.one * size;                    // le poteau garde sa hauteur

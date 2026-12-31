@@ -984,3 +984,83 @@ Vu sur les photos d'une partie entière : jauge vide du début à la fin. Les po
 
 - `HDRDebugView` restait cité par un ancien champ, inutilisé par URP, de `Mobile_Renderer.asset` et `PC_Renderer.asset`. Il pointe maintenant sur `PasseInutilisee.shader`, comme les réglages globaux. Plus aucun réglage de rendu ne dépend de l'original (vérifié dans l'éditeur).
 - **Pas vérifié** : la disparition du message dans Chrome, qui demande un nouveau build.
+
+## 25/12/2026 — Map 1, palier 4 : « Camoufle-toi » ne cache plus celui qui s'abrite
+
+Trouvé par la série complète (393 tests, 392 réussis) : le panneau était devant le buisson vert où l'on se cache. Sur 24 parties de bots mesurées, il cachait un caméléon dans 6, jusqu'à 17 % du temps.
+
+- **Version retenue le 31/12** (elle remplace le déplacement côté falaise essayé d'abord) : planté au milieu des buissons, il se replie sur son poteau dès qu'un caméléon passe derrière lui à l'écran et se redéplie aussitôt après.
+- Texte de 31 px. Trois parties de bots : dégagé 65 à 68 % du palier, replié 18 à 21 %, devant aucun caméléon.
+- `Panneau_utile_pendant_son_palier` compte maintenant un panneau replié comme non lisible (plus sévère qu'avant) ; seuil de 60 % inchangé.
+
+## 25/12/2026 — Pont-levis de la map 1 (palier 3) : contrôle
+
+- **Chrome, 1920 × 1080, version compilée le matin (3e2d6de)**, captures regardées :
+  - anneau d'accroche visible sur la branche et sur la poignée du levier ;
+  - quatre téléphones simulés, Caléon et Caléa passent à la langue, le pont reste levé : l'accroche de la branche devient un cadenas gris avec la note « 2/2 passés », lisible à côté des deux joueurs qui attendent.
+- **Unity** : `M1_Pont_branche_fermee_2_sur_2_et_anneau_sur_la_poignee` réussi : anneau au bout de la poignée, « 2/2 passés » sous le cadenas, anneau retiré une fois le levier tiré ; image regardée. `M1_Pont_deux_au_plus_de_l_autre_cote_avant_l_abaissement` réussi à 1, 2, 3 et 4 joueurs.
+- **Pas vérifié** : grand écran réel, vrais téléphones.
+
+## 25/12/2026 — Les 53 matériaux à la lueur éteinte : liste nommée
+
+Liste d'origine : commit b313843 (10/12). Une lueur est « éteinte » quand le matériau a une couleur d'émission mais pas le mot-clé `_EMISSION`. Scènes relevées par référence directe ou par prefab.
+
+**Rien n'a été modifié.** Bilan : 21 supprimés depuis, 32 non réparés, 0 réparé. Les 32 : 7 sur la map 3 (dont 4 cristaux éteints exprès), 15 dans la salle témoin, 10 dans aucune scène ; aucun sur les maps 1, 2 et 4.
+
+Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'utilisateur le 25/12 : on les laisse comme elles sont.
+
+| Matériau | État | Scène aujourd'hui | Scène au 10/12 |
+|---|---|---|---|
+| `M3L_Abri_Cristal` | non réparé | aucune scène | map 3 |
+| `M3L_Cristal_Pilier` | non réparé | aucune scène | map 3 |
+| `M3L_Marque_Abri` | non réparé | aucune scène | map 3 |
+| `M3L_Plaque_Bleu` | non réparé | aucune scène | map 3 |
+| `M3L_Plaque_Orange` | non réparé | aucune scène | map 3 |
+| `M3L_Plaque_Relais` | non réparé | aucune scène | map 3 |
+| `M3L_Plaque_Vert` | non réparé | aucune scène | map 3 |
+| `M3L_Plaque_Violet` | non réparé | aucune scène | map 3 |
+| `M3L_Pont_Fantome` | non réparé | map 3 | map 3 |
+| `M3_Anneau_Cristal` | non réparé | map 3 | ancienne map 3 (supprimée), map 3 |
+| `M3_Coeur_Eteint` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Creature_Yeux` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Cristal_Bleu` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Cristal_Bloquant` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Cristal_Cyan` | non réparé | map 3 | ancienne map 3 (supprimée), map 3 |
+| `M3_Cristal_Orange` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Cristal_Relais` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Cristal_Vert` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Cristal_Violet` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Levier_Cristal` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Niche` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Plaque_Bleu` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Plaque_Orange` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Plaque_Relais` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Plaque_Vert` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Plaque_Violet` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Pont_Cristal` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Pont_Fantome` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Socle_Bleu` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Socle_Orange` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Socle_Vert` | supprimé | — | ancienne map 3 (supprimée) |
+| `M3_Socle_Violet` | supprimé | — | ancienne map 3 (supprimée) |
+| `M_Salle_Anneau` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Cage` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Coeur` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Plaque_0` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Plaque_1` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Plaque_2` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Plaque_3` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Socle_Bleu` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Socle_Orange` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Socle_Vert` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Socle_Violet` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Symbole_0` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Symbole_1` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Symbole_2` | non réparé | salle témoin | salle témoin |
+| `M_Salle_Symbole_3` | non réparé | salle témoin | salle témoin |
+| `M_Serpent_Oeil` | non réparé | aucune scène | aucune scène |
+| `M_Cristal_Eteint_Bleu` | non réparé, éteint exprès | map 3 | map 3 |
+| `M_Cristal_Eteint_Orange` | non réparé, éteint exprès | map 3 | map 3 |
+| `M_Cristal_Eteint_Vert` | non réparé, éteint exprès | map 3 | map 3 |
+| `M_Cristal_Eteint_Violet` | non réparé, éteint exprès | map 3 | map 3 |
+| `M_Cristal_Sur_Violet` | non réparé | aucune scène | map 3 |
