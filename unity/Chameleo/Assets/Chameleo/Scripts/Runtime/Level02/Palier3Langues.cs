@@ -8,6 +8,7 @@ namespace Chameleo.Level02
     {
         public TongueAnchor[] anchors = new TongueAnchor[0];
         public Transform takeoff, landing;
+        const float PastLastAnchor = 1.8f;
         ChameleonCharacter turn;
         bool kept;
 
@@ -31,11 +32,20 @@ namespace Chameleo.Level02
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
-            if (IsPastExit(bot)) return DefaultOrder(bot);
+            if (IsPastExit(bot) || Landed(bot)) return DefaultOrder(bot);
             if (turn && (turn.IsRespawning || (IsPastExit(turn) && turn.Motor.IsGrounded))) turn = null;
             if (turn == null && bot.Motor.IsGrounded) turn = bot;
             if (turn == bot || !bot.Motor.IsGrounded) return BotOrder.Swing(takeoff.position, anchors, landing.position, "traverse à la langue");
             return BotOrder.Stay(takeoff.position - takeoff.forward * 2.5f + Formation(bot), anchors[0].AttachPoint, "attend son tour");
+        }
+
+        /// <summary>Posé sur l'autre rive, même un peu court de la ligne de sortie : il marche. Avant, un bot qui se posait à 4,3 m au lieu de 5
+        /// reprenait la traversée depuis le début, tombait, et recommençait sans fin (vu le 01/01/2027, une partie de bots sur deux).</summary>
+        bool Landed(ChameleonCharacter c)
+        {
+            if (anchors.Length == 0 || !c.Motor.IsGrounded || c.State != CharacterState.Normal) return false;
+            var last = anchors[anchors.Length - 1];
+            return Vector3.Dot(c.Feet - last.AttachPoint, last.SwingDirection) > PastLastAnchor;
         }
 
         public override string HintFor(ChameleonCharacter c)

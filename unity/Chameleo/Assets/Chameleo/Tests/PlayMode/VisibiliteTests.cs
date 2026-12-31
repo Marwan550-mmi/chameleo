@@ -254,10 +254,15 @@ namespace Chameleo.Tests
             int samples = 0, hidden = 0;
             var dir = LevelDirector.Current;
             var cam = Camera.main;
-            float start = Time.time;
+            float start = Time.time, since = start;
+            int stage = dir.CurrentIndex;
+            var times = new List<string>();
+            string Team() => string.Join(" | ", ChameleonCharacter.All.Select(c => $"{c.Id} {c.Feet:0.0} {(c.Bot ? c.Bot.Status : "")}"));
             while (!done && Time.time - start < 280f)
             {
                 yield return TestKit.Wait(1f);
+                if (dir.CurrentIndex != stage) { times.Add($"p{stage + 1} {Time.time - since:0} s"); stage = dir.CurrentIndex; since = Time.time; }
+                else if (Mathf.FloorToInt((Time.time - since) / 25f) > Mathf.FloorToInt((Time.time - since - 1f) / 25f)) Debug.Log($"VUE_ATTENTE {scene} p{stage + 1} depuis {Time.time - since:0} s : {Team()}");
                 if (TrailerCamera.Active) continue;
                 var decor = Decor();
                 Vector3 eye = cam.transform.position;
@@ -282,8 +287,8 @@ namespace Chameleo.Tests
             GameEvents.LevelCompleted -= OnDone;
             foreach (var kv in team.OrderByDescending(k => k.Value).Take(25)) Debug.Log($"VUE_EQUIPE {scene} ×{kv.Value} {kv.Key}");
             foreach (var kv in front.OrderByDescending(k => k.Value).Take(25)) Debug.Log($"VUE_PREMIER_PLAN {scene} ×{kv.Value} {kv.Key}");
-            Debug.Log($"VUE_EQUIPE {scene} : caché {hidden}/{samples}, terminé {done}");
-            Assert.IsTrue(done, "partie terminée");
+            Debug.Log($"VUE_EQUIPE {scene} : caché {hidden}/{samples}, terminé {done} ({string.Join(", ", times)})");
+            Assert.IsTrue(done, $"partie terminée, bloquée au palier {stage + 1} depuis {Time.time - since:0} s : {Team()}");
             Assert.Less(hidden / (float)Mathf.Max(1, samples), TeamHiddenMax, "l'équipe reste visible");
         }
 
