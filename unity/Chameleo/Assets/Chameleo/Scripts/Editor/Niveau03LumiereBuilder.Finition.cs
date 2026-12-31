@@ -6,7 +6,7 @@ using static Chameleo.EditorTools.Niveau02Builder;
 namespace Chameleo.EditorTools
 {
     /// <summary>
-    /// Finition de la map 3 (audit de décembre 2026) : braise et cascades qui coulent, vraies flaques, sols moins contrastés.
+    /// Finition de la map 3 (audit de décembre 2026) : braise qui coule, eau (voir Eau), sols moins contrastés.
     /// Les formes viennent de blender/scripts/refonte/n3_finition.py ; ici, seulement les matières et leur mouvement.
     /// </summary>
     public static partial class Niveau03LumiereBuilder
@@ -17,8 +17,6 @@ namespace Chameleo.EditorTools
         static void Finish(GameObject env)
         {
             Tune("M_Flaque_Bord", new Color(0.1f, 0.13f, 0.22f), 0f, 0.55f);
-            Tune("M_Flaque_Eau", new Color(0.15f, 0.29f, 0.4f), 0.12f, 0.92f);
-            Tune("M_Flaque_Reflet", new Color(0.55f, 0.74f, 0.86f), 0.25f, 0.6f);
             Moss();
             foreach (var floor in mats.Where(m => m.Value && m.Key.StartsWith("M_Sol_Grotte_Z") && m.Key.EndsWith("_Clair")).ToList())
             {
@@ -30,14 +28,7 @@ namespace Chameleo.EditorTools
             var ember = Tune("M_Lumi_Fleuve", new Color(0.12f, 0.03f, 0.02f), 0f, 0.2f);
             Glowing(ember, EmberTexture, 0.55f);
             Flow("Courant_Braise", env, ember, new Vector2(0.012f, 0.004f), "AVN_Fleuve_Braise");
-            var strands = Tune("M_Nappe_Gouffre_Filets", new Color(0.62f, 0.84f, 0.95f, 0.36f), 0.22f, 0.3f);
-            if (strands) { strands.SetFloat("_Cull", 0f); MaterialLibrary.MakeTransparent(strands, false); }
-            var fall = Tune("M_Nappe_Gouffre", new Color(0.2f, 0.42f, 0.55f, 0.88f), 0.2f, 0.3f);
-            if (!fall) return;
-            fall.SetTexture("_BaseMap", Load(FallTexture));
-            fall.SetFloat("_Cull", 0f);
-            MaterialLibrary.MakeTransparent(fall, false);
-            Flow("Courant_Cascades", env, fall, new Vector2(0f, 0.3f), "AVN_Cascade_", "ENV_Cascade_");
+            Eau(env);
         }
 
         /// <summary>

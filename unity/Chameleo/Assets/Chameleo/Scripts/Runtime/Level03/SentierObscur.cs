@@ -124,9 +124,13 @@ namespace Chameleo.Level03
                 go.transform.SetPositionAndRotation((front + back) * 0.5f + Vector3.up * 0.03f, Quaternion.LookRotation(front - back));
                 go.transform.localScale = Vector3.zero;
                 var r = go.GetComponent<Renderer>();
-                r.sharedMaterial = MaterialLibrary.Lit(blue, 0.6f);
+                if (borders.Count > 0) r.sharedMaterial = borders[0].r.sharedMaterial;   // une seule matière pour tous les bords : dessinés d'un coup
+                else
+                {
+                    r.sharedMaterial = MaterialLibrary.Lit(blue, 0.6f);
+                    MaterialLibrary.SetEmission(r, blue * 1.4f);
+                }
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                MaterialLibrary.SetEmission(r, blue * 1.4f);
                 r.enabled = false;
                 borders.Add(new Guide { t = go.transform, r = r, at = go.transform.position, onAt = float.MaxValue });
             }

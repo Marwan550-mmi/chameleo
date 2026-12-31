@@ -123,6 +123,7 @@ namespace Chameleo.EditorTools
             Niveau03Builder.ringMesh = SaveMesh(Torus(0.32f, 0.07f), "Anneau_Accroche_M3L");
 
             var zones = new List<PuzzleZone> { Palier1(interGo), Palier2(), Palier3(interGo), Palier4(), Palier5(interGo), Palier6(interGo), Final(interGo) };
+            Colours();
             foreach (var v in new[] { "TRIGGER_Z1_Vide", "TRIGGER_Z2_Vide", "TRIGGER_Z2_Vide_Sentier", "TRIGGER_Z4_Vide" })
                 if (inter.TryGetValue(v, out var tv)) Niveau04Builder.VoidAt(v, tv);
             var floorVoid = Empty("Vide_Abime", gameplay, new Vector3(0f, -14f, 95f)).AddComponent<VoidVolume>();
@@ -411,7 +412,7 @@ namespace Chameleo.EditorTools
             return (c, o);
         }
 
-        /// <summary>Dalle de mécanisme blanc doré : n'importe qui peut la tenir.</summary>
+        /// <summary>Dalle de mécanisme dorée : n'importe qui peut la tenir (voir Colours pour celles qui ont un propriétaire).</summary>
         static PressurePlate HeldSlab(string name, Transform parent, Vector3 pos)
         {
             var root = Empty(name, parent, pos);
@@ -438,7 +439,7 @@ namespace Chameleo.EditorTools
         {
             var amber = AssetDatabase.LoadAssetAtPath<Material>("Assets/Chameleo/Art/Niveau03_Lumiere/Materials/M_Cristal_Orgue_Orange.mat");
             if (!amber) { Debug.LogError("NIVEAU03L matériau orange introuvable"); return; }
-            foreach (var r in piece.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => m && m.name.StartsWith("M_Cristal") ? amber : m).ToArray();
+            foreach (var r in piece.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => m && (m.name.StartsWith("M_Cristal") || m.name == "M_Levier_Revele") ? amber : m).ToArray();
         }
 
         static void PlaceLightVein(IReadOnlyList<PuzzleZone> zones)
@@ -498,7 +499,7 @@ namespace Chameleo.EditorTools
         static PuzzleZone Palier2()
         {
             var z = Zone3<Palier2CristalBloquant>("CristalBloquant", 2, "Le cristal bloquant",
-                "Tenez les quatre dalles en même temps, puis Caléo brise le cristal.", W(0f, 40f),
+                "Chacun sur la dalle de sa couleur, tous en même temps, puis Caléo brise le cristal.", W(0f, 40f),
                 Spawns("Palier2", gameplay, WG(-3f, 27.5f, 0f), WG(-1f, 27.5f, 0f), WG(1f, 27.5f, 0f), WG(3f, 27.5f, 0f)));
             var root = Empty("Cristal_Bloquant", z.transform, W(0f, 41.6f));
             root.layer = gameplayLayer;

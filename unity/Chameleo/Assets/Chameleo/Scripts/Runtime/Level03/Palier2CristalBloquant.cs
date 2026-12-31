@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Chameleo.Level03
 {
     /// <summary>
-    /// Palier 2 — Les orgues de cristal : l'équipe tient les quatre dalles en même temps (<see cref="ChordLock"/>), le cristal qui ferme le
+    /// Palier 2 — Les orgues de cristal : chacun tient la dalle de sa couleur, tous en même temps (<see cref="ChordLock"/>), le cristal qui ferme le
     /// couloir se fissure, et Caléo le brise.
     /// </summary>
     public class Palier2CristalBloquant : PuzzleZone, IPowerRelay
@@ -45,15 +45,10 @@ namespace Chameleo.Level03
                                                : BotOrder.Stay(waitPoint.position + Formation(bot), wall.transform.position, "attend Caléo");
         }
 
-        /// <summary>Les joueurs choisissent leur dalle ; les bots se partagent celles qui restent, toujours dans le même ordre.</summary>
-        PressurePlate PlateFor(ChameleonCharacter bot)
-        {
-            var free = chord.plates.Where(p => !(p.IsPressed && p.Presser && p.Presser.IsHuman)).ToArray();
-            int rank = ChameleonCharacter.All.Where(c => c && !c.IsHuman).OrderBy(c => c.Id).ToList().IndexOf(bot);
-            return rank >= 0 && rank < free.Length ? free[rank] : null;
-        }
+        /// <summary>La dalle à sa couleur : la seule qui lui réponde.</summary>
+        PressurePlate PlateFor(ChameleonCharacter c) => chord.plates.FirstOrDefault(p => p.Accepts(c));
 
-        public override string HintFor(ChameleonCharacter c) => IsPastExit(c) || !WallUp ? null : "Tenez les quatre dalles ensemble, puis Caléo brise le cristal.";
+        public override string HintFor(ChameleonCharacter c) => IsPastExit(c) || !WallUp ? null : "Chacun sur la dalle de sa couleur, puis Caléo brise le cristal.";
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
     }
 }

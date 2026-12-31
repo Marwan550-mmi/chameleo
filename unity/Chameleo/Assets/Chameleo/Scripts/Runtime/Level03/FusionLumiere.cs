@@ -10,6 +10,8 @@ namespace Chameleo.Level03
     /// </summary>
     public class FusionLumiere : Level02.RainbowFinale
     {
+        [Tooltip("Dalle et cristal de chaque socle, dans l'ordre des caméléons")] public Renderer[] socleSlabs = new Renderer[0], socleCrystals = new Renderer[0];
+        const float SleeperGlow = 0.25f;                                 // plus fort, l'orange virait au jaune et le violet au rose
         const float OnSocle = 1.7f, Patience = 60f, WaveSpeed = 9f, BeamWidth = 0.16f;
         class Beam { public Transform t; public Material m; public Color c; public float k; }
         class Sleeper { public Renderer r; public Color c; public float d, k; }
@@ -120,7 +122,7 @@ namespace Chameleo.Level03
                 if (s.k == 0f && s.d < 30f) FxFactory.Burst(FxKind.Sparkle, s.r.bounds.center, s.c, 1f);
                 s.k = Mathf.MoveTowards(s.k, 1f, Time.deltaTime * 1.4f);
                 MaterialLibrary.SetColor(s.r, Color.Lerp(s.r.sharedMaterial.GetColor("_BaseColor"), s.c, s.k));
-                MaterialLibrary.SetEmission(s.r, s.c * 0.8f * s.k);
+                MaterialLibrary.SetEmission(s.r, s.c * SleeperGlow * s.k);
             }
         }
 
@@ -135,6 +137,9 @@ namespace Chameleo.Level03
                 if (on && b.k == 0f && !FinaleStarted) { AudioManager.Play(Sfx.Ring, socles[i].position, 0.8f); FxFactory.Pulse(socles[i].position, 1.6f, b.c); }
                 b.k = Mathf.MoveTowards(b.k, on ? 1f : 0f, Time.deltaTime * 2.5f);
                 if (b.t.gameObject.activeSelf != b.k > 0f) b.t.gameObject.SetActive(b.k > 0f);
+                float glow = Mathf.Lerp(0.1f, 0.5f, b.k);
+                if (i < socleSlabs.Length) MaterialLibrary.SetEmission(socleSlabs[i], b.c * glow);
+                if (i < socleCrystals.Length) MaterialLibrary.SetEmission(socleCrystals[i], b.c * (glow * 0.6f));
                 b.m.SetColor("_BaseColor", new Color(b.c.r, b.c.g, b.c.b, b.k * (0.55f + 0.15f * Mathf.Sin(Time.time * 5f + i))));
             }
             Lit = lit;

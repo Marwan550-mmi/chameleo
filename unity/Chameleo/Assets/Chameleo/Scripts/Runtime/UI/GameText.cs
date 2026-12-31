@@ -47,7 +47,7 @@ namespace Chameleo
             ["Niveau03_GrottesLumiere"] = new[]
             {
                 new Step("Le pont des deux rives", "Restez sur une dalle : le pont apparaît !", "Le pont de cristal a tenu bon !"),
-                new Step("Les orgues de cristal", "Tenez les quatre dalles, puis Caléo brise le cristal !", "Le passage est libre !"),
+                new Step("Les orgues de cristal", "Chacun sur sa couleur, puis Caléo brise le cristal !", "Le passage est libre !"),
                 new Step("Les deux piliers", "Passez à la langue, Caléane trouvera le dernier anneau !", "Le gouffre est franchi !"),
                 new Step("Le sentier obscur", "Caléa éclaire le chemin : suivez-le !", "Le sentier est derrière vous !"),
                 new Step("Le nid de la Lucioche", "Sortez du cercle rouge !", "La Lucioche s'est calmée !"),

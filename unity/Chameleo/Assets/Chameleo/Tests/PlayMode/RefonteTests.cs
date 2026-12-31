@@ -170,7 +170,7 @@ namespace Chameleo.Tests
             if (skip) Assert.Less(took, 3f, "passé par un saut"); else Assert.IsTrue(ghost, "la silhouette a montré le geste");
         }
 
-        /// <summary>Orgues de cristal : quatre dalles tenues ensemble, par n'importe qui, puis Caléo brise le cristal.</summary>
+        /// <summary>Orgues de cristal : chacun sur la dalle de sa couleur, tous ensemble, puis Caléo brise le cristal.</summary>
         [UnityTest]
         public IEnumerator Orgues_quatre_dalles_puis_Caleo()
         {
@@ -185,12 +185,15 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(0.5f);
             zone.wall.ApplyForce(caleo, Vector3.forward);
             Assert.IsFalse(zone.wall.IsBroken, "la force seule ne suffit pas");
-            // dalles prises dans le désordre : aucune n'est réservée
-            for (int i = 0; i < 3; i++) ChameleonCharacter.Find((CharacterId)i).Teleport(k.plates[3 - i].transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            void Stand(CharacterId who, CharacterId owner) => ChameleonCharacter.Find(who).Teleport(k.plates.Single(p => p.requiredCharacter == owner).transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            for (int i = 0; i < 4; i++) Stand((CharacterId)i, (CharacterId)(3 - i));
+            yield return TestKit.Wait(1.5f);
+            Assert.AreEqual(0, k.Held, "personne n'est sur sa couleur : rien ne répond");
+            for (int i = 0; i < 3; i++) Stand((CharacterId)i, (CharacterId)i);
             yield return TestKit.Wait(1.5f);
             Assert.AreEqual(3, k.Held);
             Assert.IsFalse(k.Solved, "à trois, l'accord ne sonne pas");
-            ChameleonCharacter.Find((CharacterId)3).Teleport(k.plates[0].transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            Stand((CharacterId)3, (CharacterId)3);
             yield return TestKit.WaitUntil(() => k.Solved, 4f);
             Assert.IsTrue(k.Solved && !zone.wall.locked, "à quatre : fissuré");
             zone.wall.ApplyForce(caleo, Vector3.forward);

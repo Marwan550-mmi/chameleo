@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Chameleo.Level03
 {
     /// <summary>
-    /// Les orgues de cristal (palier 2) : quatre dalles blanc doré, une orgue par dalle. N'importe qui monte sur n'importe laquelle ; quand les
+    /// Les orgues de cristal (palier 2) : quatre dalles, une par caméléon, chacune à sa couleur et devant l'orgue de la même couleur ; quand les
     /// quatre sont tenues en même temps, l'accord sonne et le cristal se fissure : Caléo peut le briser.
     /// </summary>
     public class ChordLock : MonoBehaviour
