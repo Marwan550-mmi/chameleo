@@ -287,6 +287,50 @@ namespace Chameleo.Tests
             Assert.Less(hidden / (float)Mathf.Max(1, samples), TeamHiddenMax, "l'équipe reste visible");
         }
 
+        /// <summary>Le pont suspendu du fond est hors de l'image, mais son ombre tombait en pointillés sur l'eau du gué : il n'en projette plus.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Map2_pas_d_ombre_en_pointilles_sur_le_gue()
+        {
+            yield return Load("Niveau02_ChutesEmeraude");
+            yield return TestKit.TvScreen(1920, 1080);
+            var bridge = GameObject.Find("Z4_Pont_Suspendu_Fond").GetComponent<Renderer>();
+            LevelDirector.Current.JumpToZone(6, true);
+            yield return null;
+            var stone = GameObject.Find("Rocher_5").transform.position;
+            foreach (var ch in ChameleonCharacter.All) ch.Teleport(stone + Vector3.up * 0.3f, Quaternion.identity);
+            GroupCamera.Main.Snap();
+            yield return null;
+            TestKit.Photo("m2_gue_sans_ombre_du_pont");
+            Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, bridge.shadowCastingMode, "ombre du pont suspendu");
+            bridge.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            TestKit.Photo("m2_gue_avec_ombre_du_pont");
+        }
+
+        /// <summary>Tout ce qui peut apparaître en cours de partie a déjà été dessiné une fois au chargement (sinon Chrome se fige 0,1 s).</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Effets_prepares_au_chargement([Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)
+        {
+            ShaderWarmup.Ready.Clear();
+            yield return Load(scene);
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.IsNull(GameObject.Find("Preparation_Shaders"), "la préparation s'efface seule");
+            var late = new HashSet<string>();
+            int zones = LevelDirector.Current.zones.Count();
+            for (int z = 0; z < zones; z++)
+            {
+                LevelDirector.Current.JumpToZone(z, true);
+                for (float t = Time.time + 1.5f; Time.time < t;)
+                {
+                    foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                        if (r.enabled) foreach (var m in r.sharedMaterials) if (m && !ShaderWarmup.Ready.Contains(ShaderWarmup.Key(m))) late.Add(m.name + " = " + ShaderWarmup.Key(m));
+                    yield return new WaitForSeconds(0.25f);
+                }
+            }
+            Debug.Log($"EFFETS {scene} : {ShaderWarmup.Ready.Count} préparés, {late.Count} tardifs\n  " + string.Join("\n  ", late));
+            Assert.Greater(ShaderWarmup.Ready.Count, 5);
+            Assert.IsEmpty(late, "rien n'arrive sans avoir été préparé");
+        }
+
         /// <summary>
         /// Vu le 24/12 dans Chrome : la grande arche de racine de la map 2, rangée avec les mécanismes et non avec le décor, cachait toute
         /// l'équipe après la cascade.
