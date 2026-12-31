@@ -56,7 +56,8 @@ namespace Chameleo
             {
                 var clue = clues[i];
                 if (!clue || ReferenceEquals(clue, hint) || !clue.IsRevealRelevant) continue;
-                if (Vector3.Distance(clue.RevealPosition, Owner.Center) > Settings.range) continue;
+                // un symbole de la même énigme vient de l'entraîner : il compte aussi, même de l'autre côté du ravin
+                if (!clue.JustRevealed && Vector3.Distance(clue.RevealPosition, Owner.Center) > Settings.range) continue;
                 Show(clue);
                 hint ??= clue;
                 count++;

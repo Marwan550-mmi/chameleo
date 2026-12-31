@@ -157,6 +157,90 @@ namespace Chameleo.Tests
             Assert.IsEmpty(bad, string.Join("\n", bad));
         }
 
+        /// <summary>
+        /// Map 1, les trois leviers (retour du 31/12/2026 : le symbole du troisième ne se voyait pas). Caléane se sert vraiment de son prisme
+        /// depuis son côté du ravin : les quatre symboles, posés au sol, sont ensemble dans l'image de la caméra de jeu, entiers, assez
+        /// grands, hors des portraits et du titre, jamais cachés par le décor ni par un caméléon — Caléo encore avec l'équipe ou déjà passé.
+        /// </summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator M1_symboles_des_leviers_au_sol_tous_visibles([Values(0, 1, 2)] int lever, [Values(false, true)] bool caleoPasse, [Values(1728, 1920, 2520)] int largeur)
+        {
+            shapes.Clear();
+            yield return TestKit.TvScreen(largeur, 1080);
+            SceneManager.LoadScene("Niveau01_GrandeForet");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4 && HUD.Current, 30f);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(5, true);
+            var zone = (Palier4Leviers)dir.zones[5];
+            zone.ChooseGood(zone.Levers[lever]);
+            var caleane = ChameleonCharacter.Find(CharacterId.Caleane);
+            var caleo = ChameleonCharacter.Find(CharacterId.Caleo);
+            caleane.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));       // elle attend notre signal
+            caleane.Teleport(zone.waitPoint.position, caleane.transform.rotation);
+            if (caleoPasse) yield return TestKit.WaitUntil(() => caleo.Bot.Status.StartsWith("attend les signes"), 40f);
+            else { caleo.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone)); yield return null; }
+            yield return TestKit.Wait(2.5f);
+            Assert.AreEqual(4, zone.Signs.Count, "trois leviers et le pont");
+            Assert.IsTrue(caleane.Power.TryActivate(), "le prisme agit depuis le bord du ravin");
+            yield return TestKit.Wait(0.1f);
+            Assert.IsTrue(zone.Signs.All(s => s.IsRevealed), "les quatre symboles apparaissent d'un seul coup");
+            Assert.AreEqual(zone.good, zone.Levers[lever]);
+            caleo.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));         // il regarde avant d'agir
+            var cam = Camera.main;
+            var decor = Decor();
+            var problems = new Dictionary<string, int>();
+            int samples = 0, clear = 0;
+            float smallest = 999f, start = Time.time;
+            bool photo = false;
+            while (Time.time - start < 7f)
+            {
+                yield return TestKit.Wait(0.2f);
+                if (Time.time - start < 2f) continue;                                    // apparition et mouvement de caméra
+                samples++;
+                bool all = true;
+                Vector3 eye = cam.transform.position;
+                foreach (var s in zone.Signs)
+                {
+                    string why = null;
+                    int hidden = 0;
+                    float left = 9f, right = -9f;
+                    for (int k = 0; k < 25; k++)                                              // centre, pictogramme, bord
+                    {
+                        Vector3 p = s.transform.position + Vector3.up * 0.12f + (k == 0 ? Vector3.zero : Quaternion.Euler(0f, k * 30f, 0f) * Vector3.forward * (PrismClue.Radius * (k > 12 ? 0.5f : 1f)));
+                        Vector3 v = cam.WorldToViewportPoint(p);
+                        left = Mathf.Min(left, v.x);
+                        right = Mathf.Max(right, v.x);
+                        if (v.z < 0f || v.x < 0.01f || v.x > 0.99f || v.y < 0.01f || v.y > 0.99f) why = "hors de l'image";
+                        else if (HUD.TeamArea.Contains(v)) why = "sous les portraits";
+                        else if (HUD.AnnounceArea.Contains(v)) why = "sous le titre";
+                        if (Blocker(eye, p, decor, s.transform)) hidden++;
+                    }
+                    foreach (var c in ChameleonCharacter.All)
+                        if (Vector3.Distance(eye, c.Center) < Vector3.Distance(eye, s.transform.position) && Flat(eye, c.Center, s.transform.position) < 0.55f) why ??= "derrière " + c.DisplayName;
+                    if (hidden > 2) why ??= "caché par le décor";
+                    smallest = Mathf.Min(smallest, (right - left) * Screen.width);
+                    if (why == null) continue;
+                    all = false;
+                    Count(problems, s.name + " " + why);
+                }
+                if (all) clear++;
+                if (!photo && Time.time - start > 3f) { photo = true; TestKit.Photo($"m1_symboles_levier{lever + 1}_{(caleoPasse ? "caleo_passe" : "equipe")}_{largeur}"); }
+            }
+            string text = string.Join(" ; ", problems.Select(x => x.Key + " ×" + x.Value));
+            Debug.Log($"SYMBOLES levier {lever + 1} passé {caleoPasse} {largeur} : {clear}/{samples} relevés nets, plus petit {smallest:0} px. {text}");
+            Assert.GreaterOrEqual(clear, samples * 0.9f, "les quatre symboles se voient ensemble : " + text);
+            Assert.Greater(smallest, 90f, "assez grands depuis le canapé (px)");
+        }
+
+        /// <summary>Distance (m) entre un corps et la ligne qui va de l'œil au symbole.</summary>
+        static float Flat(Vector3 eye, Vector3 body, Vector3 sign)
+        {
+            Vector3 d = (sign - eye).normalized;
+            return Vector3.Cross(d, body - eye).magnitude;
+        }
+
         /// <summary>Partie jouée par les bots : à chaque seconde, ce qui cache un caméléon ou encombre le premier plan sans être estompé.</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator Equipe_visible_tout_le_parcours([Values("Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)

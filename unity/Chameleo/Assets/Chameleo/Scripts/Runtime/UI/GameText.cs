@@ -193,7 +193,7 @@ namespace Chameleo
         public const string WrongLeverUnseen = "Pas celui-là : Caléane doit d'abord révéler le bon symbole avec son Prisme.";
         public static string WrongLeverPhone(string symbol) => string.IsNullOrEmpty(symbol) ? "Pas ce levier" : $"Pas ce levier : cherche {symbol}";
         /// <summary>Nom parlé d'un symbole de levier (le pictogramme seul ne se lit pas dans une phrase).</summary>
-        public static string SymbolName(string glyph) => glyph == UIIcon.Star ? "étoile" : glyph == UIIcon.Heart ? "cœur" : glyph == UIIcon.Lightning ? "éclair" : "";
+        public static string SymbolName(string glyph) => glyph == UIIcon.Star ? "étoile" : glyph == UIIcon.Heart ? "cœur" : glyph == UIIcon.Lightning ? "éclair" : glyph == UIIcon.Drop ? "goutte" : "";
         public const string BlockSealed = "le bloc est scellé… Caléane, révèle d'abord les symboles !";
         public const string BlockNeedsDials = "le bloc reste scellé : recopiez d'abord les symboles du gardien sur les quatre dalles.";
         // étapes franchies à l'intérieur d'un palier (la bulle d'objectif se met à jour)

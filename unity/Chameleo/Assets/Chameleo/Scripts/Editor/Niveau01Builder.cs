@@ -686,6 +686,8 @@ namespace Chameleo.EditorTools
                 // plus d'indice doré sur le bon levier : les couleurs du prisme de Caléane (Palier4Leviers) le remplacent
                 return l;
             }
+            // troisième levier rapproché de 1,5 m : les trois et leurs symboles au sol tiennent dans la même image (31/12/2026)
+            foreach (var part in new[] { I("INT_Z4_Levier_03"), C("COL_INT_Z4_Levier_03") }) if (part) part.position += Vector3.back * 1.5f;
             z.good = MakeLever("INT_Z4_Levier_01", true);
             z.decoys = new[] { MakeLever("INT_Z4_Levier_02", false), MakeLever("INT_Z4_Levier_03", false) };
             z.caleoStand = Empty("Place_Caleo", z.transform, WG(82.15f, 2.2f)).transform;

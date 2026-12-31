@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.AI;
 using Chameleo.Level03;
 
 namespace Chameleo.Level01
@@ -16,7 +17,14 @@ namespace Chameleo.Level01
         public Drawbridge bridge;
         public Transform caleoStand, waitPoint, bridgeStart, bridgeEnd;
 
-        const float GuessAfter = 40f, SignHeight = 2.1f;
+        const float GuessAfter = 40f;
+        /// <summary>Place du symbole au sol : devant le levier, côté caméra, au-delà de son socle.</summary>
+        const float SignAhead = 1.5f;
+        [Tooltip("Place au sol du symbole du pont, depuis le début du pont : au bord du ravin, côté caméra, à l'écart du passage")]
+        public Vector2 bridgeSignOffset = new Vector2(4.05f, -0.75f);
+        [Tooltip("Regard de la caméra vers les leviers quand les symboles apparaissent : durée (s) et part du chemin")]
+        public float signsPeek = 7.5f, signsPull = 0.55f;
+        [Tooltip("Le regard vise un peu plus près de la caméra (m) : le symbole du bas reste au-dessus des portraits")] public float signsLift = 2.4f;
         [Tooltip("Recul depuis le début du pont-levis : l'équipe suit Caléo des yeux depuis le bord du ravin (le levier le plus loin reste dans l'image)")]
         public float edgeWatch = 0.75f;
         [Tooltip("Rayon coopératif ajouté (m) dès que Caléo est seul de l'autre côté : le cadre s'élargit pour qu'il atteigne " +
@@ -36,7 +44,7 @@ namespace Chameleo.Level01
         }
         // la clé est une forme, révélée dans la couleur de Caléane (violet = révélation) : l'orange, le bleu et le vert gardent le sens
         // de leur pouvoir, et la forme se lit sans distinguer les couleurs
-        static readonly string[] Symbols = { UIIcon.Star, UIIcon.Heart, UIIcon.Lightning };
+        static readonly string[] Symbols = { UIIcon.Star, UIIcon.Heart, UIIcon.Drop };   // goutte : couché au sol, l'éclair ressemblait à une flèche
         static readonly Color Revealed = new Color(0.72f, 0.42f, 1f);
 
         PrismClue sign;
@@ -56,7 +64,7 @@ namespace Chameleo.Level01
         public PrismClue Sign => sign;
 
         /// <summary>
-        /// Trois leviers identiques, le bon tiré au sort ; chacun reçoit un signe caché (étoile, cœur, éclair), le symbole du pont porte
+        /// Trois leviers identiques, le bon tiré au sort ; chacun reçoit un signe caché (étoile, cœur, goutte), le symbole du pont porte
         /// celui du bon. L'ancien indice doré (qui désignait directement le bon levier) est remplacé par ces signes.
         /// </summary>
         void Awake()
@@ -67,6 +75,7 @@ namespace Chameleo.Level01
             levers.AddRange(decoys);
             levers.RemoveAll(l => !l);
             if (levers.Count == 0) return;
+            foreach (var l in levers) Contour(l);
             int pick = Random.Range(0, levers.Count);
             good = levers[pick];
             levers.RemoveAt(pick);
@@ -78,15 +87,40 @@ namespace Chameleo.Level01
             if (!bridgeStart) return;
             sign = new GameObject("Symbole_Couleur_Pont").AddComponent<PrismClue>();
             sign.transform.SetParent(transform, true);
-            sign.transform.position = bridgeStart.position;
-            sign.shape = PrismClue.Shape.Symbole;
+            sign.transform.position = bridgeStart.position + new Vector3(bridgeSignOffset.x, 0f, bridgeSignOffset.y);
             sign.color = Revealed;
             sign.symbol = shapes[0];
-            sign.height = SignHeight;
             clues.Add(sign);
+            foreach (var c in clues) c.together = clues;                     // les quatre signes d'un seul coup : on compare, on choisit
         }
 
-        /// <summary>Bague cachée au pied du levier, signe au-dessus ; le levier s'illumine en violet une fois révélé.</summary>
+        /// <summary>Tous les symboles de l'épreuve : ceux des leviers, puis celui du pont (tests).</summary>
+        public IReadOnlyList<PrismClue> Signs => clues;
+        int signsShown;
+
+        /// <summary>Les symboles viennent d'apparaître : la caméra s'ouvre vers les leviers, l'équipe reste à l'image.</summary>
+        void ShowSigns()
+        {
+            if (!sign || sign.RevealCount == signsShown) return;
+            signsShown = sign.RevealCount;
+            if (!GroupCamera.Main || bridge && bridge.IsDown) return;
+            Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
+            foreach (var c in clues) { lo = Vector3.Min(lo, c.transform.position); hi = Vector3.Max(hi, c.transform.position); }
+            GroupCamera.Main.Peek((lo + hi) * 0.5f - PowerFloorSign.ViewAway() * signsLift, signsPeek, signsPull);
+        }
+
+        /// <summary>Les bots contournent le socle là où il est, même si le levier a été rapproché depuis le calcul des chemins.</summary>
+        static void Contour(Lever lever)
+        {
+            if (lever.GetComponent<NavMeshObstacle>()) return;
+            var o = lever.gameObject.AddComponent<NavMeshObstacle>();
+            o.shape = NavMeshObstacleShape.Box;
+            o.center = Vector3.up * 0.4f;
+            o.size = new Vector3(0.9f, 0.8f, 0.9f);
+            o.carving = true;
+        }
+
+        /// <summary>Symbole caché au sol, devant le levier côté caméra ; le levier s'illumine en violet une fois révélé.</summary>
         PrismClue Clue(Lever lever, string symbol)
         {
             var renderers = lever.GetComponentsInChildren<Renderer>();
@@ -95,10 +129,9 @@ namespace Chameleo.Level01
             var clue = new GameObject("Couleur_" + lever.name).AddComponent<PrismClue>();
             clue.transform.SetParent(transform, true);
             clue.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
-            clue.shape = PrismClue.Shape.Bague;
+            clue.ahead = SignAhead;
             clue.color = Revealed;
             clue.symbol = symbol;
-            clue.height = b.size.y + 0.35f;
             clue.glowRenderers = renderers;
             return clue;
         }
@@ -153,6 +186,7 @@ namespace Chameleo.Level01
             if (!IsStarted) return;
             if (IsComplete) Unguide();
             else Coach();
+            ShowSigns();
             if (bridgeAnnounced || IsComplete || !bridge || !bridge.IsDown) return;
             bridgeAnnounced = true;
             foreach (var c in clues) if (c) c.solved = true;
