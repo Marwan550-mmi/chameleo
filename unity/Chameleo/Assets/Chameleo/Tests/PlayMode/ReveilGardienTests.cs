@@ -23,10 +23,10 @@ namespace Chameleo.Tests
 
         readonly Dictionary<CharacterId, ProgrammableInputSource> inputs = new Dictionary<CharacterId, ProgrammableInputSource>();
 
-        static IEnumerator Load()
+        static IEnumerator Load(int width = 1280, int height = 720)
         {
             TestKit.Setup();
-            yield return TestKit.TvScreen();
+            yield return TestKit.TvScreen(width, height);
             SceneManager.LoadScene(Map1);
             yield return null;
             yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
@@ -56,9 +56,9 @@ namespace Chameleo.Tests
 
         IEnumerator Power(CharacterId id) => TestKit.Press(b => inputs[id].Power = b);
 
-        IEnumerator Arrive(bool humans)
+        IEnumerator Arrive(bool humans, int width = 1280, int height = 720)
         {
-            yield return Load();
+            yield return Load(width, height);
             var dir = LevelDirector.Current;
             dir.autoTransition = false;
             dir.JumpToZone(Gardien, true);
@@ -163,9 +163,9 @@ namespace Chameleo.Tests
         /// quatre pierres et les cases libres, à la taille « corps » du cahier des charges.
         /// </summary>
         [UnityTest, Timeout(120000)]
-        public IEnumerator M1_Palier7_l_indice_ne_cache_ni_les_pierres_ni_les_cases()
+        public IEnumerator M1_Palier7_l_indice_ne_cache_ni_les_pierres_ni_les_cases([Values(1080, 1440)] int height)
         {
-            yield return Arrive(false);
+            yield return Arrive(false, height * 16 / 9, height);
             var memory = ((Palier5Gardien)LevelDirector.Current.zones[Gardien]).Memory;
             yield return TestKit.WaitUntil(() => memory.State == GuardianMemory.Phase.Listening, 20f);
             yield return TestKit.Wait(3f);                                                  // la caméra revient sur l'équipe
@@ -184,6 +184,7 @@ namespace Chameleo.Tests
                 if (HudForet.KeptBehind(card) && !hidden.Contains("cases")) hidden.Add("cases");
                 yield return null;
             }
+            TestKit.Photo("Niveau01_palier7_indice_" + height);
             Assert.IsEmpty(hidden, "rien de l'énigme sous l'indice");
             var label = Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None).First(x => x.text.StartsWith("Retenez les signes"));
             Assert.GreaterOrEqual(label.fontSize, 30f, "taille du texte, à 1080 lignes");
