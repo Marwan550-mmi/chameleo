@@ -222,6 +222,7 @@ namespace Chameleo.EditorTools
                 scroll.speed = new Vector2(0f, 0.55f);
                 foreach (Transform piece in parent) GameObjectUtility.SetStaticEditorFlags(piece.gameObject, 0);
             }
+            LastFalls(level.GetComponentsInChildren<Transform>(true).ToList());
             Kit("KIT_Resurgence", root, new Vector3(-10.5f, 12f, 82.2f));
             Kit("KIT_Resurgence", root, new Vector3(8.6f, 13f, 82.2f));
             // la petite chute du ponton sortait du bord de l'herbe : elle a sa bouche de rocher, tournée comme elle
