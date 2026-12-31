@@ -31,6 +31,42 @@
         return query.call(this, target, internalformat, pname);
       };
     })();
+    // Cadence régulière, au moins 60 images/s. Sur un écran rapide (120, 144, 240 Hz), le jeu dessinait autant d'images que possible : un
+    // cœur du processeur à 100 %, des images espacées de 4, 8 puis 12 ms, et la moindre autre application le ralentissait. On ne dessine
+    // qu'un rafraîchissement sur N (240 Hz : 1 sur 4, soit 60 images/s). Écran à 60 Hz : rien ne change. « ?ips=libre » retire la limite.
+    (function () {
+      if (/[?&]ips=libre/.test(location.search)) return;
+      var TARGET = 60, native = window.requestAnimationFrame.bind(window);
+      var waiting = [], armed = false, nextId = 1, lastTick = 0, lastRun = 0, period = 1000 / 60, every = 1, gaps = [];
+      function measure(gap) {
+        if (gap <= 1 || gap > 100) return;
+        gaps.push(gap);
+        if (gaps.length < 60) return;
+        gaps.sort(function (a, b) { return a - b; });
+        period = gaps[18];                                   // les intervalles courts sont ceux de l'écran, les longs des images lentes
+        every = Math.max(1, Math.floor(1000 / period / TARGET + 0.1));
+        gaps = [];
+      }
+      function tick(now) {
+        if (lastTick) measure(now - lastTick);
+        lastTick = now;
+        if (now - lastRun < (every - 0.5) * period) { native(tick); return; }
+        lastRun = now;
+        armed = false;
+        var run = waiting;
+        waiting = [];
+        for (var i = 0; i < run.length; i++) if (run[i].call) run[i].call(now);
+      }
+      window.requestAnimationFrame = function (call) {
+        var id = nextId++;
+        waiting.push({ id: id, call: call });
+        if (!armed) { armed = true; native(tick); }
+        return id;
+      };
+      window.cancelAnimationFrame = function (id) {
+        for (var i = 0; i < waiting.length; i++) if (waiting[i].id === id) waiting[i].call = null;
+      };
+    })();
   </script>
 </head>
 <body>
