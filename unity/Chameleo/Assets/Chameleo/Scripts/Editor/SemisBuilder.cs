@@ -222,7 +222,7 @@ namespace Chameleo.EditorTools
                     if (mesh.GetTopology(sub) != MeshTopology.Triangles) continue;
                     var mats = r.sharedMaterials;
                     string mat = mats.Length > 0 && mats[Mathf.Min(sub, mats.Length - 1)] ? mats[Mathf.Min(sub, mats.Length - 1)].name : "";
-                    if (mat.Contains("Brume") || mat.Contains("Rayon") || mat.Contains("Feuillage") || mat.Contains("Pin") || mat.Contains("Mousse") || mat == "M_Lumiere_Posee") continue;
+                    if (mat.Contains("Brume") || mat.Contains("Rayon") || mat.Contains("Feuillage") || mat.Contains("Pin") || mat.Contains("Mousse") || mat == "M_Lumiere_Posee" || mat == "M_Fondu_Sol") continue;
                     bool grass = cave ? mat.StartsWith("M_Sol_Grotte") && !mat.Contains("Voie") && !mat.Contains("Sombre")
                                       : mat == "M_Herbe" || mat == "M_Herbe_Claire" || mat == "M_Herbe_Sombre";
                     var t = mesh.GetTriangles(sub);

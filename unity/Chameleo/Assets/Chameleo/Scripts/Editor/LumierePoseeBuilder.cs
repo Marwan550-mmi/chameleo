@@ -16,7 +16,7 @@ namespace Chameleo.EditorTools
     public static class LumierePoseeBuilder
     {
         const string RootName = "Lumiere_Posee", Art = "Assets/Chameleo/Art/Niveau03_Lumiere", MatPath = Art + "/Materials/M_Lumiere_Posee.mat";
-        const float Chunk = 24f, Group = 3f, PaleGain = 0.35f, MaxPower = 3f;
+        const float Chunk = 24f, Group = 3f, PaleGain = 0.35f, WayGain = 0.6f, MaxPower = 3f;
 
         struct Source { public Vector3 at; public Color color; public float radius, power; }
 
@@ -26,6 +26,7 @@ namespace Chameleo.EditorTools
             QualiteNavigateur.Regler();
             Niveau03LumiereBuilder.Walls();
             SemisBuilder.SowCave();
+            FonduSolBuilder.Poser();
             Poser();
         }
 
@@ -119,7 +120,7 @@ namespace Chameleo.EditorTools
             }
             var glow = new GameObject("Lumiere_Sentier").transform;
             glow.SetParent(root);
-            Lay(along, floor, glow, "Sentier", mat);
+            Lay(along, floor.Where(f => f.gain != WayGain).ToList(), glow, "Sentier", mat);     // le chemin pavé, déjà clair, brûlerait
             path.pathGlow = glow.GetComponentsInChildren<Renderer>();
             foreach (var r in path.pathGlow) r.enabled = false;
             EditorUtility.SetDirty(path);
@@ -210,7 +211,7 @@ namespace Chameleo.EditorTools
                         for (int i = 0; i < t.Length; i += 3)
                         {
                             Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]], n = Vector3.Cross(b - a, c - a);
-                            if (n.y > 0.4f * n.magnitude) floor.Add((a, b, c, mat.name.Contains("Clair") ? PaleGain : 1f));
+                            if (n.y > 0.4f * n.magnitude) floor.Add((a, b, c, mat.name.Contains("Clair") ? PaleGain : mat.name.Contains("Voie") ? WayGain : 1f));
                         }
                     if (!shines) continue;
                     var tint = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white;
