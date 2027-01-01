@@ -1138,3 +1138,15 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 - **Map 3, passages entre salles** : le sol et le chemin changent de couleur en dégradé continu (`FonduSolBuilder`), plus par bandes.
 - **Map 3, palier 4** : le pouvoir de Caléa éclaire maintenant le sol du sentier.
 - **Map 2, prairies (01/01/2027)** : nuances de vert (shader « Nuances Pre »), touffes et bosquets de fleurs, sans collision. **Après une reconstruction de la map 2, lancer `SemisBuilder.SowMeadow`.** Essayé aussi sur la map 1, sans gain visible : non gardé.
+
+## Bilan de la nuit du 01/01/2027
+1. Map 3 : sol éclairé, parois et mousses à la couleur de chaque salle, sentier qui s'illumine, arène finale nettoyée, fond de grotte continu.
+2. Notes de la map 3 (jugées sur photos, avant puis après) : paliers 1 à 6 : 5, 7, 5, 4, 4, 5 puis 8 partout ; finale : 6 puis 8.
+3. Map 2 : prairies nuancées, touffes et bosquets de fleurs.
+4. Image plus belle dans le navigateur (bords lissés, ombres douces), qui s'allège seule si le jeu ralentit.
+5. Fondu d'arrivée doux même si le chargement fige l'image.
+6. Moins de mémoire jetée par nos scripts ; dans Unity, 8 ms par image sur les maps 2 et 3, aucune image lente.
+7. Parties entières jouées par des bots sur les maps 1, 2 et 3 : finies, sans blocage. Tests des maps touchées réussis.
+8. Reste à voir dans un build : images par seconde dans Chrome, ombrage de contact, poids du jeu.
+9. Reste à jouer au clavier : map 3 entière avec les nouvelles lumières, map 2, map 1 (paliers 3, 6 et 7).
+10. À décider : eaux des maps 1 et 2 (essais en photo faits, rien d'appliqué).

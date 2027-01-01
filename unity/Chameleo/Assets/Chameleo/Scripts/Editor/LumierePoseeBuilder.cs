@@ -49,8 +49,41 @@ namespace Chameleo.EditorTools
                 r.transform.position += at - r.bounds.center;
                 EditorUtility.SetDirty(r.transform);
             }
+            Mosses();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        static readonly string[] MossTints = { "#2F4C66", "#513660", "#246064", "#33407A", "#2F6440", "#6A3330", "#434880" };
+
+        /// <summary>Le dessus des rochers était du même bleu partout, même dans la lave : chaque rocher prend la mousse de sa salle (celle de sa roche).</summary>
+        static void Mosses()
+        {
+            var moss = AssetDatabase.LoadAssetAtPath<Material>($"{Art}/Materials/M_Mousse.mat");
+            var tinted = new Material[MossTints.Length];
+            for (int i = 0; i < tinted.Length; i++)
+            {
+                string path = $"{Art}/Materials/M_Mousse_Z{i + 1}.mat";
+                tinted[i] = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!tinted[i]) AssetDatabase.CreateAsset(tinted[i] = new Material(moss), path);
+                ColorUtility.TryParseHtmlString(MossTints[i], out var c);
+                tinted[i].SetColor("_BaseColor", c);
+                EditorUtility.SetDirty(tinted[i]);
+            }
+            int done = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var all = r.sharedMaterials;
+                int at = System.Array.FindIndex(all, m => m && m.name.StartsWith("M_Mousse"));
+                var rock = all.FirstOrDefault(m => m && m.name.StartsWith("M_Roche_Z"));
+                if (at < 0 || !rock || !int.TryParse(rock.name.Substring("M_Roche_Z".Length), out int zone) || zone < 1 || zone > tinted.Length) continue;
+                all[at] = tinted[zone - 1];
+                r.sharedMaterials = all;
+                EditorUtility.SetDirty(r);
+                done++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"NIVEAU03L_MOUSSE {done} rochers");
         }
 
         [MenuItem("Chaméléo/3 e. Map 3 : poser la lumière sur le sol")]
