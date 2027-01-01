@@ -23,7 +23,8 @@ namespace Chameleo.Level01
 
         /// <summary>Longueur de la suite à chaque manche.</summary>
         public static readonly int[] RoundLengths = { 2, 3, 4 };
-        const float IntroTime = 2.4f, ShowOn = 0.55f, ShowGap = 0.2f, AfterShow = 0.35f, AfterWrong = 1.4f, AfterRound = 1.2f,
+        const float IntroTime = 2.4f, ReadTime = 2f,                    // un joueur lit d'abord la consigne, puis regarde les signes
+                    ShowOn = 0.55f, ShowGap = 0.2f, AfterShow = 0.35f, AfterWrong = 1.4f, AfterRound = 1.2f,
                     ReplayIdle = 12f, CardGap = 1.25f, FlowTime = 0.7f,
                     BoardScale = 1.25f;                                   // cases agrandies le 22/12 : lisibles sur une télé vue de loin
         static readonly float[] Notes = { 1f, 1.26f, 1.5f, 2f };             // do, mi, sol, do : une note par pierre
@@ -61,7 +62,7 @@ namespace Chameleo.Level01
         readonly List<Renderer> gems = new List<Renderer>();
         Transform board;
         LineRenderer flow;
-        float phaseAt, lastPress;
+        float phaseAt, lastPress, intro = IntroTime;
         int shownSteps;
         bool built;
 
@@ -73,10 +74,11 @@ namespace Chameleo.Level01
             if (State != Phase.Waiting) return;
             Build();
             Enter(Phase.Intro);
+            if (HumansPlay) intro += ReadTime;
             KeepVisible(true);                                                // aucun message ne cache les cases ni les pierres
             if (giant) giant.quietSnores = true;                              // ses « z » passeraient devant les cases
             foreach (var s in stones) if (s) s.Wake();
-            if (GroupCamera.Main && giant) GroupCamera.Main.Peek(giant.HeadPosition, IntroTime + ShowLength(0) + 0.6f, 0.55f);
+            if (GroupCamera.Main && giant) GroupCamera.Main.Peek(giant.HeadPosition, intro + ShowLength(0) + 0.6f, 0.55f);
             GroupCamera.Shake(0.12f, 0.6f);
             AudioManager.Play(Sfx.Rumble, giant ? giant.Core.position : transform.position);
             if (giant) FxFactory.Burst(FxKind.Dust, giant.transform.position, new Color(0.62f, 0.58f, 0.55f), 1.4f);
@@ -130,7 +132,7 @@ namespace Chameleo.Level01
             switch (State)
             {
                 case Phase.Intro:
-                    if (t >= IntroTime) StartShow();
+                    if (t >= intro) StartShow();
                     break;
                 case Phase.Showing:
                     Show(t);

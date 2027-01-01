@@ -191,6 +191,47 @@ namespace Chameleo.Tests
             Assert.IsFalse(label.isTextOverflowing, "tout le texte tient dans la carte");
         }
 
+        /// <summary>
+        /// La consigne est là dès l'arrivée, et au moins 30 s en tout : l'équipe avance (une manche gagnée) et un autre message passe, elle reste ou revient.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator M1_Palier7_la_consigne_arrive_tout_de_suite_et_reste_trente_secondes()
+        {
+            yield return Load();
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(Gardien, true);
+            var zone = (Palier5Gardien)dir.zones[Gardien];
+            var calea = ChameleonCharacter.Find(CharacterId.Calea);
+            calea.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
+            yield return TestKit.WaitUntil(() => zone.IsStarted, 5f);
+            float start = Time.time, first = -1f, shown = 0f, signs = -1f;
+            bool won = false, posted = false;
+            string text = null;
+            while (Time.time - start < 60f)
+            {
+                yield return null;
+                if (HUD.Current.HintShown) { if (first < 0f) { first = Time.time - start; text = HUD.Current.GetComponentsInChildren<TMPro.TMP_Text>().Select(x => x.text).FirstOrDefault(x => x.StartsWith("Retenez les signes")); } shown += Time.deltaTime; }
+                if (signs < 0f && zone.Memory.State == GuardianMemory.Phase.Showing) signs = Time.time - start;
+                if (!won && zone.Memory.State == GuardianMemory.Phase.Listening)
+                {
+                    won = true;
+                    float t0 = Time.time;
+                    for (int k = 0; k < 2; k++) yield return Step(calea, zone.Memory.stones[zone.Memory.Sequence[k]], zone.giant.HeadPosition);
+                    if (HUD.Current.HintShown) shown += Time.time - t0;
+                    Assert.AreEqual(1, zone.Memory.Round, "première manche gagnée");
+                    TestKit.Photo("Niveau01_palier7_consigne_arrivee");
+                }
+                if (!posted && shown > 15f) { posted = true; NotificationCenter.Post(NoticeKind.Info, "Un joueur arrive", null, "essai", 2.5f); }
+            }
+            Debug.Log($"M1_PALIER7_ARRIVEE consigne après {first:0.0} s, signes après {signs:0.0} s, affichée {shown:0} s en tout");
+            Assert.IsTrue(first >= 0f && first < 4f, $"consigne dès l'arrivée : {first:0.0} s");
+            Assert.IsNotNull(text, "elle dit la règle : retenir, puis marcher dans le même ordre");
+            Assert.Less(first, signs, "on lit avant que le gardien montre");
+            Assert.Greater(shown, 30f, "elle reste au moins trente secondes");
+            Assert.Less(shown, 46f, "puis elle s'en va");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator M1_Palier7_reveil_du_gardien_a_quatre_joueurs()
         {

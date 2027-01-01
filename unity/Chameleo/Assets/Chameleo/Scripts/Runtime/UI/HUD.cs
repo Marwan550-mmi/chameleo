@@ -517,12 +517,12 @@ namespace Chameleo
         }
 
         /// <summary>L'indice du palier (équipe bloquée) : petite carte « i » sur le côté. Faux si l'écran est pris : à redemander.</summary>
-        public bool ShowHint(string text)
+        public bool ShowHint(string text, float life = HintLife)
         {
             if (finished || string.IsNullOrEmpty(text) || AnnounceShowing || toasts.Count > 0) return false;
             Push(text, UIIcon.Info, UITheme.Info, HudForet.HintFont);
             toasts[0].hint = true;
-            toasts[0].dieAt = Time.unscaledTime + HintLife;
+            toasts[0].dieAt = Time.unscaledTime + life;
             AudioManager.PlayUI(Sfx.UiToast, 0.5f);
             return true;
         }

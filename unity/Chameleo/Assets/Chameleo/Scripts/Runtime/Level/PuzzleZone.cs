@@ -74,6 +74,9 @@ namespace Chameleo
         /// <summary>Indication contextuelle affichée à l'écran pour ce personnage (null = rien).</summary>
         public virtual string HintFor(ChameleonCharacter c) => null;
 
+        /// <summary>Consigne affichée dès l'arrivée et gardée <see cref="CaleaTutor.ArrivalLife"/> s, sans attendre que l'équipe soit bloquée (null = non).</summary>
+        public virtual string ArrivalHint => null;
+
         /// <summary>Vrai si le groupe semble bloqué et qu'un indice de Caléane aiderait.</summary>
         public virtual bool WantsReveal => false;
 

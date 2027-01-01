@@ -8,15 +8,18 @@ namespace Chameleo
     /// un seul par palier, et seulement si l'équipe est vraiment bloquée : aucun progrès depuis <see cref="StuckDelay"/> secondes.
     /// Progrès : un caméléon avance plus loin qu'avant, une étape de l'épreuve est franchie, la consigne change. L'indice s'en va
     /// seul, ou dès que l'équipe avance. Toujours bloquée plus tard : les pistes du décor brillent, sans texte.
+    /// Exception : une consigne d'arrivée (<see cref="PuzzleZone.ArrivalHint"/>, l'épreuve du gardien) s'affiche tout de suite et reste.
     /// </summary>
     public class CaleaTutor : MonoBehaviour
     {
         public const float StuckDelay = 45f, GlowDelay = 75f;
+        /// <summary>Temps d'affichage total d'une consigne d'arrivée (s) ; un autre message peut la couper, elle revient ensuite.</summary>
+        public const float ArrivalLife = 35f;
         const float CheckEvery = 0.4f, StepForward = 2f, GlowTime = 5f;
 
         readonly Dictionary<CharacterId, float> farthest = new Dictionary<CharacterId, float>();
         PuzzleZone zone;
-        float progressAt, next;
+        float progressAt, next, arrivalLeft, lastCheck;
         int bestStep;
         bool given, glowed;
 
@@ -37,7 +40,17 @@ namespace Chameleo
         void Progress()
         {
             progressAt = Time.time;
-            if (HUD.Current) HUD.Current.HideHint();
+            if (HUD.Current && !Arriving) HUD.Current.HideHint();
+        }
+
+        bool Arriving => zone && arrivalLeft > 0f && !string.IsNullOrEmpty(zone.ArrivalHint);
+
+        void Arrival(float elapsed)
+        {
+            if (!Arriving || !HUD.Current) return;
+            progressAt = Time.time;                                              // « bloquée » se compte une fois la consigne partie
+            if (HUD.Current.HintShown) arrivalLeft -= elapsed;
+            else HUD.Current.ShowHint(CaleaGuide.Address(null, zone.ArrivalHint), arrivalLeft);
         }
 
         void Update()
@@ -45,12 +58,15 @@ namespace Chameleo
             if (TrailerCamera.Active) { progressAt += Time.deltaTime; return; }      // présentation filmée : personne ne peut avancer
             if (Time.time < next) return;
             next = Time.time + CheckEvery;
+            float elapsed = Time.time - lastCheck;
+            lastCheck = Time.time;
             var dir = LevelDirector.Current;
             var current = dir ? dir.CurrentZone : null;
             if (!current || dir.LevelFinished || PauseMenu.Paused) return;
             if (current != zone) Enter(current);
             if (Advanced()) Progress();
             if (zone.IsComplete) return;
+            Arrival(elapsed);
             if (!given && StuckFor > StuckDelay && HUD.Current && HUD.Current.ShowHint(HintText())) { given = true; Given++; }
             if (!glowed && StuckFor > GlowDelay) { glowed = true; Glow(); }
         }
@@ -59,6 +75,7 @@ namespace Chameleo
         {
             zone = z;
             given = glowed = false;
+            arrivalLeft = ArrivalLife;
             farthest.Clear();
             bestStep = StepOf(z);
             Progress();

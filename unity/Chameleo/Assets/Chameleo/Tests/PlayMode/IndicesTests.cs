@@ -120,7 +120,8 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(2f);
             Assert.IsFalse(Tutor.GivenHere, "palier suivant : remis à zéro");
             foreach (var c in ChameleonCharacter.All) c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Phone));
-            yield return TestKit.WaitUntil(() => HUD.Current.HintShown, 90f);
+            // le gardien a sa consigne d'arrivée (35 s) ; l'indice d'équipe bloquée vient après, une fois
+            yield return TestKit.WaitUntil(() => Tutor.Given == 2, 150f);
             Time.timeScale = 1f;
             Assert.AreEqual(2, Tutor.Given, "un indice pour ce palier aussi");
             ObjectiveTracker.Refine(Map1, dir.CurrentZone.index, "Étape franchie (test)");

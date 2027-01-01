@@ -110,6 +110,9 @@ namespace Chameleo.Level01
 
         // ------------------------------------------------------------------ indications (télé) : une seule, courte, au bon moment
 
+        /// <summary>Demandé par Radouan (01/01/2027) : on sait quoi faire en arrivant devant le gardien, et la consigne reste le temps de jouer.</summary>
+        public override string ArrivalHint => !IsOpen && Memory && !Memory.IsSolved && GuardianMemory.HumansPlay ? ObjectiveTracker.Text.instruction : null;
+
         public override string HintFor(ChameleonCharacter c)
         {
             var memory = Memory;
