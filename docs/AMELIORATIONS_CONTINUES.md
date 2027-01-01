@@ -1134,3 +1134,5 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 - **Console** : trois lignes du menu demandaient des points de suspension absents de la police ; elles sont coupées net.
 - **Bots, map 2, palier 3** : un bot posé un peu court sur l'autre rive reprenait la traversée depuis le début, sans fin (jusqu'à 260 s). Il marche maintenant vers la sortie : 28 s.
 - **Tests, nuit du 31/12 au 01/01** : tous les groupes des maps 1 à 3 réussis. Un test instable, sans lien avec ces changements : `SerpentsTests.Joueurs_simules("fonceur")` compte entre 1 et 10 renvois selon les parties et en exige plus d'un.
+- **Map 3, lumière au sol (01/01/2027)** : Unity n'éclaire un objet qu'avec quatre lumières et le sol n'en est qu'un : lanternes et cristaux ne s'y voyaient pas. `LumierePoseeBuilder` pose leur lumière sur le sol ; `SemisBuilder` ajoute petits cristaux, galets et champignons, sans collision ; chaque salle a sa teinte de paroi. **Après une reconstruction de la map 3, lancer `LumierePoseeBuilder.Habiller`** (`HabillageMap3Tests` le rappelle).
+- **Map 3, palier 4** : le pouvoir de Caléa éclaire maintenant le sol du sentier.

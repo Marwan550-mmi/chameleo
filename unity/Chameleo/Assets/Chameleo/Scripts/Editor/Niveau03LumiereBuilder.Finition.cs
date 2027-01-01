@@ -18,6 +18,7 @@ namespace Chameleo.EditorTools
         {
             Tune("M_Flaque_Bord", new Color(0.1f, 0.13f, 0.22f), 0f, 0.55f);
             Moss();
+            Walls();
             foreach (var floor in mats.Where(m => m.Value && m.Key.StartsWith("M_Sol_Grotte_Z") && m.Key.EndsWith("_Clair")).ToList())
             {
                 if (!mats.TryGetValue(floor.Key.Replace("_Clair", ""), out var dark) || !dark) continue;
@@ -46,6 +47,22 @@ namespace Chameleo.EditorTools
             {
                 Paint("M_Sol_Grotte_Fondu_Z4_" + i, Color.Lerp(before, moss, i / 7f));
                 Paint("M_Sol_Grotte_Fondu_Z5_" + i, Color.Lerp(moss, after, i / 7f));
+            }
+        }
+
+        /// <summary>
+        /// Parois : toutes tiraient vers le même bleu nuit, sans relief. Chaque salle garde sa teinte, plus claire et plus franche, un cran sous
+        /// celle de son sol pour que le chemin reste ce qu'on voit d'abord. Valeurs fixes : relancer ne fait pas dériver la couleur.
+        /// </summary>
+        internal static void Walls()
+        {
+            var tints = new[] { "#4A5880", "#604268", "#2E5C66", "#383C74", "#3A6152", "#63393F", "#565A86" };
+            for (int i = 0; i < tints.Length; i++)
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>($"{ArtDir}/Materials/M_Roche_Z{i + 1}.mat");
+                if (!m) continue;
+                m.SetColor("_BaseColor", Hex(tints[i]));
+                EditorUtility.SetDirty(m);
             }
         }
 

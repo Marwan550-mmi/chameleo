@@ -24,6 +24,10 @@ namespace Chameleo.Level03
 
         const float Reached = 1.3f, LightEvery = 1.6f, WaveSpeed = 14f, LightSize = 0.2f;
         public Transform[] route = new Transform[0];
+        /// <summary>Lumière posée sur le sentier (voir LumierePoseeBuilder) : invisible tant qu'il dort.</summary>
+        public Renderer[] pathGlow = new Renderer[0];
+        static readonly int Force = Shader.PropertyToID("_Force");
+        MaterialPropertyBlock glowBlock;
         readonly Dictionary<ChameleonCharacter, int> progress = new Dictionary<ChameleonCharacter, int>();
 
         class Guide { public Transform t; public Renderer r; public Vector3 at; public float onAt; }
@@ -73,6 +77,14 @@ namespace Chameleo.Level03
             if (Mathf.Approximately(k, shownLight)) return;
             shownLight = k;
             float level = Mathf.Lerp(Asleep, 1f, k);
+            glowBlock ??= new MaterialPropertyBlock();
+            foreach (var r in pathGlow)
+            {
+                if (!r) continue;
+                r.enabled = k > 0f;
+                glowBlock.SetFloat(Force, r.sharedMaterial.GetFloat(Force) * k);
+                r.SetPropertyBlock(glowBlock);
+            }
             foreach (var d in decor)
             {
                 if (!d.r) continue;
