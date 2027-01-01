@@ -1149,7 +1149,7 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 7. Parties entières jouées par des bots sur les maps 1, 2 et 3 : finies, sans blocage. Tests des maps touchées réussis.
 8. Reste à voir dans un build : images par seconde dans Chrome, ombrage de contact, poids du jeu.
 9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Map 1 jouée en entier de la même façon : réussie en 6 min 45, aucune erreur. Voir les tableaux plus bas. Map 2 : paliers 1 et 2 joués, deux défauts de rivière corrigés ; reste paliers 3 à 7.
-10. À décider : eaux des maps 1 et 2 (essais en photo faits, rien d'appliqué).
+10. Eaux des maps 1 et 2 : appliquées dans la journée, avec l'accord de Radouan.
 
 ### Map 3 au clavier, palier par palier (01/01, 4 h)
 | Palier | Chute volontaire | Consigne | À noter |
@@ -1178,3 +1178,26 @@ Vu au clavier : tombé dans l'étang, le courant emporte le joueur derrière les
 
 Même défaut au palier 2 (22 s dans l'eau, puis les bots se coinçaient à tour de rôle derrière les rochers, 70 s en tout). Corrigé : les bots n'y courent plus, chacun revient seul. Mesuré sur la vraie map : toute l'équipe au sec en 8 à 12 s.
 Code commun aux quatre maps touché cette nuit, à savoir avant une fusion : estompage du décor (`OcclusionFader`, `M_Estompage`), langue (`TongueAbility`), rivières (`WaterVolume`), secours des bots (`BotBrain`).
+
+## Journée du 01/01/2027
+- **Épreuve du gardien, map 1** (demande de Radouan) : la consigne s'affiche dès l'arrivée et reste 35 s en tout, même si l'équipe avance ; un autre message la coupe un instant, puis elle revient. Le gardien attend 2 s de plus avant ses signes. Réglages : `PuzzleZone.ArrivalHint`, `CaleaTutor.ArrivalLife`.
+- **Cascades de la map 1** : l'eau sort d'une ouverture creusée dans la roche, même largeur du haut en bas, écume au pied (`Niveau01Builder.RetouchFalls`, à relancer après une reconstruction).
+- **Eau turquoise** : rivière de la map 1, vallée de la map 2 (`EauTurquoise`).
+- **Map 3, arrivées** : une lumière douce là où l'équipe se pose dans le noir, surtout au bout du pont vivant (`LumierePoseeBuilder.Welcome`).
+- **Bulles** : une phrase d'ambiance n'efface plus un avertissement et ne se pose plus devant un panneau.
+- **Notes sévères de la map 3**, après corrections : palier 1 : 8 ; 2 : 8 ; 3 : 7,5 (parois encore sombres) ; 4 : 7,5 (ravin autour du sentier très sombre, voulu pour l'énigme) ; 5 : 8 ; 6 : 7,5 (ombre d'une colonne sur l'arrivée, éclaircie) ; finale : 7,5 (colonnes sombres au premier plan). Les « 8 partout » de la nuit étaient trop généreux.
+- **Tests** : tous les groupes des maps 1 à 3, de l'interface et du code commun réussis. Instable et laissé tel quel : `Panneau_utile_pendant_son_palier`, map 1, palier 4 (panneau dégagé de 56 à 71 % du temps selon les bots, seuil 60 %).
+
+### Note pour Marwan : code commun changé depuis `main` (3e2d6de)
+Aucun fichier de la map 4 n'est modifié ; ses 24 tests passent.
+
+| Fichier | Ce qui change | Effet sur la map 4 |
+|---|---|---|
+| `OcclusionFader`, `M_Estompage` | décor estompé sans voile pâle, moins de mémoire | même rendu d'estompage que les autres maps |
+| `TongueAbility`, `TonguePrompt` | la langue attrape l'anneau annoncé | à essayer sur tes lianes |
+| `WaterVolume` | retour à la berge au bout du courant | aucun : pas de rivière à courant |
+| `BotBrain` | les bots ne courent plus dans un courant | aucun constaté |
+| `DialogueDirector`, `WorldBubble`, `TrailSign` | bulles qui respectent avertissements et panneaux | oui, même règle |
+| `CaleaTutor`, `PuzzleZone.ArrivalHint` | consigne d'arrivée, vide par défaut | aucun tant que tu ne l'utilises pas |
+| `Data/Calea.asset` | portée 9 m, durée 6 s | oui, voir la note du 31/12 |
+| `QualiteImage`, `ShaderWarmup` | image qui s'allège si le jeu ralentit, effets préparés | à vérifier dans un build |
