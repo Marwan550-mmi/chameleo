@@ -94,6 +94,7 @@ namespace Chameleo.EditorTools
             if (old) Object.DestroyImmediate(old);
             var floor = new List<(Vector3 a, Vector3 b, Vector3 c, float gain)>();
             var sources = Calm(Sources(floor));
+            Welcome(sources);
             int buried = Unbury(floor);
             Blend(floor);
             var mat = AssetDatabase.LoadAssetAtPath<Material>(MatPath);
@@ -181,6 +182,26 @@ namespace Chameleo.EditorTools
             path.pathGlow = glow.GetComponentsInChildren<Renderer>();
             foreach (var r in path.pathGlow) r.enabled = false;
             EditorUtility.SetDirty(path);
+        }
+
+        /// <summary>
+        /// Départ et sortie de chaque palier : l'équipe ne se pose jamais dans le noir (au bout du pont vivant, l'ombre d'une colonne couvrait
+        /// toute l'arrivée). Là où il fait sombre, une nappe douce, à la couleur pâlie du cristal le plus proche.
+        /// </summary>
+        static void Welcome(List<Source> all)
+        {
+            const float wide = 8f, enough = 0.9f;
+            foreach (var z in Object.FindObjectsByType<PuzzleZone>(FindObjectsSortMode.None).OrderBy(z => z.index))
+                foreach (var spot in new[] { z.checkpoint && z.checkpoint.points.Length > 0 ? z.checkpoint.points[0] : null, z.exitPoint })
+                {
+                    if (!spot || all.Count == 0) continue;
+                    var at = new Vector3(0f, spot.position.y + 0.5f, spot.position.z - (spot == z.exitPoint ? 3.5f : 0f));
+                    float lit = all.Sum(s => { float k = Mathf.Clamp01(1f - (s.at - at).sqrMagnitude / (s.radius * s.radius)); return k * k * s.power; });
+                    if (lit >= enough) continue;
+                    Color.RGBToHSV(all.OrderBy(s => (s.at - at).sqrMagnitude).First().color, out float h, out float sat, out _);
+                    all.Add(new Source { at = at, color = Color.HSVToRGB(h, sat * 0.5f, 1f), radius = wide, power = 2.6f - lit });
+                    Debug.Log($"NIVEAU03L_ACCUEIL palier {z.index} {spot.name} {at} : {lit:0.00} avant");
+                }
         }
 
         /// <summary>Plusieurs sources serrées ne s'additionnent pas jusqu'au blanc : chacune baisse selon ses voisines.</summary>
