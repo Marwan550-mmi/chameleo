@@ -25,9 +25,20 @@ namespace Chameleo.EditorTools
         {
             QualiteNavigateur.Regler();
             Niveau03LumiereBuilder.Walls();
+            HideBuriedSlabs();
             SemisBuilder.SowCave();
             FonduSolBuilder.Poser();
             Poser();
+        }
+
+        /// <summary>Arène finale : ces dalles plates sont enterrées sous le plateau et le perçaient par éclats pâles. Cachées, les collisions ne changent pas.</summary>
+        static void HideBuriedSlabs()
+        {
+            var scene = EditorSceneManager.OpenScene(Niveau03LumiereBuilder.ScenePath, OpenSceneMode.Single);
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (r.name == "Z5_Dallage") { r.enabled = false; EditorUtility.SetDirty(r); }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
         }
 
         [MenuItem("Chaméléo/3 e. Map 3 : poser la lumière sur le sol")]
@@ -38,6 +49,7 @@ namespace Chameleo.EditorTools
             if (old) Object.DestroyImmediate(old);
             var floor = new List<(Vector3 a, Vector3 b, Vector3 c, float gain)>();
             var sources = Calm(Sources(floor));
+            int buried = Unbury(floor);
             Blend(floor);
             var mat = AssetDatabase.LoadAssetAtPath<Material>(MatPath);
             if (!mat) AssetDatabase.CreateAsset(mat = new Material(Shader.Find("Chameleo/Lumiere Posee")), MatPath);
@@ -48,7 +60,7 @@ namespace Chameleo.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log($"NIVEAU03L_LUMIERE {sources.Count} sources, {floor.Count} triangles de sol, {vertices} sommets, {root.childCount} morceaux");
+            Debug.Log($"NIVEAU03L_LUMIERE {sources.Count} sources, {floor.Count} triangles de sol ({buried} recouverts, ignorés), {vertices} sommets, {root.childCount} morceaux");
         }
 
         /// <summary>Copie le sol autour de chaque source, une géométrie par carré de 24 m. Renvoie le nombre de sommets.</summary>
@@ -134,8 +146,8 @@ namespace Chameleo.EditorTools
         }).ToList();
 
         /// <summary>
-        /// Le sol est une mosaïque de morceaux clairs et sombres : un morceau clair qui touche le sol reçoit la même lumière que lui, sinon son
-        /// contour se découpe. Le dessus des dalles surélevées, clair aussi mais isolé, garde une lumière faible : il brûlerait.
+        /// Le sol est une mosaïque de morceaux clairs et sombres : un morceau clair (force négative en entrée) qui touche le sol gagne autant de
+        /// lumière que lui, sinon son contour se découpe. Le dessus des dalles surélevées, clair aussi mais isolé, garde une lumière faible : il brûlerait.
         /// </summary>
         static void Blend(List<(Vector3 a, Vector3 b, Vector3 c, float gain)> all)
         {
@@ -167,12 +179,56 @@ namespace Chameleo.EditorTools
                 for (int i = 0; i < all.Count; i++)
                 {
                     var t = all[i];
-                    if (t.gain != PaleGain || !(Meets(t.a) || Meets(t.b) || Meets(t.c))) continue;
-                    all[i] = t = (t.a, t.b, t.c, 1f);
+                    if (t.gain >= 0f || !(Meets(t.a) || Meets(t.b) || Meets(t.c))) continue;
+                    all[i] = t = (t.a, t.b, t.c, -t.gain);
                     Learn(t);
                     again = true;
                 }
             }
+            for (int i = 0; i < all.Count; i++) if (all[i].gain < 0f) all[i] = (all[i].a, all[i].b, all[i].c, PaleGain);
+        }
+
+        /// <summary>
+        /// Enlève le sol recouvert par un autre (sous le chemin, ou anciennes dalles enterrées dans l'arène) : dessinée juste devant le sol,
+        /// sa lumière ressortait au travers. Renvoie le nombre de triangles enlevés.
+        /// </summary>
+        static int Unbury(List<(Vector3 a, Vector3 b, Vector3 c, float gain)> all)
+        {
+            const float cell = 1f;
+            var grid = new Dictionary<(int, int), List<(Vector3 a, Vector3 b, Vector3 c)>>();
+            foreach (var t in all)
+                for (int x = Mathf.FloorToInt(Mathf.Min(t.a.x, t.b.x, t.c.x) / cell); x <= Mathf.FloorToInt(Mathf.Max(t.a.x, t.b.x, t.c.x) / cell); x++)
+                    for (int z = Mathf.FloorToInt(Mathf.Min(t.a.z, t.b.z, t.c.z) / cell); z <= Mathf.FloorToInt(Mathf.Max(t.a.z, t.b.z, t.c.z) / cell); z++)
+                    {
+                        if (!grid.TryGetValue((x, z), out var list)) grid[(x, z)] = list = new List<(Vector3, Vector3, Vector3)>();
+                        list.Add((t.a, t.b, t.c));
+                    }
+            bool Covered(Vector3 p)
+            {
+                if (!grid.TryGetValue((Mathf.FloorToInt(p.x / cell), Mathf.FloorToInt(p.z / cell)), out var list)) return false;
+                foreach (var (a, b, c) in list)
+                {
+                    float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                    if (Mathf.Abs(d) < 1e-6f) continue;
+                    float u = ((b.z - c.z) * (p.x - c.x) + (c.x - b.x) * (p.z - c.z)) / d, v = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / d;
+                    if (u < 0f || v < 0f || u + v > 1f) continue;
+                    float h = a.y * u + b.y * v + c.y * (1f - u - v) - p.y;
+                    if (h > 0.004f && h < 0.6f) return true;
+                }
+                return false;
+            }
+            return all.RemoveAll(t =>
+            {
+                var m = (t.a + t.b + t.c) / 3f;
+                return Covered(m) && Covered(Vector3.Lerp(t.a, m, 0.1f)) && Covered(Vector3.Lerp(t.b, m, 0.1f)) && Covered(Vector3.Lerp(t.c, m, 0.1f));
+            });
+        }
+
+        /// <summary>Un sol clair renvoie plus de lumière : part à lui donner pour qu'il gagne autant que le sol sombre de la même salle.</summary>
+        static float Share(Material pale)
+        {
+            var dark = AssetDatabase.LoadAssetAtPath<Material>($"{Art}/Materials/{pale.name.Replace("_Clair", "")}.mat");
+            return dark ? Mathf.Clamp(dark.GetColor("_BaseColor").linear.grayscale / pale.GetColor("_BaseColor").linear.grayscale, 0.2f, 0.99f) : 0.6f;
         }
 
         static bool Touches((Vector3 a, Vector3 b, Vector3 c, float gain) t, Source s)
@@ -190,7 +246,7 @@ namespace Chameleo.EditorTools
                 if (l.type == LightType.Point && (l.name.Contains("Lanterne") || l.name.Contains("Socle")))
                     list.Add(new Source { at = l.transform.position + Vector3.down * 0.8f, color = l.color, radius = 6f, power = l.name.Contains("Lanterne") ? 2.4f : 1.2f });
             var glow = new Dictionary<(int, int, int, string), (Vector3 sum, Vector3 low, int n, Color color)>();
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.enabled))
             {
                 var mesh = r.GetComponent<MeshFilter>()?.sharedMesh;
                 if (!mesh || r.GetComponentInParent<PuzzleZone>()) continue;             // les mécanismes gardent leur propre lueur
@@ -211,7 +267,7 @@ namespace Chameleo.EditorTools
                         for (int i = 0; i < t.Length; i += 3)
                         {
                             Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]], n = Vector3.Cross(b - a, c - a);
-                            if (n.y > 0.4f * n.magnitude) floor.Add((a, b, c, mat.name.Contains("Clair") ? PaleGain : mat.name.Contains("Voie") ? WayGain : 1f));
+                            if (n.y > 0.4f * n.magnitude) floor.Add((a, b, c, mat.name.Contains("Clair") ? -Share(mat) : mat.name.Contains("Voie") ? WayGain : 1f));
                         }
                     if (!shines) continue;
                     var tint = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white;

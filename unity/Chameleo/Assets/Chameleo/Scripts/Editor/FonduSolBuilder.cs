@@ -22,7 +22,7 @@ namespace Chameleo.EditorTools
             var old = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
             if (old) Object.DestroyImmediate(old);
             var faces = new Dictionary<Material, List<Vector3[]>>();
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.enabled))
             {
                 var mesh = r.GetComponent<MeshFilter>()?.sharedMesh;
                 if (!mesh) continue;

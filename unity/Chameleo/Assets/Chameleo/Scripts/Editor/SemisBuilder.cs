@@ -196,7 +196,7 @@ namespace Chameleo.EditorTools
             string zone = z >= 0 ? mat.Substring(z + 1, 2) : "Z1";
             float clump = Mathf.PerlinNoise(p.x * 0.24f + 15f, p.z * 0.24f + 60f);
             bool edge = Walls(solid, p);
-            if (edge && clump > 0.42f && R() < 0.3f)
+            if (edge && clump > 0.42f && R() < (zone == "Z7" ? 0.06f : 0.3f))          // arène finale : on y court, peu de détail
             {
                 int shards = rng.Next(3, 6);
                 var b = In(bag, p, "M_Cristal_" + zone);
