@@ -58,6 +58,26 @@ namespace Chameleo.Tests
             return Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
         }
 
+        /// <summary>Une phrase d'ambiance ne se pose pas devant un panneau (vu le 01/01/2027, map 3, palier 3).</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator Map3_un_bavardage_ne_couvre_pas_le_panneau()
+        {
+            yield return Load("Niveau03_GrottesLumiere");
+            var dir = LevelDirector.Current;
+            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;
+            dir.JumpToZone(2, true);
+            yield return TestKit.Wait(4f);
+            var sign = dir.zones[2].GetComponentInChildren<TrailSign>();
+            var near = ChameleonCharacter.Find(CharacterId.Caleo);
+            var far = ChameleonCharacter.Find(CharacterId.Caleane);
+            near.Teleport(sign.transform.position + Vector3.right * 1.2f + Vector3.back * 1.2f + Vector3.up * 0.1f, Quaternion.identity);
+            far.Teleport(sign.transform.position + Vector3.right * 7f + Vector3.up * 0.1f, Quaternion.identity);
+            yield return TestKit.Wait(0.5f);
+            Assert.IsTrue(TrailSign.BubbleWouldHide(near), "à côté du panneau : sa bulle le couvrirait");
+            Assert.IsFalse(TrailSign.BubbleWouldHide(far), "plus loin : il peut parler");
+            Assert.IsFalse(DialogueDirector.Request(near, DialogueMoment.Encourage), "il se tait");
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator Panneaux_lisibles_et_entiers_en_1080p(
             [Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere")] string scene)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace Chameleo
         [Tooltip("Agrandit la planchette et son texte (1 : taille d'origine), pour qu'il se lise depuis le canapé")] [Min(0.5f)] public float size = 1f;
         [Tooltip("La planchette se replie sur son poteau tant qu'un caméléon passe derrière elle à l'écran")] public bool stepsAside;
         const float Margin = 28f, ComeBack = 0.25f, FoldSpeed = 11f, Folded = 0.02f;   // px à 1080p, s, par s, part de la taille
+        static readonly List<TrailSign> Standing = new List<TrailSign>();
         bool built;
         Transform board;
         float open = 1f, busyAt = -10f;
@@ -45,6 +47,27 @@ namespace Chameleo
         }
 
         void Start() => Build();
+        void OnEnable() => Standing.Add(this);
+        void OnDisable() => Standing.Remove(this);
+
+        /// <summary>Une bulle au-dessus de ce caméléon couvrirait-elle un panneau ? (vu le 01/01/2027, map 3 : « Utilise ta langue » à moitié caché)</summary>
+        public static bool BubbleWouldHide(ChameleonCharacter c)
+        {
+            const float halfBubble = 175f, tall = 90f;                // px à 1080p
+            var cam = Camera.main;
+            if (!cam || !c) return false;
+            float k = Screen.height / 1080f;
+            Vector3 head = cam.WorldToScreenPoint(c.transform.position + Vector3.up * 1.9f);
+            foreach (var s in Standing)
+            {
+                if (!s.board) continue;
+                Vector3 at = cam.WorldToScreenPoint(s.board.position), edge = cam.WorldToScreenPoint(s.board.position + cam.transform.right * (BoardWidth * 0.5f * s.size));
+                if (at.z <= 0f || at.x < 0f || at.x > Screen.width || at.y < 0f || at.y > Screen.height) continue;
+                float half = Mathf.Abs(edge.x - at.x);
+                if (Mathf.Abs(at.x - head.x) < half + halfBubble * k && Mathf.Abs(at.y - head.y) < half * 0.5f + tall * k) return true;
+            }
+            return false;
+        }
 
         void LateUpdate()
         {
