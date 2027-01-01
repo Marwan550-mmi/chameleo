@@ -77,7 +77,7 @@ namespace Chameleo.EditorTools
         }
 
         /// <summary>Remplace la forme d'une chute par un ruban calculé dans le repère du monde.</summary>
-        static void Fall(Transform piece, string name, Vector3[] path, Vector3 side, Func<float, float> half, float volume, Material material)
+        internal static void Fall(Transform piece, string name, Vector3[] path, Vector3 side, Func<float, float> half, float volume, Material material)
         {
             if (!piece) return;
             piece.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -86,7 +86,7 @@ namespace Chameleo.EditorTools
             Dress(piece, SaveMesh(Ribbon(path, side, half, volume), name), material);
         }
 
-        static void Dress(Transform piece, Mesh mesh, Material material)
+        internal static void Dress(Transform piece, Mesh mesh, Material material)
         {
             piece.GetComponent<MeshFilter>().sharedMesh = mesh;
             var r = piece.GetComponent<MeshRenderer>();

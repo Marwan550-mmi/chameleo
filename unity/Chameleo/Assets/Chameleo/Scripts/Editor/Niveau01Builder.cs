@@ -74,6 +74,7 @@ namespace Chameleo.EditorTools
             CollapseFootbridge(env);                                  // le gué invisible remplace la passerelle du ruisseau
             FinishEnvironment(env);
             PlaceStreams();                                           // ruisseaux colorés, sources et petites cascades (décor seul)
+            PlaceFalls(env.GetComponentsInChildren<Transform>(true).Concat(level.GetComponentsInChildren<Transform>(true)).Distinct().ToList());
             Physics.SyncTransforms();
             reflectionRoots = new[] { env, interGo };
             var check = I("INT_Z1_Plateforme_Bleu");
@@ -207,6 +208,7 @@ namespace Chameleo.EditorTools
                 else if (kv.Key.StartsWith("M_Fleur") || kv.Key == "M_Champignon_Rouge") m.SetFloat("_Smoothness", 0.3f);
                 EditorUtility.SetDirty(m);
             }
+            EauTurquoise.Poser(mats, false);
             foreach (var r in level.GetComponentsInChildren<Renderer>(true))
                 if (r.sharedMaterials.Any(x => x && x.name == "M_Brume_Rayon"))
                 {
