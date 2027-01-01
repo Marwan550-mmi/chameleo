@@ -62,6 +62,16 @@ namespace Chameleo
                 new Step("L'ascension", "Montez tous sur le lotus !", "Vous voilà au sommet de l'Arbre-Mère !"),
                 new Step("La Couronne", "Réunissez-vous autour de la graine de lumière !", ""),
             },
+            ["Niveau04_Archipel"] = new[]
+            {
+                new Step("Le souffle du moulin", "Libérez le moulin, puis envolez-vous !", "Le vent s'est levé !"),
+                new Step("L'île penchée", "Courez tous du côté du vent !", "L'île a tenu bon !"),
+                new Step("Le contrepoids", "Trois sur le plateau, Caléo lance les rochers !", "Tout le monde est en haut !"),
+                new Step("Les moutons de nuage", "Menez les petits nuages jusqu'à l'arche !", "Le pont de nuages est fini !"),
+                new Step("Les phares endormis", "Attrapez la foudre, rallumez les phares !", "Les phares brillent de nouveau !"),
+                new Step("Le grand vol", "Passez dans les anneaux qui portent votre signe !", "Vous avez traversé l'orage !"),
+                new Step("L'œil de l'orage", "Chacun tire la corde de sa couleur !", ""),
+            },
         };
 
         // ------------------------------------------------------------------ mondes
@@ -77,6 +87,7 @@ namespace Chameleo
             ["Niveau02_ChutesEmeraude"] = new World("Les chutes d'émeraude", "Rivières colorées, nénuphars et serpents.", UIIcon.Waves),
             ["Niveau03_GrottesLumiere"] = new World("Les grottes de cristal", "Dans le noir, les cristaux montrent le chemin.", UIIcon.Diamond),
             ["Niveau04_Canopee"] = new World("La canopée", "Remontez le ruisseau jusqu'à la Source.", UIIcon.Tree),
+            ["Niveau04_Archipel"] = new World("L'archipel des vents", "Réveillez le vent, chassez le grand orage.", UIIcon.MapTrifold),
             ["Salle_Temoin"] = new World("La clairière du gardien", "Un pont fragile, un serpent, une porte scellée.", UIIcon.Tree),
         };
 
@@ -86,6 +97,7 @@ namespace Chameleo
             ["Niveau02_ChutesEmeraude"] = "L'arc-en-ciel est de retour !",
             ["Niveau03_GrottesLumiere"] = "Tous les cristaux de la grotte se rallument !",
             ["Niveau04_Canopee"] = "La Source coule de nouveau !",
+            ["Niveau04_Archipel"] = "Le vent est libre, l'orage est parti !",
             ["Salle_Temoin"] = "Le cœur de la clairière brille à nouveau !",
         };
 

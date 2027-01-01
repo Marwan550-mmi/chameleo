@@ -29,6 +29,34 @@ namespace Chameleo.Level02
         public Transform southTakeoff, northLanding;
         public float safeMargin = 1.25f;
 
+        readonly Dictionary<ChameleonCharacter, int> reached = new Dictionary<ChameleonCharacter, int>();
+
+        protected override void Update()
+        {
+            base.Update();
+            if (!IsStarted || IsComplete) return;
+            foreach (var c in ChameleonCharacter.All)
+                if (c && !c.IsRespawning && c.State == CharacterState.Normal && c.Motor.IsGrounded) reached[c] = RockIndex(c);
+        }
+
+        /// <summary>
+        /// Tombé d'un rocher : on reprend sur celui d'avant, pas à la rive sud (tombé au dernier saut, on refaisait les huit, seul et hors de
+        /// l'image, pendant que les autres attendaient). Jamais sur un rocher déjà pris à deux, ni sous un poisson qui va sauter.
+        /// </summary>
+        public override bool TryResume(ChameleonCharacter c, out Vector3 spot)
+        {
+            spot = default;
+            if (!reached.TryGetValue(c, out int from) || from < 1) return false;
+            for (int i = from - 1; i >= 0; i--)
+            {
+                var f = i < fish.Length ? fish[i] : null;
+                if (rocks[i].Count > 1 || f && (f.IsJumping || !f.IsSuppressed && f.TimeToNextJump < 0.3f)) continue;       // occupé, le rocher fait fuir le poisson : seul un saut imminent compte
+                spot = rocks[i].Top + Vector3.up * 0.05f;
+                return true;
+            }
+            return false;
+        }
+
         int RockIndex(ChameleonCharacter c)
         {
             for (int i = rocks.Length - 1; i >= 0; i--) if (rocks[i].IsOn(c)) return i;

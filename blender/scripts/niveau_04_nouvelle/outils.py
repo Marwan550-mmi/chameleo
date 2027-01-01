@@ -83,9 +83,15 @@ def flush(collection, material_of, origin_of=None):
         me.polygons.foreach_get("loop_total", totals)
         poly = np.repeat(np.arange(len(totals)), totals)
         if mat != COL:
-            col = np.hstack([np.clip(C[poly], 0, 1), np.clip(W[loops], 0, 1)[:, None]])
+            face = C[poly]
+            if mat in (NUAGE, ORAGE):                                  # nuages : couleur fondue d'une face à l'autre
+                total, n = np.zeros((len(V), 3)), np.zeros(len(V))
+                np.add.at(total, loops, face)
+                np.add.at(n, loops, 1)
+                face = (total / np.maximum(n, 1)[:, None])[loops]
+            col = np.hstack([np.clip(face, 0, 1), np.clip(W[loops], 0, 1)[:, None]])
             me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER").data.foreach_set("color", col.ravel())
-        me.polygons.foreach_set("use_smooth", np.zeros(len(me.polygons), dtype=bool))
+        me.polygons.foreach_set("use_smooth", np.full(len(me.polygons), mat in (NUAGE, ORAGE)))
         ob = bpy.data.objects.new(chunk if mat == COL else f"{chunk}__{mat.split('_')[-1]}", me)
         ob.location = origin
         collection.objects.link(ob)

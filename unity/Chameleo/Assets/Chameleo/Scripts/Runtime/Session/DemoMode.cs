@@ -39,8 +39,7 @@ namespace Chameleo
             }
 #endif
             bool demo = System.Array.IndexOf(args, "-chameleo-demo") >= 0;
-            bool salle = string.Equals(Arg(args, "-chameleo-map"), MapCatalog.SalleKey, System.StringComparison.OrdinalIgnoreCase);
-            if (salle) MapCatalog.SelectSalle();                  // aussi en partie normale : « Jouer » ouvre alors la salle témoin
+            bool salle = MapCatalog.SelectExtra(Arg(args, "-chameleo-map"));      // aussi en partie normale : « Jouer » ouvre alors la map hors campagne
             bool perf = System.Array.IndexOf(args, "-chameleo-perf") >= 0;
 #if !UNITY_WEBGL
             if (demo || perf) PerfJournal.Install(demo || System.Array.IndexOf(args, "-chameleo-fps") >= 0);   // journal de performance (Player.log)
@@ -55,7 +54,7 @@ namespace Chameleo
             d.tour = Arg(args, "-chameleo-visite");
             d.human = Arg(args, "-chameleo-humain");
             float.TryParse(Arg(args, "-chameleo-pause-a") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.pauseAt);
-            if (salle) d.level = MapCatalog.Salle.scene;
+            if (salle) d.level = MapCatalog.Current.scene;
             else if (int.TryParse(Arg(args, "-chameleo-map"), out int map) && map >= 1 && map - 1 < MapCatalog.Maps.Length) { MapCatalog.Select(map - 1); d.level = MapCatalog.Current.scene; }
             int.TryParse(Arg(args, "-chameleo-palier") ?? "1", out d.palier);
             float.TryParse(Arg(args, "-chameleo-quitter") ?? "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d.quitAfter);

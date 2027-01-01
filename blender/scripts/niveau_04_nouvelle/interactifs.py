@@ -46,6 +46,33 @@ def stage2():
         put(n, DECOR, [(*p, 0.0) for p in a + b], [(k, sides + k, sides + (k + 1) % sides, (k + 1) % sides) for k in range(sides)], col, jitter=0.03)
     a = ring(x, y, 6.3, sides)
     put(n, DECOR, [(*p, 0.0) for p in a + out], [(k, sides + k, sides + (k + 1) % sides, (k + 1) % sides) for k in range(sides)], GRASS)
+    # rose des vents en mosaïque : quatre grandes pointes vers les fleurs, quatre petites entre elles
+    for k in range(8):
+        a, tip = math.pi / 4 * k, 3.0 if k % 2 == 0 else 2.15
+        lit, dim = (CORAL, lin("#b8453c")) if k % 2 == 0 else (lin("#a88fd0"), lin("#6f5a9a"))
+        hub, end = (x, y, 0.03), (x + math.cos(a) * tip, y + math.sin(a) * tip, 0.02)
+        for sg, col in ((1, lit), (-1, dim)):
+            e = a + sg * math.pi / 8
+            side = (x + math.cos(e) * 0.95, y + math.sin(e) * 0.95, 0.02)
+            put(n, DECOR, [hub, end, side], [(0, 1, 2) if sg > 0 else (0, 2, 1)], col, jitter=0.02)
+    put(n, DECOR, [(*q, 0.04) for q in ring(x, y, 0.52, 10)], [tuple(range(10))], GOLD)
+    for k in range(4):                                                 # volutes de vent peintes entre les fleurs
+        b0 = math.pi / 4 + math.pi / 2 * k
+        cx, cy = x + math.cos(b0) * 4.5, y + math.sin(b0) * 4.5
+        for arm in range(2):
+            pts = []
+            for j in range(19):
+                t = j / 18
+                b = b0 + math.pi * arm + t * 4.6
+                q = 0.16 + 0.8 * t
+                pts.append((cx + math.cos(b) * q, cy + math.sin(b) * q, 0.05 + 0.10 * math.sin(math.pi * min(1, t * 1.05))))
+            V = []
+            for j, (px, py, w) in enumerate(pts):
+                (ax, ay, _), (bx, by, _) = pts[max(j - 1, 0)], pts[min(j + 1, 18)]
+                ln = math.hypot(bx - ax, by - ay) or 1
+                nx, ny = -(by - ay) / ln * w * 0.5, (bx - ax) / ln * w * 0.5
+                V += [(px + nx, py + ny, 0.025), (px - nx, py - ny, 0.025)]
+            put(n, DECOR, V, [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(18)], CREAM * 0.95, jitter=0.0)
     for k in range(4):                                                 # quatre pétales : où se placer selon le vent
         a = math.pi / 2 * k
         cx, cy = x + math.cos(a) * 4.5, y + math.sin(a) * 4.5
@@ -55,6 +82,18 @@ def stage2():
             p = lambda t, q: (cx + math.cos(t) * q, cy + math.sin(t) * q, 0.05)
             put(m, LUEUR, [p(b, 0.3), p(b - 0.3, 0.85), p(b, 1.25), p(b + 0.3, 0.85)], [(0, 1, 2, 3)], CREAM, seed=j)
         put(m, LUEUR, [(*q, 0.06) for q in ring(cx, cy, 0.3, 8)], [tuple(range(8))], GOLD)
+    for k, deg in enumerate((18, 52, 74, 106, 128, 162)):               # fanions du bord : ils claquent dans le sens du vent
+        a = math.radians(deg)
+        flag(n, x + math.cos(a) * r * 0.965, y + math.sin(a) * r * 0.965, 0, 1.25, 20 + k, TEAM[k % 4], 0.95, 0.42)
+    for k in range(34):                                                # couronne d'herbes et de moulinets, hors des places de jeu
+        a = math.tau * (k + rng.uniform(-0.3, 0.3)) / 34
+        if abs(math.sin(2 * a)) < 0.3:
+            continue
+        px, py = x + math.cos(a) * r * rng.uniform(0.93, 0.975), y + math.sin(a) * r * rng.uniform(0.93, 0.975)
+        if k % 3 == 0:
+            pinwheel(n, px, py, 0, rng.uniform(0.17, 0.24), 60 + k)
+        else:
+            tuft(n, px, py, 0, rng.uniform(0.28, 0.45), 90 + k)
     # girouette au centre : mât fixe, flèche de toile qui tourne
     beam(n, (x, y, 0), (x, y, 2.5), 0.1, WOOD, 6)
     g = piece("INT_Girouette", (x, y, 2.5))
@@ -131,6 +170,9 @@ def stage3():
 
 
 def stage4():
+    gx, gy = P.GATE
+    v = piece("INT_Voute", (gx, gy, 10.9))                              # elle s'envole quand le pont est fini : rien ne cache la traversée
+    arch(v, gx, gy, 7, 4.6, 5.0, 44, accent=CALEANE, pillars=False)
     n = piece("INT_Mouton", (0, 0, 0))                                  # un mouton à l'origine : Unity en pose cinq
     wool, dim = lin("#fff8ec"), lin("#d9c4e0")
     puff(n, (0, 0, 0.72), 0.5, 11, wool, dim, count=7, squash=0.82, detail=1, spread=0.72)
@@ -148,7 +190,7 @@ def stage4():
 
 def stage5():
     for k, (x, y) in enumerate(P.LIGHTS):
-        h = 7 + (5.6 if k != 1 else 6.4)
+        h = 7 + (4.4 if k != 1 else 5.0)
         n = piece(f"INT_Lampe_{k + 1}", (x, y, h))
         lathe(n, x, y, h, [(0.62, 0), (0.78, 0.5), (0.62, 1.1)], 8, CREAM, mat=LUEUR)
         m = piece(f"INT_Toit_{k + 1}", (x, y, h))
@@ -229,7 +271,7 @@ def storm():
             t = 0.24 * k
             for lev in range(3):
                 s = r * (1.0 - 0.17 * lev)
-                puff(n, (x + rng.uniform(-5, 5), y, P.SEA + 3 + lev * r * 0.92 + 4 * k), s, 300 + 30 * k + i * 3 + lev, mix(lit, dim, t + 0.1 * (2 - lev)), mix(dim, deep, t + 0.2), ORAGE, 4, 0.78, 1, 0.85)
+                puff(n, (x + rng.uniform(-5, 5), y, P.SEA + 3 + lev * r * 0.92 + 4 * k), s, 300 + 30 * k + i * 3 + lev, mix(lit, dim, t + 0.1 * (2 - lev)), mix(dim, deep, t + 0.2), ORAGE, 4, 0.78, 3 if lev == 2 else 2, 0.85)
 
 
 def build_all():

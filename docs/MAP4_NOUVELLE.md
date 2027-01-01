@@ -78,3 +78,18 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 - **Nom** : « L'archipel des vents » est provisoire.
 - **Briques de la canopée réutilisées sans les modifier** : point de force, point caché, danger caché. Si Marwan les change, les
   tests de l'archipel le diront.
+
+## Où j'en suis (nuit du 01 au 02/01/2027)
+
+- **23 h 42** : les sept étapes se jouent de bout en bout. Partie entière par quatre bots : 255 s, aucune chute, aucun blocage.
+  Construction de la scène : méthode `ArchipelBuilder.Build` (20 s). Essais : `ArchipelTests`, `ArchipelJoueurTests`.
+- **0 h 30** : joueur simulé au clavier avec chacun des quatre caméléons. Deux blocages trouvés et corrigés :
+  - étape 3 : si Caléo lançait ses rochers trop tôt, le plateau partait à vide sans fin. Il attend maintenant ses passagers ;
+  - étape 4 : un mouton pouvait rester collé au bord. Les moutons s'écartent du vide, et l'arche finit par les appeler.
+- Images par seconde dans Unity, qualité du navigateur : 8,3 à 8,4 ms par image à chaque étape (16,7 ms suffisent pour 60 images).
+- Poids sur le disque : environ 5,5 Mo (limite : 12 Mo).
+- Musique : une harpe de vent fabriquée par le jeu, qui gagne un instrument à chaque île réveillée. Aucun fichier, aucun droit.
+
+### Ce qui reste
+- Départ d'un joueur en pleine étape, joueur distrait, chutes : essais écrits, à passer.
+- Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.

@@ -1232,18 +1232,18 @@ Liste écrite en relisant le code des sept paliers et de la finale (01/01, 20 h 
 | 2 | Caléon passe seul et laisse l'équipe derrière | il rouvre son dôme de l'autre côté | joué avec Caléon bot : il garde la cascade ouverte pour le retardataire |
 | 3 | tomber, puis lâcher la langue trop tôt | retour au bord en 2 à 3 s | joué |
 | 3 | deux joueurs visent le même anneau | les deux passent ou le second attend, sans rester suspendu | à jouer |
-| 3 | revenir en arrière une fois sur l'autre rive | les bots déjà passés n'y retournent pas | à jouer |
-| 4 | camouflage vide devant un serpent | repéré, renvoyé au départ ; le recoin du milieu reste sûr | à jouer |
+| 3 | revenir en arrière une fois sur l'autre rive | les bots déjà passés n'y retournent pas | joué : un joueur reposé sur l'autre rive gardait son tour et faisait attendre les bots ; corrigé, le tour est rendu dès qu'il se pose |
+| 4 | camouflage vide devant un serpent | repéré, renvoyé au départ ; le recoin du milieu reste sûr | joué : « Repéré ! », retour au départ, on repart |
 | 4 | changer de caméléon pendant le camouflage | l'ancien ne reste pas figé ni repéré à tort | à jouer |
 | 5 | Caléon traverse avant un autre joueur | **défaut trouvé à la lecture** : l'autre restait bloqué sans issue. Corrigé : il lâche la ligne et reste sur sa plaque | test |
 | 5 | changer de caméléon pendant que Caléon tient la ligne | le bot qui reprend Caléon garde la ligne tendue | à jouer |
-| 5 | sauter à côté de la ligne | bassin, puis retour au ponton | à jouer |
+| 5 | sauter à côté de la ligne | bassin, puis retour au ponton | joué : rattrapé à la langue par Caléa, puis traversée réussie |
 | 6 | sauter ou pousser vers le bord du lotus | la fleur frémit, personne ne tombe | test |
-| 6 | donner son pouvoir trop tôt ou dans le mauvais ordre | rien n'est perdu, la bonne couleur est encore demandée | à jouer |
+| 6 | donner son pouvoir trop tôt ou dans le mauvais ordre | rien n'est perdu, la bonne couleur est encore demandée | joué : « Rien à pousser ici », rien n'est perdu |
 | 6 | longer la rampe au lieu de la prendre | les bots laissent revenir après 3 s | corrigé, à rejouer dans un jeu à jour |
 | 7 | deux caméléons sur le même rocher, puis un troisième | les bots attendent à deux ; un joueur peut se serrer | à jouer |
 | 7 | rester sur un rocher pendant le saut du poisson | rocher occupé : pas de saut | test |
-| 7 | tomber entre le dernier rocher et la rive | repêché ou remis au dernier endroit sûr | à jouer |
+| 7 | tomber entre le dernier rocher et la rive | repêché ou remis au dernier endroit sûr | joué, **défaut trouvé** : on repartait de la rive sud et on refaisait les huit sauts seul. Corrigé : on reprend sur le rocher d'avant, avec un test |
 | Finale | arriver pendant qu'un ami réapparaît | la fête l'attend | à jouer |
 | Finale | changer de caméléon ou ouvrir la pause au moment où la fête part | pas de commande bloquée, l'écran de victoire arrive | joué pour la pause : la fête reprend, la victoire arrive ; changer de caméléon reste à jouer |
 

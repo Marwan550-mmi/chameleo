@@ -177,7 +177,9 @@ namespace Chameleo
             {
                 var pose = zone.checkpoint.GetPose((int)c.Id);
                 // reprise au dernier endroit sûr du palier, sauf règle collective ou bot bloqué sans chemin (il doit vraiment repartir)
-                if (zone.KeepsProgressOnFall && c.LastFallReason != BotBrain.NoPathReason && c.Trail.TryFind(pose.position, zone, out var spot))
+                if (c.LastFallReason != BotBrain.NoPathReason && zone.TryResume(c, out var own))
+                    pose.position = own;
+                else if (zone.KeepsProgressOnFall && c.LastFallReason != BotBrain.NoPathReason && c.Trail.TryFind(pose.position, zone, out var spot))
                     pose.position = spot;
                 else if (zone.RejoinsTeamOnFall && SafeTrail.TryBesideTeam(c, pose.position, zone, out var beside))
                     pose.position = beside;

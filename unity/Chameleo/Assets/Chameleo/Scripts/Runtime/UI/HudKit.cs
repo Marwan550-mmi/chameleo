@@ -83,7 +83,8 @@ namespace Chameleo
                 case "Niveau01_GrandeForet":
                 case "Niveau02_ChutesEmeraude": return Foret;
                 case "Niveau03_GrottesLumiere": return Cristal;
-                case "Niveau04_Canopee": return Canopee;
+                case "Niveau04_Canopee":
+                case "Niveau04_Archipel": return Canopee;
                 default: return null;
             }
         }

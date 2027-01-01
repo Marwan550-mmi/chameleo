@@ -90,6 +90,24 @@ def zone2():
     stone(c, -11.0, 48.5, 0.8, 1.0, 31)
 
 
+def gangway(y0, y1, x, z, width=2.2):
+    """Petite passerelle de planches, avec sa collision : elle relie une île à une pièce mobile sans la toucher."""
+    n = max(2, round((y1 - y0) / 0.42))
+    step = (y1 - y0) / n
+    for k in range(n):
+        box("Passerelles", (x, y0 + step * (k + 0.5), z - 0.06), (width + 0.16 * (k % 2), step * 0.86, 0.12), WOOD if k % 3 else CORAL_DIM)
+    for sg in (-1, 1):
+        beam("Passerelles", (x + sg * width * 0.42, y0 - 0.2, z - 0.17), (x + sg * width * 0.42, y1, z - 0.17), 0.08, WOOD_DIM, 4)
+    box("COL_Passerelles", (x, (y0 + y1) / 2, z - 0.14), (width, y1 - y0, 0.3), (1, 1, 1), mat=COL)
+
+
+def gangways():
+    lx, ly = P.LIFT
+    gangway(31.5, P.DISC[1] - P.DISC[2] - 0.06, 0.0, 0.02, 2.6)        # palier du vent -> île penchée
+    gangway(73.4, ly - 2.2, lx, 0.02)                                 # île de la Poulie -> plateau
+    gangway(ly + 2.2, 81.2, lx, 7.02)                                 # plateau -> pré des Moutons
+
+
 def zone3():
     """L'île de la Poulie : grande roue de pierre au bord, planches à bascule à droite."""
     way = [(0.0, 56.0), (0.0, 60.0), (-0.6, 65.0), (-2.2, 70.0), (-3.6, 74.6)]
@@ -115,13 +133,24 @@ def zone3():
         solid(sg * 6.6, 81.6, 7, 1.0, 2.5)
 
 
+def meadow(chunk, spots, z, seed, poly):
+    """Hautes herbes blondes : on s'y cache, elles s'écartent sous les pas."""
+    rng = rnd(seed)
+    for i, (x, y, r, n) in enumerate(spots):
+        for j in range(n):
+            a, d = rng.uniform(0, math.tau), r * math.sqrt(rng.random())
+            px, py = x + math.cos(a) * d, y + math.sin(a) * d
+            if inside(px, py, poly) and edge_dist(px, py, poly) > 0.5:
+                tuft(chunk, px, py, z, rng.uniform(0.75, 1.1), seed + 31 * i + j, None, 7)
+
+
 def zone4():
     """Le pré des Moutons : herbe claire, barrière basse, arche au bord du vide."""
     way = [(0.0, 82.0), (0.0, 86.0), (1.0, 92.0), (0.6, 98.0), (0.0, 103.0)]
     poly = isle("Z4", 42.0, [(band(way, 1.2, 43), PATH), (ring(0.2, 85.0, 2.0, 10), PATH_LIT), (ring(0.0, 101.0, 1.9, 10), PATH_LIT)], spikes=7)
     c = "Z4_Decor"
     gx, gy = P.GATE
-    arch(c, gx, gy, 7, 4.6, 5.0, 44, accent=CALEANE)
+    arch(c, gx, gy, 7, 4.6, 5.0, 44, crown=False)                        # la voûte est une pièce animée : elle s'envole
     for sg in (-1, 1):
         for k in range(4):
             x = sg * (3.6 + 1.9 * k)
@@ -140,18 +169,19 @@ def zone4():
     stone(c, -5.4, 86.0, 7, 0.6, 50)
     lantern(c, 2.8, 84.0, 7, 2.3)
     avoid = [(x, y, 1.5) for x, y in way] + [(0.2, 85, 2.2), (0, 101, 2.2), (0.6, 89, 1.5), (0.8, 95, 1.5), (-3.7, 82, 2.0), (3.7, 82, 2.0), (-8.4, 99.6, 1.3)]
+    meadow("Z4_Plantes", [(8.2, 94.6, 2.3, 46), (-9.0, 96.4, 2.1, 40), (-6.8, 89.6, 1.7, 22), (5.2, 87.6, 1.5, 18), (-4.4, 98.4, 1.5, 16), (8.8, 90.4, 1.6, 18)], 7, 52, poly)
     scatter(poly, 7, 51, "Z4_Plantes", 150, avoid, flowers=0.45)
 
 
 def zone5():
     """Le plateau des Phares : cercle de pierre fendu par la foudre, trois phares autour."""
     x, y, r = P.RING
-    areas = [(band([(0, 113.5), (0, 118.0)], 1.3, 53), PATH), (ring(x, y, r + 0.9, 16), IVORY_DIM * 0.86), (ring(x, y, r, 16), lin("#b9a7b8")), (ring(x, y, 3.4, 12), lin("#a594ad")), (ring(x, y, 1.4, 8), lin("#cbb8c4")),
+    areas = [(band([(0, 113.5), (0, 118.0)], 1.3, 53), PATH), (ring(x, y, r + 0.9, 16), IVORY_DIM * 0.86), (ring(x, y, r, 16), lin("#8a78a0")), (ring(x, y, 3.9, 12), lin("#6a5a8c")), (ring(x, y, 1.5, 8), lin("#9c8ab4")),
              (band([(0, 129.0), (0, 131.0)], 1.0, 54), PATH)]
     poly = isle("Z5", 52.0, areas, spikes=7, patches=True)
     c = "Z5_Decor"
     for k, (lx, ly) in enumerate(P.LIGHTS):
-        lighthouse(c, lx, ly, 7, 5.6 if k != 1 else 6.4, 55 + k)
+        lighthouse(c, lx, ly, 7, 4.4 if k != 1 else 5.0, 55 + k)
     for k in range(10):
         a = math.tau * (k + 0.5) / 10
         px, py = x + math.cos(a) * (r + 1.6), y + math.sin(a) * (r + 1.6)
@@ -195,7 +225,7 @@ def zone6():
         lathe(c, sx, sy, top + 0.25, [(0.95, 0), (0.9, 0.12)], 10, TEAM[k] * 0.9)
     parasol(c, -14.8, 212.6, top, 5.0, 88)
     parasol(c, 15.0, 211.0, top, 4.4, 89, lin("#f7a05e"))
-    for k, (x, y) in enumerate(((-3.0, 203.2), (3.0, 203.2), (-9.4, 207.4), (9.4, 207.4))):
+    for k, (x, y) in enumerate(((-7.6, 226.0), (7.6, 226.0), (-11.6, 207.0), (11.6, 207.0))):
         lantern(c, x, y, top, 2.5)
     avoid = [(cx, cy, 8.8), (0, 202, 2.2), (0, 205, 2.0)] + [(x, y, 1.8) for x, y in P.SAILS]
     scatter(poly, top, 90, "Z6_Plantes", 150, avoid, flowers=0.5)
@@ -253,5 +283,5 @@ def far():
 
 
 def build_all():
-    for f in (zone1, zone2, zone3, zone4, zone5, zone6, sea, far):
+    for f in (zone1, zone2, zone3, zone4, zone5, zone6, gangways, sea, far):
         f()

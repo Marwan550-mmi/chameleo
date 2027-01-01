@@ -97,7 +97,7 @@ namespace Chameleo.EditorTools
             Walls(lamps);
             var nest = Nest(root);
             Greenery(root, nest);
-            Lanterns(root, nest);
+            Lanterns(root, nest, Bells(root, nest));
             Rims(root);
             Columns();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -326,7 +326,7 @@ namespace Chameleo.EditorTools
         /// Lueur chaude au pied de chaque lanterne. Elle s'ajoute au sol au lieu de le multiplier : un sol bleu ou turquoise n'a presque pas de
         /// rouge, une lumière chaude y virait au vert. Nettement plus faible là où la lune éclaire déjà le sol, sinon il brûle. Jamais sur le sentier obscur.
         /// </summary>
-        static void Lanterns(Transform root, Vector3 nest)
+        static void Lanterns(Transform root, Vector3 nest, List<Vector3> bells)
         {
             string path = Art + "/Materials/M_Lueur_Lanterne.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -352,6 +352,7 @@ namespace Chameleo.EditorTools
             }).ToList();
             foreach (var q in sources) Debug.Log($"SCENE3 lanterne {q.at:0.0} force {q.color.r / warm.r:0.00}");
             sources.Add((nest + Vector3.up * 0.9f, 4.6f, new Color(0.2f, 0.085f, 0.01f)));
+            foreach (var b in bells) sources.Add((b + Vector3.up * 0.7f, 2.7f, new Color(0.012f, 0.085f, 0.075f)));
             int count = sources.Count;
             foreach (var (at, Radius, color) in sources)
             {
@@ -437,6 +438,36 @@ namespace Chameleo.EditorTools
             m.SetColor("_EmissionColor", new Color(0.75f, 0.33f, 0.05f));
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>Clochettes lumineuses le long de la paroi gauche du palier 5 : une réponse discrète au nid, de l'autre côté du passage.</summary>
+        static List<Vector3> Bells(Transform root, Vector3 nest)
+        {
+            var at = new List<Vector3>();
+            var leaf = new Sheet(); var stem = new Sheet(); var bell = new Sheet();
+            foreach (var (x, z, size) in new[] { (-6.1f, 120.4f, 1f), (-6.9f, 128.9f, 1.25f), (-5.6f, 130.9f, 0.85f), (-6.3f, 136.6f, 1.1f) })
+            {
+                var foot = Floor(x, z);
+                if (Mathf.Abs(foot.y - nest.y) > 0.5f) { Debug.LogError($"SCENE3 clochettes : pas de sol en {x}, {z}"); continue; }
+                at.Add(foot);
+                for (int i = 0; i < 7; i++) Leaf(leaf, foot, i * 51f + R(-9f, 9f), R(0.7f, 1f) * size, 0.15f * size, R(28f, 46f));
+                for (int k = 0; k < 4; k++)
+                {
+                    float turn = k * 90f + R(-25f, 25f), high = R(1.1f, 1.9f) * size, bend = R(0.45f, 0.75f) * size;
+                    var q = Quaternion.Euler(0f, turn, 0f);
+                    Vector3 On(float t) => foot + q * new Vector3(0f, high * Mathf.Sin(t * 1.9f) , bend * (1f - Mathf.Cos(t * 1.9f)));
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Vector3 a = On(i / 5f), b = On((i + 1) / 5f);
+                        stem.Crystal(a, Quaternion.FromToRotation(Vector3.up, b - a), (b - a).magnitude * 1.12f, 0.03f * size);
+                    }
+                    Pearl(bell, On(1f) + Vector3.down * 0.13f * size, R(0.13f, 0.19f) * size);
+                }
+            }
+            Show("Clochettes_Feuilles", root, Save("Clochettes_Feuilles", leaf.v, leaf.n, leaf.uv, null), Load("M_Mousse_Z5"));
+            Show("Clochettes_Tiges", root, Save("Clochettes_Tiges", stem.v, stem.n, stem.uv, null), Load("M_Mousse_Z4"));
+            Show("Clochettes_Fleurs", root, Save("Clochettes_Fleurs", bell.v, bell.n, bell.uv, null), Load("M_Lumineux_Champignon"));
+            return at;
         }
 
         static Vector3 Floor(float x, float z)

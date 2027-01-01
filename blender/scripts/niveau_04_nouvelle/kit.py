@@ -8,7 +8,7 @@ from outils import (COL, DECOR, LUEUR, NUAGE, ORAGE, VENT, band, beam, box, edge
                     rnd, rock, spin)
 
 # sol clair et peu coloré : les quatre caméléons s'en détachent toujours
-GRASS, GRASS_LIT, GRASS_DIM, LIP = lin("#c6d596"), lin("#d8e2aa"), lin("#acc484"), lin("#86a866")
+GRASS, GRASS_LIT, GRASS_DIM, LIP = lin("#f2dca0"), lin("#fbedc4"), lin("#e8c47e"), lin("#d99a62")
 PATH, PATH_LIT, IVORY, IVORY_DIM = lin("#ecdcc0"), lin("#f6ead2"), lin("#efe2cb"), lin("#cdb9a6")
 CORAL, CORAL_DIM, GOLD, CREAM = lin("#f2694f"), lin("#c94b45"), lin("#f6b73c"), lin("#fbefd6")
 WOOD, WOOD_DIM, ROPE, NIGHT, VIOLET = lin("#8a5a44"), lin("#62403a"), lin("#d8b98a"), lin("#2a2550"), lin("#6a4a8f")
@@ -126,7 +126,7 @@ def tuft(chunk, x, y, z, size, seed, color=None, blades=6):
         V += [(px - math.sin(b) * w, py + math.cos(b) * w, z), (px + math.sin(b) * w, py - math.cos(b) * w, z), (px + lean, py + 0.1 * h * math.cos(b), z + h)]
         W += [0, 0, 0.8]
         F.append((i, i + 1, i + 2))
-    c = color if color is not None else (lin("#efd06a"), lin("#a9c76c"), lin("#8db765"))[int(seed) % 3]
+    c = color if color is not None else (lin("#ffdf85"), lin("#f0a765"), lin("#e8c063"), lin("#ee8a6c"))[int(seed) % 4]
     put(chunk, VENT, V, F, c, W, 0.12, seed)
 
 
@@ -166,7 +166,7 @@ def parasol(chunk, x, y, z, h, seed, color=None, lean=0.35):
 
 def bush(chunk, x, y, z, r, seed, color=None):
     rng = rnd(seed + 0.21)
-    base = color if color is not None else (lin("#f08f74"), lin("#e6c05e"), lin("#86b06c"))[int(seed) % 3]
+    base = color if color is not None else (lin("#f08f74"), lin("#e6c05e"), lin("#d98fae"))[int(seed) % 3]
     for i in range(3):
         a = math.tau * i / 3 + rng.uniform(0, 1)
         k = r * (1.0 if i == 0 else rng.uniform(0.55, 0.75))
@@ -203,19 +203,19 @@ def column(chunk, x, y, z, h, seed, r=0.5, broken=False, collide=True):
         solid(x, y, z, r * 1.3, h)
 
 
-def arch(chunk, x, y, z, w, h, seed, turn=0.0, color=IVORY, thick=0.8, accent=None):
-    """Arche de pierre taillée, légèrement ouverte ; `accent` : clef de voûte colorée."""
+def arch(chunk, x, y, z, w, h, seed, turn=0.0, color=IVORY, thick=0.8, accent=None, pillars=True, crown=True):
+    """Arche de pierre taillée, légèrement ouverte ; `accent` : clef de voûte colorée ; piliers et voûte peuvent être séparés."""
     rng = rnd(seed)
     c, s = math.cos(turn), math.sin(turn)
     at = lambda u: (x + u * c, y + u * s)
-    for sg in (-1, 1):
+    for sg in (-1, 1) if pillars else ():
         px, py = at(sg * w / 2)
         for k in range(3):
             hh = h * 0.6 / 3
             box(chunk, (px, py, z + hh * (k + 0.5)), (thick * rng.uniform(0.95, 1.12), thick * rng.uniform(0.95, 1.1), hh * 0.97), color, turn + rng.uniform(-0.05, 0.05))
         solid(px, py, z, thick * 0.62, h * 0.6)
     n = 7
-    for k in range(n):
+    for k in range(n if crown else 0):
         a = math.pi * (k + 0.5) / n
         u, v = math.cos(a) * w / 2, math.sin(a) * h * 0.4
         px, py = at(u)
@@ -334,10 +334,10 @@ def lighthouse(chunk, x, y, z, h, seed):
 # ------------------------------------------------------------------ nuages
 
 def puff(chunk, center, r, seed, lit=None, dim=None, mat=NUAGE, count=5, squash=0.62, detail=2, spread=1.0):
-    """Nuage : grosses boules à facettes, dessus clair, dessous teinté."""
+    """Nuage : grosses boules rondes et bombées, dessus doré, dessous rose."""
     rng = rnd(seed + 0.9)
-    lit = lin("#fff1dc") if lit is None else lit
-    dim = lin("#c9a3c9") if dim is None else dim
+    lit = lin("#ffeccb") if lit is None else lit
+    dim = lin("#d99bbd") if dim is None else dim
     paint = lambda p, nn: mix(dim, lit, max(0.0, min(1.0, 0.5 + 0.62 * nn[2] - 0.18 * nn[0])))
     dirs, faces = ico(detail)
     for i in range(count):
@@ -345,7 +345,7 @@ def puff(chunk, center, r, seed, lit=None, dim=None, mat=NUAGE, count=5, squash=
         k = 1.0 if i == 0 else rng.uniform(0.5, 0.78)
         o = 0 if i == 0 else r * 0.85 * spread
         c = np.array([center[0] + math.cos(a) * o * 1.25, center[1] + math.sin(a) * o * 0.8, center[2] + (0 if i == 0 else rng.uniform(-0.25, 0.1) * r)])
-        v = dirs * np.array([1 + 0.13 * n3(*(d * 1.8), seed + i) for d in dirs])[:, None] * r * k * np.array([1, 1, squash])
+        v = dirs * np.array([1 + 0.07 * n3(*(d * 1.8), seed + i) for d in dirs])[:, None] * r * k * np.array([1, 1, squash])
         put(chunk, mat, v + c, faces, paint, 0.15, 0.03, seed + i)
 
 

@@ -15,7 +15,18 @@ namespace Chameleo.Tests
     public class HabillageMap3Tests
     {
         [SetUp] public void SetUp() => TestKit.Setup();
-        [TearDown] public void TearDown() => TestKit.Teardown();
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            TestKit.Teardown();                                                   // et la map quitte la mémoire : ses berges gêneraient les tests suivants
+            var empty = SceneManager.CreateScene("Vide_" + Time.frameCount);
+            SceneManager.SetActiveScene(empty);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var s = SceneManager.GetSceneAt(i);
+                if (s != empty && s.isLoaded && !s.name.StartsWith("InitTestScene")) yield return SceneManager.UnloadSceneAsync(s);
+            }
+        }
 
         [UnityTest, Timeout(60000)]
         public IEnumerator Sol_habille_sans_collision_et_sentier_eteint_puis_eclaire()

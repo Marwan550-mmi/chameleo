@@ -90,6 +90,9 @@ namespace Chameleo
         public virtual bool KeepsProgressOnFall => true;
         /// <summary>Long passage étroit : sans endroit sûr dans sa trace, on reprend près d'un coéquipier plutôt qu'à l'entrée, loin derrière.</summary>
         public virtual bool RejoinsTeamOnFall => false;
+
+        /// <summary>Endroit de reprise propre au palier (traversée de rochers, où aucun sol n'est « sûr »). Faux : règle commune.</summary>
+        public virtual bool TryResume(ChameleonCharacter c, out Vector3 spot) { spot = default; return false; }
         [Tooltip("Rayon coopératif supplémentaire (m) pendant ce palier : une énigme qui demande de s'écarter")] public float coopSpreadBonus;
         public virtual float CoopSpreadBonus => coopSpreadBonus;
 

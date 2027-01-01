@@ -33,7 +33,7 @@ namespace Chameleo.Level02
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
             if (IsPastExit(bot) || Landed(bot)) return DefaultOrder(bot);
-            if (turn && (turn.IsRespawning || (IsPastExit(turn) && turn.Motor.IsGrounded))) turn = null;
+            if (turn && (turn.IsRespawning || Landed(turn) || (IsPastExit(turn) && turn.Motor.IsGrounded))) turn = null;
             if (turn == null && bot.Motor.IsGrounded) turn = bot;
             if (turn == bot || !bot.Motor.IsGrounded) return BotOrder.Swing(takeoff.position, anchors, landing.position, "traverse à la langue");
             return BotOrder.Stay(takeoff.position - takeoff.forward * 2.5f + Formation(bot), anchors[0].AttachPoint, "attend son tour");

@@ -30,8 +30,23 @@ namespace Chameleo
         /// </summary>
         public static readonly Entry Salle = new Entry("Salle_Temoin", "Salle témoin — la clairière du gardien", new Color(0.95f, 0.8f, 0.35f));
         public const string SalleKey = "salle";
-        public static bool SalleSelected { get; private set; }
-        public static void SelectSalle() => SalleSelected = true;
+        /// <summary>« L'archipel des vents », nouvelle map en préparation (janvier 2027) : hors campagne, ouverte par « -chameleo-map archipel » ou « ?map=archipel ».</summary>
+        public static readonly Entry Archipel = new Entry("Niveau04_Archipel", "L'archipel des vents", new Color(1f, 0.55f, 0.4f));
+        public const string ArchipelKey = "archipel";
+
+        static Entry? extra;
+        /// <summary>Une map hors campagne est choisie (salle témoin, archipel) : « Jouer » l'ouvre sans passer par le choix des mondes.</summary>
+        public static bool SalleSelected => extra.HasValue;
+        public static void SelectSalle() => extra = Salle;
+
+        /// <summary>Choisit une map hors campagne par son nom ; faux si ce nom n'en désigne aucune.</summary>
+        public static bool SelectExtra(string key)
+        {
+            if (string.Equals(key, SalleKey, System.StringComparison.OrdinalIgnoreCase)) extra = Salle;
+            else if (string.Equals(key, ArchipelKey, System.StringComparison.OrdinalIgnoreCase)) extra = Archipel;
+            else return false;
+            return true;
+        }
 
         public static int IndexOf(string scene)
         {
@@ -49,11 +64,11 @@ namespace Chameleo
         }
 
         public static int Selected { get; private set; }
-        public static Entry Current => SalleSelected ? Salle : Maps[Selected];
+        public static Entry Current => extra ?? Maps[Selected];
 
         public static void Select(int index)
         {
-            SalleSelected = false;
+            extra = null;
             if (Imposed >= 0) index = Imposed;
             Selected = ((index % Maps.Length) + Maps.Length) % Maps.Length;
         }

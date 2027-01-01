@@ -1,0 +1,70 @@
+// Commun aux shaders de « L'archipel des vents » : bruit, vent, éclair de l'orage, brume qui monte de la mer de nuages.
+#ifndef ARCHIPEL_COMMUN
+#define ARCHIPEL_COMMUN
+
+float4 _ArchipelZenith, _ArchipelEclair;
+float _ArchipelAurore;
+float4 _ArchipelSoleil, _ArchipelPas[4];
+float4 _ArchipelFeux[3];                                                // phares rallumés : position, force
+
+/// Chaleur des phares : une nappe d'or vivante autour de chaque lampe allumée.
+half3 ArcFeux(float3 p, half3 n)
+{
+    half3 sum = 0;
+    for (int k = 0; k < 3; k++)
+    {
+        float3 d = _ArchipelFeux[k].xyz - p;
+        half near = saturate(1 - dot(d, d) / 132.0);
+        sum += near * near * _ArchipelFeux[k].w * saturate(0.35 + 0.65 * dot(n, normalize(d)));
+    }
+    return sum * half3(1.0, 0.58, 0.22);
+}
+
+float ArcHash(float2 p)
+{
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+
+float ArcNoise(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(ArcHash(i), ArcHash(i + float2(1, 0)), f.x), lerp(ArcHash(i + float2(0, 1)), ArcHash(i + float2(1, 1)), f.x), f.y);
+}
+
+// Le vent de l'archipel souffle vers +X : une rafale qui traverse, puis un claquement de toile.
+float3 ArcVent(float3 ws, float weight, float strength)
+{
+    if (weight * strength > 0.01)                                     // herbes et fleurs se couchent autour des caméléons
+        for (int k = 0; k < 4; k++)
+        {
+            float3 d = ws - _ArchipelPas[k].xyz;
+            float near = saturate(1 - length(d.xz) / 1.15) * step(abs(d.y - 0.5), 1.1);
+            ws.xz += d.xz / max(length(d.xz), 0.05) * near * 0.55 * weight;
+            ws.y -= near * 0.34 * weight;
+        }
+    float t = _Time.y;
+    float gust = 0.6 + 0.4 * sin(t * 0.8 - ws.x * 0.12 + ws.z * 0.05);
+    float wave = sin(t * 3.1 - ws.x * 1.1 + ws.z * 0.6 + ws.y * 0.8);
+    ws.x += (0.16 + 0.10 * wave) * gust * weight * strength;
+    ws.z += 0.16 * sin(t * 3.7 - ws.x * 1.6 + ws.y * 1.3) * gust * weight * strength;
+    ws.y += 0.09 * sin(t * 4.3 - ws.x * 1.9) * gust * weight * strength;
+    return ws;
+}
+
+// Lueur d'un éclair sur ce point.
+half ArcEclair(float3 ws, float reach)
+{
+    float3 d = ws - _ArchipelEclair.xyz;
+    return _ArchipelEclair.w * exp(-dot(d, d) / (reach * reach));
+}
+
+// Le bas des rochers se fond dans la lumière de la mer de nuages.
+half3 ArcBrume(half3 col, float3 ws)
+{
+    half k = smoothstep(-5.0, -27.0, ws.y) * 0.72;
+    return lerp(col, unity_FogColor.rgb * 0.92, k);
+}
+#endif

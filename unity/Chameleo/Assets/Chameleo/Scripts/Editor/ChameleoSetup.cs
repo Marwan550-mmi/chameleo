@@ -372,9 +372,8 @@ namespace Chameleo.EditorTools
             AccueilScene, Niveau01Builder.ScenePath, Niveau02Builder.ScenePath, Niveau03LumiereBuilder.ScenePath, Niveau04Builder.ScenePath,
         };
 
-        /// <summary>Scènes de l'application : la campagne, puis la salle témoin (hors campagne, ouverte par ?map=salle).</summary>
-        public static string[] BuildScenes => System.IO.File.Exists(SalleTemoinBuilder.ScenePath)
-            ? CampaignScenes.Append(SalleTemoinBuilder.ScenePath).ToArray() : CampaignScenes;
+        /// <summary>Scènes de l'application : la campagne, puis celles hors campagne (?map=salle, ?map=archipel).</summary>
+        public static string[] BuildScenes => CampaignScenes.Concat(new[] { SalleTemoinBuilder.ScenePath, ArchipelBuilder.ScenePath }.Where(System.IO.File.Exists)).ToArray();
 
         /// <summary>Application Mac jouable (dossier donné par CHAMELEO_BUILD_DIR, sinon Builds/Mac).</summary>
         [MenuItem("Chaméléo/6. Construire le jeu (Mac)")]
