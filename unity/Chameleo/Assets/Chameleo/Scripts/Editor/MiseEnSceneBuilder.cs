@@ -95,7 +95,9 @@ namespace Chameleo.EditorTools
             foreach (var s in Shafts) Beam($"Rai_{root.childCount}", s.top, s.foot, s.a, s.b, s.color * s.power, root, MeshPath, RayMaterial());
             Around(lamps);
             Walls(lamps);
-            Lanterns(root);
+            var nest = Nest(root);
+            Greenery(root, nest);
+            Lanterns(root, nest);
             Rims(root);
             Columns();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -291,12 +293,12 @@ namespace Chameleo.EditorTools
             return seen.Values.Where(e => e.n == 1).Select(e => (e.a, e.b, e.c)).ToList();
         }
 
-        /// <summary>Bord clair des plateformes : on lit où s'arrête le sol. Jamais sur le sentier obscur.</summary>
+        /// <summary>Bord clair des corniches du palier 3 : on lit où s'arrête le sol. Ailleurs le bord du sol est découpé, la bande y était en morceaux.</summary>
         static void Rims(Transform root)
         {
             const float Width = 0.34f;
             var v = new List<Vector3>(); var c = new List<Color32>(); var t = new List<int>();
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => new[] { "Z2_Corniche_Basse", "Z2_Corniche_Haute", "Z4_Corniche_Nord", "Z3_Caverne" }.Contains(r.name)))
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => new[] { "Z2_Corniche_Basse", "Z2_Corniche_Haute" }.Contains(r.name)))
                 foreach (var e in Edges(Faces(r, "M_Sol_Grotte").Where(f => Vector3.Cross(f.b - f.a, f.c - f.a).normalized.y > 0.85f)))
                 {
                     var along = e.b - e.a; along.y = 0f;
@@ -305,8 +307,7 @@ namespace Chameleo.EditorTools
                     if (Vector3.Dot(inward, e.inside - e.a) < 0f) inward = -inward;
                     var middle = (e.a + e.b) * 0.5f;
                     if (Physics.Raycast(middle - inward * 0.45f + Vector3.up * 1.2f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore)) continue;   // le sol continue, ou une roche le borde
-                    int z = r.name.StartsWith("Z2_Corniche") ? 3 : r.name.StartsWith("Z3") ? 5 : 6;
-                    Color tint = Color.Lerp(Glow(z), Color.white, 0.35f) * 0.3f, none = Color.black;
+                    Color tint = Color.Lerp(Glow(3), Color.white, 0.35f) * 0.3f, none = Color.black;
                     int k = v.Count;
                     v.Add(e.a); v.Add(e.b); v.Add(e.a + inward * Width); v.Add(e.b + inward * Width);
                     c.Add(tint); c.Add(tint); c.Add(none); c.Add(none);
@@ -323,9 +324,9 @@ namespace Chameleo.EditorTools
 
         /// <summary>
         /// Lueur chaude au pied de chaque lanterne. Elle s'ajoute au sol au lieu de le multiplier : un sol bleu ou turquoise n'a presque pas de
-        /// rouge, une lumière chaude y virait au vert. Jamais sur le sentier obscur.
+        /// rouge, une lumière chaude y virait au vert. Nettement plus faible là où la lune éclaire déjà le sol, sinon il brûle. Jamais sur le sentier obscur.
         /// </summary>
-        static void Lanterns(Transform root)
+        static void Lanterns(Transform root, Vector3 nest)
         {
             string path = Art + "/Materials/M_Lueur_Lanterne.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -334,23 +335,33 @@ namespace Chameleo.EditorTools
             mat.SetFloat("_Force", 1f);
             EditorUtility.SetDirty(mat);
 
-            const float Radius = 4f;
             var v = new List<Vector3>(); var c = new List<Color>(); var p = new List<Vector4>();
             var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
             var grounds = all.Where(r => r.enabled && r.name != HiddenPath && r.sharedMaterials.Any(m => m && m.name.StartsWith("M_Sol_Grotte"))).ToArray();
-            int count = 0;
-            foreach (var lantern in all.Where(r => r.sharedMaterials.Any(m => m && m.name == "M_Lanterne")))
+            var warm = new Color(0.15f, 0.062f, 0.012f);
+            var moon = -Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.type == LightType.Directional).OrderByDescending(l => l.intensity).First().transform.forward;
+            var sources = all.Where(r => r.sharedMaterials.Any(m => m && m.name == "M_Lanterne")).Select(r =>
             {
-                var b = lantern.bounds;
+                var b = r.bounds;
                 var at = new Vector3(b.center.x, b.min.y + 0.9f, b.center.z - 0.4f);
-                count++;
+                if (at.z > 165f) return (at, radius: 4f, color: warm);                    // finale : le sol brun la porte bien
+                int clear = 0;
+                for (int i = 0; i < 9; i++)
+                    if (!Physics.Raycast(at + Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * (i == 8 ? 0f : 1.8f), moon, 60f, ~0, QueryTriggerInteraction.Ignore)) clear++;
+                return (at, radius: 3.1f, color: warm * Mathf.Lerp(0.62f, 0.26f, clear / 9f));
+            }).ToList();
+            foreach (var q in sources) Debug.Log($"SCENE3 lanterne {q.at:0.0} force {q.color.r / warm.r:0.00}");
+            sources.Add((nest + Vector3.up * 0.9f, 4.6f, new Color(0.2f, 0.085f, 0.01f)));
+            int count = sources.Count;
+            foreach (var (at, Radius, color) in sources)
+            {
                 foreach (var r in grounds.Where(r => (r.bounds.ClosestPoint(at) - at).magnitude < Radius))
                     foreach (var f in Faces(r, "M_Sol_Grotte"))
                     {
                         if (Vector3.Cross(f.b - f.a, f.c - f.a).normalized.y < 0.6f) continue;
                         var box = new Bounds(f.a, Vector3.zero); box.Encapsulate(f.b); box.Encapsulate(f.c);
                         if ((box.ClosestPoint(at) - at).magnitude > Radius) continue;
-                        foreach (var q in new[] { f.a, f.b, f.c }) { v.Add(q); c.Add(new Color(0.15f, 0.062f, 0.012f)); var d = (q - at) / Radius; p.Add(new Vector4(d.x, d.y * 0.6f, d.z, at.x)); }
+                        foreach (var q in new[] { f.a, f.b, f.c }) { v.Add(q); c.Add(color); var d = (q - at) / Radius; p.Add(new Vector4(d.x, d.y * 0.6f, d.z, at.x)); }
                     }
             }
             if (v.Count == 0) { Debug.LogError("SCENE3 aucune lueur de lanterne"); return; }
@@ -360,6 +371,111 @@ namespace Chameleo.EditorTools
             AssetDatabase.AddObjectToAsset(mesh, MeshPath);
             Show("Lueurs_Lanternes", root, mesh, mat);
             Debug.Log($"SCENE3 lanternes : {count}, {v.Count / 3} triangles");
+        }
+
+        // ------------------------------------------------------------------ palier 5 : le nid et la végétation
+
+        /// <summary>
+        /// Nid de la Lucioche, point fort du palier 5 : grandes feuilles ouvertes, brindilles et perles de miel qui éclairent le sol.
+        /// Sur le côté, hors de la zone des piqués et du passage, sans collision.
+        /// </summary>
+        static Vector3 Nest(Transform root)
+        {
+            var at = Floor(6.5f, 128.7f);
+            var leaf = new Sheet(); var twig = new Sheet(); var pearl = new Sheet();
+            for (int ring = 0; ring < 2; ring++)
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = (i + ring * 0.5f) * 40f + R(-6f, 6f), size = (ring == 0 ? 1.3f : 0.95f) * R(0.88f, 1.1f);
+                    Leaf(leaf, at + Quaternion.Euler(0f, a, 0f) * Vector3.forward * (ring == 0 ? 0.75f : 0.66f), a, size, size * 0.42f, ring == 0 ? 24f : 52f);
+                }
+            for (int i = 0; i < 30; i++)
+            {
+                float a = i * 360f / 30f + R(-5f, 5f), far = R(0.62f, 0.82f);
+                var foot = at + Quaternion.Euler(0f, a, 0f) * Vector3.forward * far + Vector3.up * R(0.06f, 0.34f);
+                twig.Crystal(foot, Quaternion.Euler(0f, a + R(-16f, 16f), 0f) * Quaternion.Euler(0f, 0f, -90f + R(-14f, 14f)), R(0.55f, 0.9f), R(0.035f, 0.06f));
+            }
+            foreach (var (x, z, size) in new[] { (0.02f, 0.16f, 0.35f), (-0.32f, -0.16f, 0.27f), (0.31f, -0.19f, 0.29f) }) Pearl(pearl, at + new Vector3(x, 0.2f + size * 0.6f, z), size);
+            Show("Nid_Feuilles", root, Save("Nid_Feuilles", leaf.v, leaf.n, leaf.uv, null), Load("M_Mousse_Z5"));
+            Show("Nid_Brindilles", root, Save("Nid_Brindilles", twig.v, twig.n, twig.uv, null), Load("M_Racine"));
+            Show("Nid_Perles", root, Save("Nid_Perles", pearl.v, pearl.n, pearl.uv, null), Honey());
+            Beam("Rai_Nid", at + new Vector3(0.5f, 6f, 1f), at, 0.35f, 1.5f, new Color(1f, 0.7f, 0.3f) * 0.3f, root, MeshPath, RayMaterial());
+            Debug.Log($"SCENE3 nid en {at:0.0} : {(leaf.v.Count + twig.v.Count + pearl.v.Count) / 3} triangles");
+            return at;
+        }
+
+        /// <summary>Touffes de fougères au pied des parois du palier 5, jamais dans la zone des piqués, ni dans une flaque.</summary>
+        static void Greenery(Transform root, Vector3 nest)
+        {
+            var s = new Sheet();
+            var pools = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.sharedMaterials.Any(m => m && (m.name.StartsWith("M_Flaque") || m.name == "M_Lanterne"))).Select(r => r.bounds).ToArray();
+            int tufts = 0;
+            for (int tries = 0; tufts < 54 && tries < 900; tries++)
+            {
+                bool near = tufts < 9;                                                     // quelques touffes autour du nid, les autres le long des parois
+                float turn = R(0f, 6.28f);
+                float x = near ? nest.x + Mathf.Cos(turn) * R(2f, 2.6f) : Mathf.Sign(R(-1f, 1f)) * R(7f, 12f), z = near ? nest.z + Mathf.Sin(turn) * R(2f, 2.6f) : R(109.5f, 143.5f);
+                if (Mathf.Abs(x) < 6f || !near && new Vector2(x - nest.x, z - nest.z).magnitude < 2.9f) continue;
+                if (!Physics.Raycast(new Vector3(x, 12f, z), Vector3.down, out var hit, 12f, ~0, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.9f || Mathf.Abs(hit.point.y - nest.y) > 0.5f) continue;
+                if (pools.Any(b => { b.Expand(0.7f); return b.Contains(new Vector3(x, b.center.y, z)); })) continue;
+                tufts++;
+                float size = R(0.65f, 1.15f), start = R(0f, 360f);
+                int blades = rng.Next(6, 10);
+                for (int i = 0; i < blades; i++) Leaf(s, hit.point, start + i * 360f / blades + R(-12f, 12f), size * R(0.75f, 1.1f), size * 0.15f, R(38f, 66f));
+            }
+            Show("Fougeres_Palier5", root, Save("Fougeres_Palier5", s.v, s.n, s.uv, null), Load("M_Mousse_Z5"));
+            Debug.Log($"SCENE3 fougères : {tufts} touffes, {s.v.Count / 3} triangles");
+        }
+
+        /// <summary>Miel des perles : doré et lumineux, sans virer au blanc comme le cœur de la Lucioche.</summary>
+        static Material Honey()
+        {
+            string path = Art + "/Materials/M_Nid_Perle.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) AssetDatabase.CreateAsset(m = new Material(Load("M_Lumi_Miel")), path);
+            m.SetColor("_BaseColor", new Color(1f, 0.6f, 0.16f));
+            m.SetColor("_EmissionColor", new Color(0.75f, 0.33f, 0.05f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Vector3 Floor(float x, float z)
+        {
+            if (Physics.Raycast(new Vector3(x, 12f, z), Vector3.down, out var hit, 20f, ~0, QueryTriggerInteraction.Ignore)) return hit.point;
+            Debug.LogError($"SCENE3 pas de sol en {x}, {z}");
+            return new Vector3(x, 4f, z);
+        }
+
+        /// <summary>Feuille pliée en deux pans, courbée vers le sol ; visible des deux côtés. <paramref name="rise"/> : angle au départ, en degrés.</summary>
+        static void Leaf(Sheet s, Vector3 foot, float turn, float length, float half, float rise)
+        {
+            var q = Quaternion.Euler(0f, turn, 0f);
+            Vector3 At(float side, float t) => foot + q * new Vector3(side * half * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.75f) * 0.97f + 0.05f),
+                length * (t * Mathf.Sin(rise * Mathf.Deg2Rad) - t * t * 0.34f) + Mathf.Abs(side) * half * 0.35f + 0.04f, length * t * Mathf.Cos(rise * Mathf.Deg2Rad));
+            const int Steps = 4;
+            for (int i = 0; i < Steps; i++)
+                foreach (float side in new[] { -1f, 1f })
+                    foreach (var face in new[] { Vector3.up, Vector3.down })
+                    {
+                        float a = (float)i / Steps, b = (i + 1f) / Steps;
+                        Vector3 p0 = At(0f, a), p1 = At(0f, b), e0 = At(side, a), e1 = At(side, b);
+                        s.Facet(p0, e0, e1, new Vector2(0.5f, a), new Vector2(1f, a), new Vector2(1f, b), face);
+                        s.Facet(p0, e1, p1, new Vector2(0.5f, a), new Vector2(1f, b), new Vector2(0.5f, b), face);
+                    }
+        }
+
+        /// <summary>Perle à facettes franches (huit quartiers, quatre étages).</summary>
+        static void Pearl(Sheet s, Vector3 at, float radius)
+        {
+            Vector3 At(int i, int j) => at + Quaternion.Euler(0f, i * 45f + j * 22f, 0f) * new Vector3(0f, Mathf.Cos(j * Mathf.PI / 4f) * radius * 1.12f, Mathf.Sin(j * Mathf.PI / 4f) * radius);
+            for (int i = 0; i < 8; i++)
+                for (int j = 0; j < 4; j++)
+                {
+                    Vector3 a = At(i, j), b = At(i + 1, j), c = At(i, j + 1), d = At(i + 1, j + 1);
+                    var outward = (a + b + c + d) * 0.25f - at;
+                    if (j > 0) s.Facet(a, b, d, Vector2.zero, Vector2.right, Vector2.one, outward);
+                    if (j < 3) s.Facet(a, d, c, Vector2.zero, Vector2.one, Vector2.up, outward);
+                }
         }
 
         /// <summary>Colonnes proches du passage : mousse qui retombe du sommet et petits cristaux pris dans les faces.</summary>

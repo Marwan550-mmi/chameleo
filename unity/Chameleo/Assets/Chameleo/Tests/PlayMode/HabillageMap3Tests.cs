@@ -59,6 +59,9 @@ namespace Chameleo.Tests
             foreach (var crystal in root.GetComponentsInChildren<MeshFilter>().Where(f => f.name.StartsWith("Formation") || f.name.StartsWith("Socle")))
                 foreach (var v in crystal.sharedMesh.vertices)
                     Assert.IsFalse(UnityEngine.AI.NavMesh.SamplePosition(v, out var hit, 0.6f, UnityEngine.AI.NavMesh.AllAreas), $"{crystal.name} déborde sur le passage en {v}");
+            var nest = root.GetComponentsInChildren<MeshFilter>().Where(f => f.name.StartsWith("Nid_") || f.name.StartsWith("Fougeres")).ToArray();
+            Assert.AreEqual(4, nest.Length, "nid (feuilles, brindilles, perles) et fougères du palier 5");
+            foreach (var part in nest) Assert.Greater(part.sharedMesh.vertices.Min(v => Mathf.Abs(v.x)), 4f, part.name + " trop près du passage");
             var lit = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith(OcclusionFader.WallLight)).ToArray();
             Assert.Greater(lit.Length, 100, "parois éclairées");
             Assert.IsFalse(lit.Any(r => r.transform.parent.name.Contains("Sentier")), "le sentier obscur ne doit pas être éclairé");

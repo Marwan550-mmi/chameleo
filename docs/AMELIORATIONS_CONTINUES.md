@@ -1210,7 +1210,11 @@ Planches avant et après : `docs/captures_nuit_0201`.
 - **Map 3, deuxième passe**, après une relecture sévère : cristaux réduits et poussés vers les bords, sortis d'un socle de roche et accrochés à la falaise au palier 4 ; mur du fond en relief, bord clair et lanterne chaude au palier 3 ; mousse qui retombe des colonnes ; les deux cristaux éteints devant le grand cristal de la finale sont abaissés (ils s'éveillent toujours).
 - **Map 2** (`SoleilPresBuilder`, menu « 6 b ») : taches de soleil dans les prés, bosquets de fleurs plus denses, Source dégagée : ses quatre colonnes laiteuses cachaient l'équipe, elles sont éteintes (pas supprimées) et un seul rai doux les remplace. Jamais de tache dorée près des serpents : elle se confondait avec leur cône de vue.
 - **Lanternes de la map 3** : lueur chaude au sol, ajoutée et non multipliée (sur un sol turquoise, une lumière chaude multipliée vire au vert) ; portiques du palier 5 éclairés à la couleur de leurs cristaux.
-- **Notes sévères de la map 3** après cette passe : palier 1 : 8 ; 2 : 8 ; 3 : 8 ; 4 : 8 ; 5 : 7,5 (grand sol encore vide au milieu, dessus des portiques nu) ; 6 : 8 ; finale : 8,5.
+- **Notes sévères de la map 3** après cette passe : palier 1 : 8 ; 2 : 8 ; 3 : 8 ; 4 : 8 ; 5 : 7,5, puis 8,5 avec le nid ; 6 : 8 ; finale : 8,5.
+- **Nid de la Lucioche** (palier 5) : aucun nid n'était visible, le cocon d'origine étant désactivé. Il y a maintenant un nid de feuilles et de brindilles avec trois perles de miel, sur le côté droit, et des fougères au pied des parois ; rien n'a de collision, rien à moins de 4 m de l'axe du passage (test).
+- **Lanternes resserrées** : 3,1 m au lieu de 4, et de 26 à 62 % de la force selon que la lune éclaire déjà le sol. La finale garde la force d'origine.
+- **Bande claire du bord** : gardée au palier 3 seulement ; aux paliers 5 et 6 le bord du sol est découpé et la bande sortait en morceaux.
+- **Fluidité dans Unity** : 120 images par seconde sur les six paliers, avant comme après ; c'est le plafond de l'écran, la mesure ne montre donc pas la marge restante. Lots d'affichage : 8 à 14 % de plus ; triangles : 4 à 15 % de plus.
 - **Estompage** : ce qui est posé sur une paroi (`Lumiere_Paroi…`) s'éteint avec elle.
 - **Fluidité dans Unity**, avant et après : 8,4 ms par image sur la map 2 comme sur la map 3 (première passe).
 
@@ -1220,12 +1224,12 @@ Liste écrite en relisant le code des sept paliers et de la finale (01/01, 20 h 
 | Palier | Cas | Attendu | État |
 |---|---|---|---|
 | 1 | marcher sur un nénuphar noirci | il cède, courant, sauvé à la langue ou rendu à la berge | test |
-| 1 | tenir une fleur puis la quitter avant la seconde | le pont redescend, la fleur appelle encore | à jouer |
-| 1 | deux caméléons sur la même fleur | une seule compte ; un bot prend l'autre | à jouer |
+| 1 | tenir une fleur puis la quitter avant la seconde | le pont redescend, la fleur appelle encore | vu en partie : la fleur libre appelle bien ; un bot tenait l'autre, le pont n'est donc pas redescendu |
+| 1 | deux caméléons sur la même fleur | une seule compte ; un bot prend l'autre | joué : une seule compte, les bots laissent 40 s au joueur puis finissent |
 | 1 | prendre Caléane à un bot pendant qu'elle cherche | le joueur a le pouvoir ; sans rien faire 20 s, le pont se montre seul après 45 s | à jouer |
-| 2 | se tenir devant le rondin que Caléo pousse | personne n'est coincé ni écrasé | à jouer |
+| 2 | se tenir devant le rondin que Caléo pousse | personne n'est coincé ni écrasé | joué : Caléo pousse l'autre rondin, l'équipe attend le joueur |
 | 2 | quitter le dôme au milieu de la cascade | repoussé du côté du départ, pas dans l'eau | à jouer |
-| 2 | Caléon passe seul et laisse l'équipe derrière | il rouvre son dôme de l'autre côté | à jouer |
+| 2 | Caléon passe seul et laisse l'équipe derrière | il rouvre son dôme de l'autre côté | joué avec Caléon bot : il garde la cascade ouverte pour le retardataire |
 | 3 | tomber, puis lâcher la langue trop tôt | retour au bord en 2 à 3 s | joué |
 | 3 | deux joueurs visent le même anneau | les deux passent ou le second attend, sans rester suspendu | à jouer |
 | 3 | revenir en arrière une fois sur l'autre rive | les bots déjà passés n'y retournent pas | à jouer |
@@ -1241,7 +1245,7 @@ Liste écrite en relisant le code des sept paliers et de la finale (01/01, 20 h 
 | 7 | rester sur un rocher pendant le saut du poisson | rocher occupé : pas de saut | test |
 | 7 | tomber entre le dernier rocher et la rive | repêché ou remis au dernier endroit sûr | à jouer |
 | Finale | arriver pendant qu'un ami réapparaît | la fête l'attend | à jouer |
-| Finale | changer de caméléon ou ouvrir la pause au moment où la fête part | pas de commande bloquée, l'écran de victoire arrive | à jouer |
+| Finale | changer de caméléon ou ouvrir la pause au moment où la fête part | pas de commande bloquée, l'écran de victoire arrive | joué pour la pause : la fête reprend, la victoire arrive ; changer de caméléon reste à jouer |
 
 ### Relecture du code de la nuit (depuis `8701824`)
 - Aucune vraie lumière ajoutée, aucun objet créé à chaque image, aucune collision dans les décors posés.
