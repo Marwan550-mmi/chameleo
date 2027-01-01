@@ -54,6 +54,9 @@ namespace Chameleo
 
         public static bool HasAlert(Transform anchor) => anchor && active.TryGetValue(anchor, out var b) && b && b.IsAlert && Time.time < b.until;
 
+        /// <summary>Une bulle est encore affichée au-dessus de lui (un avertissement, un décompte).</summary>
+        public static bool Speaking(Transform anchor) => anchor && active.TryGetValue(anchor, out var b) && b && !b.closing && Time.time < b.until;
+
         /// <summary>Bulle affichée dans le décor : sur quoi, de quel type, quel texte (contrôle « seule Caléa guide » dans les tests).</summary>
         public struct Record { public string anchor; public BubbleKind kind; public string text; }
         public static readonly System.Collections.Generic.List<Record> History = new System.Collections.Generic.List<Record>();
