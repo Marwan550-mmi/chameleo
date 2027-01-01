@@ -411,6 +411,7 @@ namespace Chameleo
             else if (blockedSince < 0f) blockedSince = Time.time;
             bool blocked = pusher && Time.time - blockedSince >= GameplayTuning.CameraReleaseDelay;
             var dawdler = blocked ? SlowBotBehind(active, pusher) : null;
+            var ahead = BotAhead(active, pusher);
             foreach (var c in active)
             {
                 if (released.Contains(c))
@@ -422,7 +423,7 @@ namespace Chameleo
                 // immobile derrière un joueur retenu : il tient encore tout juste dans l'image, et c'est justement ce qui bloque
                 bool idle = blocked && c != pusher && c.Motor.HorizontalVelocity.sqrMagnitude < 0.1f && CoopGroup.Behind(c);
                 if (c.IsCatchingUp && FitsWithOthers(c, active, Discreet(c) ? Rejoin(c) : MaxZoomLimit)) c.IsCatchingUp = false;
-                if (!c.IsCatchingUp && !idle && c != dawdler && !StuckBehind(c)) continue;
+                if (!c.IsCatchingUp && !idle && c != dawdler && c != ahead && !StuckBehind(c)) continue;
                 if (c == dawdler) blockedSince = Time.time - GameplayTuning.CameraReleaseDelay + DawdlerGap;   // un seul à la fois
                 if (c.IsHuman && !active.Exists(o => o != c && o.IsHuman && !released.Contains(o))) continue;
                 released.Add(c);
@@ -445,6 +446,31 @@ namespace Chameleo
             }
             return last;
         }
+
+        float humanHeld;
+
+        /// <summary>
+        /// Joueur entré par erreur au pied d'une rampe, entre la roche et le bord de l'image, pendant que les bots l'attendaient en haut :
+        /// personne ne bougeait plus. S'il pousse le bord assez longtemps, les bots du côté opposé quittent le cadrage un par un (le plus
+        /// éloigné d'abord) et il peut ressortir ; ils y reviennent quand il remonte.
+        /// </summary>
+        ChameleonCharacter BotAhead(List<ChameleonCharacter> active, ChameleonCharacter pusher)
+        {
+            humanHeld = pusher ? humanHeld + Time.deltaTime : Mathf.Max(0f, humanHeld - Time.deltaTime * 0.5f);
+            if (!pusher || humanHeld < GameplayTuning.CameraReleaseAheadDelay) return null;
+            ChameleonCharacter far = null;
+            float best = AheadGap;
+            foreach (var c in active)
+            {
+                if (c.IsHuman || released.Contains(c)) continue;
+                float gap = Vector3.Dot(pusher.Feet - c.Feet, CameraFrameLimit.Outward(pusher));
+                if (gap > best) { best = gap; far = c; }
+            }
+            if (far) humanHeld = GameplayTuning.CameraReleaseAheadDelay - DawdlerGap;
+            return far;
+        }
+
+        const float AheadGap = 3f;
 
         readonly Dictionary<ChameleonCharacter, float> botHeld = new Dictionary<ChameleonCharacter, float>();
 

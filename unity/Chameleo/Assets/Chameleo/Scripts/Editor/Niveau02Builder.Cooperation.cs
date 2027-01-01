@@ -223,6 +223,36 @@ namespace Chameleo.EditorTools
             }
         }
 
+        /// <summary>
+        /// Au pied des deux rampes d'herbe (vers le lotus, vers la Source), le pré s'arrête devant un creux de roche : en longeant la rampe
+        /// au lieu de la prendre, on y tombait, entre la roche et le bord de l'image, pendant que l'équipe attendait en haut (01/01/2027).
+        /// Un bord invisible longe ces deux creux.
+        /// </summary>
+        static void RampFeet(Transform parent)
+        {
+            foreach (var old in parent.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Pied_Des_Rampes").ToArray()) Object.DestroyImmediate(old.gameObject);
+            var root = Empty("Pied_Des_Rampes", parent, Vector3.zero).transform;
+            void Rim(string name, Vector3 a, Vector3 b)
+            {
+                var wall = Box(name, root, (a + b) * 0.5f, new Vector3(0.2f, 6f, Vector3.Distance(a, b)), null, ground, true, Quaternion.LookRotation(b - a));
+                Object.DestroyImmediate(wall.GetComponent<MeshRenderer>());
+            }
+            Rim("Bord_Lotus", new Vector3(-6.3f, 9f, 135.5f), new Vector3(-2f, 9f, 135.3f));
+            Rim("Bord_Source", new Vector3(11.6f, 12.5f, 200.55f), new Vector3(19f, 12.5f, 200.55f));
+        }
+
+        /// <summary>Pose les bords du pied des rampes dans la scène, sans reconstruire la map (menu ou -executeMethod Chameleo.EditorTools.Niveau02Builder.FenceRampFeet).</summary>
+        [MenuItem("Chaméléo/Pied des rampes de la map 2")]
+        public static void FenceRampFeet()
+        {
+            ground = LayerMask.NameToLayer(Layers.GroundName);
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            RampFeet(scene.GetRootGameObjects().Single(g => g.name == "Niveau02_ChutesEmeraude").transform);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("NIVEAU02_RAMPES posées");
+        }
+
         /// <summary>L'arche de racine du palier 3 s'estompe devant les caméléons, sans reconstruire la map (menu ou -executeMethod Chameleo.EditorTools.Niveau02Builder.FadeRootArch).</summary>
         [MenuItem("Chaméléo/Estomper l'arche de racine de la map 2")]
         public static void FadeRootArch()
