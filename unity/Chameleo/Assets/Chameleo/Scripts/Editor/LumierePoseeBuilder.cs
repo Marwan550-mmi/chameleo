@@ -25,18 +25,30 @@ namespace Chameleo.EditorTools
         {
             QualiteNavigateur.Regler();
             Niveau03LumiereBuilder.Walls();
-            HideBuriedSlabs();
+            Arrange();
             SemisBuilder.SowCave();
             FonduSolBuilder.Poser();
             Poser();
         }
 
-        /// <summary>Arène finale : ces dalles plates sont enterrées sous le plateau et le perçaient par éclats pâles. Cachées, les collisions ne changent pas.</summary>
-        static void HideBuriedSlabs()
+        /// <summary>
+        /// Arène finale : des dalles plates enterrées sous le plateau le perçaient par éclats pâles ; cachées, les collisions ne changent pas.
+        /// Abîme : les nappes de brume et d'eau s'arrêtaient net derrière l'arène (ligne droite dans le fond) ; leur bord part hors de vue.
+        /// </summary>
+        static void Arrange()
         {
             var scene = EditorSceneManager.OpenScene(Niveau03LumiereBuilder.ScenePath, OpenSceneMode.Single);
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
                 if (r.name == "Z5_Dallage") { r.enabled = false; EditorUtility.SetDirty(r); }
+                if (!(r.name.StartsWith("ENV_Brume_0") || r.name == "ENV_Eau_Abysse") || r.bounds.size.x > 300f) continue;      // déjà agrandie
+                var at = r.bounds.center;
+                var size = r.bounds.size;
+                r.transform.localScale *= 4f;
+                if (r.bounds.size.y > size.y + 0.5f) Debug.LogWarning($"NIVEAU03L_ABIME {r.name} : nappe non plate ({r.bounds.size.y:0.0} m)");
+                r.transform.position += at - r.bounds.center;
+                EditorUtility.SetDirty(r.transform);
+            }
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }

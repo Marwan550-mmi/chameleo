@@ -8,6 +8,9 @@ namespace Chameleo
     /// <summary>Fondu au noir entre les scènes et pour les transitions.</summary>
     public class ScreenFader : MonoBehaviour
     {
+        /// <summary>Une image figée (chargement) ne compte que pour ce temps : le fondu reprend où il en était au lieu de sauter à la fin.</summary>
+        const float MaxStep = 0.1f;
+
         static ScreenFader instance;
         Image image;
 
@@ -30,7 +33,7 @@ namespace Chameleo
         public IEnumerator Fade(float to, float duration)
         {
             float from = image.color.a;
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < duration; t += Mathf.Min(Time.unscaledDeltaTime, MaxStep))
             {
                 image.color = new Color(0f, 0f, 0f, Mathf.Lerp(from, to, t / duration));
                 yield return null;
