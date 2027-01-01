@@ -28,8 +28,12 @@ namespace Chameleo
         class Fade
         {
             public Material[] original;
+            public Renderer light;                                  // lumière posée sur cette paroi (map 3) : elle s'éteint pendant l'estompage
             public float alpha = 1f, until;
         }
+
+        /// <summary>Nom de la lumière posée sur une paroi, rangée sous elle (MiseEnSceneBuilder).</summary>
+        public const string WallLight = "Lumiere_Paroi";
 
         const string CanopyShader = "Chameleo/Canopee/Vegetal";
         static Material template;
@@ -236,7 +240,9 @@ namespace Chameleo
             if (!fades.TryGetValue(r, out var f))
             {
                 if (!template) return;
-                f = new Fade { original = r.sharedMaterials };
+                var lit = r.transform.childCount > 0 ? r.transform.Find(WallLight) : null;
+                f = new Fade { original = r.sharedMaterials, light = lit ? lit.GetComponent<Renderer>() : null };
+                if (f.light) f.light.enabled = false;
                 var swapped = new Material[f.original.Length];
                 for (int i = 0; i < swapped.Length; i++) swapped[i] = FadeMaterialFor(f.original[i]);
                 r.sharedMaterials = swapped;
@@ -278,6 +284,7 @@ namespace Chameleo
                 {
                     r.sharedMaterials = f.original;                    // de nouveau opaque : matériaux d'origine
                     r.SetPropertyBlock(null);
+                    if (f.light) f.light.enabled = true;
                     (done ??= new List<Renderer>()).Add(r);
                     continue;
                 }
@@ -297,7 +304,12 @@ namespace Chameleo
         void OnDisable()
         {
             foreach (var kv in fades)
-                if (kv.Key) { kv.Key.sharedMaterials = kv.Value.original; kv.Key.SetPropertyBlock(null); }
+                if (kv.Key)
+                {
+                    kv.Key.sharedMaterials = kv.Value.original;
+                    kv.Key.SetPropertyBlock(null);
+                    if (kv.Value.light) kv.Value.light.enabled = true;
+                }
             fades.Clear();
         }
     }

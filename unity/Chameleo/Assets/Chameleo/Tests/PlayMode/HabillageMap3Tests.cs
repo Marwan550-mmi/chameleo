@@ -45,5 +45,23 @@ namespace Chameleo.Tests
             yield return TestKit.Wait(1f);
             Assert.IsTrue(path.pathGlow.All(r => r.enabled), "le pouvoir de Caléa éclaire le sentier");
         }
+
+        /// <summary>Grands cristaux, rais et lumière des parois (MiseEnSceneBuilder) : hors du passage, et le sentier du palier 4 reste dans l'ombre.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Mise_en_scene_hors_du_passage_et_sentier_dans_l_ombre()
+        {
+            SceneManager.LoadScene("Niveau03_GrottesLumiere");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(g => g.name == "Mise_En_Scene");
+            Assert.IsNotNull(root, "Mise_En_Scene absente : relancer MiseEnSceneBuilder.Poser");
+            Assert.IsEmpty(root.GetComponentsInChildren<Collider>(true), "la mise en scène ne doit rien bloquer");
+            foreach (var crystal in root.GetComponentsInChildren<MeshFilter>().Where(f => f.name.StartsWith("Formation")))
+                foreach (var v in crystal.sharedMesh.vertices)
+                    Assert.IsFalse(UnityEngine.AI.NavMesh.SamplePosition(v, out var hit, 0.6f, UnityEngine.AI.NavMesh.AllAreas), $"{crystal.name} déborde sur le passage en {v}");
+            var lit = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name == OcclusionFader.WallLight).ToArray();
+            Assert.Greater(lit.Length, 100, "parois éclairées");
+            Assert.IsFalse(lit.Any(r => r.transform.parent.name.Contains("Sentier")), "le sentier obscur ne doit pas être éclairé");
+        }
     }
 }
