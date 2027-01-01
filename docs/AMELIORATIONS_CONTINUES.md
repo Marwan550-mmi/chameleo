@@ -1148,5 +1148,5 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 6. Moins de mémoire jetée par nos scripts ; dans Unity, 8 ms par image sur les maps 2 et 3, aucune image lente.
 7. Parties entières jouées par des bots sur les maps 1, 2 et 3 : finies, sans blocage. Tests des maps touchées réussis.
 8. Reste à voir dans un build : images par seconde dans Chrome, ombrage de contact, poids du jeu.
-9. Map 3 au clavier, dans Chrome, avec le jeu du 31/12 : paliers 1 à 3 joués jusqu'à la dernière corniche. Chute volontaire aux paliers 1 et 3 : retour au bord en 2 s environ. Consignes comprises. Défaut trouvé : au pied de la dernière corniche du palier 3, l'écran dit « Utiliser la langue » mais la langue part dans le vide (le rebord cache l'anneau). Reste : paliers 4 à 6, finale, map 2, map 1 (paliers 3, 6 et 7).
+9. Map 3 au clavier, dans Chrome, avec le jeu du 31/12 : paliers 1 à 3 joués jusqu'à la dernière corniche. Chute volontaire aux paliers 1 et 3 : retour au bord en 2 s environ. Consignes comprises. Défaut trouvé et corrigé : au pied de la dernière corniche du palier 3, l'écran disait « Utiliser la langue » mais la langue partait dans le vide. Le voile pâle du décor estompé est corrigé aussi. Reste : paliers 4 à 6, finale, map 2, map 1 (paliers 3, 6 et 7).
 10. À décider : eaux des maps 1 et 2 (essais en photo faits, rien d'appliqué).

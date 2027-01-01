@@ -90,8 +90,9 @@ namespace Chameleo
         /// <summary>Cible la plus pertinente devant le personnage (ou dans la direction du joystick).</summary>
         public ITongueTarget FindTarget(Vector2 aim, ITongueTarget exclude = null)
         {
-            Vector3 aimDir = aim.sqrMagnitude > 0.04f ? CharacterMotor.InputToWorld(aim).normalized : owner.transform.forward;
-            ITongueTarget best = null;
+            bool aimed = aim.sqrMagnitude > 0.04f;
+            Vector3 aimDir = aimed ? CharacterMotor.InputToWorld(aim).normalized : owner.transform.forward;
+            ITongueTarget best = null, behind = null;
             float bestScore = float.MaxValue;
             foreach (var t in Registry<ITongueTarget>.All)
             {
@@ -100,15 +101,19 @@ namespace Chameleo
                 Vector3 to = t.AttachPoint - owner.Mouth;
                 Vector3 flat = new Vector3(to.x, 0f, to.z);
                 float angle = flat.sqrMagnitude > 0.04f ? Vector3.Angle(aimDir, flat) : 0f;
-                if (angle > 110f) continue;
+                // l'écran lui dit « Utiliser la langue » sur cette accroche : sans direction donnée, elle compte comme droit devant, même de dos
+                bool asked = owner.IsHuman && t is TongueAnchor && TonguePrompt.NeededToPass(owner, t.AttachPoint);
+                if (asked && !aimed) angle = 0f;
+                if (angle > 110f && !asked) continue;
                 if (!HasLineOfSight(t)) continue;
+                if (angle > 110f) { behind = t; continue; }
                 // un camarade dans l'eau passe avant tout ; un camarade seulement isolé passe après les anneaux et leviers (pas de tir involontaire)
                 var ally = t as ChameleonCharacter;
                 float bias = ally == null ? 0f : ally.State == CharacterState.Normal ? 1.5f : -3f;
                 float score = to.magnitude + angle / 25f + bias;
                 if (score < bestScore) { bestScore = score; best = t; }
             }
-            return best;
+            return best ?? behind;
         }
 
         public bool InRange(ITongueTarget t) => t != null && Vector3.Distance(owner.Mouth, t.AttachPoint) <= Range;
@@ -116,6 +121,15 @@ namespace Chameleo
         public bool HasLineOfSight(ITongueTarget t)
         {
             Vector3 from = owner.Mouth, to = t.AttachPoint;
+            if (Sees(t, from, to)) return true;
+            // collé au pied de la paroi, le rebord cache l'anneau : la langue passe par-dessus, comme le caméléon qui se hisse
+            if (!(t is TongueAnchor) || t.TargetKind != TongueTargetKind.Grapple || to.y <= from.y) return false;
+            Vector3 over = new Vector3(from.x, to.y, from.z);
+            return !Physics.Linecast(from, over, Layers.SolidMask, QueryTriggerInteraction.Ignore) && Sees(t, over, to);
+        }
+
+        static bool Sees(ITongueTarget t, Vector3 from, Vector3 to)
+        {
             if (!Physics.Linecast(from, to, out var hit, Layers.SolidMask, QueryTriggerInteraction.Ignore)) return true;
             return (t.TargetTransform && hit.transform.IsChildOf(t.TargetTransform)) || (to - hit.point).sqrMagnitude < 0.36f;
         }
