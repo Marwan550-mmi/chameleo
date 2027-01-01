@@ -1148,5 +1148,16 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 6. Moins de mémoire jetée par nos scripts ; dans Unity, 8 ms par image sur les maps 2 et 3, aucune image lente.
 7. Parties entières jouées par des bots sur les maps 1, 2 et 3 : finies, sans blocage. Tests des maps touchées réussis.
 8. Reste à voir dans un build : images par seconde dans Chrome, ombrage de contact, poids du jeu.
-9. Map 3 au clavier, dans Chrome, avec le jeu du 31/12 : paliers 1 à 3 joués jusqu'à la dernière corniche. Chute volontaire aux paliers 1 et 3 : retour au bord en 2 s environ. Consignes comprises. Défaut trouvé et corrigé : au pied de la dernière corniche du palier 3, l'écran disait « Utiliser la langue » mais la langue partait dans le vide. Le voile pâle du décor estompé est corrigé aussi. Reste : paliers 4 à 6, finale, map 2, map 1 (paliers 3, 6 et 7).
+9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Voir le tableau plus bas. Reste : map 2, map 1 (paliers 3, 6 et 7).
 10. À décider : eaux des maps 1 et 2 (essais en photo faits, rien d'appliqué).
+
+### Map 3 au clavier, palier par palier (01/01, 4 h)
+| Palier | Chute volontaire | Consigne | À noter |
+|---|---|---|---|
+| 1 | retour au bord, 2 s | comprise | un bot tient la dalle tout seul |
+| 2 | sans vide | comprise | |
+| 3 | retour au bord, 2 s | « Utiliser la langue (E) » écrit sur l'anneau | dernier anneau : langue dans le vide, joueur et bot coincés ; corrigé |
+| 4 | retour au départ du sentier, 2 s | sentier sombre, puis très clair une fois éclairé | deux bots sont tombés aussi |
+| 5 | pas de vide ; jamais touché par la Lucioche | cercle rouge très clair | |
+| 6 | retour au bord, 2 s | pont levé du premier coup | la Lucioche passe devant le levier et peut le cacher un instant |
+| Finale | sans vide | se lance seule, chacun sur son socle | |
