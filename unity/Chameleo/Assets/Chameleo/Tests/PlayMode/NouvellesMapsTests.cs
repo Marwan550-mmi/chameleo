@@ -156,8 +156,9 @@ namespace Chameleo.Tests
                     foreach (var c in ChameleonCharacter.All)
                     {
                         var p = c.Center;
-                        bool within = p.x > raised.min.x - 0.25f && p.x < raised.max.x + 0.25f && p.z > raised.min.z - 0.25f
-                                      && p.z < raised.max.z + 0.25f && p.y < raised.max.y && p.y > raised.min.y - 0.5f;
+                        // vraie distance au pont, coins compris : une marge carrée comptait un caméléon qui en faisait le tour à 33 cm de l'angle
+                        var near = raised.ClosestPoint(p);
+                        bool within = new Vector2(p.x - near.x, p.z - near.z).magnitude < 0.25f && p.y < raised.max.y && p.y > raised.min.y - 0.5f;
                         if (within && inside.Count < 12) inside.Add($"{c.DisplayName} {p} ({c.State})");
                     }
                 yield return null;
