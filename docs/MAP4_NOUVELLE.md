@@ -1,0 +1,80 @@
+# Nouvelle map 4 — L'archipel des vents
+
+Map **séparée** de « La canopée » : aucun fichier de la canopée n'est modifié. Scène `Niveau04_Archipel`, hors campagne tant que
+Radouan n'a pas choisi. Code : `Scripts/Runtime/Archipel/`. Décor : `blender/levels/niveau_04_nouvelle.blend`, refait par
+`blender/scripts/niveau_04_nouvelle/construire.py`.
+
+## Trois idées, une choisie
+
+1. **L'archipel des vents** : des îles flottantes au-dessus d'une mer de nuages, au coucher du soleil, face à un orage violet.
+2. **Le désert des baleines de sable** : on voyage sur le dos de géants endormis. Beau, mais tout est plat et de la même couleur.
+3. **La ville-jouet sous la neige** : petite, ronde, pleine de mécanismes. Drôle, mais trop proche des leviers des maps 1 et 2.
+
+Choix : **l'archipel**. C'est la seule qui donne un grand ciel (on n'en voit dans aucune autre map), un danger visible de loin qui
+recule quand on réussit, et un élément nouveau à jouer, le **vent**.
+
+## L'histoire en cinq phrases
+
+1. Les couleurs sont revenues dans la forêt, les chutes et les grottes, mais le ciel, lui, est resté vide.
+2. Un grand orage violet a avalé les vents, et sans vent les îles du ciel s'éteignent une à une.
+3. Les quatre caméléons grimpent d'île en île et rallument les vents.
+4. À chaque île réveillée, l'orage recule et le soleil gagne un morceau de ciel.
+5. Dans l'œil de l'orage, ils tendent ensemble les quatre grandes voiles : le ciel retrouve ses couleurs et les quatre sont réunis.
+
+## Plan vu de dessus (on avance vers le haut ; mètres)
+
+```
+  y 215 ( h 16 )        ((  L'ŒIL DE L'ORAGE  ))        finale, rayon 17, quatre voiles
+                                  ^
+  y 145-195                 ~ ~ vol ~ ~                 6  Les cerfs-volants
+                                  ^
+  y 124 ( h 7 )          (  PLATEAU DES PHARES )        5  Les phares de l'orage, rayon 13
+                            o  o  o  o  o               <- les moutons de nuage font le pont (10 m de vide)
+  y  91 ( h 7 )          (  PRÉ DES MOUTONS    )        4  Les moutons de nuage, 13 x 11
+                       [plateau]===poulie===[panier]    <- 7 m à monter
+  y  65 ( h 0 )          (  ÎLE DE LA POULIE   )        3  Le contrepoids, rayon 10
+                            | pont de toile |
+  y  42 ( h 0 )             (  ÎLE PENCHÉE )            2  L'île penchée, disque de rayon 6,5
+  y  27 ( h 0 )               ( palier )
+                            ~ ruban de vent ~           <- 12 m de vide
+  y   0 ( h 0 )          (  ÎLE DU MOULIN  )            1  Le souffle du moulin, rayon 11
+```
+
+## Les étapes
+
+| | Idée en une phrase | Qui fait quoi | On apprend | Ce qu'on regarde | Si on rate |
+|---|---|---|---|---|---|
+| **1. Le souffle du moulin** (découverte) | Le moulin est bloqué : on le libère, puis on saute dans le vent qui nous porte. | **Caléo** frappe la pierre qui bloque les ailes. **Caléane** montre les rubans de vent : trois départs, un seul va jusqu'à l'île d'en face. | Le vent porte, et il y a des vents qu'on ne voit pas. | Le grand moulin aux ailes corail. | Un mauvais ruban fait une boucle et nous repose au même endroit. |
+| **2. L'île penchée** (montée) | L'île se penche quand une rafale souffle : il faut aller tous du bon côté. | **Caléa** sent d'où vient la rafale. Les quatre courent du côté du vent pour tenir l'île droite, trois fois. | Le poids de l'équipe compte ; on écoute Caléa. | Le disque qui bascule, sa girouette. | On glisse : un nuage nous repose au milieu, la rafale recommence. |
+| **3. Le contrepoids** (montée) | Une poulie géante : plus c'est lourd d'un côté, plus l'autre monte. | Trois montent sur le plateau. **Caléo** fait tomber des rochers dans le panier. En haut, les trois tirent la corde avec la **langue** pour le hisser. | S'aider, puis ne laisser personne derrière. | La grande roue de pierre et sa corde. | Trop léger : le plateau redescend doucement. |
+| **4. Les moutons de nuage** (surprise, calme) | Des petits nuages-moutons dorment dans le pré : on les guide vers le vide, ils deviennent le pont. | On les pousse en marchant derrière eux, à plusieurs. **Caléane** réveille les deux qui sont cachés dans la brume. | La douceur : courir vers eux les fait fuir du mauvais côté. | Le troupeau blanc dans l'herbe blonde. | Un mouton qui s'égare revient seul au pré. |
+| **5. Les phares de l'orage** (montée) | La foudre tombe : on la renvoie pour allumer trois phares éteints. | **Caléa** montre où la foudre va tomber. **Caléon** s'y place et ouvre son bouclier : l'éclair rebondit sur un phare. Les autres attendent sous le dôme ou à l'écart. | Un danger peut servir. | Les trois phares autour du cercle. | Touché : petite secousse, on recule de deux pas ; un autre éclair arrive. |
+| **6. Les cerfs-volants** (grand spectacle) | Les quatre s'envolent chacun sous un cerf-volant et passent dans les anneaux de sa couleur. | Chacun se dirige. **Caléon** protège tout le monde quand on traverse le mur d'orage. | Voler ensemble. | Les quatre traînes de couleur dans le ciel. | Anneau manqué : un autre arrive. Le vol ne s'arrête jamais sur un échec. |
+| **Finale. L'œil de l'orage** | Quatre voiles, une par couleur, à tendre en même temps. | Chacun tient la corde de sa couleur ; quand les quatre tiennent ensemble, le vent se lève. | On n'y arrive que réunis. | Les quatre voiles autour du grand carillon. | On lâche : la voile se replie un peu, on reprend. |
+
+Chaque pouvoir sert vraiment au moins deux fois : Caléo 1 et 3, Caléane 1 et 4, Caléa 2 et 5, Caléon 5 et 6.
+
+**Rien n'est repris d'ailleurs** : pas de champignon-tremplin, de tronc à pousser, de lotus qui monte, de tir à éviter derrière un abri
+(canopée) ; pas de colonne de couleurs, de chaîne de langues, de cristal à faire briller ni de chemin invisible (maps 1 à 3).
+
+## Règles de sécurité du jeu
+
+- Une chute ramène à la dernière île sûre, jamais au début de la map.
+- Aucune étape ne demande un joueur présent : un bot tient toujours la place d'un absent.
+- Aucune énigme ne peut être perdue : tout recommence seul après quelques secondes.
+- Étape 6 : les anneaux reviennent tant qu'il en manque, et au bout de 75 s le vent emporte tout le monde à l'arrivée.
+
+## Couleurs et lumière
+
+Or et corail du côté du soleil, violet et bleu nuit du côté de l'orage. Le sol est clair et peu coloré (herbe blonde, pierre ivoire)
+pour que l'orange, le bleu, le vert et le violet des quatre se voient toujours. La lumière avance avec la partie : plein soleil doré (1),
+pêche (2), corail (3), rose très doux (4), violet traversé d'éclairs (5), bleu nuit troué d'or (6), puis aurore complète (finale).
+Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer de nuages et l'orage.
+
+## À décider (choix prudent fait en attendant)
+
+- **Place dans la campagne** : hors campagne ; on l'ouvre par `?map=archipel`. Radouan choisira entre elle et la canopée.
+- **Fusion des quatre à la fin** : la même que dans le jeu, avec une fin propre au ciel. À garder seulement si cette map devient la dernière.
+- **Nom** : « L'archipel des vents » est provisoire.
+- **Briques de la canopée réutilisées sans les modifier** : point de force, point caché, danger caché. Si Marwan les change, les
+  tests de l'archipel le diront.
