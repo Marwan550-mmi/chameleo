@@ -110,7 +110,7 @@ namespace Chameleo.EditorTools
                     if (u + v > 1f) { u = 1f - u; v = 1f - v; }
                     var p = t.a + (t.b - t.a) * u + (t.c - t.a) * v;
                     if (Blocked(solid, p, Clear) || spots.Any(s => Mathf.Abs(s.y - p.y) < 3f && Flat(s - p) < MechanismGap)) continue;
-                    if (cave ? Cave(bag, solid, p, t.mat) : Meadow(bag, p)) kept++;
+                    if (cave ? Cave(bag, solid, p, t.mat) : Meadow(bag, p, Walls(solid, p))) kept++;
                 }
             }
             var root = new GameObject(RootName).transform;
@@ -140,21 +140,22 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ prairies (map 2)
 
-        static bool Meadow(Dictionary<(int, int, string), Builder> bag, Vector3 p)
+        /// <param name="edge">Au pied d'un rocher, d'un tronc ou d'une paroi : herbe haute et fleurs serrées, le décor sort du pré au lieu d'y être posé.</param>
+        static bool Meadow(Dictionary<(int, int, string), Builder> bag, Vector3 p, bool edge)
         {
             float clump = Mathf.PerlinNoise(p.x * 0.21f + 40f, p.z * 0.21f + 90f);
             float bloom = Mathf.PerlinNoise(p.x * 0.13f + 300f, p.z * 0.13f + 10f);
-            if (bloom > 0.56f && R() < (bloom - 0.52f) * 4.5f)
+            if (bloom > 0.48f && R() < (bloom - 0.45f) * (edge ? 9f : 7f))
             {
                 string[] tones = { "M_Fleur_Blanche", "M_Fleur_Jaune", "M_Fleur_Rose" };
                 var tone = tones[Mathf.Clamp((int)(Mathf.PerlinNoise(p.x * 0.06f + 7f, p.z * 0.06f + 500f) * 3.6f - 0.3f), 0, 2)];   // un bosquet, une couleur
                 FlowerAt(bag, p, tone);
                 return true;
             }
-            if (clump < 0.5f || R() > (clump - 0.42f) * 2.2f) return false;
+            if (edge ? R() > 0.55f : clump < 0.5f || R() > (clump - 0.42f) * 2.2f) return false;
             var b = In(bag, p, "M_Herbe_Touffe");
             int blades = rng.Next(7, 12);
-            float size = R(0.9f, 1.55f);
+            float size = R(0.9f, 1.55f) * (edge ? 1.45f : 1f);
             for (int i = 0; i < blades; i++)
             {
                 float a = R() * Mathf.PI * 2f, d = R(0f, 0.13f) * size, yaw = R() * Mathf.PI;
@@ -275,7 +276,7 @@ namespace Chameleo.EditorTools
                     if (mesh.GetTopology(sub) != MeshTopology.Triangles) continue;
                     var mats = r.sharedMaterials;
                     string mat = mats.Length > 0 && mats[Mathf.Min(sub, mats.Length - 1)] ? mats[Mathf.Min(sub, mats.Length - 1)].name : "";
-                    if (mat.Contains("Brume") || mat.Contains("Rayon") || mat.Contains("Feuillage") || mat.Contains("Pin") || mat.Contains("Mousse") || mat == "M_Lumiere_Posee" || mat == "M_Fondu_Sol" || mat == "M_Nuances_Pre") continue;
+                    if (mat.Contains("Brume") || mat.Contains("Rayon") || mat.Contains("Feuillage") || mat.Contains("Pin") || mat.Contains("Mousse") || mat == "M_Lumiere_Posee" || mat == "M_Fondu_Sol" || mat == "M_Nuances_Pre" || mat == "M_Soleil_Pre" || mat.StartsWith("M_Rai_")) continue;
                     bool grass = cave ? mat.StartsWith("M_Sol_Grotte") && !mat.Contains("Voie") && !mat.Contains("Sombre")
                                       : mat == "M_Herbe" || mat == "M_Herbe_Claire" || mat == "M_Herbe_Sombre";
                     var t = mesh.GetTriangles(sub);

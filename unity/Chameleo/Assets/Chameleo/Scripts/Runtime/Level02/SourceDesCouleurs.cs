@@ -15,6 +15,9 @@ namespace Chameleo.Level02
         RainbowFinale finale;
         Material paint;
         Mesh mesh;
+        static readonly int Force = Shader.PropertyToID("_Force");
+        Material beam;                                                       // rai fondu posé par SoleilPresBuilder
+        float beamForce;
         readonly List<(Material m, Color tint, Color glow)> rays = new List<(Material, Color, Color)>();
 
         public static SourceDesCouleurs Pour(RainbowFinale finale)
@@ -96,6 +99,12 @@ namespace Chameleo.Level02
             foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 var m = r.sharedMaterial;
+                if (m && m.name == "M_Rai_Source" && !beam)
+                {
+                    beamForce = m.GetFloat(Force);
+                    r.sharedMaterial = beam = new Material(m);
+                    continue;
+                }
                 if (!m || m.name != "M_Rayon_Lumiere") continue;
                 Vector3 d = r.bounds.center - transform.position;
                 d.y = 0f;
@@ -130,6 +139,7 @@ namespace Chameleo.Level02
             float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(finale.RainbowProgress * 2f));
             transform.localScale = new Vector3(k, 1f, k);
             float light = Mathf.Lerp(1f, RaysLeft, k);
+            if (beam) beam.SetFloat(Force, beamForce * light);
             foreach (var ray in rays)
             {
                 ray.m.SetColor("_BaseColor", new Color(ray.tint.r, ray.tint.g, ray.tint.b, ray.tint.a * light));
@@ -141,6 +151,7 @@ namespace Chameleo.Level02
         void OnDestroy()
         {
             if (mesh) Destroy(mesh);
+            if (beam) Destroy(beam);
             foreach (var ray in rays) if (ray.m) Destroy(ray.m);
         }
     }

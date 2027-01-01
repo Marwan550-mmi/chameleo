@@ -25,8 +25,8 @@ Shader "Chameleo/Rai Grotte"
                 half4 _BaseColor;
                 float _Force;
             CBUFFER_END
-            struct Entree { float4 position : POSITION; float3 normal : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; };
-            struct Sortie { float4 position : SV_POSITION; float3 normal : TEXCOORD0; float3 world : TEXCOORD1; float3 uvf : TEXCOORD2; half4 color : COLOR; };
+            struct Entree { float4 position : POSITION; float3 normal : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; float3 axe : TEXCOORD1; };
+            struct Sortie { float4 position : SV_POSITION; float3 normal : TEXCOORD0; float3 world : TEXCOORD1; float3 uvf : TEXCOORD2; half4 color : COLOR; float3 axe : TEXCOORD3; };
             Sortie vert(Entree i)
             {
                 Sortie o;
@@ -35,13 +35,15 @@ Shader "Chameleo/Rai Grotte"
                 o.normal = TransformObjectToWorldNormal(i.normal);
                 o.uvf = float3(i.uv, ComputeFogFactor(o.position.z));
                 o.color = i.color;
+                o.axe = TransformObjectToWorldDir(i.axe);
                 return o;
             }
             half4 frag(Sortie i) : SV_Target
             {
                 half3 v = GetCameraPositionWS() - i.world;
                 half near = saturate((length(v) - 3) / 5);                // jamais un voile collé à la caméra
-                v.y *= 0.25;                                              // vu de haut, le bord reste fondu sur toute la hauteur
+                half3 axe = normalize(i.axe);
+                v -= axe * dot(v, axe);                                   // regard ramené en travers du rai : bords fondus sous tous les angles
                 half soft = saturate(dot(normalize(i.normal), normalize(v)));
                 half y = i.uvf.y;
                 half ends = smoothstep(0, 0.35, y) * (1 - smoothstep(0.55, 1, y));

@@ -82,7 +82,7 @@ namespace Chameleo.EditorTools
             var root = new GameObject(RootName).transform;
             var lamps = new List<Lamp>();
             foreach (var f in Formations) Grow(f.foot, f.up.normalized, f.height, f.zone, f.count, root, lamps);
-            foreach (var s in Shafts) Beam(s.top, s.foot, s.a, s.b, s.color, s.power, root);
+            foreach (var s in Shafts) Beam($"Rai_{root.childCount}", s.top, s.foot, s.a, s.b, s.color * s.power, root, MeshPath, RayMaterial());
             Around(lamps);
             Walls(lamps);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -153,7 +153,8 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ rais
 
-        static void Beam(Vector3 top, Vector3 foot, float a, float b, Color color, float power, Transform root)
+        /// <summary>Rai de lumière fondu, du haut vers le pied (aussi utilisé par SoleilPresBuilder).</summary>
+        internal static void Beam(string name, Vector3 top, Vector3 foot, float a, float b, Color color, Transform root, string meshPath, Material material)
         {
             const int Sides = 20;
             var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>();
@@ -164,23 +165,28 @@ namespace Chameleo.EditorTools
                 v.Add(top + side * a); v.Add(foot + side * b);
                 n.Add(side); n.Add(side);
                 uv.Add(new Vector2((float)i / Sides, 0f)); uv.Add(new Vector2((float)i / Sides, 1f));
-                c.Add(color * power); c.Add(color * power);
+                c.Add(color); c.Add(color);
                 if (i == Sides) break;
                 int k = i * 2;
                 t.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 });
             }
-            string name = $"Rai_{root.childCount}";
             var mesh = new Mesh { name = name };
             mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetColors(c); mesh.SetTriangles(t, 0);
+            mesh.SetUVs(1, Enumerable.Repeat((foot - top).normalized, v.Count).ToList());
             var p = mesh.vertices; var q = mesh.triangles;                              // faces vers l'extérieur
             if (Vector3.Dot(Vector3.Cross(p[q[1]] - p[q[0]], p[q[2]] - p[q[0]]), n[0]) < 0f) mesh.triangles = q.Reverse().ToArray();
             mesh.RecalculateBounds();
-            AssetDatabase.AddObjectToAsset(mesh, MeshPath);
+            AssetDatabase.AddObjectToAsset(mesh, meshPath);
+            Show(name, root, mesh, material);
+        }
+
+        static Material RayMaterial()
+        {
             string path = Art + "/Materials/M_Rai_Grotte.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!m) AssetDatabase.CreateAsset(m = new Material(Shader.Find("Chameleo/Rai Grotte")), path);
             m.SetFloat("_Force", 0.5f);
-            Show(name, root, mesh, m);
+            return m;
         }
 
         // ------------------------------------------------------------------ parois
@@ -310,7 +316,7 @@ namespace Chameleo.EditorTools
             return mesh;
         }
 
-        static GameObject Show(string name, Transform parent, Mesh mesh, Material mat)
+        internal static GameObject Show(string name, Transform parent, Mesh mesh, Material mat)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
