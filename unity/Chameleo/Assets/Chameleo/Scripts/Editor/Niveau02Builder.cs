@@ -348,6 +348,7 @@ namespace Chameleo.EditorTools
                     if (kv.Key.StartsWith("M_Brume")) m.SetColor("_EmissionColor", Color.black);
                     EditorUtility.SetDirty(m);
                 }
+            EauTurquoise.Poser(mats, true);
         }
 
         internal static VolumeProfile Profile(string name, float bloom, float contrast, float saturation, float vignette, float temperature = 0f, float exposure = 0f)
