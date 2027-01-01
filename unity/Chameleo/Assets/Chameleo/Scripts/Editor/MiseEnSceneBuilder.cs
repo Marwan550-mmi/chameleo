@@ -23,28 +23,34 @@ namespace Chameleo.EditorTools
 
         struct Lamp { public Vector3 at; public Color color; public float radius, power; }
 
-        /// <summary>Formation : pied, direction, hauteur du plus grand cristal, salle (couleur), nombre de cristaux.</summary>
-        static readonly (Vector3 foot, Vector3 up, float height, int zone, int count)[] Formations =
+        /// <summary>
+        /// Formation : pied, direction, hauteur du plus grand cristal, salle (couleur), nombre de cristaux ; `to` : paroi cherchée depuis le
+        /// pied (la formation y est accrochée, avec son socle de roche), zéro = posée là où elle est.
+        /// </summary>
+        static readonly (Vector3 foot, Vector3 to, Vector3 up, float height, int zone, int count)[] Formations =
         {
             // palier 3 : le gouffre turquoise
-            (new Vector3(0f, -15f, 62.5f), new Vector3(0f, 1f, -0.1f), 9.5f, 3, 9),
-            (new Vector3(-7.4f, -9f, 65.4f), new Vector3(-0.1f, 1f, -0.25f), 8.6f, 3, 7),
-            (new Vector3(7.6f, -10f, 66f), new Vector3(0.1f, 1f, -0.25f), 9.2f, 3, 7),
-            // palier 4 : au pied de la falaise d'en face, de part et d'autre du sentier
-            (new Vector3(-8.5f, -11f, 106.4f), new Vector3(-0.05f, 1f, -0.5f), 12.5f, 4, 9),
-            (new Vector3(6.5f, -12f, 105.6f), new Vector3(0.12f, 1f, -0.45f), 12f, 4, 8),
-            // palier 6 : contre la falaise, au-dessus de la lave
-            (new Vector3(-10.5f, -8f, 160.5f), new Vector3(-0.12f, 1f, -0.12f), 15f, 6, 9),
-            (new Vector3(11f, -8f, 160.8f), new Vector3(0.14f, 1f, -0.12f), 13f, 6, 8),
-            (new Vector3(-24f, -8.5f, 158f), new Vector3(0.1f, 1f, 0f), 12f, 6, 7),
-            (new Vector3(23f, -8.5f, 156f), new Vector3(-0.1f, 1f, 0f), 10f, 6, 7),
+            (new Vector3(0f, -15f, 62.5f), Vector3.zero, new Vector3(0f, 1f, -0.1f), 9.5f, 3, 9),
+            (new Vector3(-7.6f, -8f, 62f), Vector3.forward, new Vector3(-0.15f, 1f, 0f), 6.6f, 3, 8),
+            (new Vector3(7.8f, -8.5f, 62f), Vector3.forward, new Vector3(0.15f, 1f, 0f), 7f, 3, 8),
+            // palier 4 : accrochées à la falaise d'en face, de part et d'autre du sentier
+            (new Vector3(-9.3f, -6.5f, 100f), Vector3.forward, new Vector3(-0.1f, 1f, 0f), 7f, 4, 9),
+            (new Vector3(8.2f, -6.5f, 100f), Vector3.forward, new Vector3(0.14f, 1f, 0f), 6.5f, 4, 8),
+            // palier 6 : sur les bords du fleuve, hors du cadre des portraits
+            (new Vector3(-16f, -8.2f, 162f), Vector3.zero, new Vector3(-0.1f, 1f, -0.05f), 9.5f, 6, 9),
+            (new Vector3(16.5f, -8.2f, 162.5f), Vector3.zero, new Vector3(0.12f, 1f, -0.05f), 8.5f, 6, 8),
+            (new Vector3(-27f, -8.5f, 158f), Vector3.zero, new Vector3(0.1f, 1f, 0f), 9f, 6, 7),
+            (new Vector3(26f, -8.5f, 156f), Vector3.zero, new Vector3(-0.1f, 1f, 0f), 8f, 6, 7),
             // finale : le grand cristal derrière l'arène
-            (new Vector3(0f, -12f, 211f), new Vector3(0f, 1f, 0.03f), 27f, 7, 11),
-            (new Vector3(-12f, -14f, 208f), new Vector3(-0.18f, 1f, 0f), 21f, 7, 7),
-            (new Vector3(13f, -14f, 209f), new Vector3(0.2f, 1f, 0f), 19f, 7, 7),
-            (new Vector3(-11f, -5f, 182.5f), new Vector3(-0.12f, 1f, -0.1f), 13f, 7, 7),
-            (new Vector3(11f, -5f, 182.5f), new Vector3(0.12f, 1f, -0.1f), 12f, 7, 7),
+            (new Vector3(0f, -12f, 211f), Vector3.zero, new Vector3(0f, 1f, 0.03f), 27f, 7, 11),
+            (new Vector3(-12f, -14f, 208f), Vector3.zero, new Vector3(-0.18f, 1f, 0f), 21f, 7, 7),
+            (new Vector3(13f, -14f, 209f), Vector3.zero, new Vector3(0.2f, 1f, 0f), 19f, 7, 7),
+            (new Vector3(-11f, -5f, 182.5f), Vector3.zero, new Vector3(-0.12f, 1f, -0.1f), 13f, 7, 7),
+            (new Vector3(11f, -5f, 182.5f), Vector3.zero, new Vector3(0.12f, 1f, -0.1f), 12f, 7, 7),
         };
+
+        /// <summary>Éclat par salle : là où les cristaux bordent le passage, ils restent plus sombres que la zone de jeu.</summary>
+        static readonly float[] Shine = { 1f, 1f, 0.85f, 0.72f, 1f, 0.52f, 0.9f };
 
         /// <summary>Rai : haut, bas, rayon en haut, rayon en bas, couleur, force.</summary>
         static readonly (Vector3 top, Vector3 foot, float a, float b, Color color, float power)[] Shafts =
@@ -59,7 +65,7 @@ namespace Chameleo.EditorTools
         {
             (Hex("#9FD4FF"), Hex("#3F8FE0"), Hex("#0A1A3C")), (Hex("#FF9FD6"), Hex("#C04F9E"), Hex("#2A0E30")), (Hex("#7DF0E2"), Hex("#16A7A6"), Hex("#041E2E")),
             (Hex("#8FA2FF"), Hex("#4A5CE0"), Hex("#080C34")), (Hex("#A6F08E"), Hex("#4FB865"), Hex("#0A2417")), (Hex("#FF9470"), Hex("#E0432F"), Hex("#2C0A10")),
-            (Hex("#BBA8FF"), Hex("#7768F0"), Hex("#12103A")),
+            (Hex("#9C80FF"), Hex("#6A55EE"), Hex("#12103A")),
         };
 
         static Color Hex(string h) => ColorUtility.TryParseHtmlString(h, out var c) ? c : Color.white;
@@ -72,7 +78,7 @@ namespace Chameleo.EditorTools
         {
             rng = new System.Random(201);
             var scene = EditorSceneManager.OpenScene(Niveau03LumiereBuilder.ScenePath, OpenSceneMode.Single);
-            foreach (var old in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.name == OcclusionFader.WallLight).ToArray())
+            foreach (var old in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.name.StartsWith(OcclusionFader.WallLight)).ToArray())
                 Object.DestroyImmediate(old.gameObject);
             var gone = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
             if (gone) Object.DestroyImmediate(gone);
@@ -81,10 +87,17 @@ namespace Chameleo.EditorTools
             AssetDatabase.CreateAsset(box, MeshPath);
             var root = new GameObject(RootName).transform;
             var lamps = new List<Lamp>();
-            foreach (var f in Formations) Grow(f.foot, f.up.normalized, f.height, f.zone, f.count, root, lamps);
+            Physics.SyncTransforms();
+            foreach (var f in Formations) Grow(f.foot, f.to, f.up.normalized, f.height, f.zone, f.count, root, lamps);
+            BackWall(root, lamps);
+            Lantern(root, lamps);
+            ClearView();
             foreach (var s in Shafts) Beam($"Rai_{root.childCount}", s.top, s.foot, s.a, s.b, s.color * s.power, root, MeshPath, RayMaterial());
             Around(lamps);
             Walls(lamps);
+            Lanterns(root);
+            Rims(root);
+            Columns();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -92,51 +105,330 @@ namespace Chameleo.EditorTools
 
         // ------------------------------------------------------------------ formations
 
-        static void Grow(Vector3 foot, Vector3 up, float height, int zone, int count, Transform root, List<Lamp> lamps)
+        /// <summary>Facettes franches d'un objet en construction.</summary>
+        class Sheet
         {
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>();
-            void Facet(Vector3 a, Vector3 b, Vector3 c, Vector2 ua, Vector2 ub, Vector2 uc, Vector3 outward)
+            public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+            public readonly List<Vector2> uv = new List<Vector2>();
+
+            public void Facet(Vector3 a, Vector3 b, Vector3 c, Vector2 ua, Vector2 ub, Vector2 uc, Vector3 outward)
             {
                 var normal = Vector3.Cross(b - a, c - a).normalized;
                 if (Vector3.Dot(normal, outward) < 0f) { (b, c) = (c, b); (ub, uc) = (uc, ub); normal = -normal; }
                 v.Add(a); v.Add(b); v.Add(c); uv.Add(ua); uv.Add(ub); uv.Add(uc);
                 for (int i = 0; i < 3; i++) n.Add(normal);
             }
-            var tilt = Quaternion.FromToRotation(Vector3.up, up);
-            float start = R(0f, 6.28f);
-            for (int k = 0; k < count; k++)
+
+            /// <summary>Cristal : prisme à six pans et pointe ; uv.y va du pied (0) à la pointe (1), uv.x d'un bord à l'autre de la facette.</summary>
+            public void Crystal(Vector3 foot, Quaternion turned, float h, float w)
             {
-                float share = k == 0 ? 1f : R(0.32f, 0.82f) * (1f - 0.25f * k / count), h = height * share;
-                float w = Mathf.Lerp(0.09f, 0.14f, 1f - share) * h * R(0.9f, 1.2f), turn = start + k * 2.4f, lean = k == 0 ? 0f : R(10f, 32f);
-                var from = k == 0 ? Vector3.zero : new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * height * R(0.07f, 0.15f);
-                var turned = tilt * Quaternion.AngleAxis(lean, new Vector3(Mathf.Sin(turn), 0f, -Mathf.Cos(turn))) * Quaternion.Euler(0f, R(0f, 60f), 0f);
                 const int Sides = 6;
                 var ring = Enumerable.Range(0, Sides).Select(i => R(0.82f, 1.12f)).ToArray();
-                Vector3 At(int i, float y, float r) => foot + tilt * from + turned * new Vector3(Mathf.Cos(i * Mathf.PI / 3f) * w * r * ring[i % Sides], y, Mathf.Sin(i * Mathf.PI / 3f) * w * r * ring[i % Sides]);
-                var apex = foot + tilt * from + turned * new Vector3(R(-0.3f, 0.3f) * w, h, R(-0.3f, 0.3f) * w);
-                var axis = foot + tilt * from + turned * Vector3.up * h * 0.4f;
+                Vector3 At(int i, float y, float r) => foot + turned * new Vector3(Mathf.Cos(i * Mathf.PI / 3f) * w * r * ring[i % Sides], y, Mathf.Sin(i * Mathf.PI / 3f) * w * r * ring[i % Sides]);
+                Vector3 apex = foot + turned * new Vector3(R(-0.3f, 0.3f) * w, h, R(-0.3f, 0.3f) * w), axis = foot + turned * Vector3.up * h * 0.4f;
                 float shoulder = R(0.7f, 0.8f);
                 for (int i = 0; i < Sides; i++)
                 {
                     Vector3 a = At(i, -0.06f * h, 0.8f), b = At(i + 1, -0.06f * h, 0.8f), c = At(i, h * shoulder, 1f), d = At(i + 1, h * shoulder, 1f);
-                    Vector3 mid = (a + b + c + d) * 0.25f, outward = mid - axis;
+                    Vector3 outward = (a + b + c + d) * 0.25f - axis;
                     Facet(a, c, d, new Vector2(0f, 0f), new Vector2(0f, shoulder), new Vector2(1f, shoulder), outward);
                     Facet(a, d, b, new Vector2(0f, 0f), new Vector2(1f, shoulder), new Vector2(1f, 0f), outward);
                     Facet(c, apex, d, new Vector2(0f, shoulder), new Vector2(0.5f, 1f), new Vector2(1f, shoulder), outward + turned * Vector3.up * w);
                 }
             }
+
+            /// <summary>Bloc de roche : colonne courte à six pans, dessus biseauté.</summary>
+            public void Rock(Vector3 foot, Quaternion turned, float h, float w)
+            {
+                var ring = Enumerable.Range(0, 6).Select(i => R(0.8f, 1.15f)).ToArray();
+                Vector3 At(int i, float y, float r) => foot + turned * new Vector3(Mathf.Cos(i * Mathf.PI / 3f) * w * r * ring[i % 6], y, Mathf.Sin(i * Mathf.PI / 3f) * w * r * ring[i % 6]);
+                Vector3 top = foot + turned * Vector3.up * h, middle = foot + turned * Vector3.up * h * 0.4f;
+                for (int i = 0; i < 6; i++)
+                {
+                    Vector3 a = At(i, -h, 1f), b = At(i + 1, -h, 1f), c = At(i, h * 0.72f, 0.95f), d = At(i + 1, h * 0.72f, 0.95f), e = At(i, h * 0.97f, 0.6f), g = At(i + 1, h * 0.97f, 0.6f);
+                    Vector3 outward = (c + d) * 0.5f - middle;
+                    Vector2 U(Vector3 p) => new Vector2((p.x + p.z) * 0.35f, p.y * 0.35f);
+                    Facet(a, c, d, U(a), U(c), U(d), outward); Facet(a, d, b, U(a), U(d), U(b), outward);
+                    Facet(c, e, g, U(c), U(e), U(g), outward + turned * Vector3.up * w); Facet(c, g, d, U(c), U(g), U(d), outward + turned * Vector3.up * w);
+                    Facet(e, top, g, U(e), U(top), U(g), turned * Vector3.up);
+                }
+            }
+        }
+
+        static void Grow(Vector3 foot, Vector3 to, Vector3 up, float height, int zone, int count, Transform root, List<Lamp> lamps)
+        {
             string name = $"Formation_Z{zone}_{root.childCount}";
-            var mesh = Save(name, v, n, uv, null);
-            var go = Show(name, root, mesh, CrystalMaterial(zone));
-            go.layer = 0;
+            if (to != Vector3.zero)
+            {
+                if (Physics.Raycast(foot, to, out var wall, 14f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    foot = wall.point + to * 0.25f;
+                    var away = wall.normal; away.y = 0f;
+                    up = (up + away.normalized * 0.75f).normalized;
+                }
+                else Debug.LogError($"SCENE3 {name} : aucune paroi devant {foot}");
+            }
+            var s = new Sheet(); var rock = new Sheet();
+            var tilt = Quaternion.FromToRotation(Vector3.up, up);
+            float start = R(0f, 6.28f);
+            for (int k = 0; k < count; k++)
+            {
+                float share = k == 0 ? 1f : R(0.28f, 0.8f) * (1f - 0.3f * k / count), h = height * share;
+                float w = Mathf.Lerp(0.085f, 0.13f, 1f - share) * h * R(0.9f, 1.2f), turn = start + k * 2.4f, lean = k == 0 ? 0f : R(10f, 34f);
+                var from = k == 0 ? Vector3.zero : new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * height * R(0.07f, 0.15f);
+                s.Crystal(foot + tilt * from, tilt * Quaternion.AngleAxis(lean, new Vector3(Mathf.Sin(turn), 0f, -Mathf.Cos(turn))) * Quaternion.Euler(0f, R(0f, 60f), 0f), h, w);
+            }
+            // socle : les cristaux sortent d'un amas de roche, ils ne flottent plus
+            for (int k = 0; k < 11; k++)
+            {
+                float turn = k * 2.4f, far = height * (0.05f + 0.17f * k / 11f);
+                rock.Rock(foot + tilt * new Vector3(Mathf.Cos(turn) * far, 0f, Mathf.Sin(turn) * far), Quaternion.Slerp(Quaternion.identity, tilt, 0.7f) * Quaternion.Euler(R(-14f, 14f), R(0f, 60f), R(-14f, 14f)),
+                          height * R(0.07f, 0.17f) * (1f - 0.4f * k / 11f), height * R(0.07f, 0.11f));
+            }
+            var mesh = Save(name, s.v, s.n, s.uv, null);
+            Show(name, root, mesh, CrystalMaterial(zone));
+            var base_ = Save("Socle_" + name, rock.v, rock.n, rock.uv, null);
+            Show("Socle_" + name, root, base_, Load($"M_Roche_Z{zone}"));
+            var glow = Glow(zone);
+            lamps.Add(new Lamp { at = foot + up * height * 0.75f, color = glow, radius = Mathf.Clamp(height * 1.15f, 7f, 17f), power = 1f });
+            lamps.Add(new Lamp { at = foot + up * height * 0.3f, color = glow, radius = Mathf.Clamp(height * 0.9f, 6f, 14f), power = 0.8f });
             var b0 = mesh.bounds;
-            if (b0.max.y > -1.5f && NavMesh.SamplePosition(foot + up * height * 0.6f, out var near, 1.2f, NavMesh.AllAreas)) Debug.LogWarning($"SCENE3 {name} touche le passage en {near.position}");
-            var tint = Tints[zone - 1].heart;
-            Color.RGBToHSV(tint, out float hue, out float sat, out _);
-            var glow = Color.HSVToRGB(hue, sat * 0.85f, 1f);
-            lamps.Add(new Lamp { at = foot + up * height * 0.75f, color = glow, radius = Mathf.Clamp(height * 1.15f, 8f, 17f), power = 1f });
-            lamps.Add(new Lamp { at = foot + up * height * 0.35f, color = glow, radius = Mathf.Clamp(height * 0.9f, 7f, 14f), power = 0.6f });
-            Debug.Log($"SCENE3 {name} : {v.Count / 3} facettes, de {b0.min:0.0} à {b0.max:0.0}");
+            Debug.Log($"SCENE3 {name} : {s.v.Count / 3} facettes, pied {foot:0.0}, de {b0.min:0.0} à {b0.max:0.0}");
+        }
+
+        static Color Glow(int zone)
+        {
+            Color.RGBToHSV(Tints[zone - 1].heart, out float hue, out float sat, out _);
+            return Color.HSVToRGB(hue, sat * 0.85f, 1f);
+        }
+
+        static Material Load(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Art}/Materials/{name}.mat");
+
+        // ------------------------------------------------------------------ palier 3, palier 6 et finale
+
+        /// <summary>Mur du fond du palier 3 : piliers courts et cristaux pris dans la roche, à la place d'un grand aplat sombre.</summary>
+        static void BackWall(Transform root, List<Lamp> lamps)
+        {
+            var rock = new Sheet(); var crystal = new Sheet();
+            for (float x = -6.2f; x < 6.3f; x += R(0.85f, 1.25f))
+            {
+                if (!Physics.Raycast(new Vector3(x, 1.4f, 69f), Vector3.forward, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                float w = R(0.5f, 0.8f), top = R(0.5f, 2.7f);
+                rock.Rock(new Vector3(x, -0.7f, hit.point.z + w * 0.55f), Quaternion.Euler(0f, R(0f, 60f), 0f), top + 0.7f, w);
+                if (R(0f, 1f) < 0.45f) continue;
+                var at = new Vector3(x + w * 0.9f, R(0.3f, 2.1f), hit.point.z + 0.05f);
+                for (int i = 0; i < 4; i++) crystal.Crystal(at + new Vector3(R(-0.15f, 0.15f), R(-0.1f, 0.1f), 0f), Quaternion.Euler(R(-75f, -30f), 0f, 0f) * Quaternion.Euler(0f, 0f, R(-35f, 35f)), R(0.35f, 0.85f), R(0.05f, 0.1f));
+                lamps.Add(new Lamp { at = at + Vector3.back * 0.9f, color = Glow(3), radius = 3.6f, power = 0.9f });
+            }
+            Show("Mur_Relief", root, Save("Mur_Relief", rock.v, rock.n, rock.uv, null), Load("M_Roche_Z3"));
+            Show("Mur_Cristaux", root, Save("Mur_Cristaux", crystal.v, crystal.n, crystal.uv, null), CrystalMaterial(3));
+        }
+
+        /// <summary>Une lanterne contre le mur du palier 3, hors du passage (elle n'a pas de collision) : la seule teinte chaude de la salle turquoise.</summary>
+        static void Lantern(Transform root, List<Lamp> lamps)
+        {
+            var model = GameObject.Find("Z2_Lanterne_02");
+            if (!model) { Debug.LogError("SCENE3 lanterne introuvable"); return; }
+            var b = model.GetComponent<Renderer>().bounds;
+            var go = new GameObject("Lanterne_Palier3", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(model.transform.position + new Vector3(-4.6f - b.min.x, -3.9f, 72.1f - b.center.z), Quaternion.Euler(0f, 180f, 0f) * model.transform.rotation);   // bras vers la gauche : la stalactite cachait la lampe
+            go.transform.localScale = model.transform.lossyScale;
+            go.GetComponent<MeshFilter>().sharedMesh = model.GetComponent<MeshFilter>().sharedMesh;
+            go.GetComponent<MeshRenderer>().sharedMaterials = model.GetComponent<MeshRenderer>().sharedMaterials;
+            if (Physics.Raycast(new Vector3(-4.3f, 1.4f, 69f), Vector3.forward, out var wall, 8f, ~0, QueryTriggerInteraction.Ignore)
+                && Physics.Raycast(new Vector3(-4.3f, 2f, wall.point.z - 0.7f), Vector3.down, out var ground, 6f, ~0, QueryTriggerInteraction.Ignore))
+                go.transform.position += new Vector3(0f, ground.point.y - 0.25f - go.GetComponent<MeshRenderer>().bounds.min.y, wall.point.z - 0.7f - go.GetComponent<MeshRenderer>().bounds.center.z);
+            else Debug.LogError("SCENE3 lanterne : ni mur ni sol trouvés");
+            go.transform.position += Vector3.right * (-4.7f - go.GetComponent<MeshRenderer>().bounds.center.x);
+            var c = go.GetComponent<MeshRenderer>().bounds;
+            Debug.Log($"SCENE3 lanterne de {c.min:0.0} à {c.max:0.0}");
+            lamps.Add(new Lamp { at = new Vector3(c.min.x, c.max.y - 0.8f, c.center.z - 0.9f), color = new Color(1f, 0.5f, 0.15f), radius = 5.5f, power = 1.4f });
+        }
+
+        /// <summary>Le cristal éteint planté devant le grand cristal violet de la finale est abaissé (il s'éveille toujours avec les autres).</summary>
+        static void ClearView()
+        {
+            foreach (string name in new[] { "Z5_Grands_Cristaux_Orange_02", "Z5_Grands_Cristaux_Bleu_02" })
+            {
+                var t = GameObject.Find(name)?.transform;
+                var r = t ? t.GetComponent<Renderer>() : null;
+                if (!r) { Debug.LogError("SCENE3 introuvable : " + name); continue; }
+                float size = r.bounds.size.y, low = r.bounds.min.y;
+                if (size < 3f) continue;
+                t.localScale *= 2.4f / size;
+                t.position += Vector3.up * (low - r.bounds.min.y);
+                Debug.Log($"SCENE3 {name} : {size:0.0} m → {r.bounds.size.y:0.0} m");
+            }
+        }
+
+        static IEnumerable<(Vector3 a, Vector3 b, Vector3 c, string mat)> Faces(MeshRenderer r, string prefix)
+        {
+            var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+            var mats = r.sharedMaterials;
+            var w = mesh.vertices.Select(r.transform.localToWorldMatrix.MultiplyPoint3x4).ToArray();
+            for (int sub = 0; sub < mesh.subMeshCount; sub++)
+            {
+                var m = mats[Mathf.Min(sub, mats.Length - 1)];
+                if (!m || !m.name.StartsWith(prefix)) continue;
+                var t = mesh.GetTriangles(sub);
+                for (int i = 0; i < t.Length; i += 3) yield return (w[t[i]], w[t[i + 1]], w[t[i + 2]], m.name);
+            }
+        }
+
+        /// <summary>Bords libres d'un ensemble de faces : arêtes d'un seul triangle, avec le sommet opposé.</summary>
+        static List<(Vector3 a, Vector3 b, Vector3 inside)> Edges(IEnumerable<(Vector3 a, Vector3 b, Vector3 c, string mat)> faces)
+        {
+            var seen = new Dictionary<(Vector3Int, Vector3Int), (int n, Vector3 a, Vector3 b, Vector3 c)>();
+            Vector3Int K(Vector3 p) => Vector3Int.RoundToInt(p * 200f);
+            void Add(Vector3 a, Vector3 b, Vector3 c)
+            {
+                var (x, y) = (K(a), K(b));
+                var key = (x.x, x.y, x.z).CompareTo((y.x, y.y, y.z)) < 0 ? (x, y) : (y, x);
+                seen[key] = seen.TryGetValue(key, out var e) ? (e.n + 1, e.a, e.b, e.c) : (1, a, b, c);
+            }
+            foreach (var f in faces) { Add(f.a, f.b, f.c); Add(f.b, f.c, f.a); Add(f.c, f.a, f.b); }
+            return seen.Values.Where(e => e.n == 1).Select(e => (e.a, e.b, e.c)).ToList();
+        }
+
+        /// <summary>Bord clair des plateformes : on lit où s'arrête le sol. Jamais sur le sentier obscur.</summary>
+        static void Rims(Transform root)
+        {
+            const float Width = 0.34f;
+            var v = new List<Vector3>(); var c = new List<Color32>(); var t = new List<int>();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => new[] { "Z2_Corniche_Basse", "Z2_Corniche_Haute", "Z4_Corniche_Nord", "Z3_Caverne" }.Contains(r.name)))
+                foreach (var e in Edges(Faces(r, "M_Sol_Grotte").Where(f => Vector3.Cross(f.b - f.a, f.c - f.a).normalized.y > 0.85f)))
+                {
+                    var along = e.b - e.a; along.y = 0f;
+                    if (along.magnitude < 0.05f) continue;
+                    var inward = Vector3.Cross(Vector3.up, along.normalized);
+                    if (Vector3.Dot(inward, e.inside - e.a) < 0f) inward = -inward;
+                    var middle = (e.a + e.b) * 0.5f;
+                    if (Physics.Raycast(middle - inward * 0.45f + Vector3.up * 1.2f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore)) continue;   // le sol continue, ou une roche le borde
+                    int z = r.name.StartsWith("Z2_Corniche") ? 3 : r.name.StartsWith("Z3") ? 5 : 6;
+                    Color tint = Color.Lerp(Glow(z), Color.white, 0.35f) * 0.3f, none = Color.black;
+                    int k = v.Count;
+                    v.Add(e.a); v.Add(e.b); v.Add(e.a + inward * Width); v.Add(e.b + inward * Width);
+                    c.Add(tint); c.Add(tint); c.Add(none); c.Add(none);
+                    bool up = Vector3.Cross(e.b - e.a, inward).y > 0f;
+                    t.AddRange(up ? new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 } : new[] { k, k + 2, k + 1, k + 2, k + 3, k + 1 });
+                }
+            var mesh = new Mesh { name = "Bords" };
+            mesh.SetVertices(v); mesh.SetColors(c); mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            AssetDatabase.AddObjectToAsset(mesh, MeshPath);
+            Show("Bords", root, mesh, Load("M_Lumiere_Paroi"));
+            Debug.Log($"SCENE3 bords : {t.Count / 6} morceaux");
+        }
+
+        /// <summary>
+        /// Lueur chaude au pied de chaque lanterne. Elle s'ajoute au sol au lieu de le multiplier : un sol bleu ou turquoise n'a presque pas de
+        /// rouge, une lumière chaude y virait au vert. Jamais sur le sentier obscur.
+        /// </summary>
+        static void Lanterns(Transform root)
+        {
+            string path = Art + "/Materials/M_Lueur_Lanterne.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!mat) AssetDatabase.CreateAsset(mat = new Material(Shader.Find("Chameleo/Lumiere Posee")), path);
+            mat.SetFloat("_Melange", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_Force", 1f);
+            EditorUtility.SetDirty(mat);
+
+            const float Radius = 4f;
+            var v = new List<Vector3>(); var c = new List<Color>(); var p = new List<Vector4>();
+            var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            var grounds = all.Where(r => r.enabled && r.name != HiddenPath && r.sharedMaterials.Any(m => m && m.name.StartsWith("M_Sol_Grotte"))).ToArray();
+            int count = 0;
+            foreach (var lantern in all.Where(r => r.sharedMaterials.Any(m => m && m.name == "M_Lanterne")))
+            {
+                var b = lantern.bounds;
+                var at = new Vector3(b.center.x, b.min.y + 0.9f, b.center.z - 0.4f);
+                count++;
+                foreach (var r in grounds.Where(r => (r.bounds.ClosestPoint(at) - at).magnitude < Radius))
+                    foreach (var f in Faces(r, "M_Sol_Grotte"))
+                    {
+                        if (Vector3.Cross(f.b - f.a, f.c - f.a).normalized.y < 0.6f) continue;
+                        var box = new Bounds(f.a, Vector3.zero); box.Encapsulate(f.b); box.Encapsulate(f.c);
+                        if ((box.ClosestPoint(at) - at).magnitude > Radius) continue;
+                        foreach (var q in new[] { f.a, f.b, f.c }) { v.Add(q); c.Add(new Color(0.15f, 0.062f, 0.012f)); var d = (q - at) / Radius; p.Add(new Vector4(d.x, d.y * 0.6f, d.z, at.x)); }
+                    }
+            }
+            if (v.Count == 0) { Debug.LogError("SCENE3 aucune lueur de lanterne"); return; }
+            var mesh = new Mesh { name = "Lueurs_Lanternes", indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.SetVertices(v); mesh.SetColors(c); mesh.SetUVs(0, p); mesh.SetTriangles(Enumerable.Range(0, v.Count).ToArray(), 0);
+            mesh.RecalculateBounds();
+            AssetDatabase.AddObjectToAsset(mesh, MeshPath);
+            Show("Lueurs_Lanternes", root, mesh, mat);
+            Debug.Log($"SCENE3 lanternes : {count}, {v.Count / 3} triangles");
+        }
+
+        /// <summary>Colonnes proches du passage : mousse qui retombe du sommet et petits cristaux pris dans les faces.</summary>
+        static void Columns()
+        {
+            int dressed = 0, triangles = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.enabled && (r.name.StartsWith("GRO_Colonne") || r.name.StartsWith("ENV_Pilier"))).ToArray())
+            {
+                var b = r.bounds;
+                if (b.center.z < -25f || b.center.z > 206f || Mathf.Abs(b.center.x) > 15f) continue;
+                var moss = r.sharedMaterials.FirstOrDefault(m => m && m.name.StartsWith("M_Mousse_Z"));
+                if (!moss) continue;
+                int zone = Mathf.Clamp(moss.name[moss.name.Length - 1] - '0', 1, 7);
+                var drip = new Sheet(); var crystal = new Sheet();
+                foreach (var e in Edges(Faces(r, "M_Mousse")))
+                {
+                    var along = e.b - e.a;
+                    var outward = Vector3.Cross(Vector3.up, along).normalized;
+                    if (Vector3.Dot(outward, e.inside - e.a) > 0f) outward = -outward;
+                    int parts = Mathf.Clamp(Mathf.RoundToInt(along.magnitude / 0.42f), 1, 12);
+                    float last = R(0.1f, 0.4f);
+                    for (int i = 0; i < parts; i++)
+                    {
+                        Vector3 a = e.a + along * ((float)i / parts), c = e.a + along * ((i + 1f) / parts), push = outward * 0.05f;
+                        float next = R(0f, 1f) < 0.28f ? R(0.7f, 1.5f) : R(0.12f, 0.5f);
+                        Vector3 low = a + Vector3.down * last + push, lower = c + Vector3.down * next + push;
+                        drip.Facet(a + push * 0.4f, c + push * 0.4f, lower, Vector2.zero, Vector2.right, Vector2.one, outward);
+                        drip.Facet(a + push * 0.4f, lower, low, Vector2.zero, Vector2.one, Vector2.up, outward);
+                        last = next;
+                    }
+                }
+                var sides = Faces(r, "M_Roche_Z").Where(f => Mathf.Abs(Vector3.Cross(f.b - f.a, f.c - f.a).normalized.y) < 0.35f).ToList();
+                bool bears = R(0f, 1f) < 0.34f;                                            // un bouquet sur une colonne sur trois : semés partout, ils faisaient des confettis
+                for (int k = 0, tries = 0; bears && k < 1 && tries < 40 && sides.Count > 0; tries++)
+                {
+                    var f = sides[rng.Next(sides.Count)];
+                    var n = Vector3.Cross(f.b - f.a, f.c - f.a).normalized;
+                    float u = R(0f, 1f), w = R(0f, 1f);
+                    if (u + w > 1f) { u = 1f - u; w = 1f - w; }
+                    var at = f.a + (f.b - f.a) * u + (f.c - f.a) * w;
+                    at.y = b.max.y - R(1.2f, 8f);                                          // dans la partie qu'on voit
+                    if (at.y < Mathf.Min(f.a.y, f.b.y, f.c.y) || Vector3.Dot(n, new Vector3(-Mathf.Sign(at.x) * 0.6f, 0f, -0.8f)) < 0.25f) continue;
+                    k++;
+                    var grow = (n + Vector3.up * 0.8f).normalized;                       // tous partent du même pied, en éventail
+                    float size = R(0.9f, 1.5f);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        var side = Vector3.ProjectOnPlane(Quaternion.AngleAxis(i * 72f, n) * Vector3.up, n) * (i == 0 ? 0f : 0.14f * size);
+                        crystal.Crystal(at - n * 0.12f + side, Quaternion.FromToRotation(Vector3.up, (grow + side * R(2f, 3.6f)).normalized), size * (i == 0 ? 1f : R(0.35f, 0.7f)), size * R(0.085f, 0.12f));
+                    }
+                }
+                if (drip.v.Count + crystal.v.Count == 0) continue;
+                var back = r.transform.worldToLocalMatrix;
+                var mesh = new Mesh { name = "Habit_" + r.name };
+                mesh.SetVertices(drip.v.Concat(crystal.v).Select(back.MultiplyPoint3x4).ToList());
+                mesh.SetNormals(drip.n.Concat(crystal.n).Select(q => back.MultiplyVector(q).normalized).ToList());
+                mesh.SetUVs(0, drip.uv.Concat(crystal.uv).ToList());
+                mesh.subMeshCount = 2;
+                mesh.SetTriangles(Enumerable.Range(0, drip.v.Count).ToArray(), 0);
+                mesh.SetTriangles(Enumerable.Range(drip.v.Count, crystal.v.Count).ToArray(), 1);
+                mesh.RecalculateBounds();
+                AssetDatabase.AddObjectToAsset(mesh, MeshPath);
+                var habit = Show(OcclusionFader.WallLight + "_Habit", r.transform, mesh, moss).GetComponent<MeshRenderer>();
+                habit.sharedMaterials = new[] { moss, CrystalMaterial(zone) };
+                habit.receiveShadows = true;                                               // sinon la mousse qui retombe reste claire sous une colonne à l'ombre
+                dressed++;
+                triangles += (drip.v.Count + crystal.v.Count) / 3;
+            }
+            Debug.Log($"SCENE3 colonnes habillées : {dressed}, {triangles} triangles");
         }
 
         static Material CrystalMaterial(int zone)
@@ -147,6 +439,7 @@ namespace Chameleo.EditorTools
             m.SetColor("_BaseColor", Tints[zone - 1].tip);
             m.SetColor("_Coeur", Tints[zone - 1].heart);
             m.SetColor("_Pied", Tints[zone - 1].foot);
+            m.SetFloat("_Eclat", Shine[zone - 1]);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -205,6 +498,11 @@ namespace Chameleo.EditorTools
                 if ((n.StartsWith("ENV_Cascade_0") || n.StartsWith("AVN_Cascade_0")) && r.sharedMaterials.Any(m => m && m.name == "M_Chute_Grotte"))
                     for (float y = b.max.y - 1f; y > -14f; y -= 5f)
                         lamps.Add(new Lamp { at = new Vector3(b.center.x, y, b.center.z), color = new Color(0.3f, 0.66f, 1f), radius = 7.5f, power = 0.45f });
+                if (n.StartsWith("Z3_Cristaux_Niche_") && n.EndsWith("_02"))                    // niches du palier 5 : chaque portique prend la couleur de ses cristaux
+                {
+                    Color tint = n.Contains("Orange") ? new Color(1f, 0.5f, 0.15f) : n.Contains("Bleu") ? new Color(0.25f, 0.55f, 1f) : n.Contains("Vert") ? new Color(0.3f, 1f, 0.45f) : new Color(0.75f, 0.4f, 1f);
+                    lamps.Add(new Lamp { at = b.center + new Vector3(-Mathf.Sign(b.center.x) * 1.6f, 0.4f, 0f), color = tint, radius = 4.6f, power = 1.7f });
+                }
                 var crystal = r.sharedMaterials.FirstOrDefault(m => m && m.name.StartsWith("M_Cristal_Z"));
                 if (!crystal || r.GetComponentInParent<PuzzleZone>() || b.size.y < 2f || b.size.x > 6f || b.size.z > 6f) continue;
                 int zone = Mathf.Clamp(crystal.name[crystal.name.Length - 1] - '0', 1, 7);
@@ -214,6 +512,9 @@ namespace Chameleo.EditorTools
             foreach (float z in new[] { 168f, 174f, 180f })                              // clair de lune sur les colonnes, avant l'arène
                 foreach (float x in new[] { -6f, 6f })
                     lamps.Add(new Lamp { at = new Vector3(x, 12f, z), color = new Color(0.6f, 0.58f, 1f), radius = 9.5f, power = 0.75f });
+            foreach (float z in new[] { 165f, 170f, 175f, 180f })                         // lumière rasante, du sol vers le haut des colonnes brunes
+                foreach (float x in new[] { -6.2f, 6.2f })
+                    lamps.Add(new Lamp { at = new Vector3(x, 4.4f, z), color = new Color(1f, 0.44f, 0.3f), radius = 7f, power = 1.5f });
             for (int i = 0; i < 10; i++)
             {
                 float a = i * Mathf.PI * 0.2f;
@@ -227,20 +528,20 @@ namespace Chameleo.EditorTools
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!mat) AssetDatabase.CreateAsset(mat = new Material(Shader.Find("Chameleo/Lumiere Paroi")), path);
             int walls = 0, triangles = 0;
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.enabled && !r.GetComponentInParent<PuzzleZone>()).ToArray())
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.enabled && (r.name.StartsWith("INT_Z3_Niche") || !r.GetComponentInParent<PuzzleZone>())).ToArray())
             {
                 var source = r.GetComponent<MeshFilter>()?.sharedMesh;
-                if (!source || r.transform.root.name == RootName || r.name == HiddenPath || r.name.StartsWith("COL_") || r.name.StartsWith("Semis")) continue;
+                if (!source || r.name.StartsWith(OcclusionFader.WallLight) || r.transform.root.name == RootName && !r.name.StartsWith("Socle_") && r.name != "Mur_Relief" || r.name == HiddenPath || r.name.StartsWith("COL_") || r.name.StartsWith("Semis")) continue;
                 var mats = r.sharedMaterials;
                 var box = r.bounds;
                 var near = lamps.Where(l => (box.ClosestPoint(l.at) - l.at).sqrMagnitude < l.radius * l.radius).ToArray();
-                if (near.Length == 0 || !mats.Any(m => m && (m.name.StartsWith("M_Roche_Z") || m.name.StartsWith("M_Mousse")))) continue;
+                if (near.Length == 0 || !mats.Any(m => m && Lightable(m))) continue;
                 var v = new List<Vector3>(); var c = new List<Color32>();
                 var world = source.vertices.Select(r.transform.localToWorldMatrix.MultiplyPoint3x4).ToArray();
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
                     var m = mats[Mathf.Min(sub, mats.Length - 1)];
-                    if (!m || !(m.name.StartsWith("M_Roche_Z") || m.name.StartsWith("M_Mousse")) || source.GetTopology(sub) != MeshTopology.Triangles) continue;
+                    if (!m || !Lightable(m) || source.GetTopology(sub) != MeshTopology.Triangles) continue;
                     var t = source.GetTriangles(sub);
                     for (int i = 0; i < t.Length; i += 3) Split(world[t[i]], world[t[i + 1]], world[t[i + 2]], near, v, c, 0);
                 }
@@ -263,6 +564,8 @@ namespace Chameleo.EditorTools
             }
             Debug.Log($"SCENE3 parois : {walls} éclairées par {lamps.Count} lumières, {triangles} triangles");
         }
+
+        static bool Lightable(Material m) => m.name.StartsWith("M_Roche_Z") || m.name.StartsWith("M_Mousse") || m.name == "M_Roche_Croute" || m.name == "M_Roche";   // croûte du fleuve, niches du palier 5
 
         /// <summary>Découpe la facette jusqu'à 2 m de côté là où une lumière l'atteint : une seule couche à dessiner, quel que soit le nombre de lumières.</summary>
         static void Split(Vector3 a, Vector3 b, Vector3 c, Lamp[] lamps, List<Vector3> v, List<Color32> colors, int depth)

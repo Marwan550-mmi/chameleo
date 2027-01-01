@@ -6,6 +6,7 @@ Shader "Chameleo/Lumiere Posee"
     {
         _Force ("Force", Range(0, 4)) = 1
         _Souffle ("Respiration", Range(0, 0.4)) = 0.08
+        [Enum(Multiplie, 2, Ajoute, 1)] _Melange ("Mélange avec le sol", Float) = 2
     }
     SubShader
     {
@@ -14,7 +15,7 @@ Shader "Chameleo/Lumiere Posee"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
-            Blend DstColor One
+            Blend [_Melange] One
             ZWrite Off
             Offset -1, -1
             HLSLPROGRAM
@@ -24,7 +25,7 @@ Shader "Chameleo/Lumiere Posee"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float _Force, _Souffle;
+                float _Force, _Souffle, _Melange;
             CBUFFER_END
 
             struct Entree { float4 position : POSITION; half4 color : COLOR; float4 place : TEXCOORD0; };

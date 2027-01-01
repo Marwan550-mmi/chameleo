@@ -43,11 +43,19 @@ Shader "Chameleo/Cristal Geant"
                 half3 n = normalize(i.normal), v = normalize(GetCameraPositionWS() - i.world);
                 half h = saturate(i.uvf.y);                              // 0 au pied, 1 à la pointe ; x : bord de facette
                 half3 c = h < 0.5 ? lerp(_Pied.rgb, _Coeur.rgb, smoothstep(0, 1, h * 2)) : lerp(_Coeur.rgb, _BaseColor.rgb, smoothstep(0, 1, h * 2 - 1));
-                half facet = 0.34 + 0.62 * saturate(dot(n, normalize(half3(-0.6, 0.55, -0.45)))) + 0.2 * saturate(dot(n, normalize(half3(0.85, 0.2, -0.3))));
+                half facet = 0.3 + 0.6 * saturate(dot(n, normalize(half3(-0.6, 0.55, -0.45)))) + 0.2 * saturate(dot(n, normalize(half3(0.85, 0.2, -0.3))));
                 half rim = pow(1 - saturate(dot(n, v)), 2.5);
-                half edge = smoothstep(0.86, 1, abs(i.uvf.x * 2 - 1));
+                half across = abs(i.uvf.x * 2 - 1), edge = smoothstep(0.86, 1, across);
+                // plans intérieurs : vus à travers la facette, ils glissent quand la caméra bouge
+                float3 inside = i.world - v * (0.9 + 0.5 * dot(n, v));
+                half planes = smoothstep(0.38, 0.5, abs(frac(dot(inside, float3(0.43, 0.31, 0.57))) - 0.5)) * 0.55
+                            + smoothstep(0.42, 0.5, abs(frac(dot(inside, float3(-0.62, 0.22, 0.35)) + 0.3) - 0.5)) * 0.45;
+                half heart = (1 - across) * (1 - across) * smoothstep(0.05, 0.4, h) * (1 - smoothstep(0.55, 0.95, h));
+                half shine = pow(saturate(dot(reflect(-v, n), normalize(half3(-0.4, 0.8, 0.45)))), 24);
                 half breath = 1 + 0.06 * sin(_Time.y * 0.8 + i.world.x * 0.7);
-                c = c * (facet * _Eclat * breath) + _BaseColor.rgb * ((rim * 0.35 + edge * 0.3) * _Arete * smoothstep(0.1, 0.7, h));
+                c = c * (facet * breath) + _BaseColor.rgb * ((rim * 0.35 + edge * 0.28) * _Arete * smoothstep(0.1, 0.7, h));
+                c += _Coeur.rgb * (heart * 0.55 * breath) + _BaseColor.rgb * (planes * 0.22 * smoothstep(0.08, 0.5, h)) + shine * 0.5;
+                c *= _Eclat;
                 return half4(MixFog(c, i.uvf.z), 1);
             }
             ENDHLSL

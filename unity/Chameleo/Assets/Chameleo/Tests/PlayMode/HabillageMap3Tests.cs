@@ -56,10 +56,10 @@ namespace Chameleo.Tests
             var root = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(g => g.name == "Mise_En_Scene");
             Assert.IsNotNull(root, "Mise_En_Scene absente : relancer MiseEnSceneBuilder.Poser");
             Assert.IsEmpty(root.GetComponentsInChildren<Collider>(true), "la mise en scène ne doit rien bloquer");
-            foreach (var crystal in root.GetComponentsInChildren<MeshFilter>().Where(f => f.name.StartsWith("Formation")))
+            foreach (var crystal in root.GetComponentsInChildren<MeshFilter>().Where(f => f.name.StartsWith("Formation") || f.name.StartsWith("Socle")))
                 foreach (var v in crystal.sharedMesh.vertices)
                     Assert.IsFalse(UnityEngine.AI.NavMesh.SamplePosition(v, out var hit, 0.6f, UnityEngine.AI.NavMesh.AllAreas), $"{crystal.name} déborde sur le passage en {v}");
-            var lit = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name == OcclusionFader.WallLight).ToArray();
+            var lit = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith(OcclusionFader.WallLight)).ToArray();
             Assert.Greater(lit.Length, 100, "parois éclairées");
             Assert.IsFalse(lit.Any(r => r.transform.parent.name.Contains("Sentier")), "le sentier obscur ne doit pas être éclairé");
         }

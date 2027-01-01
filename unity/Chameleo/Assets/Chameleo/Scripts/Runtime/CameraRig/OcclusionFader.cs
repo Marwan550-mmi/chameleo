@@ -28,11 +28,16 @@ namespace Chameleo
         class Fade
         {
             public Material[] original;
-            public Renderer light;                                  // lumière posée sur cette paroi (map 3) : elle s'éteint pendant l'estompage
+            public List<Renderer> light;                            // lumière et habit posés sur cette paroi (map 3) : éteints pendant l'estompage
+
+            public void Show(bool on)
+            {
+                if (light != null) foreach (var l in light) if (l) l.enabled = on;
+            }
             public float alpha = 1f, until;
         }
 
-        /// <summary>Nom de la lumière posée sur une paroi, rangée sous elle (MiseEnSceneBuilder).</summary>
+        /// <summary>Début du nom de ce qui est posé sur une paroi et rangé sous elle (MiseEnSceneBuilder).</summary>
         public const string WallLight = "Lumiere_Paroi";
 
         const string CanopyShader = "Chameleo/Canopee/Vegetal";
@@ -93,7 +98,7 @@ namespace Chameleo
         static bool IsSmallDecor(Renderer r)
         {
             var size = r.bounds.size;
-            return size.y > SmallMinHeight && size.x < BigSize && size.z < BigSize && IsDecor(r);
+            return size.y > SmallMinHeight && size.x < BigSize && size.z < BigSize && !r.name.StartsWith(WallLight) && IsDecor(r);   // l'habit d'une colonne suit sa colonne, jamais seul
         }
 
         /// <summary>Sol, plateformes : plats et larges, jamais estompés.</summary>
@@ -240,9 +245,10 @@ namespace Chameleo
             if (!fades.TryGetValue(r, out var f))
             {
                 if (!template) return;
-                var lit = r.transform.childCount > 0 ? r.transform.Find(WallLight) : null;
-                f = new Fade { original = r.sharedMaterials, light = lit ? lit.GetComponent<Renderer>() : null };
-                if (f.light) f.light.enabled = false;
+                f = new Fade { original = r.sharedMaterials };
+                foreach (Transform child in r.transform)
+                    if (child.name.StartsWith(WallLight)) (f.light ??= new List<Renderer>()).Add(child.GetComponent<Renderer>());
+                f.Show(false);
                 var swapped = new Material[f.original.Length];
                 for (int i = 0; i < swapped.Length; i++) swapped[i] = FadeMaterialFor(f.original[i]);
                 r.sharedMaterials = swapped;
@@ -284,7 +290,7 @@ namespace Chameleo
                 {
                     r.sharedMaterials = f.original;                    // de nouveau opaque : matériaux d'origine
                     r.SetPropertyBlock(null);
-                    if (f.light) f.light.enabled = true;
+                    f.Show(true);
                     (done ??= new List<Renderer>()).Add(r);
                     continue;
                 }
@@ -308,7 +314,7 @@ namespace Chameleo
                 {
                     kv.Key.sharedMaterials = kv.Value.original;
                     kv.Key.SetPropertyBlock(null);
-                    if (kv.Value.light) kv.Value.light.enabled = true;
+                    kv.Value.Show(true);
                 }
             fades.Clear();
         }

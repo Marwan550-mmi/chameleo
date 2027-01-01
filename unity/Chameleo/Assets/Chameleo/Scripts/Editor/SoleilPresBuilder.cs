@@ -91,8 +91,8 @@ namespace Chameleo.EditorTools
             string path = Art + "/Materials/M_Source_Endormie.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!mat) AssetDatabase.CreateAsset(mat = new Material(Shader.Find("Chameleo/FlaqueGrotte")), path);
-            mat.SetColor("_Shallow", new Color(0.66f, 0.76f, 0.76f));
-            mat.SetColor("_Deep", new Color(0.3f, 0.48f, 0.54f));
+            mat.SetColor("_Shallow", new Color(0.5f, 0.77f, 0.77f));
+            mat.SetColor("_Deep", new Color(0.13f, 0.42f, 0.5f));
             mat.SetColor("_Light", new Color(1f, 0.97f, 0.88f));
             mat.SetFloat("_Alpha", 0.95f);
             mat.SetFloat("_Lines", 0.7f);

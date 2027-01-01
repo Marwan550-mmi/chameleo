@@ -1169,7 +1169,7 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 | 2 | | ordre 1, 2, 3 compris | |
 | 3 | chute, puis langue lâchée trop tôt | « Utilise ta langue », levier éclairé | pont-levis vu dans Chrome : il descend d'un coup d'œil, liaison levier et pont claire |
 | 4 | | « Camoufle-toi » compris | |
-| 5 | trois chutes | pierres toutes pareilles une fois la vue de Caléa passée | à décider : laisser une fissure discrète sur les pierres que Caléa a déjà montrées |
+| 5 | trois chutes | pierres toutes pareilles une fois la vue de Caléa passée | fait le 01/01, accord de Radouan : une fissure discrète reste sur les pierres que Caléa a montrées |
 | 6 | mauvais levier exprès | « Pas celui-là : cherche le symbole goutte » | très clair |
 | 7 | mauvaise pierre exprès | suite remontrée après 12 s sans bouger | marcher sur une pierre pendant la démonstration ne fait rien, sans explication |
 
@@ -1202,7 +1202,51 @@ Code commun aux quatre maps touché cette nuit, à savoir avant une fusion : est
 - **Langue entre deux anneaux** : la demande est gardée 1,6 s et la langue part dès que l'anneau suivant est à portée. Joystick en arrière : il lâche, comme avant.
 - **Recherche de creux sans sortie** : environ 2 800 points de bord essayés sur les maps 1 à 3, aucun piège (on en sort en marchant ou en sautant).
 - **Build local du 01/01** (`build_1jan_ffbd851`) : 60 images par seconde sur les maps 1 à 3, aucune erreur, 24 Mo. Il ne contient pas les deux corrections ci-dessus.
-- **Tests** : tous les groupes des maps 1 à 3, de l'interface et du code commun réussis. Instable et laissé tel quel : `Panneau_utile_pendant_son_palier`, map 1, palier 4 (panneau dégagé de 56 à 71 % du temps selon les bots, seuil 60 %).
+- **Tests** : tous les groupes des maps 1 à 3, de l'interface et du code commun réussis. Instable et laissé tel quel : `Panneau_utile_pendant_son_palier`, map 1, palier 4 (panneau dégagé de 55 à 87 % du temps, seuil 60 %). Cause : le panneau se replie, exprès, quand un caméléon s'abrite dans le buisson juste derrière lui (16 à 26 % du palier) ; le buisson choisi dépend du moment où l'ombre passe. Le reste (11 à 16 %) : l'équipe est déjà plus loin. Le rendre stable demande de déplacer le panneau, donc de retoucher la map 1 : non fait.
+
+## Nuit du 01 au 02/01/2027 : mise en scène
+Planches avant et après : `docs/captures_nuit_0201`.
+- **Map 3** (`MiseEnSceneBuilder`, menu « 3 g ») : lumière posée sur les parois, grands cristaux, rais de lumière. Le sentier obscur reste sombre : c'est l'énigme.
+- **Map 3, deuxième passe**, après une relecture sévère : cristaux réduits et poussés vers les bords, sortis d'un socle de roche et accrochés à la falaise au palier 4 ; mur du fond en relief, bord clair et lanterne chaude au palier 3 ; mousse qui retombe des colonnes ; les deux cristaux éteints devant le grand cristal de la finale sont abaissés (ils s'éveillent toujours).
+- **Map 2** (`SoleilPresBuilder`, menu « 6 b ») : taches de soleil dans les prés, bosquets de fleurs plus denses, Source dégagée : ses quatre colonnes laiteuses cachaient l'équipe, elles sont éteintes (pas supprimées) et un seul rai doux les remplace. Jamais de tache dorée près des serpents : elle se confondait avec leur cône de vue.
+- **Lanternes de la map 3** : lueur chaude au sol, ajoutée et non multipliée (sur un sol turquoise, une lumière chaude multipliée vire au vert) ; portiques du palier 5 éclairés à la couleur de leurs cristaux.
+- **Notes sévères de la map 3** après cette passe : palier 1 : 8 ; 2 : 8 ; 3 : 8 ; 4 : 8 ; 5 : 7,5 (grand sol encore vide au milieu, dessus des portiques nu) ; 6 : 8 ; finale : 8,5.
+- **Estompage** : ce qui est posé sur une paroi (`Lumiere_Paroi…`) s'éteint avec elle.
+- **Fluidité dans Unity**, avant et après : 8,4 ms par image sur la map 2 comme sur la map 3 (première passe).
+
+### Map 2 : cas à jouer au clavier
+Liste écrite en relisant le code des sept paliers et de la finale (01/01, 20 h 30). « Test » : déjà vérifié par un test automatique ; « à jouer » : à voir à l'écran.
+
+| Palier | Cas | Attendu | État |
+|---|---|---|---|
+| 1 | marcher sur un nénuphar noirci | il cède, courant, sauvé à la langue ou rendu à la berge | test |
+| 1 | tenir une fleur puis la quitter avant la seconde | le pont redescend, la fleur appelle encore | à jouer |
+| 1 | deux caméléons sur la même fleur | une seule compte ; un bot prend l'autre | à jouer |
+| 1 | prendre Caléane à un bot pendant qu'elle cherche | le joueur a le pouvoir ; sans rien faire 20 s, le pont se montre seul après 45 s | à jouer |
+| 2 | se tenir devant le rondin que Caléo pousse | personne n'est coincé ni écrasé | à jouer |
+| 2 | quitter le dôme au milieu de la cascade | repoussé du côté du départ, pas dans l'eau | à jouer |
+| 2 | Caléon passe seul et laisse l'équipe derrière | il rouvre son dôme de l'autre côté | à jouer |
+| 3 | tomber, puis lâcher la langue trop tôt | retour au bord en 2 à 3 s | joué |
+| 3 | deux joueurs visent le même anneau | les deux passent ou le second attend, sans rester suspendu | à jouer |
+| 3 | revenir en arrière une fois sur l'autre rive | les bots déjà passés n'y retournent pas | à jouer |
+| 4 | camouflage vide devant un serpent | repéré, renvoyé au départ ; le recoin du milieu reste sûr | à jouer |
+| 4 | changer de caméléon pendant le camouflage | l'ancien ne reste pas figé ni repéré à tort | à jouer |
+| 5 | Caléon traverse avant un autre joueur | **défaut trouvé à la lecture** : l'autre restait bloqué sans issue. Corrigé : il lâche la ligne et reste sur sa plaque | test |
+| 5 | changer de caméléon pendant que Caléon tient la ligne | le bot qui reprend Caléon garde la ligne tendue | à jouer |
+| 5 | sauter à côté de la ligne | bassin, puis retour au ponton | à jouer |
+| 6 | sauter ou pousser vers le bord du lotus | la fleur frémit, personne ne tombe | test |
+| 6 | donner son pouvoir trop tôt ou dans le mauvais ordre | rien n'est perdu, la bonne couleur est encore demandée | à jouer |
+| 6 | longer la rampe au lieu de la prendre | les bots laissent revenir après 3 s | corrigé, à rejouer dans un jeu à jour |
+| 7 | deux caméléons sur le même rocher, puis un troisième | les bots attendent à deux ; un joueur peut se serrer | à jouer |
+| 7 | rester sur un rocher pendant le saut du poisson | rocher occupé : pas de saut | test |
+| 7 | tomber entre le dernier rocher et la rive | repêché ou remis au dernier endroit sûr | à jouer |
+| Finale | arriver pendant qu'un ami réapparaît | la fête l'attend | à jouer |
+| Finale | changer de caméléon ou ouvrir la pause au moment où la fête part | pas de commande bloquée, l'écran de victoire arrive | à jouer |
+
+### Relecture du code de la nuit (depuis `8701824`)
+- Aucune vraie lumière ajoutée, aucun objet créé à chaque image, aucune collision dans les décors posés.
+- Corrigé : l'habit d'une colonne pouvait s'estomper seul, sans sa colonne ; la mousse qui retombe ne recevait pas les ombres ; la lanterne du palier 3 était trop près du passage (on la traverse, elle n'a pas de collision).
+- Mesuré : environ 240 petits objets de plus sur la map 3 (un par colonne habillée), 10 % de lots et 5 à 10 % de triangles en plus ; toujours 8,4 ms par image dans Unity. À confirmer dans un build.
 
 ### Note pour Marwan : code commun changé depuis `main` (3e2d6de)
 Aucun fichier de la map 4 n'est modifié ; ses 24 tests passent.
