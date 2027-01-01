@@ -44,7 +44,8 @@ namespace Chameleo
         Transform tipBall;
 
         Vector3 swingVelocity;
-        float ropeLength, ropeTarget;
+        float ropeLength, ropeTarget, chainUntil;
+        bool chained;
         ChameleonCharacter pulledAlly;
         Vector3 pullStart;
         float pullProgress, pullDistance;
@@ -116,7 +117,9 @@ namespace Chameleo
             return best ?? behind;
         }
 
-        public bool InRange(ITongueTarget t) => t != null && Vector3.Distance(owner.Mouth, t.AttachPoint) <= Range;
+        public bool InRange(ITongueTarget t) => Reaches(t, Range);
+
+        bool Reaches(ITongueTarget t, float reach) => t != null && Vector3.Distance(owner.Mouth, t.AttachPoint) <= reach;
 
         public bool HasLineOfSight(ITongueTarget t)
         {
@@ -146,6 +149,7 @@ namespace Chameleo
         void Fire(ITongueTarget t)
         {
             target = t;
+            chained = false;
             phase = Phase.Extending;
             tip = owner.Mouth;
             missPoint = owner.Mouth + owner.transform.forward * Range;
@@ -169,7 +173,7 @@ namespace Chameleo
                     tip = Vector3.MoveTowards(tip, goal, stats.tongueLaunchSpeed * dt);
                     if ((tip - goal).sqrMagnitude < 0.0025f)
                     {
-                        if (target != null && target.CanBeTargetedBy(owner) && InRange(target)) Attach();
+                        if (target != null && target.CanBeTargetedBy(owner) && (InRange(target) || chained && Reaches(target, Range + ChainSlack))) Attach();
                         else { target = null; phase = Phase.Retracting; }
                     }
                     break;
@@ -193,7 +197,8 @@ namespace Chameleo
                 case TongueTargetKind.Swing:
                     if (!owner.TrySetState(CharacterState.Swinging, this)) { Detach(); return; }
                     swingVelocity = owner.Motor.Velocity;
-                    ropeLength = Mathf.Clamp(Vector3.Distance(owner.Center, target.AttachPoint), 1.8f, Range);
+                    chainUntil = 0f;
+                    ropeLength = Mathf.Clamp(Vector3.Distance(owner.Center, target.AttachPoint), 1.8f, chained ? Range + ChainSlack : Range);
                     ropeTarget = Mathf.Max(1.8f, ropeLength * 0.82f);
                     break;
                 case TongueTargetKind.Grapple:
@@ -236,8 +241,13 @@ namespace Chameleo
                     {
                         var next = FindTarget(input.move, target);
                         if (next != null && next.TargetKind == TongueTargetKind.Swing) { ChainTo(next); return; }
-                        ReleaseSwing(false);
-                        return;
+                        if (NextRing() == null || AimsBack(input.move)) { ReleaseSwing(false); return; }
+                        chainUntil = Time.time + ChainMemory;
+                    }
+                    if (Time.time < chainUntil)
+                    {
+                        var ring = NextRing();
+                        if (ring != null && InRange(ring) && HasLineOfSight(ring)) { ChainTo(ring); return; }
                     }
                     SwingTick(input, dt);
                     break;
@@ -404,6 +414,35 @@ namespace Chameleo
             if (owner.Motor.Controller.isGrounded && swingVelocity.y < 0f) ReleaseSwing(false);
         }
 
+        const float ChainMemory = 1.6f, ChainReach = 1.5f, ChainAlign = 0.5f, AimBack = -0.3f;
+        const float ChainSlack = 1.2f;                                     // entre deux anneaux il tombe un peu pendant que la langue part : elle accroche quand même
+
+        /// <summary>
+        /// Anneau suivant dans le sens du passage. Appuyer pendant le retour du balancement lâchait tout (chute dans la rivière) :
+        /// la demande est gardée un court instant et la langue part dès que l'anneau suivant est à portée.
+        /// </summary>
+        ITongueTarget NextRing()
+        {
+            var from = target as TongueAnchor;
+            if (!from) return null;
+            ITongueTarget best = null;
+            float nearest = Range * ChainReach;
+            foreach (var a in TongueAnchor.All)
+            {
+                if (!a || a == from || a.kind != TongueTargetKind.Swing || !a.CanBeTargetedBy(owner)) continue;
+                Vector3 to = a.AttachPoint - from.AttachPoint;
+                to.y = 0f;
+                float d = to.magnitude;
+                if (d >= nearest || Vector3.Dot(to, from.SwingDirection) < d * ChainAlign) continue;
+                nearest = d;
+                best = a;
+            }
+            return best;
+        }
+
+        bool AimsBack(Vector2 aim) =>
+            aim.sqrMagnitude > 0.04f && target is TongueAnchor a && Vector3.Dot(CharacterMotor.InputToWorld(aim).normalized, a.SwingDirection) < AimBack;
+
         void ReleaseSwing(bool hop)
         {
             Vector3 v = swingVelocity + (hop ? Vector3.up * 2.5f : Vector3.zero);
@@ -427,6 +466,7 @@ namespace Chameleo
             DetachFromSwing();
             cooldownUntil = 0f;
             Fire(next);
+            chained = true;
         }
 
         // ------------------------------------------------------------------ fin
