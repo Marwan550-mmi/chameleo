@@ -1148,7 +1148,7 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 6. Moins de mémoire jetée par nos scripts ; dans Unity, 8 ms par image sur les maps 2 et 3, aucune image lente.
 7. Parties entières jouées par des bots sur les maps 1, 2 et 3 : finies, sans blocage. Tests des maps touchées réussis.
 8. Reste à voir dans un build : images par seconde dans Chrome, ombrage de contact, poids du jeu.
-9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Voir le tableau plus bas. Reste : map 2, map 1 (paliers 3, 6 et 7).
+9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Map 1 jouée en entier de la même façon : réussie en 6 min 45, aucune erreur. Voir les tableaux plus bas. Reste : map 2.
 10. À décider : eaux des maps 1 et 2 (essais en photo faits, rien d'appliqué).
 
 ### Map 3 au clavier, palier par palier (01/01, 4 h)
@@ -1161,3 +1161,14 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 | 5 | pas de vide ; jamais touché par la Lucioche | cercle rouge très clair | |
 | 6 | retour au bord, 2 s | pont levé du premier coup | la Lucioche passe devant le levier et peut le cacher un instant |
 | Finale | sans vide | se lance seule, chacun sur son socle | |
+
+### Map 1 au clavier, palier par palier (01/01, 4 h 15)
+| Palier | Essai volontaire | Consigne | À noter |
+|---|---|---|---|
+| 1 | chute entre deux pierres : retour au bord | pierres sûres et ronces bien distinctes | |
+| 2 | | ordre 1, 2, 3 compris | |
+| 3 | chute, puis langue lâchée trop tôt | « Utilise ta langue », levier éclairé | pont-levis vu dans Chrome : il descend d'un coup d'œil, liaison levier et pont claire |
+| 4 | | « Camoufle-toi » compris | |
+| 5 | trois chutes | pierres toutes pareilles une fois la vue de Caléa passée | à décider : laisser une fissure discrète sur les pierres que Caléa a déjà montrées |
+| 6 | mauvais levier exprès | « Pas celui-là : cherche le symbole goutte » | très clair |
+| 7 | mauvaise pierre exprès | suite remontrée après 12 s sans bouger | marcher sur une pierre pendant la démonstration ne fait rien, sans explication |
