@@ -1148,7 +1148,7 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 6. Moins de mémoire jetée par nos scripts ; dans Unity, 8 ms par image sur les maps 2 et 3, aucune image lente.
 7. Parties entières jouées par des bots sur les maps 1, 2 et 3 : finies, sans blocage. Tests des maps touchées réussis.
 8. Reste à voir dans un build : images par seconde dans Chrome, ombrage de contact, poids du jeu.
-9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Map 1 jouée en entier de la même façon : réussie en 6 min 45, aucune erreur. Voir les tableaux plus bas. Map 2 : paliers 1 et 2 joués, deux défauts de rivière corrigés ; reste paliers 3 à 7.
+9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Map 1 jouée en entier de la même façon : réussie en 6 min 45, aucune erreur. Voir les tableaux plus bas. Map 2 : jouée jusqu'à la montée finale dans la journée (tableau plus bas).
 10. Eaux des maps 1 et 2 : appliquées dans la journée, avec l'accord de Radouan.
 
 ### Map 3 au clavier, palier par palier (01/01, 4 h)
@@ -1173,6 +1173,18 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 | 6 | mauvais levier exprès | « Pas celui-là : cherche le symbole goutte » | très clair |
 | 7 | mauvaise pierre exprès | suite remontrée après 12 s sans bouger | marcher sur une pierre pendant la démonstration ne fait rien, sans explication |
 
+### Map 2 au clavier, palier par palier (01/01, build local du jour)
+| Palier | Essai volontaire | Consigne | À noter |
+|---|---|---|---|
+| 1 | | comprise | |
+| 2 | chute dans la rivière | troncs et dôme clairs | repêché par Caléon en 3 s |
+| 3 | trois chutes : retour au bord en 2 à 3 s | « Utilise ta langue » sur l'anneau | « langue » pendant le retour du balancement lâchait tout ; corrigé |
+| 4 | repéré exprès : retour au départ très clair | « Camoufle-toi » | passé du premier coup ensuite |
+| 5 | | « Sauter ici (Espace) » | du premier coup |
+| 6 | longer la rampe au lieu de la prendre | pouvoirs 1 à 4, anneau à sa couleur | enfermé au pied de la rampe ; corrigé |
+| 7 | deux chutes | poissons et rochers clairs | repêché une fois par un ami ; traversé ensuite d'une traite |
+| Montée finale | longer la rampe | | enfermé plus d'une minute, sans issue ; corrigé. Finale jouée par les bots, pas encore au clavier |
+
 ### Map 2, étang du palier 1 (01/01, 4 h 30)
 Vu au clavier : tombé dans l'étang, le courant emporte le joueur derrière les rochers ; 30 s sans se voir ni pouvoir être attrapé. Corrigé : plaqué au bout du courant, il revient sur la berge après 3 s. Tant qu'il dérive (environ 8 s), ses amis peuvent toujours le sauver à la langue.
 
@@ -1186,6 +1198,10 @@ Code commun aux quatre maps touché cette nuit, à savoir avant une fusion : est
 - **Map 3, arrivées** : une lumière douce là où l'équipe se pose dans le noir, surtout au bout du pont vivant (`LumierePoseeBuilder.Welcome`).
 - **Bulles** : une phrase d'ambiance n'efface plus un avertissement et ne se pose plus devant un panneau.
 - **Notes sévères de la map 3**, après corrections : palier 1 : 8 ; 2 : 8 ; 3 : 7,5 (parois encore sombres) ; 4 : 7,5 (ravin autour du sentier très sombre, voulu pour l'énigme) ; 5 : 8 ; 6 : 7,5 (ombre d'une colonne sur l'arrivée, éclaircie) ; finale : 7,5 (colonnes sombres au premier plan). Les « 8 partout » de la nuit étaient trop généreux.
+- **Joueur enfermé au pied d'une rampe** (map 2, palier 6 et montée finale) : les bots l'attendaient en haut et le bord de l'image l'empêchait de reculer. Après 3 s de poussée, les bots partis devant sortent du cadrage un par un et il repasse (`GroupCamera.BotAhead`, `CameraReleaseAheadDelay`). Un bord invisible ferme les deux creux de roche (`Niveau02Builder.RampFeet`).
+- **Langue entre deux anneaux** : la demande est gardée 1,6 s et la langue part dès que l'anneau suivant est à portée. Joystick en arrière : il lâche, comme avant.
+- **Recherche de creux sans sortie** : environ 2 800 points de bord essayés sur les maps 1 à 3, aucun piège (on en sort en marchant ou en sautant).
+- **Build local du 01/01** (`build_1jan_ffbd851`) : 60 images par seconde sur les maps 1 à 3, aucune erreur, 24 Mo. Il ne contient pas les deux corrections ci-dessus.
 - **Tests** : tous les groupes des maps 1 à 3, de l'interface et du code commun réussis. Instable et laissé tel quel : `Panneau_utile_pendant_son_palier`, map 1, palier 4 (panneau dégagé de 56 à 71 % du temps selon les bots, seuil 60 %).
 
 ### Note pour Marwan : code commun changé depuis `main` (3e2d6de)
@@ -1194,7 +1210,8 @@ Aucun fichier de la map 4 n'est modifié ; ses 24 tests passent.
 | Fichier | Ce qui change | Effet sur la map 4 |
 |---|---|---|
 | `OcclusionFader`, `M_Estompage` | décor estompé sans voile pâle, moins de mémoire | même rendu d'estompage que les autres maps |
-| `TongueAbility`, `TonguePrompt` | la langue attrape l'anneau annoncé | à essayer sur tes lianes |
+| `TongueAbility`, `TonguePrompt` | la langue attrape l'anneau annoncé, et l'anneau suivant même en revenant en arrière | à essayer sur tes lianes |
+| `GroupCamera`, `GameplayTuning` | un joueur retenu 3 s par des bots partis devant est libéré | oui, même règle |
 | `WaterVolume` | retour à la berge au bout du courant | aucun : pas de rivière à courant |
 | `BotBrain` | les bots ne courent plus dans un courant | aucun constaté |
 | `DialogueDirector`, `WorldBubble`, `TrailSign` | bulles qui respectent avertissements et panneaux | oui, même règle |

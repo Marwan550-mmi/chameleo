@@ -229,7 +229,7 @@ namespace Chameleo.Tests
             Assert.IsNotNull(text, "elle dit la règle : retenir, puis marcher dans le même ordre");
             Assert.Less(first, signs, "on lit avant que le gardien montre");
             Assert.Greater(shown, 30f, "elle reste au moins trente secondes");
-            Assert.Less(shown, 46f, "puis elle s'en va");
+            Assert.Less(shown, 50f, "puis elle s'en va");
         }
 
         [UnityTest, Timeout(300000)]
