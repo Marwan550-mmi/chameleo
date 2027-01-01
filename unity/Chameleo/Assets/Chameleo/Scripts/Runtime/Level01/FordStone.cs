@@ -40,6 +40,8 @@ namespace Chameleo.Level01
         public bool IsHidden => phase == Phase.Hidden && riseAt < 0f;
         /// <summary>Secondes pendant lesquelles la pierre restera encore (0 si elle n'est pas là).</summary>
         public float TimeLeft => IsSolid ? Mathf.Max(0f, visibleUntil - Time.time) : 0f;
+        /// <summary>Caléa l'a déjà montrée : elle garde une fissure discrète (choix de Radouan, 01/01/2027).</summary>
+        public bool ShownByCalea { get; private set; }
         public bool IsAnticipated => Time.time < anticipatedUntil;
 
         void Awake()
@@ -195,9 +197,22 @@ namespace Chameleo.Level01
                 rune.SetPropertyBlock(block);
             }
             if (!fragile || !cracks) return;
-            reveal ??= new FragileReveal(cracks, size);
-            reveal.Update(IsAnticipated || (Known && phase == Phase.Sinking), phase != Phase.Hidden);
+            reveal ??= new FragileReveal(cracks, size / FitCracks());
+            reveal.Update(IsAnticipated || (Known && phase == Phase.Sinking), phase != Phase.Hidden, ShownByCalea);
         }
+
+        /// <summary>Les fissures et leur halo débordaient sur les pierres voisines : on se trompait de pierre. Ils tiennent maintenant dans la leur.</summary>
+        float FitCracks()
+        {
+            var b = cracks.localBounds;
+            float wide = cracks.transform.lossyScale.x;                        // le pilier, leur parent, est lui-même agrandi
+            float reach = wide * Mathf.Max((Mathf.Abs(b.center.x) + b.extents.x) * 2f / size.x, (Mathf.Abs(b.center.z) + b.extents.z) * 2f / size.y);
+            float k = reach > CrackShare ? CrackShare / reach : 1f;
+            cracks.transform.localScale *= k;
+            return wide * k;
+        }
+
+        const float CrackShare = 0.94f;
 
         /// <summary>Remet la pierre à sa place sans jeu (tests, reprise) : visible et solide pendant <paramref name="hold"/> s.</summary>
         public void ShowNow(float hold)
@@ -220,6 +235,7 @@ namespace Chameleo.Level01
         {
             anticipatedUntil = Mathf.Max(anticipatedUntil, Time.time + duration);   // révélée pendant toute la durée du pouvoir, puis fondu
             Known = true;
+            ShownByCalea = true;
         }
 
         /// <summary>Le bouclier ne protège pas d'une chute : Caléon ne s'active pas pour une pierre.</summary>

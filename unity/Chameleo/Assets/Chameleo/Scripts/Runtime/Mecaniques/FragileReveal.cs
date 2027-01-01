@@ -11,6 +11,8 @@ namespace Chameleo
     {
         const float FadeIn = 0.15f, FadeOut = 0.9f, GlowAlpha = 0.5f;
 
+        static readonly Color RestCrack = new Color(0.13f, 0.1f, 0.09f, 0.7f);
+
         static Mesh quad;
 
         readonly Renderer cracks;
@@ -30,21 +32,31 @@ namespace Chameleo
         public float Level => level;
 
         /// <summary>À appeler à chaque image. <paramref name="alert"/> : Caléa la montre ; <paramref name="present"/> : la plateforme est là.</summary>
-        public void Update(bool alert, bool present)
+        /// <param name="remembered">Déjà montrée par Caléa : une fissure sombre et discrète reste après son pouvoir, sans halo.</param>
+        public void Update(bool alert, bool present, bool remembered = false)
         {
             if (!cracks) return;
             float target = alert && present ? 1f : 0f;
             float speed = target > level ? 1f / FadeIn : 1f / FadeOut;
             level = Mathf.MoveTowards(level, target, Time.deltaTime * speed);
             bool show = level > 0.001f && present;
-            cracks.enabled = show;
+            cracks.enabled = show || remembered && present;
             if (glow) glow.enabled = show;
-            if (!show) return;
+            if (!cracks.enabled) return;
+            if (!show)
+            {
+                crackBlock ??= new MaterialPropertyBlock();
+                crackBlock.SetColor("_BaseColor", RestCrack);
+                crackBlock.SetColor("_EmissionColor", Color.black);
+                cracks.SetPropertyBlock(crackBlock);
+                return;
+            }
 
             float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 9f);
             crackBlock ??= new MaterialPropertyBlock();
             Color c = CollapsingTile.CrackAlert * pulse;
             c.a = level;
+            if (remembered) { c = Color.Lerp(RestCrack, c, level); c.a = Mathf.Lerp(RestCrack.a, 1f, level); }
             crackBlock.SetColor("_BaseColor", c);
             crackBlock.SetColor("_EmissionColor", CollapsingTile.CrackAlert * (1.6f * pulse * level));
             cracks.SetPropertyBlock(crackBlock);

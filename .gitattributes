@@ -34,3 +34,6 @@
 
 # vidéo d'intro servie par le WebGL : hors LFS (quota LFS épuisé), < 100 Mo
 unity/Chameleo/Assets/StreamingAssets/intro.mp4 -filter -diff -merge binary
+
+# petites captures de suivi (300 Ko au plus chacune) : hors LFS, même raison
+docs/captures_nuit_0201/*.jpg -filter -diff -merge binary

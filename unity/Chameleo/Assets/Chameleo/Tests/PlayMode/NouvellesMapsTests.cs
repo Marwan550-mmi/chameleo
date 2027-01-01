@@ -225,6 +225,39 @@ namespace Chameleo.Tests
             Vector3 p = bot.CurrentOrder.point;
             return $"{kind} ({p.x:0.0}, {p.z:0.0})";
         }
+        /// <summary>Gué (choix de Radouan, 01/01/2027) : une pierre fragile déjà montrée par Caléa garde une fissure discrète, sans halo ; les autres ne trahissent rien.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator M1_Gue_la_fissure_reste_sur_les_pierres_deja_montrees()
+        {
+            yield return Load(Map1);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(4, true);
+            var zone = (Chameleo.Level01.GueInvisible)dir.zones[4];
+            foreach (var c in ChameleonCharacter.All) c.Bot.Enabled = false;
+            foreach (var s in zone.stones) s.ShowNow(4f);
+            yield return TestKit.Wait(0.3f);
+            bool Halo(Chameleo.Level01.FordStone s) => s.cracks.GetComponentsInChildren<Renderer>(true).Any(r => r.name == "HaloFragile" && r.enabled);
+            var traps = zone.stones.Where(s => s.fragile).ToArray();
+            Assert.Greater(traps.Length, 1);
+            Assert.IsFalse(traps.Any(s => s.cracks.enabled), "rien ne trahit une pierre fragile avant Caléa");
+            var seen = traps[0];
+            seen.Anticipate(1f, ChameleonCharacter.Find(CharacterId.Calea));
+            yield return TestKit.Wait(0.5f);
+            Assert.IsTrue(seen.cracks.enabled && Halo(seen), "pouvoir actif : fissures rouges et halo");
+            yield return TestKit.Wait(1.8f);
+            Assert.IsTrue(seen.cracks.enabled, "après le pouvoir, la fissure reste");
+            Assert.IsFalse(Halo(seen), "sans halo");
+            yield return TestKit.WaitUntil(() => seen.IsHidden, 6f);
+            Assert.IsTrue(seen.IsHidden && !seen.cracks.enabled, "pierre replongée : plus de fissure visible");
+            foreach (var s in zone.stones) s.ShowNow(10f);
+            yield return TestKit.Wait(0.3f);
+            Assert.IsTrue(seen.cracks.enabled, "elle resurgit avec sa fissure");
+            Bounds mark = seen.cracks.bounds, top = seen.solid.bounds;
+            Assert.IsTrue(mark.min.x >= top.min.x - 0.02f && mark.max.x <= top.max.x + 0.02f && mark.min.z >= top.min.z - 0.02f && mark.max.z <= top.max.z + 0.02f, $"la fissure ne déborde pas sur les pierres voisines ({mark} / {top})");
+            Assert.IsFalse(zone.stones.Any(s => s != seen && s.cracks && s.cracks.enabled), "aucune autre pierre n'en montre");
+        }
+
         /// <summary>
         /// Gué (retour de la professeure, décembre 2026) : une pierre fragile cède dès qu'un pied la touche, à l'arrêt, en marchant ou
         /// en courant. Un sol d'essai mène Caléo jusqu'au bord de la pierre ; lancé à l'allure voulue, il ne doit jamais la franchir.
