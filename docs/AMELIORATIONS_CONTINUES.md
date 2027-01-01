@@ -1172,3 +1172,6 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 | 5 | trois chutes | pierres toutes pareilles une fois la vue de Caléa passée | à décider : laisser une fissure discrète sur les pierres que Caléa a déjà montrées |
 | 6 | mauvais levier exprès | « Pas celui-là : cherche le symbole goutte » | très clair |
 | 7 | mauvaise pierre exprès | suite remontrée après 12 s sans bouger | marcher sur une pierre pendant la démonstration ne fait rien, sans explication |
+
+### Map 2, étang du palier 1 (01/01, 4 h 30)
+Vu au clavier : tombé dans l'étang, le courant emporte le joueur derrière les rochers ; 30 s sans se voir ni pouvoir être attrapé. Corrigé : plaqué au bout du courant, il revient sur la berge après 3 s. Tant qu'il dérive (environ 8 s), ses amis peuvent toujours le sauver à la langue.

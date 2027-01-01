@@ -25,6 +25,10 @@ namespace Chameleo
 
         public event Action<ChameleonCharacter> CharacterFell;
         readonly Dictionary<ChameleonCharacter, float> caught = new Dictionary<ChameleonCharacter, float>();
+        /// <summary>Plaqué au bout du courant (souvent derrière des rochers, hors de portée de ses frères et sœurs) : depuis quand.</summary>
+        readonly Dictionary<ChameleonCharacter, float> stuck = new Dictionary<ChameleonCharacter, float>();
+        /// <summary>Secondes au bout du courant avant le retour à la berge (sans cela : toute l'attente commune, 30 s, sans se voir).</summary>
+        public const float StuckReturn = 3f;
         public ICollection<ChameleonCharacter> Caught => caught.Keys;
 
         public bool Contains(Vector3 p)
@@ -53,6 +57,7 @@ namespace Chameleo
             c.Tongue.Cancel();
             if (!c.TrySetState(CharacterState.InWater, this)) return;
             caught[c] = Time.time;
+            stuck.Remove(c);
             FxFactory.Burst(FxKind.Splash, new Vector3(c.Feet.x, surfaceY, c.Feet.z), Color.white);
             AudioManager.Play(Sfx.Splash, c.Center);
             if (mode == Mode.Current) WorldBubble.Say(c, GameText.Help, 2f);
@@ -75,6 +80,10 @@ namespace Chameleo
             }
             else
             {
+                Vector3 along = transform.InverseTransformDirection(flow);
+                bool end = mode == Mode.Current && (Mathf.Abs(along.x) > 0.01f && l.x * Mathf.Sign(along.x) > hx || Mathf.Abs(along.z) > 0.01f && l.z * Mathf.Sign(along.z) > hz);
+                if (!end) stuck.Remove(c);
+                else if (!stuck.ContainsKey(c)) stuck[c] = Time.time;
                 l.x = Mathf.Clamp(l.x, -hx, hx);
                 l.z = Mathf.Clamp(l.z, -hz, hz);
             }
@@ -84,15 +93,20 @@ namespace Chameleo
             if (mode == Mode.Current && flow.sqrMagnitude > 0.01f)
                 c.transform.rotation = Quaternion.Slerp(c.transform.rotation, Quaternion.LookRotation(-flow), dt * 2f);
             float limit = timeout > 0f ? timeout : c.Stats.waterRescueTimeout;
-            if (Time.time - caught[c] > limit)
+            if (Time.time - caught[c] > limit || stuck.TryGetValue(c, out float since) && Time.time - since > StuckReturn)
             {
                 caught.Remove(c);
+                stuck.Remove(c);
                 c.ReleaseState(this);
                 c.FallAndRespawn("eau", 0.2f);
             }
         }
 
-        public void OnStateInterrupted(ChameleonCharacter character) => caught.Remove(character);
+        public void OnStateInterrupted(ChameleonCharacter character)
+        {
+            caught.Remove(character);
+            stuck.Remove(character);
+        }
 
         void OnDrawGizmos()
         {

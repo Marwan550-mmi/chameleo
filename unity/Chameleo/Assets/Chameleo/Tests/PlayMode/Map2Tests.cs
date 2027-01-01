@@ -293,6 +293,26 @@ namespace Chameleo.Tests
             Assert.That(victim.Feet.z, Is.LessThan(0.1f), "ramené sur la berge");
         }
 
+        /// <summary>Plaqué au bout du courant, hors de portée des autres : il revient en 3 s, pas en 30 ; tant qu'il dérive, rien ne presse.</summary>
+        [UnityTest]
+        public IEnumerator Au_bout_du_courant_il_revient_vite_sur_la_berge()
+        {
+            Channel(1.6f);
+            var victim = TestKit.Spawn(CharacterId.Caleane, new Vector3(16f, 0.05f, -1f), out _);
+            ChameleonCharacter.CheckpointProvider = _ => new Pose(new Vector3(16f, 0.05f, -1f), Quaternion.identity);
+            yield return TestKit.Wait(0.3f);
+            victim.Teleport(new Vector3(13f, -0.7f, 2.5f), Quaternion.identity);
+            yield return TestKit.WaitUntil(() => victim.State == CharacterState.InWater, 2f);
+            Assert.AreEqual(CharacterState.InWater, victim.State, "il tombe dans l'eau");
+            yield return TestKit.Wait(3.5f);
+            Assert.AreEqual(CharacterState.InWater, victim.State, "il dérive encore : ses amis ont le temps de l'attraper");
+            float from = Time.time;
+            yield return TestKit.WaitUntil(() => victim.State == CharacterState.Normal && !victim.IsRespawning, 8f);
+            Assert.AreEqual(CharacterState.Normal, victim.State, "de retour");
+            Assert.Less(Time.time - from, 6f, "sans attendre 30 s");
+            Assert.Greater(victim.Feet.y, -0.2f, "sur la berge, pas dans l'eau");
+        }
+
         [UnityTest]
         public IEnumerator Serpent_repere_un_cameleon_visible_mais_pas_un_cameleon_camoufle()
         {
