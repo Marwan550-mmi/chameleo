@@ -1148,7 +1148,7 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 6. Moins de mémoire jetée par nos scripts ; dans Unity, 8 ms par image sur les maps 2 et 3, aucune image lente.
 7. Parties entières jouées par des bots sur les maps 1, 2 et 3 : finies, sans blocage. Tests des maps touchées réussis.
 8. Reste à voir dans un build : images par seconde dans Chrome, ombrage de contact, poids du jeu.
-9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Map 1 jouée en entier de la même façon : réussie en 6 min 45, aucune erreur. Voir les tableaux plus bas. Reste : map 2.
+9. Map 3 jouée au clavier du départ à la finale, dans Chrome, avec le jeu du 31/12 (commandes seulement) : réussie en 5 min 19, chutes comprises, aucune erreur. Map 1 jouée en entier de la même façon : réussie en 6 min 45, aucune erreur. Voir les tableaux plus bas. Map 2 : paliers 1 et 2 joués, deux défauts de rivière corrigés ; reste paliers 3 à 7.
 10. À décider : eaux des maps 1 et 2 (essais en photo faits, rien d'appliqué).
 
 ### Map 3 au clavier, palier par palier (01/01, 4 h)
@@ -1175,3 +1175,6 @@ Essai du 24/12 : rallumer ce type de lueurs abîme les couleurs. Décision de l'
 
 ### Map 2, étang du palier 1 (01/01, 4 h 30)
 Vu au clavier : tombé dans l'étang, le courant emporte le joueur derrière les rochers ; 30 s sans se voir ni pouvoir être attrapé. Corrigé : plaqué au bout du courant, il revient sur la berge après 3 s. Tant qu'il dérive (environ 8 s), ses amis peuvent toujours le sauver à la langue.
+
+Même défaut au palier 2 (22 s dans l'eau, puis les bots se coinçaient à tour de rôle derrière les rochers, 70 s en tout). Corrigé : les bots n'y courent plus, chacun revient seul. Mesuré sur la vraie map : toute l'équipe au sec en 8 à 12 s.
+Code commun aux quatre maps touché cette nuit, à savoir avant une fusion : estompage du décor (`OcclusionFader`, `M_Estompage`), langue (`TongueAbility`), rivières (`WaterVolume`), secours des bots (`BotBrain`).

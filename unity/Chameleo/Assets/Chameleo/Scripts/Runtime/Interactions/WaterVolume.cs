@@ -29,6 +29,8 @@ namespace Chameleo
         readonly Dictionary<ChameleonCharacter, float> stuck = new Dictionary<ChameleonCharacter, float>();
         /// <summary>Secondes au bout du courant avant le retour à la berge (sans cela : toute l'attente commune, 30 s, sans se voir).</summary>
         public const float StuckReturn = 3f;
+        /// <summary>Ce caméléon est au bout du courant : il va revenir seul sur la berge, inutile de courir le chercher derrière les rochers.</summary>
+        public static bool ReturnsAlone(ChameleonCharacter c) => c && c.State == CharacterState.InWater && c.StateOwner is WaterVolume w && w.stuck.ContainsKey(c);
         public ICollection<ChameleonCharacter> Caught => caught.Keys;
 
         public bool Contains(Vector3 p)

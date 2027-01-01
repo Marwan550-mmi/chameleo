@@ -297,7 +297,7 @@ namespace Chameleo
             {
                 // dans l'eau ou étourdi seulement : un frère posé sur un nénuphar y est peut-être pour l'énigme, un bot ne l'en arrache pas
                 bool urgent = ally.State == CharacterState.InWater || ally.State == CharacterState.Stunned;
-                if (ally == self || !urgent || ally.StateTime < 0.4f || !IsBestRescuer(ally)) continue;
+                if (ally == self || !urgent || ally.StateTime < 0.4f || WaterVolume.ReturnsAlone(ally) || !IsBestRescuer(ally)) continue;
                 if (self.Tongue.InRange(ally) && self.Tongue.HasLineOfSight(ally))
                 {
                     Status = "sauvetage de " + ally.DisplayName;

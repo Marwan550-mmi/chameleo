@@ -85,6 +85,33 @@ namespace Chameleo.Tests
             Assert.IsEmpty(bad, string.Join("\n", bad));
         }
 
+        /// <summary>Le cas vécu au clavier, map 2 palier 2 : tombé loin dans la rivière, toute l'équipe est de nouveau sur pied sans longue attente.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Map2_tombe_dans_la_riviere_l_equipe_se_retrouve_vite([Values(0f, 8f)] float x)
+        {
+            yield return TestKit.TvScreen();
+            SceneManager.LoadScene("Niveau02_ChutesEmeraude");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            dir.JumpToZone(1, true);
+            yield return TestKit.Wait(1f);
+            var c = ChameleonCharacter.Find(CharacterId.Caleo);
+            c.SetHumanInput(new ProgrammableInputSource(ControllerKind.Keyboard));
+            c.Teleport(new Vector3(x, -0.7f, 26f), Quaternion.identity);
+            yield return TestKit.WaitUntil(() => c.State == CharacterState.InWater, 2f);
+            Assert.AreEqual(CharacterState.InWater, c.State, "il est dans la rivière");
+            float start = Time.time, dry = Time.time;
+            yield return TestKit.WaitUntil(() =>
+            {
+                if (ChameleonCharacter.All.Any(k => k.State == CharacterState.InWater || k.IsRespawning)) dry = Time.time;
+                return Time.time - dry > 5f;                        // plus personne à l'eau depuis 5 s
+            }, 60f);
+            Debug.Log($"LANGUE_RIVIERE depuis x = {x} : toute l'équipe au sec en {dry - start:0.0} s ; " + string.Join(", ", ChameleonCharacter.All.Select(k => $"{k.Id} {k.Feet:0.0}")));
+            Assert.Less(dry - start, 25f, "toute l'équipe au sec sans longue attente");
+        }
+
         /// <summary>Le cas vécu au clavier : Caléo au pied de la corniche, de dos puis de face, les autres déjà en haut.</summary>
         [UnityTest, Timeout(120000)]
         public IEnumerator Map3_au_pied_de_la_corniche([Values(-1f, 1f)] float facing)
