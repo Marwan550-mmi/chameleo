@@ -30,6 +30,16 @@ Shader "Chameleo/Lumiere Posee"
             struct Entree { float4 position : POSITION; half4 color : COLOR; float4 place : TEXCOORD0; };
             struct Sortie { float4 position : SV_POSITION; half3 color : COLOR; float4 place : TEXCOORD0; float fog : TEXCOORD1; };
 
+            // sans brouillard dans la scène, ComputeFogIntensity rend 0 : tout s'éteindrait
+            half Visible(float fog)
+            {
+            #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                return ComputeFogIntensity(fog);
+            #else
+                return 1;
+            #endif
+            }
+
             Sortie vert(Entree i)
             {
                 Sortie o;
@@ -44,7 +54,7 @@ Shader "Chameleo/Lumiere Posee"
             {
                 half k = saturate(1.0 - dot(i.place.xyz, i.place.xyz));
                 k *= k * (1.0 + _Souffle * sin(_Time.y * 0.9 + i.place.w));
-                return half4(i.color * (k * _Force * ComputeFogIntensity(i.fog)), 1);
+                return half4(i.color * (k * _Force * Visible(i.fog)), 1);
             }
             ENDHLSL
         }
