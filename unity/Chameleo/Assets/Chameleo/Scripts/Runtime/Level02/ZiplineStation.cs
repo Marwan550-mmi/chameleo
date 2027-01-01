@@ -43,6 +43,9 @@ namespace Chameleo.Level02
         public TongueTargetKind TargetKind => TongueTargetKind.Ring;
         public bool CanBeTargetedBy(ChameleonCharacter c) => !veiled && holder == null && plate && plate.IsPressed && plate.Presser == c;
 
+        PuzzleZone zone;
+
+        void Awake() => zone = GetComponentInParent<PuzzleZone>();
         void OnEnable() => Registry<ITongueTarget>.Add(this);
         void OnDisable() => Registry<ITongueTarget>.Remove(this);
 
@@ -70,8 +73,27 @@ namespace Chameleo.Level02
                 WorldBubble.Say(tongue.Owner, $"Je tiens bon, {rider.DisplayName} !", 2f);
                 return false;
             }
-            if (!holderCrossing) StartCoroutine(HolderCross());
+            if (holderCrossing) return false;
+            var missing = PlayerLeftBehind(tongue.Owner);
+            if (missing)
+            {
+                WorldBubble.Say(tongue.Owner, $"{missing.DisplayName}, viens ! Je traverse en dernier.", 2.5f);
+                return true;                                             // il lâche la ligne et reste sur sa plaque : il peut la retendre
+            }
+            StartCoroutine(HolderCross());
             return false;
+        }
+
+        /// <summary>
+        /// Un autre joueur n'a pas encore traversé : lui seul peut tendre la ligne, et rien ne le ramène de l'autre rive. S'il passait avant
+        /// lui, l'équipe restait coupée en deux sans issue (lu dans le code le 01/01/2027). Les bots, eux, sont ramenés d'un bond par le palier.
+        /// </summary>
+        ChameleonCharacter PlayerLeftBehind(ChameleonCharacter keeper)
+        {
+            if (!zone) return null;
+            foreach (var c in ChameleonCharacter.All)
+                if (c != keeper && c.IsHuman && !zone.IsPastExit(c)) return c;
+            return null;
         }
 
         IEnumerator HolderCross()

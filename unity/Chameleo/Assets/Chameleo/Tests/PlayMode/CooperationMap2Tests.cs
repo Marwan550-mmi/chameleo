@@ -98,6 +98,40 @@ namespace Chameleo.Tests
             Assert.IsTrue(station.RingActive && station.CanBeTargetedBy(caleon), "Caléon peut lancer sa langue");
         }
 
+        /// <summary>Caléon seul peut tendre la ligne : s'il traversait avant un autre joueur, l'équipe restait coupée en deux.</summary>
+        [UnityTest]
+        public IEnumerator Caleon_ne_traverse_pas_tant_qu_un_joueur_attend_sur_la_rive()
+        {
+            TestKit.FlatGround();
+            var go = TestKit.Empty("Palier5", Vector3.zero);
+            var zone = go.AddComponent<Palier5Tyrolienne>();
+            zone.exitLine = TestKit.Empty("Sortie", new Vector3(0f, 0f, 4f)).transform;
+            var plate = TestKit.Empty("Plaque", Vector3.zero).AddComponent<PressurePlate>();
+            plate.requireSpecific = true;
+            plate.requiredCharacter = CharacterId.Caleon;
+            var station = go.AddComponent<ZiplineStation>();
+            zone.station = station;
+            station.plate = plate;
+            station.ring = TestKit.Empty("Anneau", new Vector3(0f, 1.4f, 5f)).transform;
+            station.arrival = TestKit.Empty("Arrivee", new Vector3(0f, 0.05f, 7f)).transform;
+            var caleon = TestKit.Spawn(CharacterId.Caleon, new Vector3(0f, 0.05f, 0f), out var input);
+            var calea = TestKit.Spawn(CharacterId.Calea, new Vector3(-3f, 0.05f, -2f), out _);
+            yield return TestKit.Wait(0.4f);
+            Assert.IsTrue(caleon.Tongue.FireAt(station), "langue vers l'anneau");
+            yield return TestKit.WaitUntil(() => station.LineReady, 2f);
+            yield return TestKit.Press(b => input.Tongue = b);
+            yield return TestKit.Wait(1.5f);
+            Assert.Less(caleon.Feet.z, 1f, "Caléa attend encore : il lâche la ligne et reste sur sa plaque");
+            Assert.IsNull(station.Holder, "la ligne est relâchée");
+            Assert.IsTrue(caleon.Tongue.FireAt(station), "il peut la retendre");
+            yield return TestKit.WaitUntil(() => station.LineReady, 2f);
+            calea.Teleport(new Vector3(0f, 0.05f, 6.5f), Quaternion.identity);
+            yield return TestKit.Wait(0.3f);
+            yield return TestKit.Press(b => input.Tongue = b);
+            yield return TestKit.WaitUntil(() => caleon.Feet.z > 4.5f && caleon.State == CharacterState.Normal, 4f);
+            Assert.Greater(caleon.Feet.z, 4.5f, "tout le monde est passé : il traverse");
+        }
+
         [UnityTest]
         public IEnumerator Lotus_attend_les_quatre_pouvoirs_dans_l_ordre()
         {
