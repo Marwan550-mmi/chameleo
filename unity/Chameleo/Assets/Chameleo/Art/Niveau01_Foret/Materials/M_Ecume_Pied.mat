@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Speed: 0.55
-    - _Wide: 2
+    - _Wide: 2.2
     m_Colors:
     - _Foam: {r: 0.93, g: 1, b: 1, a: 1}
     - _Size: {r: 3.9, g: 2.9, b: 0, a: 0}
