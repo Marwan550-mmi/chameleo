@@ -13,8 +13,11 @@ namespace Chameleo
 
         void Update()
         {
-            foreach (var c in ChameleonCharacter.All.ToArray())
+            for (int i = ChameleonCharacter.All.Count - 1; i >= 0; i--)
+            {
+                var c = ChameleonCharacter.All[i];
                 if (!c.IsRespawning && CharacterQuery.InBox(c.Feet, transform, size)) c.FallAndRespawn("vide", 0.6f);
+            }
         }
     }
 }

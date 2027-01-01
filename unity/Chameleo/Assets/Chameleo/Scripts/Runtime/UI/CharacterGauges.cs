@@ -69,8 +69,8 @@ namespace Chameleo
         public void Call(ChameleonCharacter c, float duration)
         {
             if (!c) return;
-            if (widgets.Find(x => x.c == c) == null) Build(c);
-            var w = widgets.Find(x => x.c == c);
+            if (Of(c) == null) Build(c);
+            var w = Of(c);
             w.callUntil = Time.unscaledTime + duration;
             UIMotion.Pop(w.call, 0.5f, 0.35f);
         }
@@ -78,8 +78,14 @@ namespace Chameleo
         /// <summary>Le caméléon est-il appelé en ce moment (tests) ?</summary>
         public bool Calling(ChameleonCharacter c)
         {
-            var w = widgets.Find(x => x.c == c);
+            var w = Of(c);
             return w != null && Time.unscaledTime < w.callUntil;
+        }
+
+        Widget Of(ChameleonCharacter c)
+        {
+            foreach (var w in widgets) if (w.c == c) return w;
+            return null;
         }
 
         void Build(ChameleonCharacter c)
@@ -131,7 +137,7 @@ namespace Chameleo
             var cam = Camera.main;
             bool hidden = !cam || TrailerCamera.Active || LevelDirector.Current && LevelDirector.Current.LevelFinished;
             foreach (var c in ChameleonCharacter.All)
-                if (c && widgets.Find(x => x.c == c) == null) Build(c);
+                if (c && Of(c) == null) Build(c);
             float dt = Time.unscaledDeltaTime;
             for (int i = widgets.Count - 1; i >= 0; i--)
             {

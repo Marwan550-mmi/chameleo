@@ -42,6 +42,11 @@ namespace Chameleo
         readonly HashSet<string> grounds = new HashSet<string>();
         readonly Plane[] frustum = new Plane[6];
         readonly Vector3[] targets = new Vector3[2];
+        // lire un nom ou tirer un rayon crée un objet à jeter : gardés, sinon le navigateur fait le ménage en pleine partie
+        readonly Dictionary<Renderer, string> names = new Dictionary<Renderer, string>(), labels = new Dictionary<Renderer, string>();
+        readonly Dictionary<Collider, string> groundNames = new Dictionary<Collider, string>();
+        readonly Collider[] around = new Collider[64];
+        RaycastHit[] hits = new RaycastHit[64];
         MaterialPropertyBlock block;
         Camera cam;
         float next;
@@ -119,8 +124,12 @@ namespace Chameleo
             {
                 var g = ch && ch.Motor != null ? ch.Motor.GroundCollider : null;
                 if (!g) continue;
-                string n = g.name;
-                grounds.Add(n.StartsWith("COL_") ? n.Substring(4) : n);   // collision COL_X ↔ décor visible X (convention des exports Blender)
+                if (!groundNames.TryGetValue(g, out string n))
+                {
+                    n = g.name;
+                    groundNames[g] = n = n.StartsWith("COL_") ? n.Substring(4) : n;
+                }
+                grounds.Add(n);   // collision COL_X ↔ décor visible X (convention des exports Blender)
             }
             bool backfaces = Physics.queriesHitBackfaces;
             Physics.queriesHitBackfaces = true;                        // caméra à l'intérieur d'un houppier : on touche ses faces vues de dedans
@@ -137,8 +146,8 @@ namespace Chameleo
                     foreach (var r in small)
                         if (r && r.enabled && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
                     if (occluders == 0) continue;
-                    foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
-                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, target)) hiding.Add(big);
+                    for (int i = Hits(ray, dist, occluders) - 1; i >= 0; i--)
+                        if (hits[i].collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, target)) hiding.Add(big);
                 }
             }
             // 6. les ennemis visibles près de l'équipe : un arbre ou un rocher qui cache un serpent s'efface aussi
@@ -151,8 +160,8 @@ namespace Chameleo
                 foreach (var r in small)
                     if (r && r.enabled && !r.transform.IsChildOf(((Component)d).transform) && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
                 if (occluders == 0) continue;
-                foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
-                    if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, d.DangerPosition)) hiding.Add(big);
+                for (int i = Hits(ray, dist, occluders) - 1; i >= 0; i--)
+                    if (hits[i].collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, d.DangerPosition)) hiding.Add(big);
             }
             // 5. les accroches de langue à portée de vue d'un caméléon : un pic ou un pilier qui les cache s'estompe (on voit où viser)
             foreach (var a in TongueAnchor.All)
@@ -164,8 +173,8 @@ namespace Chameleo
                 foreach (var r in small)
                     if (r && r.enabled && !r.transform.IsChildOf(a.transform) && r.bounds.IntersectRay(ray, out float hit) && hit < dist) hiding.Add(r);
                 if (occluders == 0) continue;
-                foreach (var h in Physics.RaycastAll(ray, dist, occluders, QueryTriggerInteraction.Ignore))
-                    if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, a.AttachPoint) && !big.transform.IsChildOf(a.transform)) hiding.Add(big);
+                for (int i = Hits(ray, dist, occluders) - 1; i >= 0; i--)
+                    if (hits[i].collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, a.AttachPoint) && !big.transform.IsChildOf(a.transform)) hiding.Add(big);
             }
             // 4. la sortie du palier en cours : un grand décor qui cache où aller s'efface aussi (le parcours reste lisible)
             var zone = LevelDirector.Current ? LevelDirector.Current.CurrentZone : null;
@@ -173,8 +182,8 @@ namespace Chameleo
             {
                 Vector3 to = zone.exitPoint.position + Vector3.up * 0.8f - eye;
                 if (to.magnitude < ExitSight)
-                    foreach (var h in Physics.RaycastAll(new Ray(eye, to.normalized), to.magnitude - 1f, occluders, QueryTriggerInteraction.Ignore))
-                        if (h.collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, zone.exitPoint.position)) Mark(big, now);
+                    for (int i = Hits(new Ray(eye, to.normalized), to.magnitude - 1f, occluders) - 1; i >= 0; i--)
+                        if (hits[i].collider.TryGetComponent<Renderer>(out var big) && !IsFloorUnder(big.bounds, zone.exitPoint.position)) Mark(big, now);
             }
             Physics.queriesHitBackfaces = backfaces;
             foreach (var r in hiding)
@@ -190,23 +199,36 @@ namespace Chameleo
             GeometryUtility.CalculateFrustumPlanes(cam, frustum);
             foreach (var r in small)
             {
-                if (!r || !r.enabled || Supports(r)) continue;
+                if (!r || !r.enabled) continue;
                 var b = r.bounds;
                 float d = Mathf.Sqrt(b.SqrDistance(eye));
-                if (d < CameraClearance || d < foreground && GeometryUtility.TestPlanesAABB(frustum, b)) Mark(r, now);
+                if ((d < CameraClearance || d < foreground && GeometryUtility.TestPlanesAABB(frustum, b)) && !Supports(r)) Mark(r, now);
             }
             if (occluders != 0)
-                foreach (var c in Physics.OverlapSphere(eye, CameraClearance, occluders, QueryTriggerInteraction.Ignore))
-                    if (c.TryGetComponent<Renderer>(out var big)) Mark(big, now);
+                for (int i = Physics.OverlapSphereNonAlloc(eye, CameraClearance, around, occluders, QueryTriggerInteraction.Ignore) - 1; i >= 0; i--)
+                    if (around[i].TryGetComponent<Renderer>(out var big)) Mark(big, now);
         }
 
         /// <summary>Un caméléon se tient sur ce décor (sa collision de sol porte le même nom) : c'est un support, pas un écran.</summary>
-        bool Supports(Renderer r) => grounds.Contains(r.name);
-
-        static string Label(Renderer r)
+        bool Supports(Renderer r)
         {
+            if (!names.TryGetValue(r, out string n)) names[r] = n = r.name;
+            return grounds.Contains(n);
+        }
+
+        string Label(Renderer r)
+        {
+            if (labels.TryGetValue(r, out string n)) return n;
             var p = r.bounds.center;
-            return $"{r.name} ({p.x:0}, {p.y:0}, {p.z:0})";
+            return labels[r] = $"{r.name} ({p.x:0}, {p.y:0}, {p.z:0})";
+        }
+
+        /// <summary>Décors touchés par ce rayon, rangés dans <see cref="hits"/> ; le tableau grandit s'il est plein.</summary>
+        int Hits(Ray ray, float distance, int mask)
+        {
+            int n;
+            while ((n = Physics.RaycastNonAlloc(ray, hits, distance, mask, QueryTriggerInteraction.Ignore)) == hits.Length) hits = new RaycastHit[n * 2];
+            return n;
         }
 
         void Mark(Renderer r, float now)
