@@ -148,7 +148,7 @@ namespace Chameleo.Tests
             float smallest = 1f, start = Time.time, next = 0.6f;
             while (Time.time - start < 20f && (opening.Playing || Time.time - start < 1f))
             {
-                yield return new WaitForEndOfFrame();
+                yield return null;                                                     // pas de fin d'image en mode sans fenêtre
                 float at = Time.time - start;
                 if (at > next) { TestKit.Photo($"../Archipel/arr_{next:00.0}"); next += 1.4f; }
                 if (!opening.Meeting) continue;
@@ -269,7 +269,8 @@ namespace Chameleo.Tests
                 if (Time.time < next || who >= 5) return;
                 var c = ChameleonCharacter.All[who % 4];
                 if (c.IsRespawning) return;
-                next = Time.time + 9f;
+                if (etape == 6 && (c.State == CharacterState.Scripted || FusionCinematic.Playing || LevelDirector.Current.LevelFinished)) { who = 5; return; }   // le film de la fusion guide les quatre : aucune chute n'y est possible
+                next = Time.time + (etape == 6 ? 1.6f : 9f);                          // étape 7 : chacun tombe avant ou pendant qu'il tire sa corde
                 who++;
                 c.FallAndRespawn("chute d'essai");
             });

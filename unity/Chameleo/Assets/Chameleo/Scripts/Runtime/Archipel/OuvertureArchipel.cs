@@ -23,6 +23,12 @@ namespace Chameleo.Archipel
         /// <summary>Gros plan : la caméra est au plus près de l'équipe.</summary>
         public bool Meeting => on && t >= hold + glide && t <= hold + glide + meet;
 
+        static OuvertureArchipel current;
+        /// <summary>L'équipe se découvre encore à l'image et personne n'a bougé : les bots attendent, sinon le gros plan filme des absents.</summary>
+        public static bool TeamWaits => current && current.on && current.skip <= 0f && current.t < current.hold + current.glide + current.meet;
+
+        void OnEnable() => current = this;
+        void OnDisable() { if (current == this) current = null; }
         void Start() => on = !UISettings.ReducedMotion && LevelDirector.Current && LevelDirector.Current.CurrentIndex == 0;
 
         static float Ease(float k) { k = Mathf.Clamp01(k); return k * k * k * (k * (k * 6f - 15f) + 10f); }

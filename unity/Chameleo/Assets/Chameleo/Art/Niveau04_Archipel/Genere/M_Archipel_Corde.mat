@@ -28,6 +28,7 @@ Material:
     - _Cull: 2
     - _Glow: 0
     - _Through: 0
+    - _Veille: 0
     - _Wind: 0
     m_Colors:
     - _BaseColor: {r: 0.86, g: 0.7, b: 0.46, a: 1}

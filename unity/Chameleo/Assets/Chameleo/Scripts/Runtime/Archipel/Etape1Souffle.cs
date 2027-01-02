@@ -178,6 +178,7 @@ namespace Chameleo.Archipel
 
         public override BotOrder GetOrder(ChameleonCharacter bot)
         {
+            if (OuvertureArchipel.TeamWaits) return BotOrder.Idle("découvre l'archipel");
             if (IsPastExit(bot)) return BotOrder.Wait(landing.position + Vector3.forward * 1.2f + Formation(bot), landing.position + Vector3.forward * 20f, "attend les autres");
             if (!Freed)
                 return bot.Id == CharacterId.Caleo ? BotOrder.Power(caleoStand.position, stoneFrom, "libère le moulin") : BotOrder.Wait(waitSpot.position + Formation(bot), stoneFrom, "regarde le moulin");
