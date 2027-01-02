@@ -27,7 +27,7 @@ Communs aux trois, pas rejoués cette nuit : parties simulées, stabilité, hist
 - tout ce qui a été ajouté après 2 h 31 : orage allégé, lanternes, gros plan d'arrivée, histoires des îles, rubans ;
 - fête de fin d'étape, roue qui s'efface, plafond du vol : écrits avant l'arrêt, pas encore dans la scène ;
 - chutes au ponton, en vol et dans la finale ;
-- une vraie partie au clavier ; le jeu dans un navigateur ; le poids final. L'objectif de moins de 12 Mo n'est donc pas vérifié.
+- une vraie partie au clavier ; le jeu dans un navigateur ; le poids final. (Correction du 2 janvier : la limite de 12 Mo concerne les fichiers de l'archipel, environ 5,5 Mo, pas le jeu entier.)
 
 Le risque de chaque élément et l'essai qui le prouvera : liste « Prêt mais pas joué » de `MAP4_NOUVELLE.md`.
 
@@ -66,7 +66,11 @@ Aucune n'a été prise à sa place.
 - **Choix des mondes** : les cartes comptaient la finale comme un palier, pas le jeu ni l'écran de victoire. Elles annoncent maintenant 7, 7, 6, 4 et 6 paliers ; aucun fichier de la Canopée n'est modifié. Vignettes des maps 1, 2 et 3 refaites avec le décor actuel, dans le jeu et sur la page du téléphone.
 - **Sortie pendant la finale** : une erreur vue une seule fois, dans une prise de vues. Non reproduite par un retour normal à l'accueil ; une protection a été ajoutée par prudence.
 
-### Ce que seul un navigateur peut prouver
-- le poids final (objectif de moins de 12 Mo), le temps de chargement et la fluidité sur de vrais appareils ;
-- l'affichage des lanternes de l'archipel et des autres effets ;
-- le téléphone comme manette, avec les nouvelles images des mondes ; le son ; le plein écran.
+### Version jouable du 2 janvier (accord direct de Radouan, une seule, locale)
+Construite depuis `5046365` en moins de 7 minutes, vérifiée dans Chrome sur le PC de Radouan (RTX 4060, 1920×1080).
+- **Archipel joué en entier par quatre bots** : 258 s, aucune chute, aucune erreur, 60 images par seconde une fois chargé (au plus bas 52,6 pendant la fusion).
+- **Maps 1 à 4** : environ 75 s chacune (première partie seulement, 4 à 7 paliers vus), aucune erreur, 60 images par seconde. Arrêt de 1 à 2 s au chargement de chaque map ; deux petits arrêts de 0,1 s au palier 2 de la Canopée.
+- **Téléphones simulés** : quatre connectés, coupure, retour et rechargement de la télé réussis. Archipel choisi au menu puis joué avec un téléphone : marche et pouvoir réussis.
+- **Poids réel : 143 Mo** (données 104, programme 13, vidéo 24), contre 135 le 1er janvier. Le « 24 Mo » noté alors était le chiffre affiché par Unity, pas le poids du jeu.
+- **Détail** : avec l'adresse `?map=archipel`, revenir à l'écran des mondes montre la map 1 choisie. Le parcours normal n'est pas touché.
+- **Pas vérifié** : vrais téléphones, vrais joueurs, ordinateur modeste, son à l'oreille.
