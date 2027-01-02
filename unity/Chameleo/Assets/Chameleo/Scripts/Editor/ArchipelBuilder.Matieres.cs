@@ -62,7 +62,7 @@ namespace Chameleo.EditorTools
                     case "M_Archipel_Vent": Paint(m, 0f, 1f, 0.8f, true); break;
                     case "M_Archipel_Lueur": Paint(m, 0.45f, 0f, 0.3f, true); break;
                     case "M_Archipel_Nuage": Cloud(m, 0.7f, 0.9f, 0.25f, 0.7f, 1f); break;
-                    case "M_Archipel_Orage": Cloud(m, 0.45f, 1.6f, 2.4f, 1.0f, 0.2f); break;
+                    case "M_Archipel_Orage": Cloud(m, 0.35f, 1.6f, 2.4f, 1.0f, 0.08f); break;
                     default: Debug.LogWarning("ARCHIPEL matière inconnue : " + m.name); break;
                 }
         }

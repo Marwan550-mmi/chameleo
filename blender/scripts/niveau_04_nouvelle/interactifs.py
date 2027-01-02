@@ -274,13 +274,13 @@ def stage7():
 def storm():
     """L'orage : un front sombre, bas vers le couchant, puis de grandes tours inégales ; Unity le fait reculer et, à la fin, le dissipe."""
     rng = rnd(77)
-    lit, dim, deep = lin("#8467b4"), lin("#3a2a6c"), lin("#1a153f")
-    heights = ((12, 17, 14, 20, 15, 19, 14, 18), (17, 15, 28, 22, 36, 26, 21, 30), (18, 24, 34, 50, 38, 62, 44, 34))
+    lit, dim, deep = lin("#74589f"), lin("#33235f"), lin("#171038")
+    heights = ((13, 18, 15, 24, 19, 26, 18, 22), (17, 17, 32, 30, 42, 34, 27, 34), (18, 25, 38, 58, 46, 66, 52, 40))
     for k in range(3):
         n = piece(f"INT_Orage_{k + 1}", (0, 0, P.SEA))
         for i in range(8):
             tall = heights[k][i] * rng.uniform(0.92, 1.1)
-            r = (13 + 0.2 * tall) * rng.uniform(0.75, 1.3)
+            r = (17 + 0.2 * tall) * rng.uniform(0.8, 1.25)
             x = -126 + 36 * i + rng.uniform(-9, 9)
             y = 17 * k + rng.uniform(-6, 6) + 0.0016 * x * x
             cumulus(n, (x, y, P.SEA + 2 + 2 * k), r, tall, 300 + 20 * k + i, mix(lit, dim, 0.26 * k), mix(dim, deep, 0.3 + 0.25 * k), (13, 15, 17)[k], tall > 55)

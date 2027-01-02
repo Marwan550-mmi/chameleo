@@ -98,7 +98,9 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 - Images par seconde après la reprise : 8,3 à 8,4 ms par image à chaque étape, 10,5 ms au pire (99 % des images).
 
 - **1 h 35** : une chute provoquée à chacune des étapes 1 à 5 : on revient sur l'île, l'étape se termine (5 sur 5).
+- **2 h 02** : un joueur s'en va au bout de 6 s, à chacune des sept étapes : un bot prend sa place, l'étape se termine (7 sur 7). Partie entière par quatre bots : 240 s, aucune chute.
+- **2 h 05** : orage refait (tours en chou-fleur, enclume, lueurs internes, pluie au loin), herbe plus jaune, ombre sous chaque caméléon, disque entier à l'étape 2 (planche 07).
+- Mes notes sur 10 : arrivée 9 ; étape 1 : 8,5 ; 2 : 8,5 ; 3 : 8 ; 4 : 8,5 ; 5 : 8,5 ; vol 9 ; finale 9. La plus faible : l'étape 3, encore un peu nue.
 
 ### Ce qui reste
-- Un joueur qui s'en va en pleine étape, puis une partie entière avec l'image reprise : essais en file.
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.

@@ -79,7 +79,7 @@ Shader "Chameleo/Archipel/Nuage"
                     half inside = saturate(1 - length(frac(pocket) - 0.5) * 2.1);
                     col += half3(0.72, 0.56, 1.35) * glow * inside * inside * 1.5 * (1 - 0.75 * _ArchipelCalme);
                     col = lerp(col, lerp(col, ArcHorizon(-v), 0.55) * 1.08, _ArchipelCalme * 0.5);      // île après île, il s'éclaircit
-                    col = lerp(col, ArcHorizon(-v) * 0.96, smoothstep(-4.0, -23.0, i.positionWS.y) * 0.9);      // ses pieds se perdent dans la brume
+                    col = lerp(col, ArcHorizon(-v) * 0.96, smoothstep(-9.0, -24.0, i.positionWS.y) * 0.9);      // ses pieds se perdent dans la brume
                 }
                 half foot = smoothstep(4.0, -24.0, i.positionWS.y);                 // le bas se perd toujours dans la brume
                 half3 seen = lerp(col, ArcLointain(col, i.positionWS), lerp(_Haze, 1, foot));

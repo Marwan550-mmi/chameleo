@@ -381,7 +381,7 @@ def cumulus(chunk, center, r, tall, seed, lit, dim, buds=15, anvil=False, mat=OR
         for k in range(6):
             u = (k - 2.5) / 2.5
             q = r * (0.95 - 0.3 * abs(u)) * rng.uniform(0.85, 1.1)
-            blob((cx + u * r * 1.55 + r * 0.25, cy + rng.uniform(-0.2, 0.2) * r, cz + tall * rng.uniform(1.0, 1.06)), q, q * 0.75, q * 0.30, 0.45, 3, seed + 70 + k)
+            blob((cx + u * r * 1.35 + r * 0.2, cy + rng.uniform(-0.2, 0.2) * r, cz + tall * rng.uniform(0.88, 0.95)), q, q * 0.8, q * 0.42, 0.5, 3, seed + 70 + k)
 
 
 def kite(chunk, hub, size, color, seed=1.0):
