@@ -65,7 +65,8 @@ Shader "Chameleo/Archipel/Nuage"
                 half peak = max(col.r, max(col.g, col.b));
                 col /= 1 + max(0, peak - 0.82) * 0.75;                              // jamais brûlé : on garde le relief des nuages face au soleil
                 half flash = ArcEclair(i.positionWS, 34) * _Flash;
-                col += flash * lerp(half3(0.75, 0.55, 1.5), half3(1.2, 1.1, 1.5), saturate(flash * 0.6));
+                flash = flash / (1 + flash * 0.9);                                   // vu de tout près, l'éclair teinte le nuage sans le brûler
+                col += flash * lerp(half3(0.62, 0.46, 1.25), half3(0.78, 0.66, 1.15), saturate(flash));
                 col += _EmissionColor.rgb;
                 half tempest = saturate(_Flash - 1);                                 // matière de l'orage seulement
                 if (tempest > 0)
@@ -75,7 +76,7 @@ Shader "Chameleo/Archipel/Nuage"
                     float beat = floor(_Time.y * 0.55);
                     float luck = ArcHash(floor(pocket) + beat * 3.7);
                     float since = frac(_Time.y * 0.55);
-                    half glow = step(0.80, luck) * exp(-since * 4.5) * (0.6 + 0.4 * step(0.0, sin(since * 70)));
+                    half glow = step(0.80, luck) * smoothstep(0.0, 0.08, since) * exp(-since * 4.5);
                     half inside = saturate(1 - length(frac(pocket) - 0.5) * 2.1);
                     col += half3(0.72, 0.56, 1.35) * glow * inside * inside * 1.5 * (1 - 0.75 * _ArchipelCalme);
                     col = lerp(col, lerp(col, ArcHorizon(-v), 0.55) * 1.08, _ArchipelCalme * 0.5);      // île après île, il s'éclaircit

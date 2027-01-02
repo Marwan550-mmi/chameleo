@@ -25,7 +25,7 @@ namespace Chameleo.Archipel
         }
 
         static readonly int ZenithId = Shader.PropertyToID("_ArchipelZenith"), FlashId = Shader.PropertyToID("_ArchipelEclair"), SunId = Shader.PropertyToID("_ArchipelSoleil"), StepsId = Shader.PropertyToID("_ArchipelPas"), DawnId = Shader.PropertyToID("_ArchipelAurore"), CalmId = Shader.PropertyToID("_ArchipelCalme");
-        const float Rate = 0.9f, Retreat = 9f, FlashFade = 5f;
+        const float Rate = 0.9f, Retreat = 9f, FlashFade = 2.6f, FlashRise = 9f, FlashGap = 1.1f;
 
         public Ton[] places = Array.Empty<Ton>();
         public Ton dawn;
@@ -46,7 +46,7 @@ namespace Chameleo.Archipel
         [Tooltip("Là où l'on VOIT le soleil : plus bas que la lumière, posé sur la mer de nuages")] public Vector3 seenSun = new Vector3(-0.42f, 0.085f, 0.9f);
         readonly Vector4[] feet = new Vector4[4];
 
-        float dawnK, flash, nextFlash, growl, calm;
+        float dawnK, flash, flashGoal, flashFree, nextFlash, growl, calm;
         int reached = 1;
         Vector3 flashAt;
         Vector3[] rest;
@@ -88,10 +88,12 @@ namespace Chameleo.Archipel
             AudioManager.Play(Sfx.Rumble, new Vector3(0f, 0f, StormZ - 40f), 0.5f);
         }
 
-        /// <summary>Éclair dans les nuages.</summary>
+        /// <summary>Lueur d'éclair dans les nuages : une seule montée douce, jamais deux en moins d'une seconde, aucun clignotement (yeux fragiles).</summary>
         public void Flash(float strength)
         {
-            flash = Mathf.Max(flash, strength);
+            if (Time.time < flashFree) return;
+            flashFree = Time.time + FlashGap;
+            flashGoal = Mathf.Min(strength, 0.85f);
             flashAt = new Vector3(UnityEngine.Random.Range(-55f, 55f), UnityEngine.Random.Range(-16f, 8f), StormZ + UnityEngine.Random.Range(-4f, 10f));
         }
 
@@ -109,6 +111,12 @@ namespace Chameleo.Archipel
             if (places.Length == 0) return;
             float dt = Time.deltaTime;
             reached = Mathf.Max(reached, Place);
+            if (Target - StormZ > 65f)                                                    // reprise directe à une étape lointaine : l'orage y est déjà
+            {
+                StormZ = Target;
+                calm = (reached - 1) / 6f;
+                now = places[Mathf.Clamp(Place - 1, 0, places.Length - 1)];
+            }
             StormZ = Mathf.MoveTowards(StormZ, Target, dt * Mathf.Max(Retreat, Mathf.Abs(Target - StormZ) * 0.6f));
             dawnK = Mathf.MoveTowards(dawnK, Dawn, dt * 0.22f);
             calm = Mathf.MoveTowards(calm, (reached - 1) / 6f, dt * 0.08f);                // chaque île réveillée éclaircit un peu l'orage
@@ -133,9 +141,9 @@ namespace Chameleo.Archipel
                 growl = 0f;
                 AudioManager.Play(Sfx.Rumble, flashAt, Place == RainPlace ? 0.34f : 0.13f);
             }
-            flash = Mathf.MoveTowards(flash, 0f, dt * FlashFade * (0.25f + flash));
-            float flicker = flash > 0.05f && Mathf.Sin(Time.time * 61f) < -0.2f ? 0.45f : 1f;
-            Shader.SetGlobalVector(FlashId, new Vector4(flashAt.x, flashAt.y, flashAt.z, flash * flicker));
+            if (flash < flashGoal) flash = Mathf.MoveTowards(flash, flashGoal, dt * FlashRise);
+            else { flashGoal = 0f; flash = Mathf.MoveTowards(flash, 0f, dt * FlashFade * (0.25f + flash)); }
+            Shader.SetGlobalVector(FlashId, new Vector4(flashAt.x, flashAt.y, flashAt.z, flash));
             now = Ton.Mix(now, places[Mathf.Clamp(Place - 1, 0, places.Length - 1)], 1f - Mathf.Exp(-Rate * dt));
             Apply(Ton.Mix(now, dawn, Mathf.SmoothStep(0f, 1f, dawnK)));
         }

@@ -100,7 +100,8 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 - **1 h 35** : une chute provoquée à chacune des étapes 1 à 5 : on revient sur l'île, l'étape se termine (5 sur 5).
 - **2 h 02** : un joueur s'en va au bout de 6 s, à chacune des sept étapes : un bot prend sa place, l'étape se termine (7 sur 7). Partie entière par quatre bots : 240 s, aucune chute.
 - **2 h 05** : orage refait (tours en chou-fleur, enclume, lueurs internes, pluie au loin), herbe plus jaune, ombre sous chaque caméléon, disque entier à l'étape 2 (planche 07).
-- Mes notes sur 10 : arrivée 9 ; étape 1 : 8,5 ; 2 : 8,5 ; 3 : 8 ; 4 : 8,5 ; 5 : 8,5 ; vol 9 ; finale 9. La plus faible : l'étape 3, encore un peu nue.
+- Mes notes sur 10 : arrivée 9 ; étape 1 : 8,5 ; 2 : 8,5 ; 3 : 8,5 ; 4 : 8,5 ; 5 : 8,5 ; vol 9 ; finale 9.
+- **2 h 26** : étape 3 en atelier (planche 08). Éclairs adoucis : une seule lueur, au plus une par seconde, plus aucun clignotement (yeux des jeunes enfants). Reprise directe à une étape lointaine : l'orage est déjà à sa place.
 
 ### Ce qui reste
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.
