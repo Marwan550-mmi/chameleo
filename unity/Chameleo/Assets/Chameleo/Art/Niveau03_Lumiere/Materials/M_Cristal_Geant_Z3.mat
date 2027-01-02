@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Arete: 0.7
-    - _Eclat: 1
+    - _Eclat: 0.85
     m_Colors:
     - _BaseColor: {r: 0.49019608, g: 0.9411765, b: 0.8862745, a: 1}
     - _Coeur: {r: 0.08627451, g: 0.654902, b: 0.6509804, a: 1}
