@@ -73,7 +73,8 @@ namespace Chameleo.EditorTools
         {
             for (int i = 0; i < MapCatalog.Maps.Length; i++)
             {
-                bool last = i == MapCatalog.Maps.Length - 1;
+                if (MapCatalog.Maps[i].scene == MapCatalog.Archipel.scene) continue;      // l'archipel construit la sienne (ArchipelBuilder)
+                bool last = MapCatalog.Maps[i].scene == "Niveau04_Canopee";
                 var scene = EditorSceneManager.OpenScene($"{ChameleoSetup.Root}/Scenes/{MapCatalog.Maps[i].scene}.unity");
                 var old = Object.FindObjectsByType<FusionCinematic>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 if (!last && old.Length == 0) continue;

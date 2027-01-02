@@ -1,7 +1,8 @@
-# Nouvelle map 4 — L'archipel des vents
+# Map 5 — L'archipel des vents
 
-Map **séparée** de « La canopée » : aucun fichier de la canopée n'est modifié. Scène `Niveau04_Archipel`, hors campagne tant que
-Radouan n'a pas choisi. Code : `Scripts/Runtime/Archipel/`. Décor : `blender/levels/niveau_04_nouvelle.blend`, refait par
+> Radouan a choisi le 2 janvier 2027 : l'archipel est la **map 5**, juste après la Canopée, qui reste la map 4. Les fichiers et la scène gardent leurs noms d'origine (`niveau_04_nouvelle`, `Niveau04_Archipel`).
+
+Map **séparée** de « La canopée » : aucun fichier de la canopée n'est modifié. Scène `Niveau04_Archipel`. Code : `Scripts/Runtime/Archipel/`. Décor : `blender/levels/niveau_04_nouvelle.blend`, refait par
 `blender/scripts/niveau_04_nouvelle/construire.py`.
 
 ## Trois idées, une choisie
@@ -73,8 +74,8 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 
 ## À décider (choix prudent fait en attendant)
 
-- **Place dans la campagne** : hors campagne ; on l'ouvre par `?map=archipel`. Radouan choisira entre elle et la canopée.
-- **Fusion des quatre à la fin** : la même que dans le jeu, avec une fin propre au ciel. À garder seulement si cette map devient la dernière.
+- **Place dans la campagne** : décidé, map 5. Elle s'ouvre aussi par `?map=archipel`. Pour revenir en arrière : annuler le seul commit « archipel en map 5 ».
+- **Fusion des quatre à la fin** : elle se voit maintenant deux fois, à la fin de la Canopée puis à la fin de l'archipel. À Radouan de dire si cela lui convient.
 - **Nom** : « L'archipel des vents » est provisoire.
 - **Briques de la canopée réutilisées sans les modifier** : point de force, point caché, danger caché. Si Marwan les change, les
   tests de l'archipel le diront.
@@ -134,8 +135,8 @@ Total du décor et des pièces animées : 154 200 triangles, contre 194 600 avan
 - Vues : `blender_vie_des_iles.jpg`, `blender_avant_apres.jpg` (à gauche avant, à droite après). Le shader des lanternes n'a pas encore été compilé par Unity (voir la liste plus bas).
 - **Arrivée** : vue large sur l'archipel (1,6 s), descente tout près des quatre (3,6 s), gros plan (1,5 s), puis recul à la place de jeu (1,8 s). Les caméléons passent de 5 à 20 % de la hauteur de l'image, puis 12 % si la caméra est à son recul le plus court. Dès qu'un joueur bouge, la caméra va droit à sa place. Contrôle dans Blender : 171 instants, rien ne passe devant eux. Les vues (`blender_arrivee.jpg`) ne montrent pas les portraits du bas de l'écran : à vérifier dans Unity.
 
-### Prêt mais pas joué (3 h 14)
-Tout compile. Rien de cette liste n'a été joué. Ordre et filtres exacts : `reprise.plan`, sur le PC.
+### Liste de 3 h 14 : jouée le 2 janvier
+**Tout est réussi dans Unity**, sauf la halte de la map 3, pas encore posée à cette heure-ci. Défaut trouvé et corrigé : les bots partaient pendant le gros plan d'arrivée, ils attendent maintenant. Reste à voir dans un navigateur : le shader des lanternes.
 
 | Élément | Risque | Essai qui le prouvera |
 |---|---|---|

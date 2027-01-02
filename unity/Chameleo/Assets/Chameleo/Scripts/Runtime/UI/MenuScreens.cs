@@ -73,8 +73,8 @@ namespace Chameleo
             Hint(Root, "← → choisir · Entrée valider · Échap retour", new Vector2(0f, 0f), new Vector2(UITheme.SafeMargin, UITheme.SafeMargin), TextAlignmentOptions.BottomLeft);
         }
 
-        // Quatre mondes côte à côte : cartes de 404 × 560 espacées de 428 (largeur utile 1 688 sur 1 920, marges de sécurité respectées).
-        const float CardW = 404f, CardH = 560f, CardStep = 428f, PicH = 226f;
+        // Cinq mondes côte à côte : cartes de 324 × 560 espacées de 344 (largeur utile 1 700 sur 1 920, marges de sécurité respectées).
+        const float CardW = 324f, CardH = 560f, CardStep = 344f, PicH = 196f;
 
         Card BuildCard(int i)
         {
@@ -90,17 +90,17 @@ namespace Chameleo
             var frame = UIFactory.Panel(body.transform, "Vignette", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(-24f, PicH), Color.white);
             frame.sprite = UISprites.Rounded(UITheme.RadiusM);
             frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            var picture = UIFactory.Picture(frame.transform, "Image", UIFactory.WorldSprite(m.scene), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(CardW - 4f, PicH));
+            var picture = UIFactory.Picture(frame.transform, "Image", UIFactory.WorldSprite(m.scene), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PicH * 16f / 9f, PicH));
             picture.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             float below = -12f - PicH;
             UIFactory.IconBadge(body.transform, "Embleme", world.icon, 68f, m.color, UITheme.Ink, new Vector2(0f, 1f), new Vector2(22f, below + 42f));
 
             string number = m.title.Split('—')[0].Trim();
-            var kicker = UIFactory.Text(body.transform, "Numero", number, TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(102f, below - 8f), new Vector2(280f, 30f));
+            var kicker = UIFactory.Text(body.transform, "Numero", number, TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(102f, below - 8f), new Vector2(CardW - 120f, 30f));
             kicker.fontStyle = FontStyles.UpperCase | FontStyles.Bold;
             kicker.characterSpacing = 8f;
             var title = UIFactory.Text(body.transform, "Nom", world.name, TextRole.Title, UITheme.Ink, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 50f), new Vector2(CardW - 44f, 58f));
-            title.fontSize = 38f;
+            title.fontSize = 34f;
             // un nom sur deux lignes (« Les chutes d'émeraude ») pousse la description au lieu de la recouvrir
             float titleH = Mathf.Max(58f, title.GetPreferredValues(world.name, CardW - 44f, 0f).y);
             title.rectTransform.sizeDelta = new Vector2(CardW - 44f, titleH);

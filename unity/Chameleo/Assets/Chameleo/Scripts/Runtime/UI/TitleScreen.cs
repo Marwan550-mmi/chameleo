@@ -250,6 +250,7 @@ namespace Chameleo
                 if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) MapCatalog.Select(1);
                 if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) MapCatalog.Select(2);
                 if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) MapCatalog.Select(3);
+                if (k.digit5Key.wasPressedThisFrame || k.numpad5Key.wasPressedThisFrame) MapCatalog.Select(4);
             }
             PageOf(Current).Tick();
             UpdateCountdown(session);

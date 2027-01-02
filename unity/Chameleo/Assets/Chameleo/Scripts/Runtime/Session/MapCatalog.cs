@@ -20,6 +20,7 @@ namespace Chameleo
             new Entry("Niveau02_ChutesEmeraude", "Map 2 — Les chutes d'émeraude", new Color(0.45f, 0.95f, 0.6f)),
             new Entry("Niveau03_GrottesLumiere", "Map 3 — Les grottes de cristal", new Color(0.5f, 0.75f, 1f)),
             new Entry("Niveau04_Canopee", "Map 4 — La canopée", new Color(1f, 0.65f, 0.3f)),
+            new Entry("Niveau04_Archipel", "Map 5 — L'archipel des vents", new Color(1f, 0.55f, 0.4f)),   // la scène garde son nom d'origine
         };
 
         public const string Home = "Accueil";
@@ -30,12 +31,12 @@ namespace Chameleo
         /// </summary>
         public static readonly Entry Salle = new Entry("Salle_Temoin", "Salle témoin — la clairière du gardien", new Color(0.95f, 0.8f, 0.35f));
         public const string SalleKey = "salle";
-        /// <summary>« L'archipel des vents », nouvelle map en préparation (janvier 2027) : hors campagne, ouverte par « -chameleo-map archipel » ou « ?map=archipel ».</summary>
-        public static readonly Entry Archipel = new Entry("Niveau04_Archipel", "L'archipel des vents", new Color(1f, 0.55f, 0.4f));
+        /// <summary>« L'archipel des vents », map 5 (janvier 2027) : s'ouvre aussi directement par « -chameleo-map archipel » ou « ?map=archipel ».</summary>
+        public static readonly Entry Archipel = Maps[4];
         public const string ArchipelKey = "archipel";
 
         static Entry? extra;
-        /// <summary>Une map hors campagne est choisie (salle témoin, archipel) : « Jouer » l'ouvre sans passer par le choix des mondes.</summary>
+        /// <summary>Une map hors campagne est choisie (salle témoin), ou l'archipel par son adresse directe : « Jouer » l'ouvre sans passer par le choix des mondes.</summary>
         public static bool SalleSelected => extra.HasValue;
         public static void SelectSalle() => extra = Salle;
 

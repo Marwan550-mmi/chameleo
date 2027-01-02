@@ -80,7 +80,7 @@ namespace Chameleo
             Value = again ? atStart : next ? Mathf.Min(Value, BeforeReunion) : 0f;
             level = index;
             atStart = Value;
-            Cap = index < 0 ? BeforeReunion : BeforeReunion * (index + 1) / Mathf.Max(1, count);
+            Cap = index < 0 ? BeforeReunion : BeforeReunion * Mathf.Min(1f, (index + 1f) / Mathf.Clamp(count, 1, 4));   // les maps 1 à 4 gardent leur plafond ; la map 5 a celui de la map 4
             return !again && !next;
         }
 

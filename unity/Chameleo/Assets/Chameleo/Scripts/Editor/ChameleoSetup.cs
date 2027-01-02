@@ -366,13 +366,13 @@ namespace Chameleo.EditorTools
             EditorBuildSettings.scenes = BuildScenes.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         }
 
-        /// <summary>Scènes embarquées dans l'application : l'accueil puis les quatre maps de la campagne, dans l'ordre.</summary>
+        /// <summary>Scènes embarquées dans l'application : l'accueil puis les maps 1 à 4 de la campagne, dans l'ordre (la map 5 est ajoutée par BuildScenes).</summary>
         public static readonly string[] CampaignScenes =
         {
             AccueilScene, Niveau01Builder.ScenePath, Niveau02Builder.ScenePath, Niveau03LumiereBuilder.ScenePath, Niveau04Builder.ScenePath,
         };
 
-        /// <summary>Scènes de l'application : la campagne, puis celles hors campagne (?map=salle, ?map=archipel).</summary>
+        /// <summary>Scènes de l'application : la campagne, puis la salle témoin (?map=salle) et la map 5, l'archipel (aussi ?map=archipel).</summary>
         public static string[] BuildScenes => CampaignScenes.Concat(new[] { SalleTemoinBuilder.ScenePath, ArchipelBuilder.ScenePath }.Where(System.IO.File.Exists)).ToArray();
 
         /// <summary>Application Mac jouable (dossier donné par CHAMELEO_BUILD_DIR, sinon Builds/Mac).</summary>

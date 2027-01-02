@@ -307,24 +307,25 @@ namespace Chameleo.Tests
                 Assert.AreEqual(finale.arena.position.z - 3.5f, c.Feet.z, 0.3f, "côte à côte");
             }
             Assert.IsFalse(texts.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t ?? "", "venon|combat|venin|serpent", System.Text.RegularExpressions.RegexOptions.IgnoreCase)), "aucun texte n'annonce un combat");
-            Assert.AreEqual("Accueil", dir.NextScene, "puis retour à l'accueil");
+            Assert.AreEqual("Niveau04_Archipel", dir.NextScene, "puis la map 5");
             Debug.Log($"MAP4 FIN : {length:0.0} s entre la fusion et la victoire ; textes : {string.Join(" | ", texts.Where(t => !string.IsNullOrWhiteSpace(t)).Take(60))}");
         }
 
         [Test]
-        public void Menu_propose_les_quatre_maps_dans_l_ordre()
+        public void Menu_propose_les_cinq_maps_dans_l_ordre()
         {
-            Assert.AreEqual(new[] { "Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere", "Niveau04_Canopee" },
+            Assert.AreEqual(new[] { "Niveau01_GrandeForet", "Niveau02_ChutesEmeraude", "Niveau03_GrottesLumiere", "Niveau04_Canopee", "Niveau04_Archipel" },
                             MapCatalog.Maps.Select(m => m.scene).ToArray());
             MapCatalog.Select(0);
             MapCatalog.Step(-1);
-            Assert.AreEqual("Niveau04_Canopee", MapCatalog.Current.scene, "◀ depuis la map 1 revient à la map 4");
+            Assert.AreEqual("Niveau04_Archipel", MapCatalog.Current.scene, "◀ depuis la map 1 revient à la map 5");
             MapCatalog.Step(1);
             Assert.AreEqual("Niveau01_GrandeForet", MapCatalog.Current.scene);
             Assert.AreEqual("Niveau02_ChutesEmeraude", MapCatalog.NextOf("Niveau01_GrandeForet"), "la map 1 enchaîne sur la map 2");
             Assert.AreEqual("Niveau03_GrottesLumiere", MapCatalog.NextOf("Niveau02_ChutesEmeraude"), "la map 2 enchaîne sur la nouvelle map 3");
             Assert.AreEqual("Niveau04_Canopee", MapCatalog.NextOf("Niveau03_GrottesLumiere"));
-            Assert.AreEqual("Accueil", MapCatalog.NextOf("Niveau04_Canopee"), "fin de campagne : retour à l'accueil");
+            Assert.AreEqual("Niveau04_Archipel", MapCatalog.NextOf("Niveau04_Canopee"), "la map 4 enchaîne sur la map 5");
+            Assert.AreEqual("Accueil", MapCatalog.NextOf("Niveau04_Archipel"), "fin de campagne : retour à l'accueil");
             Assert.IsFalse(Application.CanStreamedLevelBeLoaded("Niveau03_GrottesCristal"), "l'ancienne map 3 est introuvable");
             Assert.IsNull(Resources.Load<Sprite>("Chameleo/Mondes/Niveau03_GrottesCristal"), "ni son image de monde");
         }

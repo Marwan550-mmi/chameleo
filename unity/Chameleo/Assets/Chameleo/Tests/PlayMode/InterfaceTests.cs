@@ -339,7 +339,7 @@ namespace Chameleo.Tests
             menu.Go(TitleScreen.Page.Worlds);
             yield return TestKit.Wait(0.6f);
             Assert.IsNotNull(GameObject.Find("Page_Mondes"), "choix du monde affiché");
-            Assert.AreEqual(4, Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Monde_") && r.gameObject.activeInHierarchy), "quatre mondes présentés");
+            Assert.AreEqual(5, Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("Monde_") && r.gameObject.activeInHierarchy), "cinq mondes présentés");
             Assert.IsNull(GameObject.Find("Page_Accueil"), "l'accueil s'est effacé");
             MapCatalog.Select(2);
             menu.Go(TitleScreen.Page.Team);
