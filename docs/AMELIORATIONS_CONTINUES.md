@@ -1281,3 +1281,9 @@ Aucun fichier de la map 4 n'est modifié ; ses 24 tests passent.
 - Le test contrôle maintenant le sol sous le point de retour, à l'instant exact où le caméléon est reposé, sans tolérance. Il note aussi ceux qui retombent aussitôt.
 - **Ce qui prouvera que l'erreur venait du test** : aucun « est reposé au-dessus du vide » sur les trois maps. S'il y en a un seul, l'erreur est dans le jeu.
 - Compilé, pas encore joué.
+
+### Map 3, palier 5 : la halte du porteur de lanternes (3 h 10, préparée, pas encore dans la scène)
+- À gauche, entre les deux niches : portique de bois, trois lanternes suspendues, caisse de cristaux dorés, banc de pierre, trois touffes de feuilles. 1 474 triangles.
+- Entre 6 et 10 m à gauche du sentier, 2,6 m de haut, sans collision : personne ne peut s'y coincer. Aucune matière existante n'est modifiée ; les lanternes reçoivent la même lueur au sol que les autres.
+- Modelée dans `blender/scripts/niveau_03_halte`, posée par `MiseEnSceneBuilder`. Vues Blender : `captures_nuit_0201/map3_halte_blender_*.jpg` (couleurs et lumières du jeu différentes).
+- Compilé. À faire au retour de la mémoire : relancer la mise en scène, photographier, rejouer les essais de la map 3.

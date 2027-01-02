@@ -97,7 +97,9 @@ namespace Chameleo.EditorTools
             Walls(lamps);
             var nest = Nest(root);
             Greenery(root, nest);
-            Lanterns(root, nest, Bells(root, nest));
+            var bells = Bells(root, nest);
+            Halt(root);
+            Lanterns(root, nest, bells);
             Rims(root);
             Columns();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -343,7 +345,7 @@ namespace Chameleo.EditorTools
             var sources = all.Where(r => r.sharedMaterials.Any(m => m && m.name == "M_Lanterne")).Select(r =>
             {
                 var b = r.bounds;
-                var at = new Vector3(b.center.x, b.min.y + 0.9f, b.center.z - 0.4f);
+                var at = new Vector3(b.center.x, (r.name == HaltLamps ? Floor(HaltAt.x, HaltAt.y).y : b.min.y) + 0.9f, b.center.z - 0.4f);
                 if (at.z > 165f) return (at, radius: 4f, color: warm);                    // finale : le sol brun la porte bien
                 int clear = 0;
                 for (int i = 0; i < 9; i++)
@@ -422,7 +424,8 @@ namespace Chameleo.EditorTools
                 tufts++;
                 float size = R(0.65f, 1.15f), start = R(0f, 360f);
                 int blades = rng.Next(6, 10);
-                for (int i = 0; i < blades; i++) Leaf(s, hit.point, start + i * 360f / blades + R(-12f, 12f), size * R(0.75f, 1.1f), size * 0.15f, R(38f, 66f));
+                var into = new Vector2(x - HaltAt.x, z - HaltAt.y).magnitude < 2.4f ? new Sheet() : s;      // la halte occupe ce coin ; le tirage reste le même, les autres touffes ne bougent pas
+                for (int i = 0; i < blades; i++) Leaf(into, hit.point, start + i * 360f / blades + R(-12f, 12f), size * R(0.75f, 1.1f), size * 0.15f, R(38f, 66f));
             }
             Show("Fougeres_Palier5", root, Save("Fougeres_Palier5", s.v, s.n, s.uv, null), Load("M_Mousse_Z5"));
             Debug.Log($"SCENE3 fougères : {tufts} touffes, {s.v.Count / 3} triangles");
@@ -468,6 +471,36 @@ namespace Chameleo.EditorTools
             Show("Clochettes_Tiges", root, Save("Clochettes_Tiges", stem.v, stem.n, stem.uv, null), Load("M_Mousse_Z4"));
             Show("Clochettes_Fleurs", root, Save("Clochettes_Fleurs", bell.v, bell.n, bell.uv, null), Load("M_Lumineux_Champignon"));
             return at;
+        }
+
+        const string HaltLamps = "Halte_Lanterne";
+        static readonly Vector2 HaltAt = new Vector2(-8.15f, 122.5f);
+
+        [System.Serializable] class HaltPart { public string material; public float[] corners; }
+        [System.Serializable] class HaltFile { public HaltPart[] parts; }
+
+        /// <summary>
+        /// La halte du porteur de lanternes, à gauche du palier 5 : portique, trois lanternes, caisse de cristaux et banc. Modelée dans Blender
+        /// (blender/scripts/niveau_03_halte). Hors du passage, sans collision : rien ne peut s'y coincer.
+        /// </summary>
+        static void Halt(Transform root)
+        {
+            string text = System.IO.File.ReadAllText(Art + "/halte_palier5.json");
+            int triangles = 0;
+            foreach (var part in JsonUtility.FromJson<HaltFile>(text).parts)
+            {
+                var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>();
+                for (int i = 0; i + 8 < part.corners.Length; i += 9)
+                {
+                    Vector3 P(int k) => new Vector3(part.corners[i + k], part.corners[i + k + 1], part.corners[i + k + 2]);
+                    Vector3 a = P(0), b = P(3), c = P(6), normal = Vector3.Cross(b - a, c - a).normalized;
+                    foreach (var p in new[] { a, b, c }) { v.Add(p); n.Add(normal); uv.Add(new Vector2((p.x + p.z) * 0.35f, p.y * 0.35f)); }
+                }
+                triangles += v.Count / 3;
+                string name = "Halte_" + part.material.Substring(2);
+                Show(name, root, Save(name, v, n, uv, null), Load(part.material));
+            }
+            Debug.Log($"SCENE3 halte : {triangles} triangles");
         }
 
         static Vector3 Floor(float x, float z)
