@@ -1,0 +1,54 @@
+# Bilan de la nuit du 1er au 2 janvier 2027
+
+Écrit à 9 h 10. **Aucun essai depuis 2 h 31** : le PC a 5 Go de marge mémoire, il en faut 7. MSI Center en réserve 4,7 à lui seul. Tout est poussé sur `montee`, rien sur `main`, aucune version jouable construite cette nuit.
+
+## Maps 1 à 3
+Série jouée de 23 h à 2 h 30, en petits groupes. Beaucoup d'essais couvrent plusieurs maps à la fois.
+
+| Map | Testé et réussi | Échec | Pas joué |
+|---|---|---|---|
+| 1, Grande forêt | chutes à chaque palier, visibilité, serpents, gardien, pouvoirs, trous, langue, indices | panneau « Camoufle-toi » : dégagé 60 % du palier, il en faut plus de 60 | chutes avec le contrôle plus sévère |
+| 2, Chutes d'émeraude | finale 3 fois de suite après un premier échec de son groupe d'essais, coopération, visibilité, indices | palier 7 : l'essai signale deux retours au-dessus du vide. La map se termine quand même. Jeu ou essai en cause : pas encore prouvé | chutes avec le contrôle plus sévère |
+| 3, Grotte | coopération des 4 bots, chutes à chaque palier, joueur absent, clavier simulé | aucun | halte du palier 5 (préparée, pas dans la scène) ; partie entière au clavier avec l'image de cette nuit |
+
+Communs aux trois, pas rejoués cette nuit : parties simulées, stabilité, histoire, manettes, marches, bulles et noms. Leur dernier passage, le 1er janvier, était réussi.
+
+## Nouvelle map 4, « L'archipel des vents » (hors campagne)
+
+**Testé et réussi, avant 2 h 31**
+- les sept étapes finies par quatre bots, et la partie entière en 240 s sans chute (étapes 1 et 2 : une seule réussite par les bots seuls depuis leur correction, les répétitions restent à faire) ;
+- un joueur simulé avec trois bots, avec chacun des quatre caméléons, un joueur distrait, un joueur qui s'en va : les sept étapes se terminent. Des blocages trouvés en début de nuit aux étapes 1, 3 et 4 ont été corrigés, puis rejoués avec succès ;
+- une chute provoquée à chacune des étapes 1 à 5 : l'étape se termine ;
+- fluidité dans Unity : 8,3 à 8,4 ms par image, donc plus de 60 images par seconde.
+
+**Échec restant connu** : aucun, pour la version jouée avant 2 h 31.
+
+**Pas joué**
+- tout ce qui a été ajouté après 2 h 31 : orage allégé, lanternes, gros plan d'arrivée, histoires des îles, rubans ;
+- fête de fin d'étape, roue qui s'efface, plafond du vol : écrits avant l'arrêt, pas encore dans la scène ;
+- chutes au ponton, en vol et dans la finale ;
+- une vraie partie au clavier ; le jeu dans un navigateur ; le poids final. L'objectif de moins de 12 Mo n'est donc pas vérifié.
+
+Le risque de chaque élément et l'essai qui le prouvera : liste « Prêt mais pas joué » de `MAP4_NOUVELLE.md`.
+
+## Temps pour finir, une fois la mémoire revenue
+Estimation du temps de machine, d'après les durées déjà mesurées, si aucun essai n'échoue.
+
+| Travail | Durée |
+|---|---|
+| Maps 1 à 3 : chutes, puis le reste de la série | environ 1 h 05 |
+| Archipel : construction de la scène et essais | environ 1 h |
+| Map 3 : pose de la halte et essais | environ 50 min |
+| Version jouable unique (11 min le 1er janvier) et vérification dans le navigateur | environ 30 min |
+| **Total** | **environ 3 h 30**, plus les corrections s'il en faut |
+
+Les essais démarrent seuls dès 7 Go de marge, jusqu'à 10 h. Ensuite, il faudra les relancer.
+
+## Décisions de Radouan
+Aucune n'a été prise à sa place.
+1. **Panneau « Camoufle-toi » (map 1)** : appliquer ou non la petite correction. Il se replierait seulement quand un caméléon est vraiment derrière, et reviendrait plus vite.
+2. **Place de l'archipel dans le jeu** : il reste hors campagne tant que Radouan n'a pas choisi.
+3. **Version jouable** : son accord écrit est nécessaire, pour une seule construction. Conseil : après les essais.
+4. **Rais de lumière de la map 1** : les garder, les adoucir ou les enlever.
+
+À faire aussi : fermer puis rouvrir MSI Center, ou redémarrer le PC.
