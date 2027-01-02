@@ -1,6 +1,6 @@
 # Bilan de la nuit du 1er au 2 janvier 2027
 
-Écrit à 9 h 10. **Aucun essai depuis 2 h 31** : le PC a 5 Go de marge mémoire, il en faut 7. MSI Center en réserve 4,7 à lui seul. Tout est poussé sur `montee`, rien sur `main`, aucune version jouable construite cette nuit.
+Écrit à 9 h 05, confirmé à 10 h. **Aucun essai depuis 2 h 31** : le PC a 5 Go de marge mémoire, il en faut 7. MSI Center en réserve 4,7 à lui seul. Tout est poussé sur `montee`, rien sur `main`, aucune version jouable construite cette nuit.
 
 ## Maps 1 à 3
 Série jouée de 23 h à 2 h 30, en petits groupes. Beaucoup d'essais couvrent plusieurs maps à la fois.
@@ -42,7 +42,7 @@ Estimation du temps de machine, d'après les durées déjà mesurées, si aucun 
 | Version jouable unique (11 min le 1er janvier) et vérification dans le navigateur | environ 30 min |
 | **Total** | **environ 3 h 30**, plus les corrections s'il en faut |
 
-Les essais démarrent seuls dès 7 Go de marge, jusqu'à 10 h. Ensuite, il faudra les relancer.
+La reprise automatique s’est arrêtée à 10 h sans avoir pu jouer un essai : il faudra la relancer une fois la mémoire revenue.
 
 ## Décisions de Radouan
 Aucune n'a été prise à sa place.
