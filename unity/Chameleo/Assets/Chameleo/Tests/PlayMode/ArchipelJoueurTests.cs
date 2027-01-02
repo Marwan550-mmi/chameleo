@@ -5,6 +5,8 @@ using Chameleo.Archipel;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -157,6 +159,70 @@ namespace Chameleo.Tests
         [UnityTest] public IEnumerator Un_joueur_et_trois_bots([Values(0, 1, 2, 3, 4, 5, 6)] int etape, [Values(0, 1, 2, 3)] int qui)
         {
             yield return Stage(etape, qui, 240f, (z, t, child, c) => child.Play(z));
+        }
+
+        /// <summary>Toute la map avec un vrai clavier branché au jeu : seules des touches sont enfoncées (ZQSD, Espace, E, F, Maj), huit directions, trois bots.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Partie_entiere_aux_touches([Values(0, 1, 2, 3)] int qui)
+        {
+            yield return TestKit.TvScreen();
+            SceneManager.LoadScene("Niveau04_Archipel");
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var dir = LevelDirector.Current;
+            dir.autoTransition = false;
+            var hero = ChameleonCharacter.Find((CharacterId)qui);
+            var child = new Enfant(hero);
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var board = InputSystem.AddDevice<Keyboard>();
+            board.MakeCurrent();
+            hero.SetHumanInput(new KeyboardInputSource(0));
+            int falls = 0, presses = 0, at = -1;
+            void Fell(ChameleonCharacter c) => falls++;
+            GameEvents.CharacterFell += Fell;
+            Time.timeScale = 2f;
+            float start = Time.time, push = 0f;
+            var before = new HashSet<Key>();
+            try
+            {
+                while (!dir.LevelFinished && Time.time - start < 900f)
+                {
+                    if (dir.CurrentIndex != at) { at = dir.CurrentIndex; Debug.Log($"ARCHIPEL TOUCHES {hero.DisplayName} étape {at + 1} à {Time.time - start:0} s"); }
+                    child.Play(dir.zones[dir.CurrentIndex]);
+                    var down = new HashSet<Key>();
+                    Vector2 m = child.keys.Move;
+                    push = m.magnitude < 0.1f ? 0f : push + Mathf.Min(1f, m.magnitude);                // une touche est enfoncée ou non : un petit pas se fait par petits coups
+                    if (push >= 1f)
+                    {
+                        push -= 1f;
+                        m.Normalize();
+                        if (m.x > 0.38f) down.Add(Key.D); else if (m.x < -0.38f) down.Add(Key.Q);
+                        if (m.y > 0.38f) down.Add(Key.Z); else if (m.y < -0.38f) down.Add(Key.S);
+                    }
+                    if (child.keys.Jump) down.Add(Key.Space);
+                    if (child.keys.Tongue) down.Add(Key.E);
+                    if (child.keys.Power) down.Add(Key.F);
+                    if (child.keys.Camouflage) down.Add(Key.LeftShift);
+                    presses += down.Count(k => !before.Contains(k));
+                    before = down;
+                    InputSystem.QueueStateEvent(board, new KeyboardState(down.ToArray()));
+                    yield return null;
+                }
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                GameEvents.CharacterFell -= Fell;
+                InputSystem.RemoveDevice(board);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
+            Debug.Log($"ARCHIPEL TOUCHES {hero.DisplayName} : {(dir.LevelFinished ? "finie" : "ÉCHEC")} en {Time.time - start:0} s, {presses} appuis, chutes {falls}");
+            Assert.Greater(presses, 50, "les touches commandent vraiment le caméléon");
+            Assert.IsTrue(dir.LevelFinished, $"arrêtée à l'étape {dir.CurrentIndex + 1} : {Status}");
         }
 
         /// <summary>Deux enfants : l'un joue, l'autre est distrait et ne touche à rien. Le pilote automatique du jeu prend le relais, l'étape se termine.</summary>

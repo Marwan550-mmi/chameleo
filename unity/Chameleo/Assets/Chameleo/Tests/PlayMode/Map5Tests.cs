@@ -32,6 +32,54 @@ namespace Chameleo.Tests
             }
         }
 
+        /// <summary>L'écran comme le joueur le voit : le décor avec ses effets, puis l'interface par-dessus, sans effets. L'interface est rendue sur noir puis sur blanc pour retrouver sa transparence.</summary>
+        static void ScreenPhoto(string name)
+        {
+            var cam = Camera.main;
+            int w = Screen.width, h = Screen.height;
+            var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).OrderBy(c => c.sortingOrder).ToArray();
+            Color[] Take(Camera by, bool ui, Color back)
+            {
+                var target = new RenderTexture(w, h, 24);
+                by.targetTexture = target;
+                by.backgroundColor = back;
+                foreach (var c in canvases)
+                {
+                    if (!ui) { c.enabled = false; continue; }
+                    c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = by; c.planeDistance = 1f;
+                }
+                Canvas.ForceUpdateCanvases();
+                by.Render();
+                RenderTexture.active = target;
+                var shot = new Texture2D(w, h, TextureFormat.RGB24, false);
+                shot.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                RenderTexture.active = null;
+                by.targetTexture = null;
+                foreach (var c in canvases) { c.enabled = true; c.renderMode = RenderMode.ScreenSpaceOverlay; c.worldCamera = null; }
+                var px = shot.GetPixels();
+                Object.Destroy(shot); Object.Destroy(target);
+                return px;
+            }
+            var world = Take(cam, false, cam.backgroundColor);
+            var go = new GameObject("Photo_Interface");
+            go.transform.position = Vector3.down * 5000f;
+            var flat = go.AddComponent<Camera>();
+            flat.enabled = false; flat.clearFlags = CameraClearFlags.SolidColor; flat.farClipPlane = 5f; flat.nearClipPlane = 0.1f; flat.allowHDR = false;
+            var dark = Take(flat, true, Color.black);
+            var light = Take(flat, true, Color.white);
+            Object.Destroy(go);
+            for (int i = 0; i < world.Length; i++)
+            {
+                Color s = world[i].linear, b = dark[i].linear, l = light[i].linear;
+                world[i] = new Color(s.r * Mathf.Clamp01(l.r - b.r) + b.r, s.g * Mathf.Clamp01(l.g - b.g) + b.g, s.b * Mathf.Clamp01(l.b - b.b) + b.b).gamma;
+            }
+            var all = new Texture2D(w, h, TextureFormat.RGB24, false);
+            all.SetPixels(world);
+            System.IO.Directory.CreateDirectory("Logs/Critique");
+            System.IO.File.WriteAllBytes($"Logs/Critique/{name}.jpg", all.EncodeToJPG(90));
+            Object.Destroy(all);
+        }
+
         static Rect On(RectTransform rt)
         {
             var c = new Vector3[4];
@@ -75,13 +123,17 @@ namespace Chameleo.Tests
                 }
                 if (on == 0 || on == 4)
                 {
-                    UIBlur.Set(0f);                                                  // la photo passe par la caméra : le flou du fond toucherait aussi les cartes
                     yield return TestKit.Wait(0.5f);
-                    TestKit.Photo($"mondes_{format}_{on + 1}");
+                    ScreenPhoto($"mondes_{format}_{on + 1}");
                 }
             }
             Debug.Log($"MAP5 mondes {format} ({Screen.width}x{Screen.height}) : {(bad.Count == 0 ? "tout tient" : string.Join(" ; ", bad))}");
             Assert.IsEmpty(bad, string.Join("\n", bad));
+            foreach (var m in MapCatalog.Maps)
+            {
+                var card = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).First(r => r.name.StartsWith("Monde_") && r.GetComponentsInChildren<TMP_Text>().Any(t => t.text == GameText.MapName(m.scene)));
+                Assert.AreEqual($"{GameText.StepCount(m.scene) - 1} paliers", card.GetComponentsInChildren<TMP_Text>().First(t => t.name == "Paliers").text, $"{m.scene} : même compte qu'en jeu, sans la finale");
+            }
         }
 
         /// <summary>Map 3 finie, la Canopée s'ouvre ; finie, l'archipel s'ouvre ; fini, retour à l'accueil. La jauge suit et atteint son maximum permis.</summary>
@@ -109,6 +161,24 @@ namespace Chameleo.Tests
                 yield return TestKit.WaitUntil(() => SceneManager.GetActiveScene().name != here, 60f);
             }
             Assert.AreEqual(MapCatalog.Home, SceneManager.GetActiveScene().name, "la fin du jeu vient après la map 5");
+        }
+
+        /// <summary>Retour à l'accueil pendant que l'équipe rejoint les socles de la finale : aucune erreur (le moindre message d'erreur fait échouer l'essai).</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Quitter_pendant_la_finale_sans_erreur([Values("Niveau01_GrandeForet", "Niveau02_ChutesEmeraude")] string scene)
+        {
+            SceneManager.LoadScene(scene);
+            yield return null;
+            yield return TestKit.WaitUntil(() => LevelDirector.Current && ChameleonCharacter.All.Count == 4, 20f);
+            var dir = LevelDirector.Current;
+            dir.JumpToZone(dir.zones.Length - 1, true);
+            yield return TestKit.WaitUntil(() => ChameleonCharacter.All.All(c => c.State == CharacterState.Scripted), 60f);
+            Assert.IsTrue(ChameleonCharacter.All.All(c => c.State == CharacterState.Scripted), "la finale guide les quatre");
+            yield return TestKit.Wait(0.4f);
+            SceneManager.LoadScene(MapCatalog.Home);
+            yield return null;
+            yield return TestKit.Wait(1f);
+            Assert.AreEqual(MapCatalog.Home, SceneManager.GetActiveScene().name);
         }
 
         /// <summary>Rien ne verrouille un monde : qui avait fini ou commencé la map 4 ouvre la map 5. Les adresses directes marchent toujours, les maps 1 à 4 gardent leur jauge.</summary>

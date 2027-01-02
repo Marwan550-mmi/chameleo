@@ -105,7 +105,7 @@ namespace Chameleo
             float titleH = Mathf.Max(58f, title.GetPreferredValues(world.name, CardW - 44f, 0f).y);
             title.rectTransform.sizeDelta = new Vector2(CardW - 44f, titleH);
             UIFactory.Text(body.transform, "Description", world.description, TextRole.Body, UITheme.InkSoft, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(26f, below - 52f - titleH), new Vector2(CardW - 50f, 96f)).fontSize = 24f;
-            int steps = GameText.StepCount(m.scene);
+            int steps = GameText.StepCount(m.scene) - 1;                          // comme en jeu et à la victoire : la finale n'est pas comptée
             UIFactory.Icon(body.transform, "Drapeau", UIIcon.FlagCheckered, 26f, UITheme.InkSoft, new Vector2(0f, 0f), new Vector2(26f, 24f));
             UIFactory.Text(body.transform, "Paliers", $"{steps} paliers", TextRole.Label, UITheme.InkSoft, TextAlignmentOptions.Left, new Vector2(0f, 0f), new Vector2(62f, 24f), new Vector2(260f, 34f));
 

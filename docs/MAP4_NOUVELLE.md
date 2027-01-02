@@ -136,7 +136,7 @@ Total du décor et des pièces animées : 154 200 triangles, contre 194 600 avan
 - **Arrivée** : vue large sur l'archipel (1,6 s), descente tout près des quatre (3,6 s), gros plan (1,5 s), puis recul à la place de jeu (1,8 s). Les caméléons passent de 5 à 20 % de la hauteur de l'image, puis 12 % si la caméra est à son recul le plus court. Dès qu'un joueur bouge, la caméra va droit à sa place. Contrôle dans Blender : 171 instants, rien ne passe devant eux. Les vues (`blender_arrivee.jpg`) ne montrent pas les portraits du bas de l'écran : à vérifier dans Unity.
 
 ### Liste de 3 h 14 : jouée le 2 janvier
-**Tout est réussi dans Unity**, sauf la halte de la map 3, pas encore posée à cette heure-ci. Défaut trouvé et corrigé : les bots partaient pendant le gros plan d'arrivée, ils attendent maintenant. Reste à voir dans un navigateur : le shader des lanternes.
+**Tout est réussi dans Unity**, halte de la map 3 comprise. Défaut trouvé et corrigé : les bots partaient pendant le gros plan d'arrivée, ils attendent maintenant. Reste à voir dans un navigateur : le shader des lanternes.
 
 | Élément | Risque | Essai qui le prouvera |
 |---|---|---|

@@ -109,6 +109,7 @@ namespace Chameleo.Level02
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / duration);
+                if (party.Exists(c => !c)) yield break;                       // on vient de quitter la map : plus personne à guider
                 for (int i = 0; i < party.Count; i++)
                 {
                     party[i].MoveExternal(BodyPath.Along(routes[i], k * lengths[i]), false);

@@ -61,4 +61,12 @@ Aucune n'a été prise à sa place.
 - **Rayons de la map 1** : trois versions en photo (`docs/captures_nuit_0201/map1_rayons_comparaison.jpg`). **Choix de Radouan : « Adoucis »**, appliqué à la map 1 seulement, moitié moins fort ; scène enregistrée identique à la photo, 8 essais sur 8.
 - **Archipel reconstruit avec toutes ses finitions, puis rejoué : tout réussi.** Partie entière en 261 s sans chute ; étapes 1 et 2 répétées ; chutes aux étapes 1, 2, 3, 6 et 7 (les étapes 4 et 5 datent d'avant les finitions) ; joueur simulé avec trois bots aux étapes 3 et 6 ; 8,3 à 8,4 ms par image dans Unity.
 - **Archipel en map 5** (choix de Radouan), la Canopée reste la map 4 : 22 essais sur 22 pour elle, aucun de ses fichiers modifié. Cinq mondes lisibles en 1920×1080, 1280×720, 1024×768 et format téléphone ; enchaînement map 3, map 4, map 5, accueil vérifié. Aucun monde n'est verrouillé et la jauge des maps 1 à 4 est inchangée.
-- **Reste** : halte de la map 3, vraie partie au clavier, navigateur et poids final.
+- **Halte de la map 3 : posée, 31 essais réussis.**
+- **Archipel aux vraies touches** (clavier virtuel branché au jeu, trois bots) : partie entière finie avec Caléo en 350 s, Caléa en 302 s, Caléon en 353 s, aucune chute. Caléane pas jouée ainsi. Chutes aux étapes 4 et 5 rejouées : réussies.
+- **Choix des mondes** : les cartes comptaient la finale comme un palier, pas le jeu ni l'écran de victoire. Elles annoncent maintenant 7, 7, 6, 4 et 6 paliers ; aucun fichier de la Canopée n'est modifié. Vignettes des maps 1, 2 et 3 refaites avec le décor actuel, dans le jeu et sur la page du téléphone.
+- **Sortie pendant la finale** : une erreur vue une seule fois, dans une prise de vues. Non reproduite par un retour normal à l'accueil ; une protection a été ajoutée par prudence.
+
+### Ce que seul un navigateur peut prouver
+- le poids final (objectif de moins de 12 Mo), le temps de chargement et la fluidité sur de vrais appareils ;
+- l'affichage des lanternes de l'archipel et des autres effets ;
+- le téléphone comme manette, avec les nouvelles images des mondes ; le son ; le plein écran.
