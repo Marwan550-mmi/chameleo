@@ -34,9 +34,8 @@ Shader "Chameleo/Archipel/Decor"
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
-            #pragma multi_compile_fog
             #pragma multi_compile_instancing
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half3 color : TEXCOORD2; float fog : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half3 color : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Varyings Vert(Attributes v)
             {
                 Varyings o;
@@ -46,7 +45,6 @@ Shader "Chameleo/Archipel/Decor"
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.color = v.color.rgb;
-                o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
@@ -59,7 +57,8 @@ Shader "Chameleo/Archipel/Decor"
                 half behind = saturate(-facing) * _Through * sun.shadowAttenuation;
                 half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half rim = pow(1 - saturate(dot(n, v)), 3) * saturate(0.35 + 0.65 * n.y);
-                half3 col = base * (SampleSH(n) + sun.color * (lit + behind * 0.75)) + rim * unity_FogColor.rgb * 0.10;
+                half3 shade = lerp(half3(0.74, 0.66, 1.04), half3(1, 1, 1), saturate(lit + behind));         // l'ombre tire au violet
+                half3 col = base * (SampleSH(n) * shade + sun.color * (lit + behind * 0.75)) + rim * unity_FogColor.rgb * 0.10;
                 half flash = ArcEclair(i.positionWS, 75) * saturate(0.35 + 0.65 * n.z);
                 col += base * flash * half3(0.85, 0.75, 1.3);
                 col += base * ArcFeux(i.positionWS, n) * 1.7;
@@ -70,7 +69,7 @@ Shader "Chameleo/Archipel/Decor"
                 col = lerp(col, max(0, _EmissionColor.rgb) * (0.45 + 0.75 * light), call * 0.88);
                 col *= 1 + min(0, _EmissionColor.rgb);
                 col = ArcBrume(col, i.positionWS);
-                return half4(MixFog(col, i.fog), 1);
+                return half4(ArcLointain(col, i.positionWS), 1);
             }
             ENDHLSL
         }

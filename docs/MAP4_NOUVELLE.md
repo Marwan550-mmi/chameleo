@@ -90,6 +90,9 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 - Poids sur le disque : environ 5,5 Mo (limite : 12 Mo).
 - Musique : une harpe de vent fabriquée par le jeu, qui gagne un instrument à chaque île réveillée. Aucun fichier, aucun droit.
 
+- **1 h 05** : image reprise (planches 04 et 05, avant et après) : sol contrasté, ombres violettes, brume réservée aux lointains, grande roue violette et or, troupeau avec agneaux, cerfs-volants entiers dans l'image, mosaïque de la finale. Essais : 9 sur 9.
+- Joueur au clavier simulé : les quatre caméléons réussissent les sept étapes, sans chute. Étapes 1, 2, 3, 5, 6 et 7 jouées avant cette reprise de l'image ; étape 4 de Caléane rejouée après.
+
 ### Ce qui reste
 - Départ d'un joueur en pleine étape, joueur distrait, chutes : essais écrits, à passer.
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.

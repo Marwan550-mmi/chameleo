@@ -16,8 +16,8 @@ namespace Chameleo.EditorTools
         static PuzzleZone Phares()
         {
             var z = Zone<Etape5Phares>("Phares", 5, new Vector3(0f, 7f, 124f), 137.4f, new Vector3(0f, 7f, 139.4f));
-            z.cameraOffset = new Vector3(0f, 11.5f, -21.5f);                                   // plus bas et plus loin : les trois phares entiers dans l'image
-            z.cameraMinZoom = 1.08f;
+            z.cameraOffset = new Vector3(0f, 10.2f, -19f);                                   // plus bas et plus loin : les trois phares entiers dans l'image
+            z.cameraMinZoom = 1f;
             z.ring = At("Cercle", z.transform, new Vector3(0f, 7f, 123f));
             z.waitSpot = At("Attente", z.transform, new Vector3(0f, 7f, 117.2f));
             z.lamps = Many("INT_Lampe_", 3, z.transform);
@@ -37,7 +37,8 @@ namespace Chameleo.EditorTools
             z.exitLine = null;
             z.exitPoint = null;
             z.cameraFramesHeights = true;
-            z.cameraOffset = new Vector3(0f, 3.1f, -14.6f);                                     // à hauteur de vol : l'horizon, le soleil, les anneaux au loin
+            z.cameraMinZoom = 1.35f;
+            z.cameraOffset = new Vector3(0f, 3.5f, -15.2f);                                     // à hauteur de vol : l'horizon, le soleil, les anneaux au loin
             z.kites = Many("INT_Cerf_", 4, z.transform);
             z.ringModel = U("INT_Anneau", z.transform);
             z.cloudModel = U("INT_Nuage", z.transform);
@@ -64,6 +65,7 @@ namespace Chameleo.EditorTools
             z.gatherRadius = 17f;
             z.socles = Enumerable.Range(0, 4).Select(i => At("Place_" + i, z.transform, Eye + new Vector3(-3.6f + 2.4f * i, 0f, -5f))).ToArray();
             z.sails = Many("INT_Voile_", 4, z.transform);
+            z.mosaic = Many("INT_Mosaique_", 4, z.transform);
             z.handles = Enumerable.Range(1, 4).Select(i =>
             {
                 var h = U("INT_Poignee_" + i, z.transform).gameObject.AddComponent<Poignee>();

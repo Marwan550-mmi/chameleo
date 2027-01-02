@@ -16,6 +16,8 @@ namespace Chameleo.Archipel
         public Transform arena, heart;
         public Transform[] sails = Array.Empty<Transform>();
         public Poignee[] handles = Array.Empty<Poignee>();
+        [Tooltip("Mosaïque du sol : un quartier par couleur, qui s'allume à mesure que sa voile se tend")] public Transform[] mosaic = Array.Empty<Transform>();
+        Renderer[][] tiles;
         public Transform lastRainbow;
         [Tooltip("Un grand ruban de vent par voile : ils s'enroulent autour de l'œil")] public RubanDeVent[] swirls = Array.Empty<RubanDeVent>();
 
@@ -35,6 +37,7 @@ namespace Chameleo.Archipel
         void Awake()
         {
             sailSize = Array.ConvertAll(sails, s => s.localScale);
+            tiles = Array.ConvertAll(mosaic, m => m.GetComponentsInChildren<Renderer>(true));
             heartGlow = heart.GetComponentsInChildren<Renderer>(true);
             heartRest = heart.position;
             if (lastRainbow) lastRainbow.gameObject.SetActive(false);
@@ -106,6 +109,7 @@ namespace Chameleo.Archipel
         {
             float s = Mathf.Lerp(Furled, 1f, Cue.Smooth(open[i]));
             float breeze = set[i] ? 1f + 0.03f * Mathf.Sin(Time.time * 2.2f + i) : 1f;
+            if (i < tiles.Length) Cue.Glow(tiles[i], Cue.Of((CharacterId)i) * (open[i] * (set[i] ? 1.15f + 0.2f * Cue.Breath(2.4f) : 0.8f)));
             sails[i].localScale = Vector3.Scale(sailSize[i], new Vector3(Mathf.Lerp(0.5f, 1f, open[i]) * breeze, s, 1f));
         }
 

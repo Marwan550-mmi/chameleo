@@ -21,7 +21,6 @@ Shader "Chameleo/Archipel/Nuage"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -31,7 +30,7 @@ Shader "Chameleo/Archipel/Nuage"
                 float _Soft, _Swell, _Flash, _Edge, _Haze;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : TEXCOORD2; float fog : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Varyings Vert(Attributes v)
             {
                 Varyings o;
@@ -45,7 +44,6 @@ Shader "Chameleo/Archipel/Nuage"
                 o.positionCS = TransformWorldToHClip(ws);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.color = v.color;
-                o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
             half4 Frag(Varyings i) : SV_Target
@@ -70,7 +68,7 @@ Shader "Chameleo/Archipel/Nuage"
                 col += flash * lerp(half3(0.75, 0.55, 1.5), half3(1.2, 1.1, 1.5), saturate(flash * 0.6));
                 col += _EmissionColor.rgb;
                 half foot = smoothstep(4.0, -24.0, i.positionWS.y);                 // le bas se perd toujours dans la brume
-                return half4(lerp(col, MixFog(col, i.fog), lerp(_Haze, 1, foot)), 1);
+                return half4(lerp(col, ArcLointain(col, i.positionWS), lerp(_Haze, 1, foot)), 1);
             }
             ENDHLSL
         }

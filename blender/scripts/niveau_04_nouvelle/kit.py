@@ -8,8 +8,9 @@ from outils import (COL, DECOR, LUEUR, NUAGE, ORAGE, VENT, band, beam, box, edge
                     rnd, rock, spin)
 
 # sol clair et peu coloré : les quatre caméléons s'en détachent toujours
-GRASS, GRASS_LIT, GRASS_DIM, LIP = lin("#f2dca0"), lin("#fbedc4"), lin("#e8c47e"), lin("#d99a62")
-PATH, PATH_LIT, IVORY, IVORY_DIM = lin("#ecdcc0"), lin("#f6ead2"), lin("#efe2cb"), lin("#cdb9a6")
+GRASS, GRASS_LIT, GRASS_DIM, LIP = lin("#dcb970"), lin("#8fae84"), lin("#e08a66"), lin("#b9734c")     # or, vert sauge, corail
+GRASS_DEEP = lin("#b98f52")
+PATH, PATH_LIT, IVORY, IVORY_DIM = lin("#f7ead0"), lin("#fff6e2"), lin("#efe2cb"), lin("#cdb9a6")
 CORAL, CORAL_DIM, GOLD, CREAM = lin("#f2694f"), lin("#c94b45"), lin("#f6b73c"), lin("#fbefd6")
 WOOD, WOOD_DIM, ROPE, NIGHT, VIOLET = lin("#8a5a44"), lin("#62403a"), lin("#d8b98a"), lin("#2a2550"), lin("#6a4a8f")
 TEAL = lin("#3f9c98")
@@ -28,10 +29,14 @@ def island(name, cx, cy, rx, ry, top, depth, seed, areas=(), n=22, spikes=5, pol
     n = len(poly)
     paint = list(areas)
     if patches:
-        for i in range(max(2, int(rx * ry / 16))):
-            px, py, r = cx + rng.uniform(-rx, rx), cy + rng.uniform(-ry, ry), rng.uniform(1.4, 3.2)
-            paint.insert(0, ([(px + math.cos(math.tau * k / 6) * r * rng.uniform(0.7, 1.2), py + math.sin(math.tau * k / 6) * r * rng.uniform(0.6, 1.1)) for k in range(6)],
-                             GRASS_LIT if i % 2 else GRASS_DIM))
+        for i in range(max(3, int(rx * ry / 8))):                      # taches arrondies, coeur vif et pourtour plus sourd
+            px, py, r = cx + rng.uniform(-rx, rx), cy + rng.uniform(-ry, ry), rng.uniform(1.0, 2.3)
+            hue = (GRASS_LIT, GRASS_DEEP, GRASS_LIT, GRASS_DIM, GRASS_DEEP)[i % 5]
+            sides, turn, flat = 11, rng.uniform(0, 6.28), rng.uniform(0.62, 0.95)
+            wob = [rng.uniform(0.86, 1.12) for _ in range(sides)]
+            blob = lambda q: [(px + math.cos(math.tau * k / sides + turn) * q * wob[k], py + math.sin(math.tau * k / sides + turn) * q * wob[k] * flat) for k in range(sides)]
+            paint.insert(0, (blob(r * 0.62), hue))
+            paint.insert(0, (blob(r), mix(GRASS, hue, 0.5)))
     pts, edges = [Vector(p) for p in poly], [(i, (i + 1) % n) for i in range(n)]
     for loop, _ in paint:
         i0 = len(pts)
@@ -126,7 +131,7 @@ def tuft(chunk, x, y, z, size, seed, color=None, blades=6):
         V += [(px - math.sin(b) * w, py + math.cos(b) * w, z), (px + math.sin(b) * w, py - math.cos(b) * w, z), (px + lean, py + 0.1 * h * math.cos(b), z + h)]
         W += [0, 0, 0.8]
         F.append((i, i + 1, i + 2))
-    c = color if color is not None else (lin("#ffdf85"), lin("#f0a765"), lin("#e8c063"), lin("#ee8a6c"))[int(seed) % 4]
+    c = color if color is not None else (lin("#ffdf85"), lin("#9dbb8a"), lin("#e8b455"), lin("#ee7f63"))[int(seed) % 4]
     put(chunk, VENT, V, F, c, W, 0.12, seed)
 
 

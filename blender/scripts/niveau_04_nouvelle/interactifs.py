@@ -143,13 +143,16 @@ def stage3():
     w = piece("INT_Roue", (0, 77.6, P.WHEEL_Z))
     cx, cz, r = 0.0, P.WHEEL_Z, 3.7
     sides = 18
-    for r0, r1, d, col in ((r * 0.84, r, 0.42, IVORY), (0.0, 0.62, 0.55, GOLD)):
+    for r0, r1, d, col in ((r * 0.84, r, 0.42, lin("#4b3470")), (0.0, 0.62, 0.55, GOLD)):
         V = [(cx + math.cos(math.tau * k / sides) * q, 77.6 + yy, cz + math.sin(math.tau * k / sides) * q) for yy in (-d, d) for q in (r0, r1) for k in range(sides)]
         F = []
         for k in range(sides):
             j = (k + 1) % sides
             F += [(k, sides + k, sides + j, j)[::-1], (2 * sides + k, 2 * sides + j, 3 * sides + j, 3 * sides + k)[::-1], (sides + k, 3 * sides + k, 3 * sides + j, sides + j)[::-1], (k, j, 2 * sides + j, 2 * sides + k)[::-1]]
-        put(w, DECOR, V, F, lambda p, nn, c=col: c if int(math.atan2(p[2] - cz, p[0] - cx) * 9 / math.pi + 18) % 2 or c is GOLD else mix(c, CORAL, 0.75))
+        put(w, DECOR, V, F, lambda p, nn, c=col: c if int(math.atan2(p[2] - cz, p[0] - cx) * 9 / math.pi + 18) % 2 or c is GOLD else CORAL_DIM)
+    for k in range(12):                                                # douze lampes d'or sur la jante : elle se lit de loin
+        a = math.tau * (k + 0.5) / 12
+        rock(w, (cx + math.cos(a) * r * 0.92, 77.6 - 0.5, cz + math.sin(a) * r * 0.92), (0.2, 0.14, 0.2), 90 + k, GOLD, LUEUR, 2, detail=1)
     for k in range(6):
         a = math.tau * k / 6
         beam(w, (cx + math.cos(a) * 0.4, 77.6, cz + math.sin(a) * 0.4), (cx + math.cos(a) * r * 0.88, 77.6, cz + math.sin(a) * r * 0.88), 0.17, WOOD, 6)
@@ -174,7 +177,7 @@ def stage4():
     v = piece("INT_Voute", (gx, gy, 10.9))                              # elle s'envole quand le pont est fini : rien ne cache la traversée
     arch(v, gx, gy, 7, 4.6, 5.0, 44, accent=CALEANE, pillars=False)
     n = piece("INT_Mouton", (0, 0, 0))                                  # un mouton à l'origine : Unity en pose cinq
-    wool, dim = lin("#fff8ec"), lin("#d9c4e0")
+    wool, dim = lin("#ffffff"), lin("#cfc4ec")
     puff(n, (0, 0, 0.72), 0.5, 11, wool, dim, count=7, squash=0.82, detail=1, spread=0.72)
     f = lin("#5b4a78")
     rock(n, (0.0, 0.82, 0.86), (0.24, 0.3, 0.27), 12, f, cuts=4, detail=1)
@@ -249,6 +252,16 @@ def stage7():
         m = piece(f"INT_Poignee_{k + 1}", (x, y - 0.9, top + 1.5))
         beam("Z6_Decor", (x, y - 0.9, top), (x, y - 0.9, top + 1.3), 0.08, WOOD, 6)
         rock(m, (x, y - 0.9, top + 1.5), (0.32, 0.32, 0.36), 64 + k, TEAM[k], LUEUR, 4, detail=1)
+    spans = ((157.5, 270.0), (90.0, 157.5), (22.5, 90.0), (-90.0, 22.5))   # mosaïque : un quartier par couleur, allumé par sa voile
+    for k, (a0, a1) in enumerate(spans):
+        n = piece(f"INT_Mosaique_{k + 1}", (cx, cy, top))
+        for band_i, (r0, r1, step) in enumerate(((1.75, 2.85, 22.5), (3.0, 4.5, 11.25), (4.65, 6.9, 11.25))):
+            count = round((a1 - a0) / step)
+            for j in range(count):
+                u0, u1 = a0 + step * j + 1.0 * 3 / r1, a0 + step * (j + 1) - 1.0 * 3 / r1
+                q = [(cx + math.cos(math.radians(u)) * r, cy + math.sin(math.radians(u)) * r, top + 0.035) for r, us in ((r0, (u0, (u0 + u1) / 2, u1)), (r1, (u1, (u0 + u1) / 2, u0))) for u in us]
+                tone = mix(TEAM[k], lin("#a894b4"), 0.5 + 0.16 * ((j + band_i) % 3))
+                put(n, DECOR, q, [(0, 5, 4, 1), (1, 4, 3, 2)], tone, jitter=0.05, seed=k * 31 + band_i * 7 + j)
     n = piece("INT_Coeur", (cx, cy, top + 2.2))                         # le cœur du vent, endormi au centre
     lathe("Z6_Decor", cx, cy, top, [(1.3, 0), (1.1, 0.35), (0.7, 0.4), (0.55, 1.0), (0.95, 1.2)], 10, IVORY)
     solid(cx, cy, top, 1.2, 2.0)

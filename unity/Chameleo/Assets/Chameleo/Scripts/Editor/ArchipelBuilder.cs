@@ -428,15 +428,24 @@ namespace Chameleo.EditorTools
             z.waitSpot = At("Attente", z.transform, new Vector3(0f, 7f, 87f));
             var model = U("INT_Mouton", z.transform);
             var places = new[] { new Vector2(-6.5f, 90.5f), new Vector2(-2.5f, 95f), new Vector2(4.5f, 89f), new Vector2(8.2f, 94.6f), new Vector2(-9f, 96.4f) };
+            var lambModel = Object.Instantiate(model.gameObject, z.transform);            // avant d'y poser le moindre script
             z.sheep = places.Select((p, i) =>
             {
                 var t = i == 0 ? model : Object.Instantiate(model.gameObject, z.transform).transform;
                 t.name = "Mouton_" + (i + 1);
                 t.SetPositionAndRotation(new Vector3(p.x, 7f, p.y), Quaternion.Euler(0f, 70f * i, 0f));
                 var s = t.gameObject.AddComponent<MoutonNuage>();
+                s.lambs = Enumerable.Range(0, 2).Select(j =>
+                {
+                    var lamb = Object.Instantiate(lambModel, z.transform).transform;
+                    lamb.name = $"Agneau_{i + 1}_{j + 1}";
+                    lamb.localScale = Vector3.one * 0.62f;
+                    return lamb;
+                }).ToArray();
                 if (i >= 3) s.veil = Reveal("Mouton_Endormi_" + (i + 1), z.transform, new Vector3(p.x, 7.6f, p.y));
                 return s;
             }).ToArray();
+            Object.DestroyImmediate(lambModel);
             z.steps = Many("INT_Marche_", 5, z.transform);
             z.stepFloors = z.steps.Select((s, i) =>
             {

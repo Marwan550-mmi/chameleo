@@ -61,10 +61,25 @@ half ArcEclair(float3 ws, float reach)
     return _ArchipelEclair.w * exp(-dot(d, d) / (reach * reach));
 }
 
+/// Couleur de l'horizon dans cette direction : or du côté du soleil, mauve à l'opposé. Le ciel, la mer de nuages et la brume la partagent.
+half3 ArcHorizon(float3 dir)
+{
+    half west = saturate(0.5 - dir.x * 0.75 - dir.z * 0.15);
+    half3 fog = unity_FogColor.rgb;
+    return lerp(fog * half3(0.74, 0.66, 1.06), lerp(fog, _MainLightColor.rgb * 0.62, 0.45), west * west * (3 - 2 * west));
+}
+
+// Brume des lointains : rien sur l'île où l'on joue, tout sur l'horizon.
+half3 ArcLointain(half3 col, float3 ws)
+{
+    float d = max(0, distance(ws, _WorldSpaceCameraPos) - 34.0) * unity_FogParams.x;
+    return unity_FogParams.x > 0 ? lerp(ArcHorizon(normalize(ws - _WorldSpaceCameraPos)), col, saturate(exp2(-d * d))) : col;
+}
+
 // Le bas des rochers se fond dans la lumière de la mer de nuages.
 half3 ArcBrume(half3 col, float3 ws)
 {
     half k = smoothstep(-5.0, -27.0, ws.y) * 0.72;
-    return lerp(col, unity_FogColor.rgb * 0.92, k);
+    return lerp(col, ArcHorizon(normalize(ws - _WorldSpaceCameraPos)) * 0.92, k);
 }
 #endif

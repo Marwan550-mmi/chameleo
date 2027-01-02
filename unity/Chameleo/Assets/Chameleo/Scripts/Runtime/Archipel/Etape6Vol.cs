@@ -30,7 +30,7 @@ namespace Chameleo.Archipel
         public Material signMaterial;
 
         public const int Waves = 7, WallWave = 4;
-        const float Ahead = 62f, Speed = 15f, WaveGap = 5.2f, TakeOff = 2.6f, Hang = 1.75f, HalfWide = 7.5f, Low = -3.2f, High = 3.6f, Steer = 7.5f, Catch = 2.1f,
+        const float Ahead = 62f, Speed = 15f, WaveGap = 5.2f, TakeOff = 2.6f, Hang = 1.75f, HalfWide = 7.5f, Low = -2.8f, High = 2.8f, Steer = 7.5f, Catch = 2.1f,
                     WallHold = 7f, LandTime = 3.4f, FromZ = 152f, ToZ = 188f, FromY = 15f, ToY = 24f;
 
         public bool Flying { get; private set; }

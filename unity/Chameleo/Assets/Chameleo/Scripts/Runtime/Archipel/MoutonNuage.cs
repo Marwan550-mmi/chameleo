@@ -14,6 +14,11 @@ namespace Chameleo.Archipel
         const float Fear = 2.9f, MaxSpeed = 3.1f, Calm = 6f, GateCall = 4.2f, Hop = 0.2f, StuckAfter = 2.2f, RimFear = 2.2f;
 
         public RevealPoint veil;
+        [Tooltip("Ses agneaux : ils le suivent partout, pour la joie du troupeau (aucun rôle dans le jeu)")] public Transform[] lambs = Array.Empty<Transform>();
+        const float Size = 1.2f, LambSize = 0.62f;
+        Vector3[] lambSpeed;
+        float[] lambPhase;
+        Renderer[][] lambSkin;
         public Etat State { get; set; } = Etat.Pre;
         public bool Roams => State == Etat.Pre;
         Vector3 velocity, home, wander;
@@ -25,9 +30,44 @@ namespace Chameleo.Archipel
             home = transform.position;
             phase = UnityEngine.Random.value * 6f;
             renderers = GetComponentsInChildren<Renderer>(true);
+            lambSpeed = new Vector3[lambs.Length];
+            lambPhase = Array.ConvertAll(lambs, _ => UnityEngine.Random.value * 6f);
+            lambSkin = Array.ConvertAll(lambs, l => l.GetComponentsInChildren<Renderer>(true));
+            for (int i = 0; i < lambs.Length; i++) lambs[i].position = LambPlace(i);
         }
 
-        public void Show(bool on) => Cue.Show(renderers, on);
+        Vector3 LambPlace(int i) => transform.position + Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * new Vector3(i % 2 == 0 ? -0.85f : 0.8f, 0f, i % 2 == 0 ? -0.75f : -1.15f);
+
+        /// <summary>Les agneaux trottinent derrière leur mère, avec un temps de retard.</summary>
+        void LateUpdate()
+        {
+            if (State == Etat.Cache || State == Etat.Nuage) return;
+            for (int i = 0; i < lambs.Length; i++)
+            {
+                var l = lambs[i];
+                Vector3 was = l.position, at = Vector3.SmoothDamp(new Vector3(was.x, was.y - LambUp(i), was.z), LambPlace(i), ref lambSpeed[i], 0.3f + 0.14f * i);
+                Vector3 flat = Vector3.ProjectOnPlane(lambSpeed[i], Vector3.up);
+                lambPhase[i] += Time.deltaTime * (1.4f + flat.magnitude * 6f);
+                trot[i] = Mathf.Clamp01(flat.magnitude / 0.8f);
+                l.position = at + Vector3.up * LambUp(i);
+                if (flat.magnitude > 0.2f) l.rotation = Quaternion.RotateTowards(l.rotation, Quaternion.LookRotation(flat), 540f * Time.deltaTime);
+                l.localScale = Vector3.one * (LambSize * (1f + 0.03f * Mathf.Sin(Time.time * 2.9f + i)));
+            }
+        }
+
+        readonly float[] trot = new float[4];
+        float LambUp(int i) => Mathf.Abs(Mathf.Sin(lambPhase[i])) * 0.24f * trot[i];
+
+        public void Show(bool on)
+        {
+            Cue.Show(renderers, on);
+            for (int i = 0; i < lambs.Length; i++)
+            {
+                Cue.Show(lambSkin[i], on);
+                if (on) lambs[i].position = LambPlace(i);
+                else if (Time.timeSinceLevelLoad > 1f) FxFactory.Burst(FxKind.Mist, lambs[i].position + Vector3.up * 0.3f, Color.white, 0.6f);      // petits nuages qui s'envolent
+            }
+        }
 
         /// <summary>Un pas de troupeau : peur des caméléons proches, envie de l'arche quand elle est tout près, jamais par-dessus le bord.</summary>
         /// <param name="call">0 : il broute ; 1 : l'arche l'appelle, il y va tout seul (personne n'avance depuis longtemps).</param>
@@ -88,7 +128,7 @@ namespace Chameleo.Archipel
             float up = Mathf.Abs(Mathf.Sin(phase)) * Hop * Mathf.Clamp01(speed / 1.2f);
             transform.position += Vector3.up * up;
             if (speed > 0.25f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(velocity), 420f * dt);
-            transform.localScale = new Vector3(1f + up * 0.25f, 1f - up * 0.3f + 0.02f * Mathf.Sin(Time.time * 2.3f + phase * 0.1f), 1f);
+            transform.localScale = new Vector3(1f + up * 0.25f, 1f - up * 0.3f + 0.02f * Mathf.Sin(Time.time * 2.3f + phase * 0.1f), 1f) * Size;
         }
 
         IEnumerator Leap(Vector3 to)
@@ -117,7 +157,7 @@ namespace Chameleo.Archipel
                 AudioManager.Play(Sfx.Land, b, 0.3f);
                 from = b;
             }
-            yield return Cue.Over(0.3f, k => transform.localScale = Vector3.one * (1f + 0.6f * k));
+            yield return Cue.Over(0.3f, k => transform.localScale = Vector3.one * (Size + 0.6f * k));
             FxFactory.Burst(FxKind.Mist, transform.position + Vector3.up * 0.4f, Color.white, 1.4f);
             Show(false);
             State = Etat.Nuage;

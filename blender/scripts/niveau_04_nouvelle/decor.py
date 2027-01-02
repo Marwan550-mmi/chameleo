@@ -212,7 +212,7 @@ def zone5():
 def zone6():
     """L'œil de l'orage : grande place ivoire, anneau de ruines, carillon géant au fond."""
     cx, cy, top = P.EYE
-    areas = [(band([(0, 199.4), (0, 207.0)], 1.5, 80), PATH), (ring(cx, cy, 8.2, 18), IVORY_DIM), (ring(cx, cy, 7.2, 18), PATH_LIT), (ring(cx, cy, 4.6, 14), lin("#dcb9a8")), (ring(cx, cy, 3.6, 14), PATH_LIT), (ring(cx, cy, 1.6, 8), GOLD * 0.9)]
+    areas = [(band([(0, 199.4), (0, 207.0)], 1.5, 80), PATH), (ring(cx, cy, 8.2, 18), IVORY_DIM), (ring(cx, cy, 7.2, 24), lin("#8d7aa0")), (ring(cx, cy, 1.6, 8), GOLD * 0.9)]
     poly = isle("Z6", 81.0, areas, n=26, spikes=9)
     c = "Z6_Decor"
     for k in range(4):

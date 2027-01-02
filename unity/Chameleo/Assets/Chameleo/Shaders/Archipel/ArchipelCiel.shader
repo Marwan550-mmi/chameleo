@@ -25,8 +25,8 @@ Shader "Chameleo/Archipel/Ciel"
             {
                 float3 d = normalize(i.dir);
                 half west = saturate(0.5 - d.x * 0.75 - d.z * 0.15);
-                half3 fog = unity_FogColor.rgb, zenith = _ArchipelZenith.rgb;
-                half3 low = lerp(fog * half3(0.86, 0.74, 1.02), lerp(fog, _MainLightColor.rgb * 0.62, 0.45), west);
+                half3 zenith = _ArchipelZenith.rgb;
+                half3 low = ArcHorizon(d);
                 half3 col = lerp(low, zenith, smoothstep(-0.02, 0.62, d.y));
                 float2 p = d.xz / max(d.y + 0.16, 0.07);
                 float n = ArcNoise(p * float2(0.8, 2.6) + float2(_Time.y * 0.02, 0)) * 0.62 + ArcNoise(p * float2(2.3, 6.2) + float2(_Time.y * 0.03, 3)) * 0.38;
