@@ -19,6 +19,10 @@ namespace Chameleo.Archipel
         float t, skip;
         bool on;
 
+        public bool Playing => on;
+        /// <summary>Gros plan : la caméra est au plus près de l'équipe.</summary>
+        public bool Meeting => on && t >= hold + glide && t <= hold + glide + meet;
+
         void Start() => on = !UISettings.ReducedMotion && LevelDirector.Current && LevelDirector.Current.CurrentIndex == 0;
 
         static float Ease(float k) { k = Mathf.Clamp01(k); return k * k * k * (k * (k * 6f - 15f) + 10f); }

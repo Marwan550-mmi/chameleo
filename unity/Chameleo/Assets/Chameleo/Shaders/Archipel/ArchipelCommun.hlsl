@@ -37,10 +37,11 @@ float ArcNoise(float2 p)
 }
 
 /// Lanternes de veille : braise quand l'orage est loin, pleine flamme quand il arrive ; l'une après l'autre, sans jamais clignoter.
-half ArcVeille(float3 ws)
+float ArcVeille(float3 ws)
 {
-    float turn = ArcNoise(ws.xz * 0.11);                                 // varie d'une lanterne à l'autre, pas dans une même lanterne
-    half near = smoothstep(130.0 - 12.0 * turn, 88.0 - 8.0 * turn, _ArchipelOrage - ws.z);
+    float turn = 0.5 + 0.5 * sin(dot(ws.xz, float2(0.31, 0.47)));        // change d'une lanterne à l'autre, presque pas dans une même lanterne
+    float near = saturate((130.0 - 12.0 * turn - (_ArchipelOrage - ws.z)) / 42.0);
+    near = near * near * (3.0 - 2.0 * near);
     return lerp(0.5, 2.1 + 0.12 * sin(_Time.y * 1.3 + turn * 6.28), near);
 }
 

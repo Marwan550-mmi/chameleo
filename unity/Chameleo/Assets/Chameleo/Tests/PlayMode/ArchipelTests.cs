@@ -136,13 +136,46 @@ namespace Chameleo.Tests
             Assert.IsTrue(dir.LevelFinished, "écran de victoire");
         }
 
+        /// <summary>L'arrivée : au gros plan, les quatre sont grands, entiers à l'image et jamais sous les portraits ; puis la caméra est rendue au jeu.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Arrivee_en_gros_plan()
+        {
+            yield return LoadLevel();
+            var opening = Object.FindFirstObjectByType<OuvertureArchipel>();
+            Assert.IsNotNull(opening, "plan d'ouverture présent");
+            var wrong = new SortedSet<string>();
+            int seen = 0;
+            float smallest = 1f, start = Time.time, next = 0.6f;
+            while (Time.time - start < 20f && (opening.Playing || Time.time - start < 1f))
+            {
+                yield return new WaitForEndOfFrame();
+                float at = Time.time - start;
+                if (at > next) { TestKit.Photo($"../Archipel/arr_{next:00.0}"); next += 1.4f; }
+                if (!opening.Meeting) continue;
+                seen++;
+                var cam = Camera.main;
+                foreach (var c in ChameleonCharacter.All)
+                {
+                    Vector3 feet = cam.WorldToViewportPoint(c.Feet), head = cam.WorldToViewportPoint(c.Feet + Vector3.up * 1.05f);
+                    smallest = Mathf.Min(smallest, head.y - feet.y);
+                    if (feet.z < 0f || feet.x < 0.03f || feet.x > 0.97f || feet.y < 0.02f || head.y > 0.98f) wrong.Add($"{c.DisplayName} hors de l'image");
+                    if (HUD.TeamArea.Contains(new Vector2(feet.x, feet.y))) wrong.Add($"{c.DisplayName} sous les portraits");
+                }
+            }
+            Debug.Log($"ARCHIPEL ARRIVEE : {Time.time - start:0.0} s, {seen} images de gros plan, caméléon le plus petit {smallest * 100f:0} % de la hauteur, portraits {HUD.TeamArea} ; {string.Join(", ", wrong)}");
+            Assert.IsFalse(opening.Playing, "la caméra est rendue au jeu");
+            Assert.Greater(seen, 20, "le gros plan a eu lieu");
+            CollectionAssert.IsEmpty(wrong);
+            Assert.Greater(smallest, 0.13f, "caméléons bien visibles au gros plan");
+        }
+
         /// <summary>Vues larges de tout l'archipel, pour les planches (Logs/Archipel/large_*.jpg).</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator Grandes_vues()
         {
             yield return LoadLevel();
             LevelDirector.Current.autoTransition = false;
-            yield return TestKit.Wait(7f);                                            // le plan d'ouverture est passé
+            yield return TestKit.Wait(10f);                                           // le plan d'ouverture est passé
             var cam = Camera.main;
             float fov = cam.fieldOfView, far = cam.farClipPlane;
             var views = new (string name, Vector3 eye, Vector3 look, float fov)[]

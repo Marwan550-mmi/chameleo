@@ -131,8 +131,26 @@ Total du décor et des pièces animées : 154 200 triangles, contre 194 600 avan
 - **Une histoire par île** : goûter et banc, pêcheur de nuages, nid et son parent, lessive au vent, cerf-volant en réparation, instruments de la fête. Hors des chemins, sans collision.
 - **Le vent se voit** : douze attaches de rubans et des herbes-plumeaux, tous couchés du même côté. Avec les histoires et quatre lanternes de plus : 2 300 triangles.
 - **Lanternes de veille** : braise quand l'orage est loin, pleine flamme quand il approche, l'une après l'autre, sans clignoter. Vif à l'arrivée près de l'orage, calme au pré, tout s'allume au plateau des Phares. Aucune lumière de plus à calculer.
-- Vues : `blender_vie_des_iles.jpg`, `blender_avant_apres.jpg` (à gauche avant, à droite après). Le shader des lanternes n'a pas encore été compilé par Unity.
+- Vues : `blender_vie_des_iles.jpg`, `blender_avant_apres.jpg` (à gauche avant, à droite après). Le shader des lanternes n'a pas encore été compilé par Unity (voir la liste plus bas).
 - **Arrivée** : vue large sur l'archipel (1,6 s), descente tout près des quatre (3,6 s), gros plan (1,5 s), puis recul à la place de jeu (1,8 s). Les caméléons passent de 5 à 20 % de la hauteur de l'image, puis 12 % si la caméra est à son recul le plus court. Dès qu'un joueur bouge, la caméra va droit à sa place. Contrôle dans Blender : 171 instants, rien ne passe devant eux. Les vues (`blender_arrivee.jpg`) ne montrent pas les portraits du bas de l'écran : à vérifier dans Unity.
+
+### Prêt mais pas joué (3 h 25)
+Tout compile. Rien de cette liste n'a été joué. Ordre et filtres exacts : `reprise.plan`, sur le PC.
+
+| Élément | Risque | Essai qui le prouvera |
+|---|---|---|
+| Map 2, palier 7 : contrôle du sol au point de retour | vrai retour au-dessus du vide caché par l'ancien test | `Chacun_tombe` sur les maps 1, 2 et 3 : zéro alerte |
+| Orage allégé | trou visible selon l'angle, surtout pendant le vol et quand il s'ouvre à la fin | photos `Grandes_vues`, `Etape6`, `Finale_en_images` ; `Fluidite` |
+| Lanternes de veille (shader) | refusé par Unity ou par le navigateur, trop vif, ralentissement | construction de la scène, photos des étapes 4 et 5, `Fluidite` ; navigateur : seulement dans un build |
+| Gros plan d'arrivée | caméléon sous les portraits ou hors de l'image | `Arrivee_en_gros_plan` (nouvel essai) |
+| Histoires des îles, rubans, plumeaux | gêne devant les joueurs, ralentissement | étapes 1 à 5 par les bots, photos, `Fluidite` |
+| Fête de fin d'étape | bot ou joueur retenu par la danse, effet trop chargé | photos `eN_fete`, `Un_joueur_et_trois_bots`, `Partie_entiere` |
+| Grande roue qui s'efface | joueur encore caché, pointillé laid | photos de l'étape 3, joueur simulé à l'étape 3 |
+| Plafond du vol abaissé | anneau hors d'atteinte | `Etape6`, joueur simulé à l'étape 6 |
+| Chutes au ponton, en vol et dans la finale | étape bloquée | `Une_chute_ne_bloque_jamais` 5 et 6 |
+| Halte de la map 3 (palier 5) | cristal ou lanterne mal éclairé, bot gêné | mise en scène relancée, photos, `CooperationMap3Tests`, `VisibiliteTests` |
+
+**Shader des lanternes, relu à 3 h 20.** Uniquement des calculs simples, acceptés par les navigateurs ; il ne se calcule que pour la matière qui luit. Compilé hors de Unity avec le compilateur de Windows et des fonctions simplifiées : bon signe, pas une preuve. Deux retours possibles : mettre « Lanternes de veille » à 0 sur `M_Archipel_Lueur` rend la lueur fixe d'avant ; si Unity refuse le shader, la reprise remet d'elle-même l'ancien et le note.
 
 ### Ce qui reste
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.

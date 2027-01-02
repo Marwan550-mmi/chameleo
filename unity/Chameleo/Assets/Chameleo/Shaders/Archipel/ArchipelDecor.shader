@@ -6,6 +6,7 @@ Shader "Chameleo/Archipel/Decor"
         _BaseColor ("Teinte", Color) = (1, 1, 1, 1)
         _EmissionColor ("Lueur ajoutée (jeu)", Color) = (0, 0, 0, 0)
         _Glow ("Lueur propre", Range(0, 3)) = 0
+        [Toggle] _Veille ("Lanternes de veille : la lueur suit l'orage (0 : lueur fixe d'avant)", Float) = 0
         _Wind ("Vent", Range(0, 2)) = 0
         _Through ("Lumière à travers la toile", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Faces cachées", Float) = 2
@@ -20,7 +21,7 @@ Shader "Chameleo/Archipel/Decor"
         #include "ArchipelCommun.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _EmissionColor;
-            float _Glow, _Wind, _Through, _Cull;
+            float _Glow, _Wind, _Through, _Cull, _Veille;
         CBUFFER_END
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         float3 Place(Attributes v) { return ArcVent(TransformObjectToWorld(v.positionOS.xyz), v.color.a, _Wind); }
@@ -46,7 +47,9 @@ Shader "Chameleo/Archipel/Decor"
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 // alpha 1 sur une matière qui luit : lanterne de veille (ailleurs l'alpha est le poids du vent)
-                o.color = half4(v.color.rgb, _Glow * lerp(1, ArcVeille(o.positionWS), v.color.a));
+                float glow = _Glow;
+                if (_Glow * _Veille > 0.001) glow *= lerp(1, ArcVeille(o.positionWS), v.color.a);        // une seule matière est concernée : rien à calculer pour le reste
+                o.color = half4(v.color.rgb, glow);
                 return o;
             }
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
