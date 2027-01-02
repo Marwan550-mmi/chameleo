@@ -75,7 +75,7 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 ## À décider (choix prudent fait en attendant)
 
 - **Place dans la campagne** : décidé, map 5. Elle s'ouvre aussi par `?map=archipel`. Pour revenir en arrière : annuler le seul commit « archipel en map 5 ».
-- **Fusion des quatre à la fin** : elle se voit maintenant deux fois, à la fin de la Canopée puis à la fin de l'archipel. À Radouan de dire si cela lui convient.
+- **Fusion des quatre à la fin** : elle se voit maintenant deux fois, à la fin de la Canopée puis à la fin de l'archipel. Radouan garde les deux (2 janvier).
 - **Nom** : « L'archipel des vents » est provisoire.
 - **Briques de la canopée réutilisées sans les modifier** : point de force, point caché, danger caché. Si Marwan les change, les
   tests de l'archipel le diront.
