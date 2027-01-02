@@ -67,6 +67,20 @@ Shader "Chameleo/Archipel/Nuage"
                 half flash = ArcEclair(i.positionWS, 34) * _Flash;
                 col += flash * lerp(half3(0.75, 0.55, 1.5), half3(1.2, 1.1, 1.5), saturate(flash * 0.6));
                 col += _EmissionColor.rgb;
+                half tempest = saturate(_Flash - 1);                                 // matière de l'orage seulement
+                if (tempest > 0)
+                {
+                    // lueurs à l'intérieur : de temps en temps, une poche de nuage s'illumine toute seule
+                    float2 pocket = i.positionWS.xy / float2(40, 30) + float2(0, 7);
+                    float beat = floor(_Time.y * 0.55);
+                    float luck = ArcHash(floor(pocket) + beat * 3.7);
+                    float since = frac(_Time.y * 0.55);
+                    half glow = step(0.80, luck) * exp(-since * 4.5) * (0.6 + 0.4 * step(0.0, sin(since * 70)));
+                    half inside = saturate(1 - length(frac(pocket) - 0.5) * 2.1);
+                    col += half3(0.72, 0.56, 1.35) * glow * inside * inside * 1.5 * (1 - 0.75 * _ArchipelCalme);
+                    col = lerp(col, lerp(col, ArcHorizon(-v), 0.55) * 1.08, _ArchipelCalme * 0.5);      // île après île, il s'éclaircit
+                    col = lerp(col, ArcHorizon(-v) * 0.96, smoothstep(-4.0, -23.0, i.positionWS.y) * 0.9);      // ses pieds se perdent dans la brume
+                }
                 half foot = smoothstep(4.0, -24.0, i.positionWS.y);                 // le bas se perd toujours dans la brume
                 half3 seen = lerp(col, ArcLointain(col, i.positionWS), lerp(_Haze, 1, foot));
                 // houle de la mer de nuages : creux mauves, crêtes dorées, qui glissent doucement jusqu'à l'horizon

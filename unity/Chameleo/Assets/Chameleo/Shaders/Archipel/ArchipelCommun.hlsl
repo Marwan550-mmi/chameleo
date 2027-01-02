@@ -3,7 +3,7 @@
 #define ARCHIPEL_COMMUN
 
 float4 _ArchipelZenith, _ArchipelEclair;
-float _ArchipelAurore;
+float _ArchipelAurore, _ArchipelCalme;                                   // calme : 0 à l'arrivée, 1 quand toutes les îles sont réveillées
 float4 _ArchipelSoleil, _ArchipelPas[4];
 float4 _ArchipelFeux[3];                                                // phares rallumés : position, force
 
@@ -59,6 +59,18 @@ half ArcEclair(float3 ws, float reach)
 {
     float3 d = ws - _ArchipelEclair.xyz;
     return _ArchipelEclair.w * exp(-dot(d, d) / (reach * reach));
+}
+
+/// Ombre douce sous chaque caméléon : il se détache du sol même vu en gris.
+half ArcAncrage(float3 ws, half up)
+{
+    half dark = 0;
+    for (int k = 0; k < 4; k++)
+    {
+        float3 d = ws - _ArchipelPas[k].xyz;
+        dark = max(dark, smoothstep(1.35, 0.25, length(d.xz)) * step(-0.6, d.y) * step(d.y, 0.25));
+    }
+    return 1 - 0.52 * dark * saturate(up * 2 - 1);
 }
 
 /// Couleur de l'horizon dans cette direction : or du côté du soleil, mauve à l'opposé. Le ciel, la mer de nuages et la brume la partagent.

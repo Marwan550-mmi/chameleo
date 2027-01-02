@@ -124,6 +124,14 @@ namespace Chameleo.EditorTools
             a.fill = fill;
             a.fillPower = new[] { 0.55f, 0.55f, 0.6f, 0.6f, 0.95f, 1.5f, 1.1f };
             a.storm = Many("INT_Orage_", 3, a.transform);
+            var shower = Fresh("M_Archipel_Averse", "Chameleo/Archipel/Averse");
+            shower.SetFloat("_Force", 0.9f);
+            EditorUtility.SetDirty(shower);
+            foreach (var (x, wide, tall) in new[] { (-34f, 46f, 34f), (26f, 62f, 40f), (82f, 50f, 36f) })
+            {
+                var veil = Prim(PrimitiveType.Quad, "Traine_De_Pluie", a.storm[0], a.storm[0].position + new Vector3(x, 15f, -40f), new Vector3(wide, tall, 1f), shower, 0, false);
+                veil.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
             foreach (var s in a.storm) s.position += Vector3.right * 46f;                     // l'orage tient la droite : à gauche, la trouée du couchant
             a.stormZ = new[] { 118f, 160f, 196f, 236f, 205f, 262f, 300f };
             a.places = new[]

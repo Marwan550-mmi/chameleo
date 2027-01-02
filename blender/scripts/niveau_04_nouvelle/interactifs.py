@@ -272,23 +272,18 @@ def stage7():
 
 
 def storm():
-    """L'orage : grandes tours violettes, trois épaisseurs ; Unity les fait reculer et, à la fin, les dissipe."""
+    """L'orage : un front sombre, bas vers le couchant, puis de grandes tours inégales ; Unity le fait reculer et, à la fin, le dissipe."""
     rng = rnd(77)
-    lit, dim, deep = lin("#7d5fae"), lin("#3c2b70"), lin("#1c1742")
+    lit, dim, deep = lin("#8467b4"), lin("#3a2a6c"), lin("#1a153f")
+    heights = ((12, 17, 14, 20, 15, 19, 14, 18), (17, 15, 28, 22, 36, 26, 21, 30), (18, 24, 34, 50, 38, 62, 44, 34))
     for k in range(3):
         n = piece(f"INT_Orage_{k + 1}", (0, 0, P.SEA))
-        for i in range(9):
-            x = -128 + 32 * i + rng.uniform(-7, 7)
-            y = 14 * k + rng.uniform(-5, 5) + 0.0016 * x * x
-            r = rng.uniform(13, 19) * (1 + 0.14 * k)
-            t = 0.24 * k
-            tall = ((3, 3, 2, 3, 3, 2, 3, 3, 3), (2, 3, 3, 3, 4, 3, 3, 4, 3), (2, 2, 3, 4, 5, 4, 5, 3, 4))[k][i]      # basse vers le couchant, puis de grandes tours
-            for lev in range(tall):
-                s = r * max(0.5, 1.0 - 0.15 * lev)
-                anvil = tall == 5 and lev == 4
-                if anvil:
-                    s = r * 1.25
-                puff(n, (x + rng.uniform(-5, 5), y, P.SEA + 3 + lev * r * 0.88 + 4 * k), s, 300 + 30 * k + i * 3 + lev, mix(lit, dim, t + 0.1 * (2 - lev)), mix(dim, deep, t + 0.2), ORAGE, 5 if anvil else 4, 0.34 if anvil else 0.78, 3 if lev >= 2 else 2, 1.1 if anvil else 0.85)
+        for i in range(8):
+            tall = heights[k][i] * rng.uniform(0.92, 1.1)
+            r = (13 + 0.2 * tall) * rng.uniform(0.75, 1.3)
+            x = -126 + 36 * i + rng.uniform(-9, 9)
+            y = 17 * k + rng.uniform(-6, 6) + 0.0016 * x * x
+            cumulus(n, (x, y, P.SEA + 2 + 2 * k), r, tall, 300 + 20 * k + i, mix(lit, dim, 0.26 * k), mix(dim, deep, 0.3 + 0.25 * k), (13, 15, 17)[k], tall > 55)
 
 
 def build_all():

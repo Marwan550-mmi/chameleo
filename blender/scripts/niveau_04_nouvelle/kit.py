@@ -8,8 +8,8 @@ from outils import (COL, DECOR, LUEUR, NUAGE, ORAGE, VENT, band, beam, box, edge
                     rnd, rock, spin)
 
 # sol clair et peu coloré : les quatre caméléons s'en détachent toujours
-GRASS, GRASS_LIT, GRASS_DIM, LIP = lin("#dcb970"), lin("#8fae84"), lin("#e08a66"), lin("#b9734c")     # or, vert sauge, corail
-GRASS_DEEP = lin("#b98f52")
+GRASS, GRASS_LIT, GRASS_DIM, LIP = lin("#e0cf8c"), lin("#a8cf95"), lin("#dd9a8e"), lin("#b08a5c")     # or, vert sauge, corail
+GRASS_DEEP = lin("#c6b26a")
 PATH, PATH_LIT, IVORY, IVORY_DIM = lin("#f7ead0"), lin("#fff6e2"), lin("#efe2cb"), lin("#cdb9a6")
 CORAL, CORAL_DIM, GOLD, CREAM = lin("#f2694f"), lin("#c94b45"), lin("#f6b73c"), lin("#fbefd6")
 WOOD, WOOD_DIM, ROPE, NIGHT, VIOLET = lin("#8a5a44"), lin("#62403a"), lin("#d8b98a"), lin("#2a2550"), lin("#6a4a8f")
@@ -354,6 +354,36 @@ def puff(chunk, center, r, seed, lit=None, dim=None, mat=NUAGE, count=5, squash=
         put(chunk, mat, v + c, faces, paint, 0.15, 0.03, seed + i)
 
 
+def cumulus(chunk, center, r, tall, seed, lit, dim, buds=15, anvil=False, mat=ORAGE):
+    """Tour d'orage : un corps massif au dessous plat, couvert de boursouflures de toutes tailles, petites en haut ; sommet en enclume si on veut."""
+    rng = rnd(seed + 0.13)
+    cx, cy, cz = center
+    tint = lambda p, nn: mix(dim, lit, max(0.0, min(1.0, 0.12 + 0.46 * nn[2] + 0.5 * max(0.0, (p[2] - cz) / tall) - 0.16 * nn[0])))
+
+    def blob(c, rx, ry, rz, flat, detail, sd):
+        dirs, faces = ico(detail)
+        v = dirs * np.array([1 + 0.09 * n3(*(d * 1.7), sd) for d in dirs])[:, None] * np.array([rx, ry, rz])
+        v[:, 2] = np.where(v[:, 2] < 0, v[:, 2] * flat, v[:, 2])
+        put(chunk, mat, v + np.array(c), faces, tint, 0.15, 0.02, sd)
+    width = lambda t: (1.0 - 0.42 * t) * (0.9 + 0.1 * math.cos(t * 9 + seed))
+    blob((cx, cy, cz), r, r * 0.8, tall * 0.94, 0.16, 3, seed)
+    for k in range(buds):                                              # en spirale autour du corps, tourné vers nous ; de la grosse épaule au petit bouton
+        t = (k + 0.6) / buds
+        a = -math.pi / 2 + 2.35 * math.sin(k * 2.4 + seed)
+        ring_r = r * width(t) * math.sqrt(max(0.05, 1 - (t * 0.93) ** 2))
+        q = r * (0.20 + 0.34 * rng.random() ** 1.6) * (1.12 - 0.35 * t)
+        c = (cx + math.cos(a) * ring_r * 0.96, cy + math.sin(a) * ring_r * 0.78, cz + tall * 0.94 * t * 0.97)
+        blob(c, q * rng.uniform(0.95, 1.3), q, q * rng.uniform(0.72, 0.95), 0.55, 3 if q > r * 0.3 else 2, seed + 0.7 * k + 3)
+    for k in range(3):                                                 # le sommet bouillonne
+        q = r * rng.uniform(0.24, 0.4)
+        blob((cx + (k - 1) * r * 0.3, cy - r * 0.1, cz + tall * rng.uniform(0.86, 1.0)), q * 1.15, q, q * 0.85, 0.6, 3, seed + 50 + k)
+    if anvil:
+        for k in range(6):
+            u = (k - 2.5) / 2.5
+            q = r * (0.95 - 0.3 * abs(u)) * rng.uniform(0.85, 1.1)
+            blob((cx + u * r * 1.55 + r * 0.25, cy + rng.uniform(-0.2, 0.2) * r, cz + tall * rng.uniform(1.0, 1.06)), q, q * 0.75, q * 0.30, 0.45, 3, seed + 70 + k)
+
+
 def kite(chunk, hub, size, color, seed=1.0):
     """Cerf-volant losange dans le plan X-Z incliné, longue queue de rubans."""
     hx, hy, hz = hub
@@ -368,7 +398,7 @@ def kite(chunk, hub, size, color, seed=1.0):
     beam(chunk, top, bot, 0.035 * size, WOOD, 4)
     beam(chunk, left, right, 0.035 * size, WOOD, 4)
     for i in range(5):
-        a = np.array(bot) + np.array([0.1 * math.sin(i), 0, -0.42 * size * (i + 0.6)])
+        a = np.array(bot) + np.array([0.1 * math.sin(i), 0.62, -0.42 * size * (i + 0.6)])         # derrière le pilote, jamais devant lui
         w = 0.2 * (i + 1)
         put(chunk, VENT, [a, a + np.array([-0.26, 0, 0.14]) * size, a + np.array([-0.26, 0, -0.14]) * size, a + np.array([0.26, 0, 0.14]) * size, a + np.array([0.26, 0, -0.14]) * size],
             [(0, 1, 2), (0, 4, 3)], color if i % 2 else cream, w, seed=seed + i)

@@ -297,7 +297,7 @@ namespace Chameleo.EditorTools
         static PuzzleZone Penchee()
         {
             var z = Zone<Etape2Penchee>("Penchee", 2, new Vector3(0f, 0f, 40.6f), 57f, new Vector3(0f, 0f, 60f));
-            z.cameraMinZoom = 1.28f;                                                          // les quatre fleurs toujours dans l'image
+            z.cameraMinZoom = 1.5f;                                                           // les quatre fleurs toujours dans l'image
             z.disc = U("INT_Disque", z.transform);
             Deck("Sol_Disque", z.disc, z.disc.position + Vector3.up * 0.6f, 6.75f, 0.7f);
             z.petals = Many("INT_Petale_", 4, z.disc);

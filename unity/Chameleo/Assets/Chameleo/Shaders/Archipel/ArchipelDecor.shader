@@ -59,6 +59,7 @@ Shader "Chameleo/Archipel/Decor"
                 half rim = pow(1 - saturate(dot(n, v)), 3) * saturate(0.35 + 0.65 * n.y);
                 half3 shade = lerp(half3(0.74, 0.66, 1.04), half3(1, 1, 1), saturate(lit + behind));         // l'ombre tire au violet
                 half3 col = base * (SampleSH(n) * shade + sun.color * (lit + behind * 0.75)) + rim * unity_FogColor.rgb * 0.10;
+                col *= ArcAncrage(i.positionWS, n.y);
                 half flash = ArcEclair(i.positionWS, 75) * saturate(0.35 + 0.65 * n.z);
                 col += base * flash * half3(0.85, 0.75, 1.3);
                 col += base * ArcFeux(i.positionWS, n) * 1.7;

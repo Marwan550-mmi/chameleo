@@ -33,6 +33,22 @@ def scatter(poly, z, seed, chunk, count, avoid=(), margin=0.5, flowers=0.35, bus
             tuft(chunk, x, y, z, rng.uniform(0.3, 0.6), seed + done)
 
 
+def lawn(poly, z, seed, chunk, count, areas):
+    """Herbe rase partout sauf sur les chemins : petits brins de la couleur du sol, qui ondulent au vent."""
+    rng = rnd(seed + 0.41)
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    loops = [loop for loop, _ in areas]
+    tones = (lin("#e9c982"), lin("#c99f55"), lin("#a5b989"), lin("#f0d79a"))
+    done = tries = 0
+    while done < count and tries < count * 20:
+        tries += 1
+        x, y = rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys))
+        if not inside(x, y, poly) or edge_dist(x, y, poly) < 0.3 or any(inside(x, y, l) or edge_dist(x, y, l) < 0.18 for l in loops):
+            continue
+        done += 1
+        tuft(chunk, x, y, z, rng.uniform(0.2, 0.36), seed + done, tones[done % 4], 4)
+
+
 def isle(key, seed, areas=(), **kw):
     cx, cy, rx, ry, top, depth = P.ISLES[key]
     return island(key, cx, cy, rx, ry, top, depth, seed, areas, **kw)
@@ -68,7 +84,8 @@ def zone1():
             lathe(c, x, y, -0.03 if r > 1.1 else 0.0, [(r, 0), (r * 0.97, 0.06)], 10, col, 0.3 * k)
     avoid = [(mx, my, 2.6), (8.6, 0.4, 1.6), (0.1, 0.6, 2.8), (P.STONE[0], P.STONE[1], 1.8)] + [(x, y, 1.6) for x, y in P.LAUNCH] + [(x, y, 1.5) for x, y in way]
     avoid += [(-2.6, 1.6, 1.3), (-5.2, 2.0, 1.5), (3.6, 6.6, 1.2), (0.3, -2.4, 1.4), (0.2, -7, 1.4)]
-    scatter(poly, 0, 14, "Z1_Plantes", 95, avoid)
+    scatter(poly, 0, 14, "Z1_Plantes", 110, avoid)
+    lawn(poly, 0, 15, "Z1_Plantes", 230, areas + [(ring(x, y, 1.5, 8), 0) for x, y in P.LAUNCH] + [(ring(mx, my, 2.4, 8), 0)])
     # palier d'arrivée
     poly = isle("Z1b", 15.0, [(band([(0, 23.5), (0, 27), (0, 31.6)], 1.2, 16), PATH), (ring(0, 26.2, 1.8, 10), PATH_LIT)], n=16, spikes=3)
     flag("Z1_Decor", -4.3, 28.6, 0, 4.2, 17, CORAL)
@@ -126,7 +143,8 @@ def zone3():
     jar(c, 9.0, 65.4, 0, 1.0)
     garland(c, (-8.8, 62.0, 4.1), (-9.6, 69.2, 4.0), 0.6, 40, 6)
     avoid = [(x, y, 1.6) for x, y in way] + [(x, y, 1.9) for x, y in P.PLANKS] + [(0, 62, 2.6), (4, 64.2, 1.4), (-1.4, 67.6, 1.5), (-3, 72.6, 1.6), (0, 74, 1.5)]
-    scatter(poly, 0, 41, "Z3_Plantes", 80, avoid)
+    scatter(poly, 0, 41, "Z3_Plantes", 95, avoid)
+    lawn(poly, 0, 42, "Z3_Plantes", 210, areas + [(ring(x, y, 1.7, 8), 0) for x, y in P.PLANKS])
     # portique de la roue, ancré sur la falaise du pré
     for sg in (-1, 1):
         lathe(c, sg * 6.6, 81.6, 6.95, [(1.25, 0), (1.1, 0.55), (0.8, 0.6)], 8, IVORY)
@@ -147,7 +165,8 @@ def meadow(chunk, spots, z, seed, poly):
 def zone4():
     """Le pré des Moutons : herbe claire, barrière basse, arche au bord du vide."""
     way = [(0.0, 82.0), (0.0, 86.0), (1.0, 92.0), (0.6, 98.0), (0.0, 103.0)]
-    poly = isle("Z4", 42.0, [(band(way, 1.2, 43), PATH), (ring(0.2, 85.0, 2.0, 10), PATH_LIT), (ring(0.0, 101.0, 1.9, 10), PATH_LIT)], spikes=7)
+    areas = [(band(way, 1.2, 43), PATH), (ring(0.2, 85.0, 2.0, 10), PATH_LIT), (ring(0.0, 101.0, 1.9, 10), PATH_LIT)]
+    poly = isle("Z4", 42.0, areas, spikes=7)
     c = "Z4_Decor"
     gx, gy = P.GATE
     arch(c, gx, gy, 7, 4.6, 5.0, 44, crown=False)                        # la voûte est une pièce animée : elle s'envole
@@ -171,13 +190,14 @@ def zone4():
     avoid = [(x, y, 1.5) for x, y in way] + [(0.2, 85, 2.2), (0, 101, 2.2), (0.6, 89, 1.5), (0.8, 95, 1.5), (-3.7, 82, 2.0), (3.7, 82, 2.0), (-8.4, 99.6, 1.3)]
     meadow("Z4_Plantes", [(8.2, 94.6, 2.3, 46), (-9.0, 96.4, 2.1, 40), (-6.8, 89.6, 1.7, 22), (5.2, 87.6, 1.5, 18), (-4.4, 98.4, 1.5, 16), (8.8, 90.4, 1.6, 18)], 7, 52, poly)
     scatter(poly, 7, 51, "Z4_Plantes", 150, avoid, flowers=0.45)
+    lawn(poly, 7, 52, "Z4_Plantes", 300, areas)
 
 
 def zone5():
     """Le plateau des Phares : cercle de pierre fendu par la foudre, trois phares autour."""
     x, y, r = P.RING
-    areas = [(band([(0, 113.5), (0, 118.0)], 1.3, 53), PATH), (ring(x, y, r + 0.9, 16), IVORY_DIM * 0.86), (ring(x, y, r, 16), lin("#8a78a0")), (ring(x, y, 3.9, 12), lin("#6a5a8c")), (ring(x, y, 1.5, 8), lin("#9c8ab4")),
-             (band([(0, 129.0), (0, 131.0)], 1.0, 54), PATH)]
+    areas = [(band([(0, 110.5), (0, 118.0)], 1.3, 53), PATH), (ring(x, y, r + 0.9, 16), IVORY_DIM * 0.86), (ring(x, y, r, 16), lin("#8a78a0")), (ring(x, y, 3.9, 12), lin("#6a5a8c")), (ring(x, y, 1.5, 8), lin("#9c8ab4")),
+             (band([(0, 128.6), (0, 138.5)], 1.2, 54), PATH)]
     poly = isle("Z5", 52.0, areas, spikes=7, patches=True)
     c = "Z5_Decor"
     for k, (lx, ly) in enumerate(P.LIGHTS):
@@ -194,7 +214,20 @@ def zone5():
     stone(c, 6.0, 115.6, 7, 0.8, 73, lin("#8f7596"), collide=True)
     stone(c, -6.6, 116.0, 7, 0.6, 74, lin("#8f7596"))
     avoid = [(x, y, r + 1.4), (0, 116, 1.8), (0, 132, 2.4)] + [(a, b, 2.0) for a, b in P.LIGHTS]
-    scatter(poly, 7, 75, "Z5_Plantes", 70, avoid)
+    scatter(poly, 7, 75, "Z5_Plantes", 85, avoid)
+    lawn(poly, 7, 76, "Z5_Plantes", 210, areas + [(ring(a, b, 2.0, 8), 0) for a, b in P.LIGHTS])
+    rng = rnd(5.5)                                                     # la foudre a marqué la pierre : éclairs pâles du centre vers le bord
+    for k in range(7):
+        a0, pts = math.tau * k / 7 + 0.2, []
+        for j in range(7):
+            a = a0 + (0.13 if j % 2 else -0.13) * rng.uniform(0.6, 1.4) * (j > 0)
+            q = 1.5 + (r - 1.75) * j / 6
+            pts.append((x + math.cos(a) * q, y + math.sin(a) * q, 0.15 * (1 - j / 6) + 0.015))
+        V = []
+        for j, (px, py, w) in enumerate(pts):
+            nx, ny = -math.sin(a0) * w * 0.5, math.cos(a0) * w * 0.5
+            V += [(px + nx, py + ny, 7.022), (px - nx, py - ny, 7.022)]
+        put(c, DECOR, V, [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(6)], lin("#c9b4ee"), jitter=0.0)
     # ponton des cerfs-volants
     y0, y1 = P.DOCK
     n = 11
@@ -229,6 +262,7 @@ def zone6():
         lantern(c, x, y, top, 2.5)
     avoid = [(cx, cy, 8.8), (0, 202, 2.2), (0, 205, 2.0)] + [(x, y, 1.8) for x, y in P.SAILS]
     scatter(poly, top, 90, "Z6_Plantes", 150, avoid, flowers=0.5)
+    lawn(poly, top, 91, "Z6_Plantes", 320, areas)
 
 
 def sea():
