@@ -338,6 +338,28 @@ def lighthouse(chunk, x, y, z, h, seed):
 
 # ------------------------------------------------------------------ nuages
 
+def cog(chunk, x, y, z, r, teeth=10, thick=0.35, tilt=0.0, turn=0.0, color=IVORY_DIM, inner=CORAL_DIM):
+    """Engrenage de pierre : couronne dentée, disque et moyeu ; tilt le dresse (0 : couché), turn l'oriente."""
+    outline2, n = [], teeth * 4
+    for k in range(n):
+        q = r if k % 4 in (0, 1) else r * 0.82
+        outline2.append((math.cos(math.tau * k / n) * q, math.sin(math.tau * k / n) * q))
+
+    def place(pts):
+        out = []
+        for px, py, pz in pts:
+            py, pz = py * math.cos(tilt) - pz * math.sin(tilt), py * math.sin(tilt) + pz * math.cos(tilt)
+            out.append((x + px * math.cos(turn) - py * math.sin(turn), y + px * math.sin(turn) + py * math.cos(turn), z + pz))
+        return out
+    V = place([(a, b, 0) for a, b in outline2] + [(a, b, thick) for a, b in outline2])
+    put(chunk, DECOR, V, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)] + [tuple(range(n, 2 * n)), tuple(reversed(range(n)))], color, jitter=0.05, seed=x + y)
+    for q, h, col in ((0.60, 0.03, inner), (0.44, 0.06, color), (0.2, 0.14, GOLD)):
+        m = 12
+        loop = [(math.cos(math.tau * k / m) * q * r, math.sin(math.tau * k / m) * q * r) for k in range(m)]
+        W = place([(a, b, thick * 0.5) for a, b in loop] + [(a, b, thick + h) for a, b in loop])
+        put(chunk, DECOR, W, [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)] + [tuple(range(m, 2 * m))], col, jitter=0.03, seed=x + q)
+
+
 def puff(chunk, center, r, seed, lit=None, dim=None, mat=NUAGE, count=5, squash=0.62, detail=2, spread=1.0):
     """Nuage : grosses boules rondes et bombées, dessus doré, dessous rose."""
     rng = rnd(seed + 0.9)

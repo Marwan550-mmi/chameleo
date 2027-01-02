@@ -145,6 +145,18 @@ def zone3():
     avoid = [(x, y, 1.6) for x, y in way] + [(x, y, 1.9) for x, y in P.PLANKS] + [(0, 62, 2.6), (4, 64.2, 1.4), (-1.4, 67.6, 1.5), (-3, 72.6, 1.6), (0, 74, 1.5)]
     scatter(poly, 0, 41, "Z3_Plantes", 95, avoid)
     lawn(poly, 0, 42, "Z3_Plantes", 210, areas + [(ring(x, y, 1.7, 8), 0) for x, y in P.PLANKS])
+    # l'atelier de la roue : rosace dentée où l'on arrive, engrenages de pierre, flèches d'or vers le panier
+    cog(c, 0.0, 62.0, -0.33, 2.15, 14, 0.35, 0.0, 0.1, lin("#e9b64f"), lin("#f4e6c8"))
+    cog(c, -7.3, 64.3, 0.95, 1.35, 10, 0.34, math.radians(74), 0.35, IVORY_DIM, CORAL_DIM)
+    cog(c, -6.5, 66.0, 0.0, 0.85, 8, 0.3, 0.06, 0.6, IVORY, lin("#7f6aa8"))
+    cog(c, 10.0, 68.9, 0.7, 1.0, 9, 0.3, math.radians(68), -0.7, IVORY_DIM, lin("#3f9c98"))
+    solid(-7.3, 64.4, 0, 1.1, 2.2)
+    solid(-6.5, 66.0, 0, 0.8, 0.6)
+    for k, (ax, ay) in enumerate(((4.95, 72.4), (4.55, 73.15), (4.2, 73.9))):
+        d = math.atan2(P.BASKET[1] - ay, P.BASKET[0] - ax)
+        q = lambda u, v: (ax + math.cos(d) * u - math.sin(d) * v, ay + math.sin(d) * u + math.cos(d) * v, 0.022)
+        put(c, DECOR, [q(0.26, 0), q(-0.12, 0.42), q(-0.34, 0.42), q(0.02, 0), q(-0.34, -0.42), q(-0.12, -0.42)], [(0, 1, 2, 3), (0, 3, 4, 5)], GOLD, jitter=0.0)
+    meadow("Z3_Plantes", [(-5.6, 60.0, 1.3, 20), (9.5, 62.8, 1.0, 14), (-9.4, 71.2, 0.9, 12), (5.4, 58.6, 1.1, 14)], 0, 44, poly)
     # portique de la roue, ancré sur la falaise du pré
     for sg in (-1, 1):
         lathe(c, sg * 6.6, 81.6, 6.95, [(1.25, 0), (1.1, 0.55), (0.8, 0.6)], 8, IVORY)
