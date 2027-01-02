@@ -64,6 +64,8 @@ namespace Chameleo.Tests
                 if (!Physics.Raycast(c.Feet + Vector3.up * 0.5f, Vector3.down, 3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) bad.Add($"palier {dir.CurrentIndex + 1} : {c.Id} est reposé au-dessus du vide en {c.Feet:0.0}");
                 back.Add((c, Time.time, dir.CurrentIndex));
             }
+            // map 2, palier 7 : le jeu repose exprès sur un rocher du fleuve, solide mais absent du chemin des bots ; seuls ces rochers-là sont admis
+            bool OnFishRock(int stage, ChameleonCharacter c) => dir.zones[stage] is Chameleo.Level02.Palier7Poissons p && p.rocks.Any(r => r.IsOn(c));
             GameEvents.CharacterRespawned += Returned;
             int zone = -1, asked = 0, returns = 0;
             float since = 0f;
@@ -88,7 +90,7 @@ namespace Chameleo.Tests
                     if (c.IsRespawning && c.LastFallReason != "essai") again.Add($"palier {stage + 1} : {c.Id} {c.LastFallReason} en {c.FallSpot:0.0}");
                     if (c.IsRespawning || c.State != CharacterState.Normal) continue;         // déjà reparti (langue, courant, nouvelle chute)
                     if (!Physics.Raycast(c.Feet + Vector3.up * 0.5f, Vector3.down, 3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) bad.Add($"palier {stage + 1} : {c.Id} revient au-dessus du vide en {c.Feet:0.0}");
-                    else if (!NavMesh.SamplePosition(c.Feet, out _, 2f, NavMesh.AllAreas)) bad.Add($"palier {stage + 1} : {c.Id} revient hors du chemin en {c.Feet:0.0}");
+                    else if (!OnFishRock(stage, c) && !NavMesh.SamplePosition(c.Feet, out _, 2f, NavMesh.AllAreas)) bad.Add($"palier {stage + 1} : {c.Id} revient hors du chemin en {c.Feet:0.0}");
                 }
                 yield return null;
             }

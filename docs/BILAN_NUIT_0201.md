@@ -52,3 +52,7 @@ Aucune n'a été prise à sa place.
 4. **Rais de lumière de la map 1** : les garder, les adoucir ou les enlever.
 
 À faire aussi : fermer puis rouvrir MSI Center, ou redémarrer le PC.
+
+## Reprise du 2 janvier, à partir de 10 h 06
+
+- **Chutes, maps 1, 2 et 3 : réussies** (chacun tombe à chaque palier, la map se termine, personne ne retombe aussitôt). Au palier 7 de la map 2, le jeu reposait bien Caléa sur un rocher du fleuve ; c’est le test qui ne connaissait pas ces rochers. Test corrigé pour eux seuls, rejoué avec succès.
