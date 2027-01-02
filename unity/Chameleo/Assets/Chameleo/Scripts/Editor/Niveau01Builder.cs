@@ -191,10 +191,10 @@ namespace Chameleo.EditorTools
                 if (kv.Key == "M_Brume_Rayon")
                 {
                     var c = m.GetColor("_BaseColor");
-                    c.a = 0.045f;                                                    // vus du dessus, les rais restent un voile, pas des colonnes
+                    c.a = 0.0225f;                                                   // adoucis de moitié (choix de Radouan, 02/01/2027) ; vus du dessus, les rais restent un voile, pas des colonnes
                     m.SetColor("_BaseColor", c);
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", new Color(1f, 0.92f, 0.72f) * 0.12f);
+                    m.SetColor("_EmissionColor", new Color(1f, 0.92f, 0.72f) * 0.06f);
                     m.SetFloat("_Smoothness", 0f);
                 }
                 else if (kv.Key == "M_Brume_Vallee")
