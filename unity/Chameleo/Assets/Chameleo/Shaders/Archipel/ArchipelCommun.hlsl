@@ -61,6 +61,21 @@ half ArcEclair(float3 ws, float reach)
     return _ArchipelEclair.w * exp(-dot(d, d) / (reach * reach));
 }
 
+/// Une grande pièce ne cache jamais les joueurs : elle s'efface en pointillé entre la caméra et chacun d'eux.
+void ArcDecoupe(float3 ws, float2 pixel)
+{
+    float hide = 0;
+    for (int k = 0; k < 4; k++)
+    {
+        if (_ArchipelPas[k].y < -500) continue;
+        float3 a = _ArchipelPas[k].xyz + float3(0, 0.8, 0) - _WorldSpaceCameraPos, p = ws - _WorldSpaceCameraPos;
+        float far = length(a), along = dot(p, a) / far;
+        float off = length(p - a * (along / far));
+        hide = max(hide, saturate((2.3 - off) / 0.9) * saturate(far - 0.8 - along));
+    }
+    clip(1 - hide * 0.94 - frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715)))));
+}
+
 /// Ombre douce sous chaque caméléon : il se détache du sol même vu en gris.
 half ArcAncrage(float3 ws, half up)
 {

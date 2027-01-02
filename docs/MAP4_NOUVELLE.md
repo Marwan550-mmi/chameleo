@@ -102,6 +102,7 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 - **2 h 05** : orage refait (tours en chou-fleur, enclume, lueurs internes, pluie au loin), herbe plus jaune, ombre sous chaque caméléon, disque entier à l'étape 2 (planche 07).
 - Mes notes sur 10 : arrivée 9 ; étape 1 : 8,5 ; 2 : 8,5 ; 3 : 8,5 ; 4 : 8,5 ; 5 : 8,5 ; vol 9 ; finale 9.
 - **2 h 26** : étape 3 en atelier (planche 08). Éclairs adoucis : une seule lueur, au plus une par seconde, plus aucun clignotement (yeux des jeunes enfants). Reprise directe à une étape lointaine : l'orage est déjà à sa place.
+- **2 h 33** : fête de fin d'étape (ronde de vent, courte danse), grande roue qui s'efface devant les joueurs, plafond du vol abaissé sous la jauge. Écrit et compilé ; la scène reste à reconstruire, puis à photographier. Essais arrêtés par manque de mémoire du PC.
 
 ### Ce qui reste
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.

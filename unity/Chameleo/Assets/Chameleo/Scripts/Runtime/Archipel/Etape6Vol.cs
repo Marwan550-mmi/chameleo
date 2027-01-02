@@ -30,7 +30,7 @@ namespace Chameleo.Archipel
         public Material signMaterial;
 
         public const int Waves = 7, WallWave = 4;
-        const float Ahead = 62f, Speed = 15f, WaveGap = 5.2f, TakeOff = 2.6f, Hang = 1.75f, HalfWide = 7.5f, Low = -2.8f, High = 2.8f, Steer = 7.5f, Catch = 2.1f,
+        const float Ahead = 62f, Speed = 15f, WaveGap = 5.2f, TakeOff = 2.6f, Hang = 1.75f, HalfWide = 7f, Low = -2.8f, High = 2f, Steer = 7.5f, Catch = 2.1f,
                     WallHold = 7f, LandTime = 3.4f, FromZ = 152f, ToZ = 188f, FromY = 15f, ToY = 24f;
 
         public bool Flying { get; private set; }
@@ -187,7 +187,7 @@ namespace Chameleo.Archipel
                 float x = lanes[pick];
                 lanes.RemoveAt(pick);
                 var r = Free((CharacterId)i);
-                r.offset = new Vector3(x + UnityEngine.Random.Range(-0.5f, 0.5f), UnityEngine.Random.Range(Low * 0.6f, High * 0.7f), 0f);
+                r.offset = new Vector3(x + UnityEngine.Random.Range(-0.5f, 0.5f), UnityEngine.Random.Range(Low * 0.6f, High * 0.95f), 0f);
                 r.z = Ahead + 2.5f * i;
                 r.live = true;
                 r.taken = false;

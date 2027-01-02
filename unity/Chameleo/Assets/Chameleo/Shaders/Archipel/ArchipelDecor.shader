@@ -34,6 +34,7 @@ Shader "Chameleo/Archipel/Decor"
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma shader_feature_local_fragment _DECOUPE
             #pragma multi_compile_instancing
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half3 color : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Varyings Vert(Attributes v)
@@ -49,6 +50,9 @@ Shader "Chameleo/Archipel/Decor"
             }
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
+                #if defined(_DECOUPE)
+                ArcDecoupe(i.positionWS, i.positionCS.xy);
+                #endif
                 half3 base = i.color * _BaseColor.rgb;
                 half3 n = normalize(i.normalWS) * (front ? 1 : -1);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));

@@ -67,6 +67,24 @@ namespace Chameleo.EditorTools
                 }
         }
 
+        /// <summary>Les pièces hautes près du chemin s'effacent devant les joueurs (voir ArcDecoupe).</summary>
+        static void SeeThrough(params string[] names)
+        {
+            var twin = new Dictionary<Material, Material>();
+            foreach (string name in names)
+                foreach (var r in U(name).GetComponentsInChildren<MeshRenderer>(true))
+                    r.sharedMaterials = r.sharedMaterials.Select(m =>
+                    {
+                        if (!m || m.shader.name != "Chameleo/Archipel/Decor") return m;
+                        if (twin.TryGetValue(m, out var t)) return t;
+                        t = Fresh(m.name + "_Decoupe", "Chameleo/Archipel/Decor");
+                        t.CopyPropertiesFromMaterial(m);
+                        t.EnableKeyword("_DECOUPE");
+                        EditorUtility.SetDirty(t);
+                        return twin[m] = t;
+                    }).ToArray();
+        }
+
         static Material RibbonMaterial()
         {
             var m = Fresh("M_Archipel_Ruban", "Chameleo/Archipel/Ruban");

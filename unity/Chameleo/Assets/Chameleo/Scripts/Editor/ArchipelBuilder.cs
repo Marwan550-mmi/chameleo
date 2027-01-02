@@ -53,9 +53,11 @@ namespace Chameleo.EditorTools
             AddAmbience(rig, AmbientParticles.Preset.Pollen);
             var finale = Oeil();
             var zones = new List<PuzzleZone> { Souffle(), Penchee(), Contrepoids(), Moutons(), Phares(), Vol(), finale };
+            foreach (var z in zones.OfType<EtapeCiel>()) z.round = Ribbon("Ronde_De_Fete", z.transform);
             Voids();
             Birds();
             HideLeftovers();
+            SeeThrough("INT_Roue", "INT_Portique", "INT_Voute");
             var director = new GameObject("LevelDirector").AddComponent<LevelDirector>();
             director.levelTitle = "L'archipel des vents";
             director.nextScene = "Accueil";

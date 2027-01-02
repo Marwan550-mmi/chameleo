@@ -95,6 +95,7 @@ namespace Chameleo.Tests
                 yield return null;
             }
             Time.timeScale = 1f;
+            if (photos != null && zone.IsComplete && index < 6) { yield return TestKit.Wait(1.3f); Photo(photos + "_fete"); yield return TestKit.Wait(0.8f); Photo(photos + "_fete2"); }
             GameEvents.CharacterFell -= Fell;
             Debug.Log($"ARCHIPEL ÉTAPE {index + 1} ({zone.title}) : {(zone.IsComplete ? "réussie" : "ÉCHEC")} en {Time.time - start:0} s — chutes {falls.Count} [{string.Join(" ; ", falls)}] — hors image {hidden:0.0} s — {Status}");
             Assert.IsTrue(zone.IsComplete, $"étape {index + 1} « {zone.title} » non terminée par les bots : {Status}");
@@ -127,8 +128,10 @@ namespace Chameleo.Tests
                 yield return null;
             }
             Time.timeScale = 1f;
-            yield return TestKit.Wait(1.5f);
+            yield return TestKit.Wait(5f);
             TestKit.Photo("../Archipel/f_victoire");
+            yield return null;
+            Photo("f_fin");
             Debug.Log($"ARCHIPEL FINALE : {(dir.LevelFinished ? "victoire" : "ÉCHEC")} en {Time.time - start:0} s, {n} photos");
             Assert.IsTrue(dir.LevelFinished, "écran de victoire");
         }

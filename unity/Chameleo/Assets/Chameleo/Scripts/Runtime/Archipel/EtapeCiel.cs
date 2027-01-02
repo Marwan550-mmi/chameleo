@@ -13,6 +13,7 @@ namespace Chameleo.Archipel
     public abstract class EtapeCiel : PuzzleZone, IStateOwner
     {
         protected static readonly Color Wind = new Color(1f, 0.93f, 0.72f);
+        [Tooltip("Ronde de vent qui entoure l'équipe quand l'étape est réussie")] public RubanDeVent round;
         readonly HashSet<ChameleonCharacter> flying = new HashSet<ChameleonCharacter>();
 
         public bool IsFlying(ChameleonCharacter c) => flying.Contains(c);
@@ -64,15 +65,54 @@ namespace Chameleo.Archipel
             StartCoroutine(Cheer());
         }
 
-        /// <summary>Petite fête : le vent se lève autour de l'équipe, chacun fait éclater sa couleur.</summary>
+        /// <summary>Petite fête : une ronde de vent monte autour de l'équipe, chacun fait éclater sa couleur et danse s'il est à l'arrêt.</summary>
         IEnumerator Cheer()
         {
-            foreach (var c in ChameleonCharacter.All)
+            if (ObjectiveTracker.Muted) yield break;                                // étape sautée (reprise) : pas de fête
+            Vector3 mid = Vector3.zero;
+            int n = 0;
+            foreach (var c in ChameleonCharacter.All) if (c && !c.IsRespawning) { mid += c.Feet; n++; }
+            if (n == 0) yield break;
+            mid /= n;
+            float reach = 2.2f;
+            foreach (var c in ChameleonCharacter.All) if (c && !c.IsRespawning) reach = Mathf.Max(reach, Cue.Flat(c.Feet, mid) + 1.3f);
+            if (round && reach < 7f)                                                // équipe trop éparpillée : les confettis suffisent
+            {
+                var path = new Vector3[40];
+                for (int k = 0; k < path.Length; k++)
+                {
+                    float t = k / (path.Length - 1f), a = t * 10.5f;
+                    path[k] = mid + new Vector3(Mathf.Cos(a) * reach, 0.1f + 3.4f * t, Mathf.Sin(a) * reach * 0.8f) * (1f - 0.12f * t);
+                }
+                round.width = 0.34f;
+                round.unroll = 1.3f;
+                round.Trace(path);
+                round.Shown = true;
+            }
+            foreach (var c in new List<ChameleonCharacter>(ChameleonCharacter.All))
             {
                 if (!c || c.IsRespawning) continue;
                 FxFactory.Burst(FxKind.Confetti, c.Center + Vector3.up * 0.6f, c.Definition.color, 0.8f);
                 FxFactory.Pulse(c.Feet + Vector3.up * 0.05f, 2.4f, c.Definition.color);
+                if (Still(c)) StartCoroutine(Dance(c));
                 yield return new WaitForSeconds(0.12f);
+            }
+            FxFactory.Burst(FxKind.Leaves, mid + Vector3.up * 1.5f, new Color(1f, 0.62f, 0.3f), 1.8f);
+            yield return new WaitForSeconds(1.9f);
+            if (round) round.Shown = false;
+        }
+
+        static bool Still(ChameleonCharacter c) => c.State == CharacterState.Normal && c.Motor.IsGrounded && c.Motor.HorizontalVelocity.magnitude < 0.4f;
+
+        /// <summary>Danse courte, arrêtée net dès qu'il repart : il ne glisse jamais en dansant.</summary>
+        static IEnumerator Dance(ChameleonCharacter c)
+        {
+            float end = Time.time + 1.8f;
+            c.Visual.PlayVictory(1.8f);
+            while (c && Time.time < end)
+            {
+                if (!Still(c)) { c.Visual.PlayVictory(0f); yield break; }
+                yield return null;
             }
         }
 
