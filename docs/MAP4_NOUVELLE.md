@@ -104,6 +104,26 @@ Trois plans dans chaque image : l'île où l'on joue, les îles voisines, la mer
 - **2 h 26** : étape 3 en atelier (planche 08). Éclairs adoucis : une seule lueur, au plus une par seconde, plus aucun clignotement (yeux des jeunes enfants). Reprise directe à une étape lointaine : l'orage est déjà à sa place.
 - **2 h 33** : fête de fin d'étape (ronde de vent, courte danse), grande roue qui s'efface devant les joueurs, plafond du vol abaissé sous la jauge. Écrit et compilé ; la scène reste à reconstruire, puis à photographier. Essais arrêtés par manque de mémoire du PC.
 - **2 h 58** : une vue 1920 × 1080 par étape, plus la finale et l'archipel entier (`vue_*.jpg`), prises dans Unity entre 1 h 50 et 2 h 24. Elles ne montrent pas encore la fête de fin d'étape. Le PC manque toujours de mémoire : essais en pause.
+- **3 h 05** : poids et relecture, sans Unity (voir plus bas). Compilé, pas encore joué.
+
+### Poids
+| | Triangles affichés par image | Lots d'affichage |
+|---|---|---|
+| Maps 1 à 3, mesures des derniers jours | 430 000 à 640 000 | 1 000 à 1 600 |
+| Archipel, 2 h 12 | 550 000 à 620 000 | 170 à 310 |
+
+Toutes ces mesures sont prises dans Unity : aucune dans un navigateur ni sur un téléphone.
+
+Les dix objets les plus lourds du fichier Blender (202 000 triangles en tout) : les trois fronts d'orage (38 900, 35 000, 31 500), les plantes des îles 4, 6, 1 et 3 (8 900, 8 100, 6 300, 5 200), la mer de nuages (4 600), les plantes de l'île 5 (3 700), l'île 6 (2 300).
+
+- **Allègement prêt** : l'orage passe de 105 000 à 63 000 triangles (40 % de moins). On retire seulement le dos des nuages et ce qui est enfoui. Comparé dans Blender depuis huit points de vue : aucune différence visible. Il sera pris en compte à la prochaine construction de la scène.
+- Dessous des îles et herbe : laissés tels quels, le gain serait petit à côté de l'orage.
+
+### Relecture du code de l'archipel
+- Aucun objet créé en boucle sans être rendu : les anneaux sont réutilisés, le mur d'orage et les nuages du vol sont détruits.
+- Corrigé : le vol créait une liste neuve à chaque image.
+- Joueur qui revient : il reprend le même caméléon, aucun état à rattraper.
+- Trou trouvé dans les essais : aucune chute provoquée au ponton, en plein vol ni dans la finale. L'essai couvre maintenant les sept étapes ; les deux dernières restent à jouer.
 
 ### Ce qui reste
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.

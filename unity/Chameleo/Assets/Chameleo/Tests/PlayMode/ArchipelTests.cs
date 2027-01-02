@@ -227,9 +227,9 @@ namespace Chameleo.Tests
 
         /// <summary>À chaque étape, l'un tombe au pire moment : il reprend sur l'île en cours et l'étape se termine quand même.</summary>
         [UnityTest]
-        public IEnumerator Une_chute_ne_bloque_jamais([Values(0, 1, 2, 3, 4)] int etape)
+        public IEnumerator Une_chute_ne_bloque_jamais([Values(0, 1, 2, 3, 4, 5, 6)] int etape)
         {
-            float next = Time.time + 9f;
+            float next = Time.time + (etape >= 5 ? 1f : 9f);                                // étape 6 : une première chute avant l'envol, les suivantes en plein vol
             int who = 0;
             yield return Play(etape, 320f, null, z =>
             {

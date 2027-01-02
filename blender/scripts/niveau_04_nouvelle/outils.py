@@ -43,8 +43,9 @@ def n3(x, y, z=0.0, seed=0.0):
     return noise.noise(Vector((x + seed * 17.3, y + seed * 5.1, z + seed * 9.7)))
 
 
-def put(chunk, mat, verts, faces, color, wind=0.0, jitter=0.05, seed=1.0):
-    """`color` : une couleur, ou une fonction (centre, normale) -> couleur. `jitter` : petite variation d'une facette à l'autre."""
+def put(chunk, mat, verts, faces, color, wind=0.0, jitter=0.05, seed=1.0, keep=None):
+    """`color` : une couleur, ou une fonction (centre, normale) -> couleur. `jitter` : petite variation d'une facette à l'autre.
+    `keep` : facettes gardées (les autres ne se voient jamais) ; la couleur des gardées ne change pas."""
     v = np.asarray(verts, dtype=float).reshape(-1, 3)
     faces = [tuple(int(i) for i in f) for f in faces]
     rng = rnd(seed + len(faces) * 0.13)
@@ -59,6 +60,13 @@ def put(chunk, mat, verts, faces, color, wind=0.0, jitter=0.05, seed=1.0):
             c = color
         cols.append(np.asarray(c, dtype=float) * (1 + rng.uniform(-jitter, jitter)))
     w = np.full(len(v), float(wind)) if np.isscalar(wind) else np.asarray(wind, dtype=float)
+    if keep is not None:
+        faces, cols = [f for f, k in zip(faces, keep) if k], [c for c, k in zip(cols, keep) if k]
+        if not faces:
+            return
+        used = sorted({i for f in faces for i in f})
+        new = {i: k for k, i in enumerate(used)}
+        v, w, faces = v[used], w[used], [tuple(new[i] for i in f) for f in faces]
     SINK.setdefault((chunk, mat), []).append((v, faces, np.asarray(cols).reshape(-1, 3), w))
 
 

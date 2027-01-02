@@ -45,6 +45,7 @@ namespace Chameleo.Archipel
 
         readonly Dictionary<ChameleonCharacter, Vector3> at = new Dictionary<ChameleonCharacter, Vector3>();
         readonly Dictionary<ChameleonCharacter, Vector3> speed = new Dictionary<ChameleonCharacter, Vector3>();
+        readonly List<ChameleonCharacter> crew = new List<ChameleonCharacter>(4);
         readonly List<Ronde> rings = new List<Ronde>();
         readonly List<(Transform t, Vector3 offset, float size, float pace)> clouds = new List<(Transform, Vector3, float, float)>();
         Transform wall;
@@ -148,7 +149,9 @@ namespace Chameleo.Archipel
             float dt = Time.deltaTime;
             if (!WallUp) flown += dt;
             Vector3 home = Base(Progress);
-            foreach (var c in new List<ChameleonCharacter>(ChameleonCharacter.All))
+            crew.Clear();
+            crew.AddRange(ChameleonCharacter.All);                                            // copie réutilisée : rien de jeté à chaque image
+            foreach (var c in crew)
             {
                 if (!c) continue;
                 if (c.State != CharacterState.Scripted || c.StateOwner != (object)this) c.ForceState(CharacterState.Scripted, this);      // arrivé ou revenu en plein vol

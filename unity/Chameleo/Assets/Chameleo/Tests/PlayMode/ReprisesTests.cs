@@ -57,7 +57,13 @@ namespace Chameleo.Tests
             var log = new StringBuilder();
             var bad = new List<string>();
             var back = new List<(ChameleonCharacter c, float at, int stage)>();
-            void Returned(ChameleonCharacter c) => back.Add((c, Time.time, dir.CurrentIndex));
+            var again = new List<string>();
+            void Returned(ChameleonCharacter c)
+            {
+                // preuve côté jeu : du sol sous le point de retour lui-même, à l'instant où il y est reposé (aucune tolérance, même s'il saute ensuite)
+                if (!Physics.Raycast(c.Feet + Vector3.up * 0.5f, Vector3.down, 3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) bad.Add($"palier {dir.CurrentIndex + 1} : {c.Id} est reposé au-dessus du vide en {c.Feet:0.0}");
+                back.Add((c, Time.time, dir.CurrentIndex));
+            }
             GameEvents.CharacterRespawned += Returned;
             int zone = -1, asked = 0, returns = 0;
             float since = 0f;
@@ -79,6 +85,7 @@ namespace Chameleo.Tests
                     if (!c.IsRespawning && c.State == CharacterState.Normal && !c.Motor.IsGrounded && Time.time - at < 3f) continue;      // déjà reparti d'un saut vers le rocher suivant : on juge à l'atterrissage
                     back.RemoveAt(i);
                     returns++;
+                    if (c.IsRespawning && c.LastFallReason != "essai") again.Add($"palier {stage + 1} : {c.Id} {c.LastFallReason} en {c.FallSpot:0.0}");
                     if (c.IsRespawning || c.State != CharacterState.Normal) continue;         // déjà reparti (langue, courant, nouvelle chute)
                     if (!Physics.Raycast(c.Feet + Vector3.up * 0.5f, Vector3.down, 3f, Layers.SolidMask, QueryTriggerInteraction.Ignore)) bad.Add($"palier {stage + 1} : {c.Id} revient au-dessus du vide en {c.Feet:0.0}");
                     else if (!NavMesh.SamplePosition(c.Feet, out _, 2f, NavMesh.AllAreas)) bad.Add($"palier {stage + 1} : {c.Id} revient hors du chemin en {c.Feet:0.0}");
@@ -87,7 +94,7 @@ namespace Chameleo.Tests
             }
             Time.timeScale = 1f;
             GameEvents.CharacterRespawned -= Returned;
-            Debug.Log($"REPRISE_CHUTES {scene} : {(dir.LevelFinished ? "terminée" : $"BLOQUÉE au palier {zone + 1}")}, {returns} retours, {dir.Falls} chutes ;{log}\n{string.Join("\n", bad)}");
+            Debug.Log($"REPRISE_CHUTES {scene} : {(dir.LevelFinished ? "terminée" : $"BLOQUÉE au palier {zone + 1}")}, {returns} retours, {dir.Falls} chutes ;{log}\nretombés aussitôt : {(again.Count == 0 ? "aucun" : string.Join(" ; ", again))}\n{string.Join("\n", bad)}");
             Assert.IsTrue(dir.LevelFinished, $"palier {zone + 1} : {Team()}");
             Assert.Greater(returns, dir.zones.Length);
             Assert.LessOrEqual(dir.Falls, 4 * (dir.zones.Length - 1) + 1, "chacun retombe rarement après être revenu");

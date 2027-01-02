@@ -376,8 +376,9 @@ def puff(chunk, center, r, seed, lit=None, dim=None, mat=NUAGE, count=5, squash=
         put(chunk, mat, v + c, faces, paint, 0.15, 0.03, seed + i)
 
 
-def cumulus(chunk, center, r, tall, seed, lit, dim, buds=15, anvil=False, mat=ORAGE):
-    """Tour d'orage : un corps massif au dessous plat, couvert de boursouflures de toutes tailles, petites en haut ; sommet en enclume si on veut."""
+def cumulus(blobs, center, r, tall, seed, lit, dim, buds=15, anvil=False):
+    """Tour d'orage : un corps massif au dessous plat, couvert de boursouflures de toutes tailles, petites en haut ; sommet en enclume si on veut.
+    Les boules s'ajoutent à `blobs` ; `settle` les pose sans ce qui ne se voit jamais."""
     rng = rnd(seed + 0.13)
     cx, cy, cz = center
     tint = lambda p, nn: mix(dim, lit, max(0.0, min(1.0, 0.12 + 0.46 * nn[2] + 0.5 * max(0.0, (p[2] - cz) / tall) - 0.16 * nn[0])))
@@ -386,7 +387,7 @@ def cumulus(chunk, center, r, tall, seed, lit, dim, buds=15, anvil=False, mat=OR
         dirs, faces = ico(detail)
         v = dirs * np.array([1 + 0.09 * n3(*(d * 1.7), sd) for d in dirs])[:, None] * np.array([rx, ry, rz])
         v[:, 2] = np.where(v[:, 2] < 0, v[:, 2] * flat, v[:, 2])
-        put(chunk, mat, v + np.array(c), faces, tint, 0.15, 0.02, sd)
+        blobs.append((np.array(c, dtype=float), np.array([rx, ry, rz]), flat, v + np.array(c), faces, tint, sd))
     width = lambda t: (1.0 - 0.42 * t) * (0.9 + 0.1 * math.cos(t * 9 + seed))
     blob((cx, cy, cz), r, r * 0.8, tall * 0.94, 0.16, 3, seed)
     for k in range(buds):                                              # en spirale autour du corps, tourné vers nous ; de la grosse épaule au petit bouton
@@ -404,6 +405,27 @@ def cumulus(chunk, center, r, tall, seed, lit, dim, buds=15, anvil=False, mat=OR
             u = (k - 2.5) / 2.5
             q = r * (0.95 - 0.3 * abs(u)) * rng.uniform(0.85, 1.1)
             blob((cx + u * r * 1.35 + r * 0.2, cy + rng.uniform(-0.2, 0.2) * r, cz + tall * rng.uniform(0.88, 0.95)), q, q * 0.8, q * 0.42, 0.5, 3, seed + 70 + k)
+
+
+def settle(chunk, blobs, eyes, mat=ORAGE):
+    """Pose les boules d'un front en retirant les facettes enfouies dans une autre boule ou tournées à l'opposé de toutes les caméras `eyes`.
+    On garde une couronne de facettes autour des visibles : lissage et couleurs de ce qui se voit restent identiques."""
+    eyes = np.asarray(eyes, dtype=float)
+    for k, (c, radii, flat, v, faces, tint, sd) in enumerate(blobs):
+        f = np.asarray(faces)
+        a, b, d = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+        mid, nn = (a + b + d) / 3, np.cross(b - a, d - a)
+        seen = ((nn[:, None, :] * (eyes[None] - mid[:, None, :])).sum(2) > 0).any(1)
+        corners = np.stack([a, b, d])
+        for j, (c2, r2, flat2, *_) in enumerate(blobs):
+            if j == k or np.linalg.norm(c2 - c) > radii.max() + r2.max():
+                continue
+            q = corners - c2
+            q = q / np.where(np.stack([q[..., 0] * 0, q[..., 1] * 0, q[..., 2]], -1) < 0, r2 * np.array([1, 1, flat2]), r2)
+            seen &= ~((q ** 2).sum(-1) < 0.88 ** 2).all(0)              # les trois coins bien enfouis
+        near = np.zeros(len(v), dtype=bool)
+        near[f[seen].ravel()] = True
+        put(chunk, mat, v, faces, tint, 0.15, 0.02, sd, keep=near[f].any(1))
 
 
 def kite(chunk, hub, size, color, seed=1.0):

@@ -271,19 +271,24 @@ def stage7():
         put(n, LUEUR, q, [(0, 1, 2), (0, 2, 1)], CREAM if j % 2 else GOLD)
 
 
+# d'où l'on peut voir l'orage, dans son repère : toujours de devant, de 45 m à très loin, d'un bord à l'autre de l'archipel
+EYES = [(x, y, z) for x in (-90, -45, 0, 45, 90) for y in (-45, -110, -260) for z in (-10, 15, 70)]
+
+
 def storm():
     """L'orage : un front sombre, bas vers le couchant, puis de grandes tours inégales ; Unity le fait reculer et, à la fin, le dissipe."""
     rng = rnd(77)
     lit, dim, deep = lin("#74589f"), lin("#33235f"), lin("#171038")
     heights = ((13, 18, 15, 24, 19, 26, 18, 22), (17, 17, 32, 30, 42, 34, 27, 34), (18, 25, 38, 58, 46, 66, 52, 40))
     for k in range(3):
-        n = piece(f"INT_Orage_{k + 1}", (0, 0, P.SEA))
+        n, blobs = piece(f"INT_Orage_{k + 1}", (0, 0, P.SEA)), []
         for i in range(8):
             tall = heights[k][i] * rng.uniform(0.92, 1.1)
             r = (17 + 0.2 * tall) * rng.uniform(0.8, 1.25)
             x = -126 + 36 * i + rng.uniform(-9, 9)
             y = 17 * k + rng.uniform(-6, 6) + 0.0016 * x * x
-            cumulus(n, (x, y, P.SEA + 2 + 2 * k), r, tall, 300 + 20 * k + i, mix(lit, dim, 0.26 * k), mix(dim, deep, 0.3 + 0.25 * k), (13, 15, 17)[k], tall > 55)
+            cumulus(blobs, (x, y, P.SEA + 2 + 2 * k), r, tall, 300 + 20 * k + i, mix(lit, dim, 0.26 * k), mix(dim, deep, 0.3 + 0.25 * k), (13, 15, 17)[k], tall > 55)
+        settle(n, blobs, EYES)
 
 
 def build_all():

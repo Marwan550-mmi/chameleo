@@ -1266,3 +1266,18 @@ Aucun fichier de la map 4 n'est modifié ; ses 24 tests passent.
 | `CaleaTutor`, `PuzzleZone.ArrivalHint` | consigne d'arrivée, vide par défaut | aucun tant que tu ne l'utilises pas |
 | `Data/Calea.asset` | portée 9 m, durée 6 s | oui, voir la note du 31/12 |
 | `QualiteImage`, `ShaderWarmup` | image qui s'allège si le jeu ralentit, effets préparés | à vérifier dans un build |
+
+## 02/01/2027, 3 h — Deux points à vérifier sur les maps 1 et 2 (lecture du code, aucun essai lancé : le PC manque de mémoire)
+
+### Map 1, palier 4 : panneau « Camoufle-toi » dégagé 60 % du palier, plus de 60 % exigé
+- Ce n'est pas nouveau : 56 % et 60 % avaient déjà été mesurés le 01/01.
+- Cause : le panneau reste caché environ 6 s à chaque partie. Il se replie quand un caméléon passe derrière lui (16 à 26 % du palier), puis il sort de l'image quand l'équipe avance (11 à 16 %). Quand l'équipe passe plus vite, ces 6 s pèsent davantage.
+- Relevés depuis le 31/12 : les 3 parties courtes (72 mesures) donnent 56 à 60 %, les 9 parties plus longues (79 à 84 mesures) 65 à 71 %. Pourquoi certaines parties vont plus vite : pas encore expliqué.
+- **Proposition pour Radouan, pas appliquée** (la map 1 est finie) : dans `TrailSign`, ne replier le panneau que si le caméléon est vraiment derrière (marge de 28 à 14 px) et le redéplier plus vite (0,25 à 0,1 s). Le seuil du test ne bouge pas.
+
+### Map 2, palier 7 : « revient au-dessus du vide »
+- Dans le jeu, le retour se fait sur le rocher d'avant (`Palier7Poissons.TryResume`, à 5 cm au-dessus du rocher) ou à la rive. L'ancien test jugeait 0,6 s plus tard : le caméléon pouvait déjà être en plein saut vers le rocher suivant.
+- Ma première correction du test avait un trou : un vrai retour au-dessus du vide, suivi d'une nouvelle chute, pouvait passer inaperçu.
+- Le test contrôle maintenant le sol sous le point de retour, à l'instant exact où le caméléon est reposé, sans tolérance. Il note aussi ceux qui retombent aussitôt.
+- **Ce qui prouvera que l'erreur venait du test** : aucun « est reposé au-dessus du vide » sur les trois maps. S'il y en a un seul, l'erreur est dans le jeu.
+- Compilé, pas encore joué.
