@@ -132,6 +132,7 @@ Total du décor et des pièces animées : 154 200 triangles, contre 194 600 avan
 - **Le vent se voit** : douze attaches de rubans et des herbes-plumeaux, tous couchés du même côté. Avec les histoires et quatre lanternes de plus : 2 300 triangles.
 - **Lanternes de veille** : braise quand l'orage est loin, pleine flamme quand il approche, l'une après l'autre, sans clignoter. Vif à l'arrivée près de l'orage, calme au pré, tout s'allume au plateau des Phares. Aucune lumière de plus à calculer.
 - Vues : `blender_vie_des_iles.jpg`, `blender_avant_apres.jpg` (à gauche avant, à droite après). Le shader des lanternes n'a pas encore été compilé par Unity.
+- **Arrivée** : vue large sur l'archipel (1,6 s), descente tout près des quatre (3,6 s), gros plan (1,5 s), puis recul à la place de jeu (1,8 s). Les caméléons passent de 5 à 20 % de la hauteur de l'image, puis 12 % si la caméra est à son recul le plus court. Dès qu'un joueur bouge, la caméra va droit à sa place. Contrôle dans Blender : 171 instants, rien ne passe devant eux. Les vues (`blender_arrivee.jpg`) ne montrent pas les portraits du bas de l'écran : à vérifier dans Unity.
 
 ### Ce qui reste
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.
