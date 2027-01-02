@@ -20,7 +20,7 @@ namespace Chameleo
         public Color color = new Color(0.25f, 0.55f, 0.95f);
         [Tooltip("Agrandit la planchette et son texte (1 : taille d'origine), pour qu'il se lise depuis le canapé")] [Min(0.5f)] public float size = 1f;
         [Tooltip("La planchette se replie sur son poteau tant qu'un caméléon passe derrière elle à l'écran")] public bool stepsAside;
-        const float Margin = 28f, ComeBack = 0.25f, FoldSpeed = 11f, Folded = 0.02f;   // px à 1080p, s, par s, part de la taille
+        const float Margin = 14f, ComeBack = 0.1f, FoldSpeed = 11f, Folded = 0.02f;   // px à 1080p, s, par s, part de la taille
         static readonly List<TrailSign> Standing = new List<TrailSign>();
         bool built;
         Transform board;

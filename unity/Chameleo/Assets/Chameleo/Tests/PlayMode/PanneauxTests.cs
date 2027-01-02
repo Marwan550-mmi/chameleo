@@ -134,9 +134,17 @@ namespace Chameleo.Tests
             int whole = 0, all = 0, early = 0, before = 0, covered = 0, away = 0, shut = 0;
             bool shot = false;
             float start = Time.time, next = 0f, arrived = 0f;
+            bool wasShut = false;                                            // chaque image : combien de replis, et combien de clignotements (redéplié moins d'une demi-seconde)
+            int folds = 0, blinks = 0;
+            float opened = -10f;
+            float fullSize = board.GetComponentInParent<TrailSign>().size;
             while (dir.CurrentIndex <= at.zone && Time.time - start < 90f)
             {
                 yield return null;
+                bool isShut = board.localScale.x < 0.5f * fullSize;
+                if (isShut && !wasShut) { folds++; if (Time.time - opened < 0.5f) blinks++; }
+                if (!isShut && wasShut) opened = Time.time;
+                wasShut = isShut;
                 if (Time.time < next) continue;
                 next = Time.time + 0.25f;
                 var area = Area(Camera.main, board);
@@ -154,6 +162,7 @@ namespace Chameleo.Tests
                 if (!shot && Time.time - arrived > 5f) { shot = true; TestKit.Photo($"{at.scene.Substring(0, 8)}_palier{at.zone + 1}_panneau_en_jeu"); }
             }
             Debug.Log($"PANNEAU {at.scene} palier {at.zone + 1} : dégagé {100 * whole / Mathf.Max(1, all)} % du temps, lu {100 * early / Mathf.Max(1, before)} % du palier d'avant, devant un caméléon {covered} fois sur {all + before} ; pendant le palier, replié {100 * shut / Mathf.Max(1, all)} %, hors de l'image ou sous l'interface {100 * away / Mathf.Max(1, all)} %");
+            Debug.Log($"PANNEAU {at.scene} palier {at.zone + 1} : {folds} replis, {blinks} clignotements, palier {Time.time - arrived:0.0} s");
             Assert.Greater(dir.CurrentIndex, at.zone, "le palier se termine");
             Assert.Greater(whole / (float)all, at.share, "panneau dégagé assez longtemps pendant le palier");
             Assert.Less(covered / (float)(all + before), 0.03f, "il ne cache personne");

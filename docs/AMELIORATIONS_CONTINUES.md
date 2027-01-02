@@ -1273,7 +1273,9 @@ Aucun fichier de la map 4 n'est modifié ; ses 24 tests passent.
 - Ce n'est pas nouveau : 56 % et 60 % avaient déjà été mesurés le 01/01.
 - Cause : le panneau reste caché environ 6 s à chaque partie. Il se replie quand un caméléon passe derrière lui (16 à 26 % du palier), puis il sort de l'image quand l'équipe avance (11 à 16 %). Quand l'équipe passe plus vite, ces 6 s pèsent davantage.
 - Relevés depuis le 31/12 : les 3 parties courtes (72 mesures) donnent 56 à 60 %, les 9 parties plus longues (79 à 84 mesures) 65 à 71 %. Pourquoi certaines parties vont plus vite : pas encore expliqué.
-- **Proposition pour Radouan, pas appliquée** (la map 1 est finie) : dans `TrailSign`, ne replier le panneau que si le caméléon est vraiment derrière (marge de 28 à 14 px) et le redéplier plus vite (0,25 à 0,1 s). Le seuil du test ne bouge pas.
+- **Proposition appliquée le 02/01** (accord de Radouan transmis par My Focus) : dans `TrailSign`, ne replier le panneau que si le caméléon est vraiment derrière (marge de 28 à 14 px) et le redéplier plus vite (0,25 à 0,1 s). Le seuil du test ne bouge pas.
+- **Mesures, 02/01** : avant 68 % (1 clignotement) ; après 53, 79 et 75 % (aucun clignotement, aucun caméléon caché). Les parties longues gagnent, la partie courte (6,5 s) reste sous 60 % : le test peut donc encore échouer. Seul ce panneau se replie ; ceux des autres maps ne changent pas.
+- Photos : `docs/captures_nuit_0201/map1_panneau_avant.jpg` et `map1_panneau_apres.jpg`.
 
 ### Map 2, palier 7 : « revient au-dessus du vide »
 - Dans le jeu, le retour se fait sur le rocher d'avant (`Palier7Poissons.TryResume`, à 5 cm au-dessus du rocher) ou à la rive. L'ancien test jugeait 0,6 s plus tard : le caméléon pouvait déjà être en plein saut vers le rocher suivant.
