@@ -125,5 +125,13 @@ Les dix objets les plus lourds du fichier Blender (202 000 triangles en tout) : 
 - Joueur qui revient : il reprend le même caméléon, aucun état à rattraper.
 - Trou trouvé dans les essais : aucune chute provoquée au ponton, en plein vol ni dans la finale. L'essai couvre maintenant les sept étapes ; les deux dernières restent à jouer.
 
+### Préparé dans Blender à 3 h 10, pas encore dans la scène
+Total du décor et des pièces animées : 154 200 triangles, contre 194 600 avant l'orage allégé.
+
+- **Une histoire par île** : goûter et banc, pêcheur de nuages, nid et son parent, lessive au vent, cerf-volant en réparation, instruments de la fête. Hors des chemins, sans collision.
+- **Le vent se voit** : douze attaches de rubans et des herbes-plumeaux, tous couchés du même côté. Avec les histoires et quatre lanternes de plus : 2 300 triangles.
+- **Lanternes de veille** : braise quand l'orage est loin, pleine flamme quand il approche, l'une après l'autre, sans clignoter. Vif à l'arrivée près de l'orage, calme au pré, tout s'allume au plateau des Phares. Aucune lumière de plus à calculer.
+- Vues : `blender_vie_des_iles.jpg`, `blender_avant_apres.jpg` (à gauche avant, à droite après). Le shader des lanternes n'a pas encore été compilé par Unity.
+
 ### Ce qui reste
 - Beauté étape par étape : trois vues, note sur 10, on reprend la plus faible.

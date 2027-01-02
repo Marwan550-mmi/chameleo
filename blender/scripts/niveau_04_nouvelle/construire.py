@@ -14,6 +14,7 @@ BLENDER = os.path.normpath(os.path.join(HERE, "..", ".."))
 import outils  # noqa: E402
 import decor  # noqa: E402
 import interactifs  # noqa: E402
+import vie  # noqa: E402
 import rendu  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -48,6 +49,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.name = "Chameleo_Niveau04_Nouvelle"
 env, inter, col = collection("DECOR"), collection("INTERACTIFS"), collection("COLLISIONS")
 decor.build_all()
+if "sans_vie" not in ARGS:
+    vie.build_all()
 interactifs.build_all()
 cols = {k: outils.SINK.pop(k) for k in list(outils.SINK) if k[0].startswith("COL_")}
 moving = {k: outils.SINK.pop(k) for k in list(outils.SINK) if k[0].startswith("INT_")}
@@ -62,6 +65,8 @@ if "export" in ARGS:
     print("ARCHIPEL_EXPORT", {n: export(c, n) for c, n in ((env, "environment"), (inter, "interactive"), (col, "collisions"))}, "Mo")
 rendu.setup()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLENDER, "levels", f"{PREFIX}.blend"), compress=True)
+if "arrivee" in ARGS:
+    rendu.opening()
 for a in ARGS:
     if a.startswith("vue:"):
         rendu.view(a[4:])

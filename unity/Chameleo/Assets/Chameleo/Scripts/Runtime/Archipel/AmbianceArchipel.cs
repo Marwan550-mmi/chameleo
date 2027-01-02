@@ -24,6 +24,7 @@ namespace Chameleo.Archipel
             };
         }
 
+        static readonly int NearId = Shader.PropertyToID("_ArchipelOrage");
         static readonly int ZenithId = Shader.PropertyToID("_ArchipelZenith"), FlashId = Shader.PropertyToID("_ArchipelEclair"), SunId = Shader.PropertyToID("_ArchipelSoleil"), StepsId = Shader.PropertyToID("_ArchipelPas"), DawnId = Shader.PropertyToID("_ArchipelAurore"), CalmId = Shader.PropertyToID("_ArchipelCalme");
         const float Rate = 0.9f, Retreat = 9f, FlashFade = 2.6f, FlashRise = 9f, FlashGap = 1.1f;
 
@@ -103,6 +104,7 @@ namespace Chameleo.Archipel
             place = Mathf.Clamp(place, 1, places.Length);
             for (int i = 0; i < storm.Length; i++) storm[i].position = new Vector3(storm[i].position.x, storm[i].position.y, stormZ[place - 1]);
             Shader.SetGlobalFloat(CalmId, (place - 1) / 6f);
+            Shader.SetGlobalFloat(NearId, stormZ[place - 1]);
             Apply(places[place - 1]);
         }
 
@@ -121,6 +123,7 @@ namespace Chameleo.Archipel
             dawnK = Mathf.MoveTowards(dawnK, Dawn, dt * 0.22f);
             calm = Mathf.MoveTowards(calm, (reached - 1) / 6f, dt * 0.08f);                // chaque île réveillée éclaircit un peu l'orage
             Shader.SetGlobalFloat(CalmId, calm);
+            Shader.SetGlobalFloat(NearId, StormZ);                                          // les lanternes de veille suivent l'orage
             for (int i = 0; i < storm.Length; i++)
             {
                 float sway = Mathf.Sin(Time.time * 0.16f + i * 1.9f) * (3f + i);

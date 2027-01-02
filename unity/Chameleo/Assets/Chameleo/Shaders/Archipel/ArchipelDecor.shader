@@ -36,7 +36,7 @@ Shader "Chameleo/Archipel/Decor"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma shader_feature_local_fragment _DECOUPE
             #pragma multi_compile_instancing
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half3 color : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Varyings Vert(Attributes v)
             {
                 Varyings o;
@@ -45,7 +45,8 @@ Shader "Chameleo/Archipel/Decor"
                 o.positionWS = Place(v);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
-                o.color = v.color.rgb;
+                // alpha 1 sur une matière qui luit : lanterne de veille (ailleurs l'alpha est le poids du vent)
+                o.color = half4(v.color.rgb, _Glow * lerp(1, ArcVeille(o.positionWS), v.color.a));
                 return o;
             }
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
@@ -53,7 +54,7 @@ Shader "Chameleo/Archipel/Decor"
                 #if defined(_DECOUPE)
                 ArcDecoupe(i.positionWS, i.positionCS.xy);
                 #endif
-                half3 base = i.color * _BaseColor.rgb;
+                half3 base = i.color.rgb * _BaseColor.rgb;
                 half3 n = normalize(i.normalWS) * (front ? 1 : -1);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half facing = dot(n, sun.direction);
@@ -68,9 +69,9 @@ Shader "Chameleo/Archipel/Decor"
                 col += base * flash * half3(0.85, 0.75, 1.3);
                 col += base * ArcFeux(i.positionWS, n) * 1.7;
                 // lueur du jeu : elle remplace la couleur (une fleur crème devient vraiment bleue), négative elle éteint
-                half light = dot(i.color, half3(0.33, 0.33, 0.33));
+                half light = dot(i.color.rgb, half3(0.33, 0.33, 0.33));
                 half call = saturate(max(_EmissionColor.r, max(_EmissionColor.g, _EmissionColor.b)));
-                col += base * _Glow;
+                col += base * i.color.a * lerp(half3(1, 1, 1), half3(1, 0.82, 0.6), saturate(i.color.a - 0.45));      // plus elle brûle, plus elle tire à l'ambre
                 col = lerp(col, max(0, _EmissionColor.rgb) * (0.45 + 0.75 * light), call * 0.88);
                 col *= 1 + min(0, _EmissionColor.rgb);
                 col = ArcBrume(col, i.positionWS);

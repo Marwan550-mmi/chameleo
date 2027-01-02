@@ -7,6 +7,8 @@ float _ArchipelAurore, _ArchipelCalme;                                   // calm
 float4 _ArchipelSoleil, _ArchipelPas[4];
 float4 _ArchipelFeux[3];                                                // phares rallumés : position, force
 
+float _ArchipelOrage;                                                   // distance (z) du front d'orage
+
 /// Chaleur des phares : une nappe d'or vivante autour de chaque lampe allumée.
 half3 ArcFeux(float3 p, half3 n)
 {
@@ -32,6 +34,14 @@ float ArcNoise(float2 p)
     float2 i = floor(p), f = frac(p);
     f = f * f * (3.0 - 2.0 * f);
     return lerp(lerp(ArcHash(i), ArcHash(i + float2(1, 0)), f.x), lerp(ArcHash(i + float2(0, 1)), ArcHash(i + float2(1, 1)), f.x), f.y);
+}
+
+/// Lanternes de veille : braise quand l'orage est loin, pleine flamme quand il arrive ; l'une après l'autre, sans jamais clignoter.
+half ArcVeille(float3 ws)
+{
+    float turn = ArcNoise(ws.xz * 0.11);                                 // varie d'une lanterne à l'autre, pas dans une même lanterne
+    half near = smoothstep(130.0 - 12.0 * turn, 88.0 - 8.0 * turn, _ArchipelOrage - ws.z);
+    return lerp(0.5, 2.1 + 0.12 * sin(_Time.y * 1.3 + turn * 6.28), near);
 }
 
 // Le vent de l'archipel souffle vers +X : une rafale qui traverse, puis un claquement de toile.

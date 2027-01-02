@@ -243,7 +243,7 @@ def lantern(chunk, x, y, z, h, color=GOLD, post=True):
         beam(chunk, (x, y, z - 0.2), (x, y, z + h), 0.07, WOOD, 5)
         beam(chunk, (x, y, z + h * 0.97), (x + 0.45, y, z + h * 1.02), 0.045, WOOD, 4)
         x, z = x + 0.42, z + h - 0.62
-    lathe(chunk, x, y, z, [(0.1, 0), (0.24, 0.1), (0.27, 0.28), (0.1, 0.46)], 8, color, mat=LUEUR)
+    lathe(chunk, x, y, z, [(0.1, 0), (0.24, 0.1), (0.27, 0.28), (0.1, 0.46)], 8, color, mat=LUEUR, wind=1.0)      # 1 : lanterne de veille, sa lueur suit l'orage (shader)
     lathe(chunk, x, y, z + 0.44, [(0.15, 0), (0.05, 0.12)], 6, WOOD_DIM)
 
 
