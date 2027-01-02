@@ -72,7 +72,7 @@ def stage2():
                 ln = math.hypot(bx - ax, by - ay) or 1
                 nx, ny = -(by - ay) / ln * w * 0.5, (bx - ax) / ln * w * 0.5
                 V += [(px + nx, py + ny, 0.025), (px - nx, py - ny, 0.025)]
-            put(n, DECOR, V, [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(18)], CREAM * 0.95, jitter=0.0)
+            put(n, DECOR, V, [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(18)], lin("#b99ac6"), jitter=0.0)
     for k in range(4):                                                 # quatre pétales : où se placer selon le vent
         a = math.pi / 2 * k
         cx, cy = x + math.cos(a) * 4.5, y + math.sin(a) * 4.5
@@ -252,7 +252,7 @@ def stage7():
         m = piece(f"INT_Poignee_{k + 1}", (x, y - 0.9, top + 1.5))
         beam("Z6_Decor", (x, y - 0.9, top), (x, y - 0.9, top + 1.3), 0.08, WOOD, 6)
         rock(m, (x, y - 0.9, top + 1.5), (0.32, 0.32, 0.36), 64 + k, TEAM[k], LUEUR, 4, detail=1)
-    spans = ((157.5, 270.0), (90.0, 157.5), (22.5, 90.0), (-90.0, 22.5))   # mosaïque : un quartier par couleur, allumé par sa voile
+    spans = ((180.0, 270.0), (90.0, 180.0), (0.0, 90.0), (-90.0, 0.0))   # mosaïque : un quartier par couleur, allumé par sa voile
     for k, (a0, a1) in enumerate(spans):
         n = piece(f"INT_Mosaique_{k + 1}", (cx, cy, top))
         for band_i, (r0, r1, step) in enumerate(((1.75, 2.85, 22.5), (3.0, 4.5, 11.25), (4.65, 6.9, 11.25))):
@@ -260,7 +260,7 @@ def stage7():
             for j in range(count):
                 u0, u1 = a0 + step * j + 1.0 * 3 / r1, a0 + step * (j + 1) - 1.0 * 3 / r1
                 q = [(cx + math.cos(math.radians(u)) * r, cy + math.sin(math.radians(u)) * r, top + 0.035) for r, us in ((r0, (u0, (u0 + u1) / 2, u1)), (r1, (u1, (u0 + u1) / 2, u0))) for u in us]
-                tone = mix(TEAM[k], lin("#a894b4"), 0.5 + 0.16 * ((j + band_i) % 3))
+                tone = mix(TEAM[k], lin("#a894b4"), 0.3 + 0.24 * ((j * 2 + band_i) % 3))
                 put(n, DECOR, q, [(0, 5, 4, 1), (1, 4, 3, 2)], tone, jitter=0.05, seed=k * 31 + band_i * 7 + j)
     n = piece("INT_Coeur", (cx, cy, top + 2.2))                         # le cœur du vent, endormi au centre
     lathe("Z6_Decor", cx, cy, top, [(1.3, 0), (1.1, 0.35), (0.7, 0.4), (0.55, 1.0), (0.95, 1.2)], 10, IVORY)
@@ -282,9 +282,13 @@ def storm():
             y = 14 * k + rng.uniform(-5, 5) + 0.0016 * x * x
             r = rng.uniform(13, 19) * (1 + 0.14 * k)
             t = 0.24 * k
-            for lev in range(3):
-                s = r * (1.0 - 0.17 * lev)
-                puff(n, (x + rng.uniform(-5, 5), y, P.SEA + 3 + lev * r * 0.92 + 4 * k), s, 300 + 30 * k + i * 3 + lev, mix(lit, dim, t + 0.1 * (2 - lev)), mix(dim, deep, t + 0.2), ORAGE, 4, 0.78, 3 if lev == 2 else 2, 0.85)
+            tall = ((3, 3, 2, 3, 3, 2, 3, 3, 3), (2, 3, 3, 3, 4, 3, 3, 4, 3), (2, 2, 3, 4, 5, 4, 5, 3, 4))[k][i]      # basse vers le couchant, puis de grandes tours
+            for lev in range(tall):
+                s = r * max(0.5, 1.0 - 0.15 * lev)
+                anvil = tall == 5 and lev == 4
+                if anvil:
+                    s = r * 1.25
+                puff(n, (x + rng.uniform(-5, 5), y, P.SEA + 3 + lev * r * 0.88 + 4 * k), s, 300 + 30 * k + i * 3 + lev, mix(lit, dim, t + 0.1 * (2 - lev)), mix(dim, deep, t + 0.2), ORAGE, 5 if anvil else 4, 0.34 if anvil else 0.78, 3 if lev >= 2 else 2, 1.1 if anvil else 0.85)
 
 
 def build_all():

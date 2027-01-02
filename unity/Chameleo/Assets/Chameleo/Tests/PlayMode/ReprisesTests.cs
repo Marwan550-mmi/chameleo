@@ -75,7 +75,8 @@ namespace Chameleo.Tests
                 for (int i = back.Count - 1; i >= 0; i--)
                 {
                     if (Time.time - back[i].at < 0.6f) continue;
-                    var (c, _, stage) = back[i];
+                    var (c, at, stage) = back[i];
+                    if (!c.IsRespawning && c.State == CharacterState.Normal && !c.Motor.IsGrounded && Time.time - at < 3f) continue;      // déjà reparti d'un saut vers le rocher suivant : on juge à l'atterrissage
                     back.RemoveAt(i);
                     returns++;
                     if (c.IsRespawning || c.State != CharacterState.Normal) continue;         // déjà reparti (langue, courant, nouvelle chute)

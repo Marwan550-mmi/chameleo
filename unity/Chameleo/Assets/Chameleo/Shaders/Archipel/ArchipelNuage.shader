@@ -68,7 +68,14 @@ Shader "Chameleo/Archipel/Nuage"
                 col += flash * lerp(half3(0.75, 0.55, 1.5), half3(1.2, 1.1, 1.5), saturate(flash * 0.6));
                 col += _EmissionColor.rgb;
                 half foot = smoothstep(4.0, -24.0, i.positionWS.y);                 // le bas se perd toujours dans la brume
-                return half4(lerp(col, ArcLointain(col, i.positionWS), lerp(_Haze, 1, foot)), 1);
+                half3 seen = lerp(col, ArcLointain(col, i.positionWS), lerp(_Haze, 1, foot));
+                // houle de la mer de nuages : creux mauves, crêtes dorées, qui glissent doucement jusqu'à l'horizon
+                half deep = smoothstep(-15.0, -22.0, i.positionWS.y);
+                float2 drift = float2(_Time.y * 0.012, _Time.y * 0.006);
+                half wave = ArcNoise(sea * float2(0.018, 0.034) + drift) * 0.5 + ArcNoise(sea * float2(0.05, 0.085) - drift * 2) * 0.32 + ArcNoise(sea * 0.19 + drift * 3) * 0.18;
+                half crest = smoothstep(0.34, 0.66, wave);
+                seen *= lerp(half3(1, 1, 1), lerp(half3(0.66, 0.56, 0.86), half3(1.10, 1.06, 1.0), crest), deep * 0.8);
+                return half4(seen, 1);
             }
             ENDHLSL
         }

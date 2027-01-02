@@ -39,7 +39,7 @@ namespace Chameleo.Tests
             readonly ChameleonCharacter self;
             public readonly ProgrammableInputSource keys = new ProgrammableInputSource(ControllerKind.Keyboard);
             readonly NavMeshPath path = new NavMeshPath();
-            float nextPress;
+            float nextPress, still;
             int held;
 
             public Enfant(ChameleonCharacter c) { self = c; c.SetHumanInput(keys); }
@@ -67,7 +67,16 @@ namespace Chameleo.Tests
                 return false;
             }
 
+            /// <summary>Il joue ; quand il n'a rien à faire, il gigote un peu toutes les cinq secondes, comme tout enfant qui attend.</summary>
             public void Play(PuzzleZone zone)
+            {
+                Act(zone);
+                bool busy = keys.Move.sqrMagnitude > 0.01f || keys.Jump || keys.Power || keys.Tongue;
+                still = busy ? 0f : still + Time.deltaTime;
+                if (still > 5f) { keys.Move = (Mathf.FloorToInt(Time.time) % 2 == 0 ? Vector2.right : Vector2.left) * 0.3f; if (still > 5.3f) still = 0.01f; }
+            }
+
+            void Act(PuzzleZone zone)
             {
                 keys.Clear();
                 if (self.IsRespawning) return;
